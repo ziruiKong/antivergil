@@ -2211,6 +2211,7 @@ function openCourse(code, sectionId = "") {
   const selectedCard = sectionToCard(selected);
   const body = $("#modal-body");
   const prereqHTML = renderPrereqs(selected.prereqs);
+  const openToHTML = selected.openTo?.length ? selected.openTo.map((school) => esc(school)).join(", ") : "No school restriction listed";
   const description = (c.sections.find((s) => s.desc?.trim())?.desc || "")
     .trim().replace(/^Description\.\s*/i, "") || "No description available.";
   const an = enrollAnalysis(selectedCard);
@@ -2260,7 +2261,8 @@ function openCourse(code, sectionId = "") {
         </div>
         <section class="course-section-details" aria-label="Teaching sections">
           <div class="m-grid">
-            <div class="m-prereq-cell"><b>Prerequisites</b>${prereqHTML || "None"}</div>
+            <div class="m-prereq-cell"><b>Prerequisites</b>${prereqHTML || "None listed"}</div>
+            <div class="m-prereq-cell"><b>Registration eligibility</b><span>${openToHTML}</span><small>Check Vergil for current enrollment rules and permissions.</small></div>
           </div>
           <h3 class="section-title m-folder-section-title">Section details</h3>
           <div class="course-sections-scroll"><table class="sections-table">

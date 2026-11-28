@@ -16358,3 +16358,5 @@ body[data-view="community"] #view-community #community-chat-root .community-conv
   color: #7d8ea3 !important;
   cursor: default;
 }
+
+.m-folder .m-prereq-cell small {display:block;margin-top:6px;color:var(--muted);font-size:11px;line-height:1.4}
