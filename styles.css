@@ -14068,6 +14068,155 @@ button.map-course-row:is(:hover,:focus-visible,[aria-pressed="true"]) { backgrou
   border-color: #292925;
 }
 .course-review-rating label:focus-within span { outline: 2px solid #292925; outline-offset: 2px; }
+
+/* Course restriction warnings and shared-file presentation. */
+.course-card .course-eligibility-warning {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: grid;
+  flex: 0 0 19px;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #c62828;
+  color: #fff;
+  font: 800 13px/1 system-ui, sans-serif;
+  cursor: help;
+}
+.course-card:has(.course-eligibility-warning) .cc-title { padding-right: 34px; }
+:is(#course-list, #search-results) .course-card:has(.course-eligibility-warning) .cc-title { padding-right: 34px; }
+.course-eligibility-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  white-space: normal;
+  color: #a51f1f;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.course-eligibility-note > b {
+  display: inline-grid;
+  flex: 0 0 16px;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #c62828;
+  color: white;
+  font-size: 11px;
+}
+.modal:has(.m-folder) #modal-close {
+  top: 13px;
+  right: 16px;
+  width: 38px;
+  height: 39px;
+  border: 1px solid #aaa79d;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: #ddd9cd;
+  color: #343431;
+  box-shadow: none;
+}
+.modal:has(.m-folder) #modal-close:hover { background: #ece9e0; border-color: #777468; }
+.course-files-upload:not([hidden]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px 14px;
+}
+.course-files-upload .course-file-picker { grid-column: 1; grid-row: 1; display: inline-flex; align-items: center; }
+.course-files-upload .course-file-selected {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #56554c;
+  font-size: 13px;
+}
+.course-files-upload .btn { grid-column: 3; grid-row: 1; }
+.course-files-upload .course-file-title-label {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-template-columns: 95px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 13px;
+}
+.course-file-title-label input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #c8c5bb;
+  border-radius: 4px;
+  background: #fffdf9;
+  color: #292925;
+  font: 400 13px/1.4 system-ui, sans-serif;
+}
+.course-file-title-label input:focus-visible { outline: 2px solid #292925; outline-offset: 2px; }
+#course-files [data-community-list] { display: grid; gap: 8px; margin-top: 12px; }
+#course-files .course-file-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #d4d1c8;
+  border-radius: 6px;
+  background: #fffdf9;
+}
+#course-files .course-file-download {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  color: #292925;
+  text-align: left;
+  text-decoration: none;
+}
+#course-files .course-file-icon {
+  display: grid;
+  flex: 0 0 39px;
+  place-items: center;
+  width: 39px;
+  height: 43px;
+  border: 1px solid #d6b4b2;
+  border-radius: 4px;
+  background: #fbf1f0;
+  color: #a51f1f;
+  font: 750 9px/1 system-ui, sans-serif;
+}
+#course-files .course-file-copy { display: grid; min-width: 0; gap: 3px; }
+#course-files .course-file-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+#course-files .course-file-copy small { color: #777468; font-size: 11px; }
+#course-files .course-file-remove {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border: 1px solid #c8c5bb;
+  border-radius: 4px;
+  background: transparent;
+  color: #56554c;
+  font: 600 12px/1.3 system-ui, sans-serif;
+  cursor: pointer;
+}
+#course-files .course-file-remove:hover { border-color: #a51f1f; color: #a51f1f; }
+@media (max-width: 620px) {
+  .modal:has(.m-folder) #modal-close { top: 8px; right: 10px; }
+  .course-files-upload:not([hidden]) { grid-template-columns: minmax(0, 1fr) auto; }
+  .course-files-upload .course-file-picker { grid-column: 1; grid-row: 1; }
+  .course-files-upload .course-file-selected { grid-column: 2; grid-row: 1; }
+  .course-files-upload .course-file-title-label { grid-column: 1 / -1; grid-row: 2; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .course-files-upload .btn { grid-column: 2; grid-row: 3; }
+}
 .course-review-rating .course-rating-none span { font-size: 12px; }
 .course-review-byline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .course-review-score { color: #51452d; letter-spacing: .08em; }

@@ -1513,9 +1513,45 @@ function titleCaseLabel(value) {
   return String(value || "").trim().toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
+const COURSE_REGISTRATION_GROUPS = {
+  undergraduate: {
+    "columbia-college": ["Columbia College"],
+    engineering: ["Engineering:Undergraduate"],
+    "general-studies": ["General Studies"],
+    barnard: ["Barnard College"],
+  },
+  graduate: {
+    gsas: ["GSAS"],
+    engineering: ["Engineering:Graduate"],
+    business: ["Business"],
+    sipa: ["SIPA"],
+    mailman: ["Public Health", "Human Nutrition"],
+    journalism: ["Journalism"],
+    law: ["Law"],
+    "teachers-college": ["Teachers College"],
+  },
+};
+
+function courseRegistrationWarning(sections, profile = currentProfile()) {
+  if (state.school !== "columbia" || !profile) return null;
+  const groups = COURSE_REGISTRATION_GROUPS[profile.stage]?.[profile.school];
+  const entries = Array.isArray(sections) ? sections : [];
+  if (!groups?.length || !entries.length) return null;
+  const restrictions = entries.map((section) => Array.isArray(section.openTo) ? section.openTo : []);
+  // An empty list means the source does not state a school restriction.
+  if (restrictions.some((allowed) => !allowed.length)) return null;
+  if (restrictions.some((allowed) => allowed.some((group) => groups.includes(group)))) return null;
+  const listedGroups = [...new Set(restrictions.flat())];
+  return {
+    listedGroups,
+    message: `Your selected school is not included in this course's listed registration groups (${listedGroups.join(", ")}). Confirm eligibility in Vergil.`,
+  };
+}
+
 function cardHTML(course, opts = {}) {
   const sec = course.sections;
   const one = course.section || course.sections[0];
+  const registrationWarning = courseRegistrationWarning(sec);
   const instructorEntries = [...new Map(sec.map((section) => {
     if (section.instructor && section.instructor !== "Staff") {
       return [section.instructor, { name: section.instructor, recent: false }];
@@ -1613,6 +1649,7 @@ function cardHTML(course, opts = {}) {
             <span class="cc-code">${esc(course.code)}</span>
             <span class="chip section-chip">Section ${esc(sectionLabel(one))}</span>
           </span>
+          ${registrationWarning ? `<span class="course-eligibility-warning" role="img" aria-label="${esc(registrationWarning.message)}" title="${esc(registrationWarning.message)}">!</span>` : ""}
         </div>
         <div class="cc-meta">
           ${firstInstructor
@@ -2041,7 +2078,16 @@ function bindCourseCommunity(host, course, section, files) {
   async function load() {
     const result = await call("GET");
     if (files) {
-      list.innerHTML = result.files.map((file) => `<li><button type="button" data-download="${esc(file.id)}">${esc(file.name)}</button>${file.own ? `<button type="button" data-remove="${esc(file.id)}">Remove</button>` : ""}</li>`).join("") || '<li class="course-files-empty">No files shared yet</li>';
+      list.innerHTML = result.files.map((file) => {
+        const title = String(file.name || "Shared PDF").replace(/\.pdf$/i, "");
+        return `<li class="course-file-item">
+          <button class="course-file-download" type="button" data-download="${esc(file.id)}" title="Download ${esc(file.name)}">
+            <span class="course-file-icon" aria-hidden="true">PDF</span>
+            <span class="course-file-copy"><strong>${esc(title)}</strong><small>PDF document</small></span>
+          </button>
+          ${file.own ? `<button class="course-file-remove" type="button" data-remove="${esc(file.id)}">Remove</button>` : ""}
+        </li>`;
+      }).join("") || '<li class="course-files-empty">No files shared yet</li>';
       form.hidden = false;
     } else {
       own = result.own;
@@ -2059,12 +2105,19 @@ function bindCourseCommunity(host, course, section, files) {
       submit.textContent = own ? "Update review" : "Post review";
       form.querySelector("[data-remove]").hidden = !own;
     }
-    submit.disabled = files && !field.files.length;
+    submit.disabled = files && (!field.files.length || !fileTitle.value.trim());
   }
   const fileName = files ? form.querySelector("[data-file-name]") : null;
+  const fileTitle = files ? form.querySelector("[data-file-title]") : null;
   if (files) field.addEventListener("change", () => {
-    fileName.textContent = field.files[0]?.name || "No file selected";
-    submit.disabled = !field.files.length;
+    const file = field.files[0];
+    fileName.textContent = file?.name || "No file selected";
+    fileName.title = file?.name || "";
+    fileTitle.value = file ? file.name.replace(/\.pdf$/i, "").slice(0, 145) : "";
+    submit.disabled = !file || !fileTitle.value.trim();
+  });
+  if (files) fileTitle.addEventListener("input", () => {
+    submit.disabled = !field.files.length || !fileTitle.value.trim();
   });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -2073,15 +2126,18 @@ function bindCourseCommunity(host, course, section, files) {
       if (files) {
         const file = field.files[0];
         if (!file || file.size > 1048576) throw new Error("Choose a PDF up to 1 MB.");
+        const cleanTitle = fileTitle.value.trim().replace(/[\\/\x00-\x1f]/g, "-").replace(/\.pdf$/i, "").slice(0, 145).trim();
+        if (!cleanTitle) throw new Error("Enter a title for this PDF.");
         const data = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result).split(",")[1]);
           reader.onerror = () => reject(new Error("The file could not be read."));
           reader.readAsDataURL(file);
         });
-        await call("PUT", { name: file.name, content: data });
+        await call("PUT", { name: `${cleanTitle}.pdf`, content: data });
         form.reset();
         fileName.textContent = "No file selected";
+        fileName.title = "";
       } else {
         const rating = Number(form.elements.rating.value) || null;
         await call("PUT", { body: field.value, rating });
@@ -2212,6 +2268,7 @@ function openCourse(code, sectionId = "") {
   const body = $("#modal-body");
   const prereqHTML = renderPrereqs(selected.prereqs);
   const openToHTML = selected.openTo?.length ? selected.openTo.map((school) => esc(school)).join(", ") : "No school restriction listed";
+  const eligibilityWarning = courseRegistrationWarning([selected]);
   const description = (c.sections.find((s) => s.desc?.trim())?.desc || "")
     .trim().replace(/^Description\.\s*/i, "") || "No description available.";
   const an = enrollAnalysis(selectedCard);
@@ -2262,7 +2319,7 @@ function openCourse(code, sectionId = "") {
         <section class="course-section-details" aria-label="Teaching sections">
           <div class="m-grid">
             <div class="m-prereq-cell"><b>Prerequisites</b>${prereqHTML || "None listed"}</div>
-            <div class="m-prereq-cell"><b>Registration eligibility</b><span>${openToHTML}</span><small>Check Vergil for current enrollment rules and permissions.</small></div>
+            <div class="m-prereq-cell"><b>Registration eligibility</b><span>${openToHTML}</span>${eligibilityWarning ? `<span class="course-eligibility-note is-warning"><b aria-hidden="true">!</b>${esc(eligibilityWarning.message)}</span>` : ""}<small>Check Vergil for current enrollment rules and permissions.</small></div>
           </div>
           <h3 class="section-title m-folder-section-title">Section details</h3>
           <div class="course-sections-scroll"><table class="sections-table">
@@ -2329,7 +2386,8 @@ function openCourse(code, sectionId = "") {
                 <span>Choose PDF</span>
                 <input id="course-file" name="entry" type="file" accept=".pdf,application/pdf" aria-label="Choose PDF" required>
               </label>
-              <span data-file-name aria-live="polite">No file selected</span>
+              <span class="course-file-selected" data-file-name aria-live="polite" title="">No file selected</span>
+              <label class="course-file-title-label"><span>Display title</span><input data-file-title type="text" maxlength="145" autocomplete="off" placeholder="Enter a clear file title" required></label>
               <button class="btn primary" type="submit" disabled>Upload</button>
             </form>
             <p role="status"></p>
