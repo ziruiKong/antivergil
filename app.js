@@ -101,30 +101,8 @@ function schoolFromEmail(email) {
   return domain === "miamioh.edu" || domain.endsWith(".miamioh.edu") ? "miami" : "columbia";
 }
 
-function schoolPreferenceKey(email) {
-  return `${SCHOOL_STORAGE_KEY}:${String(email || "").trim().toLowerCase()}`;
-}
-
-function readSchoolPreference(email) {
-  if (!preferenceStorageAllowed() || !email) return null;
-  try {
-    const value = localStorage.getItem(schoolPreferenceKey(email));
-    return ["columbia", "miami"].includes(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveSchoolPreference(email, school) {
-  if (!preferenceStorageAllowed() || !email) return;
-  try { localStorage.setItem(schoolPreferenceKey(email), school); } catch { /* ignore */ }
-}
-
 function studentSchool() {
-  const requested = new URLSearchParams(location.search).get("school");
-  if (requested === "miami" || requested === "oxford") return "miami";
-  if (requested === "columbia") return "columbia";
-  return readSchoolPreference(authUser?.email) || schoolFromEmail(authUser?.email);
+  return schoolFromEmail(authUser?.email);
 }
 
 function scheduleTermKey(term = state.term) {
@@ -1244,7 +1222,7 @@ async function activateSchool(school, { initial = false } = {}) {
   state.school = school;
   TERM_DATA = school === "miami" ? OXFORD_TERM_DATA : COLUMBIA_TERM_DATA;
   SEMESTERS = school === "miami" ? OXFORD_SEMESTERS : COLUMBIA_SEMESTERS;
-  saveSchoolPreference(authUser?.email, school);
+
   renderSchoolSwitch();
   document.title = school === "miami" ? "Antivergil · Miami Oxford" : "Antivergil";
 
@@ -1298,7 +1276,7 @@ async function activateSchool(school, { initial = false } = {}) {
 }
 
 async function syncSchoolForAccount() {
-  const desired = readSchoolPreference(authUser?.email) || schoolFromEmail(authUser?.email);
+  const desired = schoolFromEmail(authUser?.email);
   if (desired === state.school) return;
   await activateSchool(desired);
   window.CampusSocial?.setAccount(authUser, state.term);
@@ -2369,7 +2347,7 @@ function openCourse(code, sectionId = "") {
             </span>
             <b>Sign in to unlock course details</b>
             <span>Enrollment history, reviews, section data, and comparisons are available to Columbia students.</span>
-            <button class="btn primary course-lock-signin" type="button">Continue with LionMail</button>
+            <button class="btn primary course-lock-signin" type="button">Continue with Google</button>
           </div>
         </div>` : ""}
     </div>
@@ -6538,7 +6516,7 @@ function renderAccount() {
   if (!body) return;
   if (authUser) {
     const providerStatus = authUser.provider === "google"
-      ? "Signed in with LionMail."
+      ? "Signed in with Google."
       : authUser.provider === "email"
         ? "Signed in with email."
         : "Signed in on this device.";
@@ -6581,12 +6559,12 @@ function renderAccount() {
         <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
         <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
       </svg>
-      Continue with LionMail
+      Continue with Google
     </button>`;
   body.innerHTML = `
     <div class="account-logo">CU</div>
     <h2 id="account-title">Sign in</h2>
-    <p>Continue with LionMail or an email account to personalise the planner.</p>
+    <p>Continue with Google or an email account to personalise the planner.</p>
     <div class="account-google" id="google-button">${configured ? "" : googleFallback}</div>
     <div class="account-hint">${fileHint}</div>
   `;
@@ -7609,40 +7587,6 @@ function bindGlobal() {
   $("#term-menu-btn").addEventListener("click", (e) => {
     e.stopPropagation();
     setTermMenuOpen(!$("#term-menu").classList.contains("open"));
-  });
-  const schoolBtn = $("#school-menu-btn");
-  const schoolMenu = $("#school-menu");
-  schoolBtn?.addEventListener("click", (event) => {
-    event.stopPropagation();
-    const open = schoolBtn.getAttribute("aria-expanded") === "true";
-    schoolBtn.setAttribute("aria-expanded", String(!open));
-    if (schoolMenu) schoolMenu.hidden = open;
-    if (!open) {
-      setTermMenuOpen(false);
-      schoolMenu?.querySelector('[aria-selected="true"]')?.focus();
-    }
-  });
-  schoolMenu?.addEventListener("click", async (event) => {
-    const option = event.target.closest("[data-school-option]");
-    if (!option || option.dataset.schoolOption === state.school) return;
-    schoolBtn?.setAttribute("aria-expanded", "false");
-    schoolMenu.hidden = true;
-    const nextSchool = option.dataset.schoolOption;
-    toast(`Switching to ${SCHOOL_INFO[nextSchool].label}…`);
-    await activateSchool(nextSchool);
-    window.CampusSocial?.setAccount(authUser, state.term);
-    toast(`${SCHOOL_INFO[nextSchool].label} courses loaded.`);
-  });
-  document.addEventListener("click", (event) => {
-    if (event.target.closest("#school-picker")) return;
-    schoolBtn?.setAttribute("aria-expanded", "false");
-    if (schoolMenu) schoolMenu.hidden = true;
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !schoolMenu || schoolMenu.hidden) return;
-    schoolBtn?.setAttribute("aria-expanded", "false");
-    schoolMenu.hidden = true;
-    schoolBtn?.focus();
   });
   $("#term-menu").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-term-option]");
