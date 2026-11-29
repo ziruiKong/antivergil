@@ -1009,7 +1009,7 @@
 
   function drawCoursePointers(project, centralBuildings) {
     const targets = window.CAMPUS_MODEL_COURSE_TARGETS || [];
-    return targets.map((target, index) => {
+    const resolved = targets.map((target, index) => {
       const alias = normalizeBuildingName(target.name);
       let match = centralBuildings.find((entry) => {
         const candidate = normalizeBuildingName(entry.building.name);
@@ -1031,14 +1031,107 @@
       const lng = match?.center[1] ?? clamp(target.lng, BOUNDS.west + 0.0001, BOUNDS.east - 0.0001);
       const height = offCampus ? 8 : (Number(match?.building.height) || 20);
       const top = project(lat, lng, height + 1);
-      const label = (target.codes || []).slice(0, 2).join(" · ") || "Selected course";
-      const width = Math.max(54, label.length * 6.4 + 14);
+      const labels = [...new Set((target.codes || []).map((code) => String(code).trim()).filter(Boolean))];
+      if (!labels.length) labels.push("Selected course");
+      const width = Math.max(54, ...labels.map((label) => label.length * 6.4 + 14));
+      const labelHeight = labels.length * 13 + 4;
+      return { target, index, offCampus, top, labels, width, labelHeight };
+    });
+
+    const pinRects = resolved.map(({ top }) => ({ left: top[0] - 12, right: top[0] + 12, top: top[1] - 31, bottom: top[1] + 2 }));
+    const placedRects = [];
+    const overlaps = (a, b, gap = 5) =>
+      a.left < b.right + gap && a.right + gap > b.left && a.top < b.bottom + gap && a.bottom + gap > b.top;
+    const placeLabel = (item) => {
+      const [anchorX, anchorY] = item.top;
+      const { width, labelHeight } = item;
+      const candidates = [];
+      const add = (centerX, top, cost) => candidates.push({
+        left: centerX - width / 2,
+        right: centerX + width / 2,
+        top,
+        bottom: top + labelHeight,
+        centerX,
+        cost,
+      });
+      const above = anchorY - 35 - labelHeight;
+      add(anchorX, above, 0);
+      const sideOffset = width / 2 + 22;
+      add(anchorX - sideOffset, anchorY - labelHeight / 2 - 18, 22);
+      add(anchorX + sideOffset, anchorY - labelHeight / 2 - 18, 22);
+      add(anchorX - sideOffset, above, 30);
+      add(anchorX + sideOffset, above, 30);
+      for (let level = 1; level <= 10; level += 1) {
+        const raise = level * (labelHeight + 8);
+        add(anchorX, above - raise, raise);
+        add(anchorX - sideOffset, above - raise, raise + 30);
+        add(anchorX + sideOffset, above - raise, raise + 30);
+      }
+      const below = anchorY + 15;
+      add(anchorX, below, labelHeight + 42);
+      add(anchorX - sideOffset, below, labelHeight + 62);
+      add(anchorX + sideOffset, below, labelHeight + 62);
+
+      const isClear = (candidate) => candidate.left >= 4 && candidate.right <= VIEW.width - 4
+        && candidate.top >= 4 && candidate.bottom <= VIEW.height - 4
+        && !pinRects.some((rect) => overlaps(candidate, rect))
+        && !placedRects.some((rect) => overlaps(candidate, rect));
+      let chosen = candidates.find(isClear);
+
+      // Very dense schedules get a nearby open grid position rather than hiding a label.
+      if (!chosen) {
+        const grid = [];
+        for (let row = 0; row <= VIEW.height - labelHeight - 8; row += labelHeight + 10) {
+          for (let column = 4; column <= VIEW.width - width - 4; column += width + 10) {
+            const centerX = column + width / 2;
+            grid.push({
+              left: column,
+              right: column + width,
+              top: row + 4,
+              bottom: row + 4 + labelHeight,
+              centerX,
+              cost: Math.hypot(centerX - anchorX, row + 4 - above),
+            });
+          }
+        }
+        grid.sort((a, b) => a.cost - b.cost);
+        chosen = grid.find(isClear) || candidates[candidates.length - 1];
+      }
+      placedRects.push(chosen);
+      return chosen;
+    };
+
+    for (const item of [...resolved].sort((a, b) => b.labelHeight - a.labelHeight || a.index - b.index)) {
+      item.labelRect = placeLabel(item);
+    }
+
+    return resolved.map(({ target, index, offCampus, top, labels, width, labelHeight, labelRect }) => {
+      const [anchorX, anchorY] = top;
+      const labelTop = labelRect.top - anchorY;
+      const labelLeft = labelRect.left - anchorX;
+      const labelCenter = labelRect.centerX - anchorX;
+      const labelRows = labels.map((label, labelIndex) =>
+        `<text class="course-cursor-label" x="${labelCenter}" y="${labelTop + 10 + labelIndex * 13}" text-anchor="middle">${escapeXml(label)}</text>`
+      ).join("");
+      const labelIsAbove = labelRect.bottom <= anchorY - 31;
+      const labelIsLeft = labelRect.right <= anchorX - 12;
+      const labelIsRight = labelRect.left >= anchorX + 12;
+      const leader = labelIsAbove && Math.abs(labelCenter) < 1
+        ? ""
+        : labelIsAbove
+          ? `<path class="course-cursor-leader" d="M0 -31 L${labelCenter} ${labelTop + labelHeight + 2}"/>`
+          : labelIsLeft
+            ? `<path class="course-cursor-leader" d="M-11 -19 L${labelRect.right - anchorX - 2} ${labelTop + labelHeight / 2}"/>`
+            : labelIsRight
+              ? `<path class="course-cursor-leader" d="M11 -19 L${labelLeft + 2} ${labelTop + labelHeight / 2}"/>`
+              : "";
       return `<g class="campus-course-cursor ${offCampus ? "off-campus" : ""}" transform="translate(${top[0]} ${top[1]})" data-course-cursor="${index}">
-        <title>${escapeXml(label)} · ${escapeXml(target.name)}</title>
+        <title>${escapeXml(labels.join(" · "))} · ${escapeXml(target.name)}</title>
+        ${leader}
         <path class="course-cursor-pin" d="${LOCATION_PIN_PATH}"/>
         <circle cx="0" cy="-19" r="3.7" fill="#fff"/>
-        <rect class="course-cursor-label-bg" x="${-width/2}" y="-51" width="${width}" height="16" rx="4"/>
-        <text class="course-cursor-label" y="-40" text-anchor="middle">${escapeXml(label)}</text>
+        <rect class="course-cursor-label-bg" x="${labelLeft}" y="${labelTop}" width="${width}" height="${labelHeight}" rx="4"/>
+        ${labelRows}
         ${offCampus ? `<text class="course-cursor-destination" y="14" text-anchor="middle">↑ ${escapeXml(target.name)}</text>` : ""}
       </g>`;
 
@@ -1149,6 +1242,96 @@
         <path d="M${baseX} ${baseY}L${trunkX} ${trunkY}" stroke="#796c52" stroke-width=".72"/>`;
       return [{faces,trunk}];
     });
+  }
+
+  function drawRoadLabels(projectLevel, roadWays, centralBuildings) {
+    if (!MODEL_STATE.labels || !MODEL_STATE.roads) return "";
+    const names = [["Broadway", "Broadway"], ["Amsterdam Avenue", "Amsterdam Ave"], ["College Walk", "College Walk"]];
+    const buildingRects = centralBuildings.flatMap(({ building, center }) => {
+      if (!building.poly?.length) return [];
+      const base = campusElevation(...center);
+      const vertices = building.poly.flatMap(([lat, lng]) => [
+        projectLevel(lat, lng, base),
+        projectLevel(lat, lng, base + (Number(building.height) || 16)),
+      ]);
+      const xs = vertices.map(([x]) => x);
+      const ys = vertices.map(([, y]) => y);
+      return [{ left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }];
+    });
+    const labelRects = [];
+    const gap = 8;
+    const clear = (rect) => rect.left >= 8 && rect.right <= VIEW.width - 8
+      && rect.top >= 8 && rect.bottom <= VIEW.height - 8
+      && !buildingRects.some((building) => rect.left < building.right + gap && rect.right + gap > building.left
+        && rect.top < building.bottom + gap && rect.bottom + gap > building.top)
+      && !labelRects.some((other) => rect.left < other.right + gap && rect.right + gap > other.left
+        && rect.top < other.bottom + gap && rect.bottom + gap > other.top);
+    const labels = names.flatMap(([name, label]) => {
+      const runs = roadWays.filter((way) => way.tags.name === name)
+        .flatMap((way) => clipGeometryRuns(way.geometry));
+      runs.sort((a, b) => geometryLengthMeters(b) - geometryLengthMeters(a));
+      const longest = runs[0];
+      if (!longest) return [];
+      const index = Math.floor((longest.length - 1) / 2);
+      const a = longest[index];
+      const b = longest[index + 1];
+      const anchor = projectLevel((a.lat + b.lat) / 2, (a.lon + b.lon) / 2, 1);
+      const width = Math.max(84, label.length * 7.2 + 32);
+      return [{ name, label, anchorX: anchor[0], anchorY: anchor[1] - 7, width, height: 24 }];
+    }).sort((a, b) => b.width - a.width);
+
+    for (const item of labels) {
+      let chosen = null;
+      const directions = [0, -Math.PI / 2, Math.PI / 2, Math.PI, -Math.PI / 4, Math.PI / 4,
+        -3 * Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 6, Math.PI / 6, -5 * Math.PI / 6, 5 * Math.PI / 6];
+      for (let radius = 0; radius <= 480 && !chosen; radius += radius === 0 ? 20 : 16) {
+        const steps = radius === 0 ? [0] : directions;
+        for (const direction of steps) {
+          const centerX = item.anchorX + Math.cos(direction) * radius;
+          const centerY = item.anchorY + Math.sin(direction) * radius;
+          const rect = {
+            left: centerX - item.width / 2,
+            right: centerX + item.width / 2,
+            top: centerY - item.height / 2,
+            bottom: centerY + item.height / 2,
+            centerX,
+            centerY,
+          };
+          if (clear(rect)) { chosen = rect; break; }
+        }
+      }
+      if (!chosen) {
+        const candidates = [];
+        for (let top = 8; top <= VIEW.height - item.height - 8; top += 18) {
+          for (let left = 8; left <= VIEW.width - item.width - 8; left += 18) {
+            const rect = { left, right: left + item.width, top, bottom: top + item.height,
+              centerX: left + item.width / 2, centerY: top + item.height / 2 };
+            if (clear(rect)) candidates.push(rect);
+          }
+        }
+        candidates.sort((a, b) => Math.hypot(a.centerX - item.anchorX, a.centerY - item.anchorY)
+          - Math.hypot(b.centerX - item.anchorX, b.centerY - item.anchorY));
+        chosen = candidates[0] || { left: item.anchorX - item.width / 2, right: item.anchorX + item.width / 2,
+          top: item.anchorY - item.height / 2, bottom: item.anchorY + item.height / 2,
+          centerX: item.anchorX, centerY: item.anchorY };
+      }
+      item.rect = chosen;
+      labelRects.push(chosen);
+    }
+
+    return labels.map(({ label, anchorX, anchorY, width, height, rect }) => {
+      const edgeX = clamp(anchorX, rect.left, rect.right);
+      const edgeY = clamp(anchorY, rect.top, rect.bottom);
+      const leader = Math.hypot(anchorX - edgeX, anchorY - edgeY) > 10
+        ? `<path class="campus-road-label-leader-halo" d="M${anchorX} ${anchorY}L${edgeX} ${edgeY}"/><path class="campus-road-label-leader" d="M${anchorX} ${anchorY}L${edgeX} ${edgeY}"/>`
+        : "";
+      return `${leader}<g class="campus-road-label" transform="translate(${rect.left} ${rect.top})">
+        <rect class="campus-road-label-bg" width="${width}" height="${height}" rx="6"/>
+        <path class="campus-road-label-pin" d="${LOCATION_PIN_PATH}" transform="translate(10 18) scale(.46)"/>
+        <circle class="campus-road-label-pin-center" cx="10" cy="9.25" r="1.65"/>
+        <text class="campus-road-label-text" x="20" y="15.5">${escapeXml(label)}</text>
+      </g>`;
+    }).join("");
   }
 
   function renderCampusModel(selectedName = MODEL_STATE.selected) {
@@ -1409,20 +1592,7 @@
       ...trees.map(({faces})=>({faces})),
       ...monuments,
     ]);
-    const roadLabels = MODEL_STATE.labels && MODEL_STATE.roads ? [
-      ["Broadway", "Broadway"], ["Amsterdam Avenue", "Amsterdam Ave"], ["College Walk", "College Walk"],
-    ].map(([name, label]) => {
-      const runs = roadWays.filter((way) => way.tags.name === name)
-        .flatMap((way) => clipGeometryRuns(way.geometry));
-      runs.sort((a, b) => geometryLengthMeters(b) - geometryLengthMeters(a));
-      const longest = runs[0];
-      if (!longest) return "";
-      const index = Math.floor((longest.length - 1) / 2);
-      const a = longest[index];
-      const b = longest[index + 1];
-      const point = project((a.lat + b.lat) / 2, (a.lon + b.lon) / 2, 1);
-      return `<text class="campus-model-watermark" x="${point[0]}" y="${point[1] - 7}" text-anchor="middle">${label}</text>`;
-    }).join("") : "";
+    const roadLabels = drawRoadLabels(projectLevel, roadWays, centralBuildings);
 
     const tooltip = host.parentElement?.querySelector(".campus-building-tooltip");
     if (tooltip) tooltip.hidden = true;

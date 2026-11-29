@@ -18,6 +18,7 @@
  *   node crawler.mjs bundle --with-enrollment        # 同时合并最新选课人数
  *   node crawler.mjs bundle --all                    # 生成完整目录（全部院系）
  *   node crawler.mjs bundle --depts COMS,QMSS        # 只保留指定院系
+ *   node crawler.mjs eligibility 2027-Spring         # 导出完整描述/目录备注中的限制信息
  *   node crawler.mjs sample                           # bundle 的别名
  */
 
@@ -244,6 +245,102 @@ async function buildBundle(out, depts, fromLocal, all, enrollLocal, withEnrollme
   console.log(`已写入 ${rows.length} 条记录（${raw.length} 条中的 ${rows.length} 条）-> ${w.jsonPath} 与 ${w.jsPath}`);
 }
 
+const ELIGIBILITY_CANDIDATE = /\b(?:only\s+to|only\s+for|only\s+open\s+to|open\s+only\s+to|limited\s+to|restricted\s+to|reserved\s+for|must\s+have\s+declared|enrollment\s+(?:is\s+)?limited\s+to|students?\s+only|majors?\s+only|priority\b|no\s+[^.;!?]{1,120}\b(?:students?|majors?|program|department)|not\s+(?:open|available|eligible)\s+to|approval(?:s)?\s+required|permission\s+of\s+(?:the\s+)?instructor|open\s+to\s+[^.;!?]{1,120}\s+majors?)\b/i;
+
+function decodeDocText(value) {
+  return String(value || "")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/p\s*>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&ldquo;|&rdquo;/gi, '"')
+    .replace(/&lsquo;|&rsquo;/gi, "'")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&ndash;/gi, "–")
+    .replace(/&hellip;/gi, "…")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function docRow(html, label) {
+  const safe = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = html.match(new RegExp(`<tr>\\s*<th[^>]*>\\s*${safe}\\s*<\\/th>\\s*<td[^>]*>([\\s\\S]*?)<\\/td>\\s*<\\/tr>`, "i"));
+  return match ? decodeDocText(match[1]) : "";
+}
+
+async function fetchEligibilityPage(url) {
+  if (!url) return {};
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(12000), headers: { "User-Agent": "antivergil-course-eligibility/1.0" } });
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      const html = await response.text();
+      return {
+        description: docRow(html, "Course Description"),
+        note: docRow(html, "Note"),
+        approvals: docRow(html, "Approvals Required"),
+      };
+    } catch (error) {
+      lastError = error;
+      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+  }
+  return { fetchError: lastError?.message || "Directory details unavailable" };
+}
+
+async function buildEligibilityBundle(term, out, depts) {
+  const url = `${MIRROR}/classes/${term}.json`;
+  console.error(`下载课程目录 ${url} ...`);
+  const raw = await json(url);
+  const wanted = depts ? new Set(depts.map((d) => d.trim().toUpperCase())) : null;
+  const rows = raw.filter((rec) => {
+    const code = (rec.department_code || "").toUpperCase();
+    if (wanted ? !wanted.has(code) : !isFocused(rec)) return false;
+    return true;
+  });
+  const output = {};
+  let cursor = 0;
+  let finished = 0;
+  const workers = Array.from({ length: 16 }, async () => {
+    while (cursor < rows.length) {
+      const rec = rows[cursor++];
+      const fromDirectory = await fetchEligibilityPage(rec.link);
+      const description = fromDirectory.description || rec.course_descr || "";
+      const note = fromDirectory.note || "";
+      const approvals = fromDirectory.approvals || "";
+      const hasEligibilitySignal = Boolean(rec.open_to?.length)
+        || ELIGIBILITY_CANDIDATE.test(description)
+        || ELIGIBILITY_CANDIDATE.test(note)
+        || ELIGIBILITY_CANDIDATE.test(approvals)
+        || ELIGIBILITY_CANDIDATE.test(rec.course_descr || "");
+      if (rec.class_id && hasEligibilitySignal) {
+        output[rec.class_id] = {
+          description,
+          ...(note && note.toLowerCase() !== "none" ? { note } : {}),
+          ...(approvals && approvals.toLowerCase() !== "none" ? { approvals } : {}),
+        };
+      }
+      finished++;
+      if (finished % 100 === 0 || finished === rows.length) console.error(`课程详情 ${finished}/${rows.length}`);
+    }
+  });
+  await Promise.all(workers);
+  const normalizedTerm = term.replace(/-/g, "_").toUpperCase();
+  const outPath = path.resolve(__dirname, out);
+  const jsPath = outPath.replace(/\.json$/, ".js");
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(jsPath, `window.COURSE_ELIGIBILITY_${normalizedTerm} = ${JSON.stringify(output)};`);
+  console.log(`已写入 ${Object.keys(output).length} 条课程限制信息 -> ${jsPath}`);
+}
+
 const cmd = process.argv[2] || "sample";
 const deptArg = arg("--depts");
 const outArg = arg("--out");
@@ -284,6 +381,9 @@ try {
       arg("--enroll-local"),
       hasFlag("--with-enrollment"),
     );
+  } else if (cmd === "eligibility") {
+    const term = process.argv[3] || DEFAULT_TERM;
+    await buildEligibilityBundle(term, outArg || `data/course-eligibility-${term}.json`, deptArg ? deptArg.split(",") : null);
   } else {
     console.log("未知命令。用法见文件头部注释：list | fetch <term> | sample");
   }

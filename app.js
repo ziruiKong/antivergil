@@ -1532,26 +1532,191 @@ const COURSE_REGISTRATION_GROUPS = {
   },
 };
 
+const PROFILE_MAJOR_PROGRAM_ALIASES = {
+  "computer-science": ["computer science", "computer science department"],
+  "data-science": ["data science"],
+  economics: ["economics", "economics majors"],
+  "financial-engineering": ["financial engineering", "msfe", "m.s. program in fe", "fe students"],
+  "operations-research": ["operations research", "industrial engineering", "ieor", "or:ems", "or:fe"],
+  mathematics: ["mathematics", "math majors"],
+  statistics: ["statistics major", "statistics majors", "statistics students", "statistics program"],
+  "ma-statistics": ["ma statistics", "ma in statistics", "master of arts in statistics", "ma statistics program"],
+  "statistics-phd": ["statistics phd", "phd in statistics", "phd program in statistics", "stat phd", "stat phd program"],
+  business: ["business & management", "business management"],
+  finance: ["finance", "financial studies"],
+  analytics: ["business analytics", "msba"],
+  qmss: ["qmss", "quantitative methods in the social sciences"],
+  "political-science": ["political science", "political science majors"],
+  "public-policy": ["public policy", "public administration"],
+  sociology: ["sociology", "sociology majors"],
+  psychology: ["psychology", "psychology majors"],
+  history: ["history", "history majors"],
+  english: ["english", "english majors", "english literature"],
+  "art-history": ["art history", "arthistory"],
+  "east-asian-studies": ["east asian studies", "east asian languages and cultures"],
+  biology: ["biology", "biological sciences", "biological science"],
+  chemistry: ["chemistry", "chemical sciences"],
+  physics: ["physics", "astronomy", "astrophysics"],
+  "public-health": ["public health", "epidemiology", "health policy"],
+  journalism: ["journalism", "reporting"],
+  law: ["law", "legal studies"],
+  education: ["education", "teaching"],
+};
+
+const DEPARTMENT_MAJOR_IDS = {
+  IEOR: ["financial-engineering", "operations-research", "analytics"],
+  STAT: ["statistics"],
+  COMS: ["computer-science"],
+  ECON: ["economics"],
+  MATH: ["mathematics"],
+  POLS: ["political-science"],
+  SOCI: ["sociology"],
+  PSYC: ["psychology"],
+  HIST: ["history"],
+  ENGL: ["english"],
+  AHIS: ["art-history"],
+  BIOL: ["biology"],
+  CHEM: ["chemistry"],
+  PHYS: ["physics"],
+  JOUR: ["journalism"],
+  EDUC: ["education"],
+};
+
+function eligibilityMetadata(section) {
+  const termKey = String(state.term || "").replace(/-/g, "_").toUpperCase();
+  const index = window[`COURSE_ELIGIBILITY_${termKey}`] || {};
+  return index[section?.classId] || index[String(section?.callNumber || "")] || null;
+}
+
+function normalizedEligibilityText(value) {
+  return String(value || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+}
+
+function hasPhrase(text, phrase) {
+  const normalizedText = ` ${normalizedEligibilityText(text)} `;
+  const normalizedPhrase = normalizedEligibilityText(phrase);
+  return Boolean(normalizedPhrase && normalizedText.includes(` ${normalizedPhrase} `));
+}
+
+function academicRestrictionRules(section) {
+  const metadata = eligibilityMetadata(section);
+  const description = metadata?.description || section?.desc || "";
+  const sources = [description, metadata?.note, metadata?.approvals].filter(Boolean);
+  const patterns = [
+    { type: "exclude", regex: /\b(?:no|not\s+open\s+to|not\s+available\s+to|not\s+eligible\s+for|excluding)\s+([^.;!?]+)/gi },
+    { type: "priority", regex: /\bpriority\s+(?:(?:registration|enrollment)\s+)?(?:(?:is|given|will\s+be\s+given)\s+)?(?:to|for)\s+([^.;!?]+)/gi },
+    { type: "priority", regex: /\bpriority\s+([^.;!?]+)/gi },
+    { type: "include", regex: /\b(?:enrollment\s+(?:is\s+)?limited\s+to|limited\s+to)\s+([^.;!?]+)/gi },
+    { type: "include", regex: /\b(?:open\s+only\s+to|only\s+open\s+to|only\s+to|only\s+for|restricted\s+to|reserved\s+for)\s+([^.;!?]+)/gi },
+    { type: "include", regex: /\b(?:students?\s+must\s+have\s+declared\s+a\s+major\s+in|must\s+have\s+declared\s+a\s+major\s+in)\s+([^.;!?]+)/gi },
+    { type: "include", regex: /\bstudents?\s+in\s+(?:the\s+)?([^.;!?]{2,120}?\s+(?:program|department|track))\s+only\b/gi },
+    { type: "include", regex: /\b((?:[A-Z][A-Za-z0-9&/.-]*\s+){0,8}(?:students?|majors?|candidates?|concentrators?))\s+only\b/g },
+    { type: "include", regex: /\bopen\s+to\s+([^.;!?]{2,140}?\b(?:majors?|students?|candidates?|concentrators?)\b[^.;!?]{0,40}?\bonly)\b/gi },
+    { type: "include", regex: /\bopen\s+to\s+([^.;!?]{2,140}?\b(?:majors?|majoring\s+in)\b[^.;!?]{0,40})/gi },
+    { type: "level", regex: /\b((?:(?:undergraduate|graduate|doctoral|Ph\.?D\.?)\s+)?students?)\s+only\b/gi },
+  ];
+  const rules = new Map();
+  for (const source of sources) {
+    for (const { type, regex } of patterns) {
+      regex.lastIndex = 0;
+      for (const match of source.matchAll(regex)) {
+        const target = String(match[1] || "").trim().replace(/\s+/g, " ").replace(/[,;]+$/, "");
+        if (!target) continue;
+        const namedProgram = /\b(?:major(?:s|ing)?|program|department|track|concentration|fellows?|scholars?|candidates?)\b/i.test(target)
+          || /\b(?:QMSS|IEOR|MSBA|MSFE|MSAI|OR:EMS|OR:FE|MS&E|BFO|WGSS)\b/i.test(target)
+          || /\bMA\s+Statistics\b|\bStatistics\s+(?:Ph\.?D\.?|doctoral)\b/i.test(target);
+        const levelOnly = /\b(?:undergraduate|graduate|doctoral|Ph\.?D\.?)\s+students?\b/i.test(target);
+        if (type === "level" && !levelOnly) continue;
+        if (type !== "level" && !namedProgram) continue;
+        const key = `${type}:${normalizedEligibilityText(target)}`;
+        if (!rules.has(key)) rules.set(key, { type, target });
+      }
+    }
+  }
+  return [...rules.values()];
+}
+
+function approvalRequirementText(section) {
+  const metadata = eligibilityMetadata(section);
+  const official = String(metadata?.approvals || "").trim();
+  if (official && !/^none\.?$/i.test(official)) return official;
+  const source = metadata?.description || section?.desc || "";
+  const described = String(source).match(/[^.!?]*(?:application|permission|approval)[^.!?]*(?:required|must|reviewed|approved|permission|approval)[^.!?]*/i);
+  return described?.[0]?.trim() || "No special approval listed";
+}
+
+function allowedMajorsInRestriction(rule) {
+  const clause = typeof rule === "string" ? rule : rule?.target || "";
+  const ids = new Set();
+  for (const [id, aliases] of Object.entries(PROFILE_MAJOR_PROGRAM_ALIASES)) {
+    if (aliases.some((alias) => hasPhrase(clause, alias))) ids.add(id);
+  }
+  for (const code of Object.keys(DEPARTMENT_MAJOR_IDS)) {
+    if (new RegExp(`(^|[^A-Z0-9])${code}(?=[^A-Z0-9]|$)`, "i").test(clause)) {
+      DEPARTMENT_MAJOR_IDS[code].forEach((id) => ids.add(id));
+    }
+  }
+  if (/\b(?:MSAI|M\.S\.\s*(?:program\s+in\s+)?artificial intelligence)\b/i.test(clause)) {
+    ids.add("computer-science");
+    ids.add("data-science");
+  }
+  if (ids.has("ma-statistics") || ids.has("statistics-phd")) ids.delete("statistics");
+  return ids;
+}
+
+function majorRestrictionWarning(sections, profile) {
+  if (!profile?.major) return null;
+  const rules = [...new Map((sections || []).flatMap(academicRestrictionRules).map((rule) => [`${rule.type}:${normalizedEligibilityText(rule.target)}`, rule])).values()];
+  const mismatches = rules.filter((rule) => {
+    if (rule.type === "priority") return false;
+    if (rule.type === "level") {
+      if (/\b(?:undergraduate)\s+students?\b/i.test(rule.target)) return profile.stage !== "undergraduate";
+      if (/\b(?:graduate|doctoral|Ph\.?D\.?)\s+students?\b/i.test(rule.target)) return profile.stage !== "graduate";
+      return false;
+    }
+    const audience = allowedMajorsInRestriction(rule);
+    if (rule.type === "exclude") return audience.has(profile.major);
+    return audience.size ? !audience.has(profile.major) : true;
+  });
+  if (!mismatches.length) return null;
+  return {
+    rules,
+    mismatches,
+    message: mismatches.some((rule) => rule.type === "exclude") ? "Your major is excluded." : "Your major may not meet the restriction.",
+  };
+}
+
 function courseRegistrationWarning(sections, profile = currentProfile()) {
-  if (state.school !== "columbia" || !profile) return null;
-  const groups = COURSE_REGISTRATION_GROUPS[profile.stage]?.[profile.school];
+  if (state.school !== "columbia") return null;
   const entries = Array.isArray(sections) ? sections : [];
-  if (!groups?.length || !entries.length) return null;
+  if (!entries.length) return null;
   const restrictions = entries.map((section) => Array.isArray(section.openTo) ? section.openTo : []);
-  // An empty list means the source does not state a school restriction.
-  if (restrictions.some((allowed) => !allowed.length)) return null;
-  if (restrictions.some((allowed) => allowed.some((group) => groups.includes(group)))) return null;
-  const listedGroups = [...new Set(restrictions.flat())];
+  const restrictedSections = restrictions.filter((allowed) => allowed.length);
+  const listedGroups = [...new Set(restrictedSections.flat())];
+  const groups = profile && COURSE_REGISTRATION_GROUPS[profile.stage]?.[profile.school];
+  let schoolRestricted = false;
+  if (restrictedSections.length && !restrictions.some((allowed) => !allowed.length)) {
+    if (!groups?.length) {
+      schoolRestricted = true;
+    } else if (!restrictedSections.some((allowed) => allowed.some((group) => groups.includes(group)))) {
+      schoolRestricted = true;
+    }
+  }
+  const majorWarning = majorRestrictionWarning(entries, profile);
+  if (!schoolRestricted && !majorWarning) return null;
   return {
     listedGroups,
-    message: `Your selected school is not included in this course's listed registration groups (${listedGroups.join(", ")}). Confirm eligibility in Vergil.`,
+    majorRestrictions: majorWarning?.rules || [...new Map(entries.flatMap(academicRestrictionRules).map((rule) => [`${rule.type}:${normalizedEligibilityText(rule.target)}`, rule])).values()],
+    message: schoolRestricted && majorWarning ? "School and major restrictions may apply."
+      : schoolRestricted ? "School restriction applies."
+        : majorWarning?.message || "Eligibility restriction applies.",
   };
 }
 
 function cardHTML(course, opts = {}) {
   const sec = course.sections;
   const one = course.section || course.sections[0];
-  const registrationWarning = courseRegistrationWarning(sec);
+  const registrationWarning = courseRegistrationWarning([one]);
   const instructorEntries = [...new Map(sec.map((section) => {
     if (section.instructor && section.instructor !== "Staff") {
       return [section.instructor, { name: section.instructor, recent: false }];
@@ -1642,6 +1807,7 @@ function cardHTML(course, opts = {}) {
   return `
     <div class="course-card" data-code="${esc(course.code)}" data-section="${esc(one.classId || "")}">
       <span class="stamp-shape" aria-hidden="true"></span>
+      ${registrationWarning ? `<span class="course-eligibility-warning" role="img" aria-label="${esc(registrationWarning.message)}" title="${esc(registrationWarning.message)}">!</span>` : ""}
       <div class="cc-main">
         <div class="cc-title" title="${esc(course.title)}" data-full-title="${esc(course.title)}">${esc(course.title)}</div>
         <div class="cc-code-row">
@@ -1649,7 +1815,6 @@ function cardHTML(course, opts = {}) {
             <span class="cc-code">${esc(course.code)}</span>
             <span class="chip section-chip">Section ${esc(sectionLabel(one))}</span>
           </span>
-          ${registrationWarning ? `<span class="course-eligibility-warning" role="img" aria-label="${esc(registrationWarning.message)}" title="${esc(registrationWarning.message)}">!</span>` : ""}
         </div>
         <div class="cc-meta">
           ${firstInstructor
@@ -2269,6 +2434,18 @@ function openCourse(code, sectionId = "") {
   const prereqHTML = renderPrereqs(selected.prereqs);
   const openToHTML = selected.openTo?.length ? selected.openTo.map((school) => esc(school)).join(", ") : "No school restriction listed";
   const eligibilityWarning = courseRegistrationWarning([selected]);
+  const majorRestrictionRules = academicRestrictionRules(selected);
+  const majorRestrictionHTML = majorRestrictionRules.length
+    ? majorRestrictionRules.map((rule) => {
+      const label = rule.type === "exclude" ? "Excluded"
+        : rule.type === "priority" ? "Priority"
+          : rule.type === "level" ? "Enrollment level"
+            : "Limited to";
+      const target = rule.target.replace(/\bMA STATISTICS PROGRAM STUDENTS\b/i, "M.A. Statistics students");
+      return `${label}: ${esc(target)}`;
+    }).join("; ")
+    : "No major-specific restriction listed";
+  const approvalText = approvalRequirementText(selected);
   const description = (c.sections.find((s) => s.desc?.trim())?.desc || "")
     .trim().replace(/^Description\.\s*/i, "") || "No description available.";
   const an = enrollAnalysis(selectedCard);
@@ -2319,7 +2496,9 @@ function openCourse(code, sectionId = "") {
         <section class="course-section-details" aria-label="Teaching sections">
           <div class="m-grid">
             <div class="m-prereq-cell"><b>Prerequisites</b>${prereqHTML || "None listed"}</div>
-            <div class="m-prereq-cell"><b>Registration eligibility</b><span>${openToHTML}</span>${eligibilityWarning ? `<span class="course-eligibility-note is-warning"><b aria-hidden="true">!</b>${esc(eligibilityWarning.message)}</span>` : ""}<small>Check Vergil for current enrollment rules and permissions.</small></div>
+            <div class="m-prereq-cell"><b>School access (Open To)</b><span>${openToHTML}</span></div>
+            <div class="m-prereq-cell"><b>Major / program restrictions</b><span>${majorRestrictionHTML}</span>${eligibilityWarning ? `<span class="course-eligibility-note is-warning"><b aria-hidden="true">!</b>${esc(eligibilityWarning.message)}</span>` : ""}<small>Confirm current restrictions in Vergil.</small></div>
+            <div class="m-prereq-cell"><b>Approvals required</b><span>${esc(approvalText)}</span></div>
           </div>
           <h3 class="section-title m-folder-section-title">Section details</h3>
           <div class="course-sections-scroll"><table class="sections-table">

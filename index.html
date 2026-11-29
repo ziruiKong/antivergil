@@ -48,7 +48,7 @@
   <title>Antivergil</title>
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-  <link rel="stylesheet" href="styles.css?v=registration-eligibility-1-school-account-1-20261127-miami-cards-4" />
+  <link rel="stylesheet" href="styles.css?v=road-labels-stronger-20261128-1" />
 </head>
 <body>
   <svg class="ink-filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -328,9 +328,7 @@
         <div class="campus-model-main">
           <div class="campus-model-viewport" id="campus-model-viewport">
             <svg id="campus-model-svg" viewBox="0 0 1500 960" role="img" aria-label="Columbia University main campus map"></svg>
-            <div id="campus-street-map" aria-label="Campus street map" hidden></div>
             <div class="campus-live-controls">
-              <button type="button" id="campus-base-switch" aria-pressed="false">Street map</button>
               <button type="button" id="campus-locate" aria-pressed="false">Locate me</button>
               <button type="button" id="campus-share-location" aria-pressed="false" hidden>Share with friends</button>
               <span id="campus-location-status" role="status"></span>
@@ -339,12 +337,6 @@
             <div class="campus-model-compass" aria-hidden="true">
               <span>N</span><i></i><small>Broadway</small>
             </div>
-          </div>
-          <div class="campus-model-legend">
-            <span><i class="landmark"></i>Landmark model</span>
-            <span><i class="building"></i>Building massing</span>
-            <span><i class="walk"></i>Roads & walkways</span>
-            <span class="campus-model-source">OSM geometry · NYC building footprints</span>
           </div>
         </div>
         <aside class="campus-model-rail" id="campus-model-rail">
@@ -359,10 +351,6 @@
             </label>
             <div class="cloud-schedule-status" data-cloud-schedule-status hidden aria-live="polite"></div>
             <div id="map-list" class="cal-list campus-model-course-list"></div>
-            <div class="campus-model-links">
-              <a id="map-open-earth" href="https://earth.google.com/web/@40.8077,-73.9621,20a,800d,35y,0h,0t,0r" target="_blank" rel="noopener">Google Earth ↗</a>
-              <a id="map-open-apple" href="https://maps.apple.com/?ll=40.8077,-73.9621&q=Columbia%20University&t=k" target="_blank" rel="noopener">Apple Maps ↗</a>
-            </div>
           </div>
         </aside>
       </div>
@@ -405,18 +393,19 @@
   <script src="data/buildings.js"></script>
   <script src="data/campus-3d.js?v=20261122-campus-model"></script>
   <script src="data/campus-osm.js?v=20261122-campus-greenery-2"></script>
-  <script src="campus-model.js?v=20261125-campus-live"></script>
+  <script src="campus-model.js?v=20261128-campus-road-callouts"></script>
   <script src="data/courses-2026-Fall.js"></script>
   <script src="data/courses-2026-Spring.js"></script>
   <script src="data/courses-2027-Spring.js"></script>
+  <script src="data/course-eligibility-2027-Spring.js?v=20261128-all-course-rules"></script>
   <script src="data/enrollment-history/latest.js"></script>
   <script src="data/enrollment-history/index.js"></script>
   <script src="data/maps-config.js"></script>
   <script src="data/auth-config.js?v=20261126-privacy-1"></script>
-  <script src="profile-store.js?v=20261125-all-accounts-1"></script>
+  <script src="profile-store.js?v=20261128-ma-stat-programs"></script>
   <script src="schedule-cloud.js?v=20261127-oxford-1"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
   <script src="campus-social.js?v=20261127-oxford-2"></script>
-  <script src="app.js?v=registration-eligibility-1-school-account-1-20261127-miami-cards-9"></script>
+  <script src="app.js?v=registration-eligibility-all-rules-20261128"></script>
 </body>
 </html>
