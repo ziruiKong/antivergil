@@ -745,7 +745,6 @@ const NAV = [
   ["browse", "Browse"],
   ["community", "Community"],
   ["analysis", "Enrollment"],
-  ["planner", "Plan"],
   ["calendar", "Calendar"],
   ["map", "Map"],
 ];
@@ -1540,8 +1539,15 @@ const PROFILE_MAJOR_PROGRAM_ALIASES = {
   "operations-research": ["operations research", "industrial engineering", "ieor", "or:ems", "or:fe"],
   mathematics: ["mathematics", "math majors"],
   statistics: ["statistics major", "statistics majors", "statistics students", "statistics program"],
-  "ma-statistics": ["ma statistics", "ma in statistics", "master of arts in statistics", "ma statistics program"],
-  "statistics-phd": ["statistics phd", "phd in statistics", "phd program in statistics", "stat phd", "stat phd program"],
+  "ma-statistics": [
+    "ma statistics", "ma in statistics", "master of arts in statistics", "ma statistics program",
+    "ma statistics students", "ma students in statistics", "students in ma statistics",
+    "m a statistics", "m a in statistics", "m a statistics program", "m a students in statistics",
+  ],
+  "statistics-phd": [
+    "statistics phd", "phd in statistics", "phd program in statistics", "stat phd", "stat phd program",
+    "statistics phd students", "phd students in statistics", "statistics doctoral students",
+  ],
   business: ["business & management", "business management"],
   finance: ["finance", "financial studies"],
   analytics: ["business analytics", "msba"],
@@ -1609,6 +1615,8 @@ function academicRestrictionRules(section) {
     { type: "include", regex: /\b(?:enrollment\s+(?:is\s+)?limited\s+to|limited\s+to)\s+([^.;!?]+)/gi },
     { type: "include", regex: /\b(?:open\s+only\s+to|only\s+open\s+to|only\s+to|only\s+for|restricted\s+to|reserved\s+for)\s+([^.;!?]+)/gi },
     { type: "include", regex: /\b(?:students?\s+must\s+have\s+declared\s+a\s+major\s+in|must\s+have\s+declared\s+a\s+major\s+in)\s+([^.;!?]+)/gi },
+    { type: "include", regex: /\b(?:for|to|provide(?:s|d)?|admitted\s+to)\s+((?:M\.?A\.?|Master\s+of\s+Arts)(?:\s+students?\s+in\s+(?:the\s+)?)?(?:\s+in\s+)?Statistics(?:\s+(?:students?|program))?|students?\s+in\s+(?:the\s+)?(?:M\.?A\.?|Master\s+of\s+Arts)\s+(?:in\s+)?Statistics\s+program)\b/gi },
+    { type: "include", regex: /\b(?:for|to|provide(?:s|d)?|admitted\s+to)\s+((?:Statistics|STAT)\s+(?:Ph\.?D\.?|doctoral)(?:\s+program)?\s+students?)\b/gi },
     { type: "include", regex: /\bstudents?\s+in\s+(?:the\s+)?([^.;!?]{2,120}?\s+(?:program|department|track))\s+only\b/gi },
     { type: "include", regex: /\b((?:[A-Z][A-Za-z0-9&/.-]*\s+){0,8}(?:students?|majors?|candidates?|concentrators?))\s+only\b/g },
     { type: "include", regex: /\bopen\s+to\s+([^.;!?]{2,140}?\b(?:majors?|students?|candidates?|concentrators?)\b[^.;!?]{0,40}?\bonly)\b/gi },
@@ -1624,7 +1632,7 @@ function academicRestrictionRules(section) {
         if (!target) continue;
         const namedProgram = /\b(?:major(?:s|ing)?|program|department|track|concentration|fellows?|scholars?|candidates?)\b/i.test(target)
           || /\b(?:QMSS|IEOR|MSBA|MSFE|MSAI|OR:EMS|OR:FE|MS&E|BFO|WGSS)\b/i.test(target)
-          || /\bMA\s+Statistics\b|\bStatistics\s+(?:Ph\.?D\.?|doctoral)\b/i.test(target);
+          || /\bM\.?A\.?\s+(?:(?:students?\s+in\s+)?(?:the\s+)?(?:in\s+)?)?Statistics\b|\bMaster\s+of\s+Arts\s+in\s+Statistics\b|\bStatistics\s+(?:Ph\.?D\.?|doctoral)\b/i.test(target);
         const levelOnly = /\b(?:undergraduate|graduate|doctoral|Ph\.?D\.?)\s+students?\b/i.test(target);
         if (type === "level" && !levelOnly) continue;
         if (type !== "level" && !namedProgram) continue;
@@ -1695,12 +1703,9 @@ function courseRegistrationWarning(sections, profile = currentProfile()) {
   const listedGroups = [...new Set(restrictedSections.flat())];
   const groups = profile && COURSE_REGISTRATION_GROUPS[profile.stage]?.[profile.school];
   let schoolRestricted = false;
-  if (restrictedSections.length && !restrictions.some((allowed) => !allowed.length)) {
-    if (!groups?.length) {
-      schoolRestricted = true;
-    } else if (!restrictedSections.some((allowed) => allowed.some((group) => groups.includes(group)))) {
-      schoolRestricted = true;
-    }
+  if (restrictedSections.length) {
+    schoolRestricted = restrictedSections.some((allowed) =>
+      !groups?.length || !allowed.some((group) => groups.includes(group)));
   }
   const majorWarning = majorRestrictionWarning(entries, profile);
   if (!schoolRestricted && !majorWarning) return null;
@@ -1716,7 +1721,7 @@ function courseRegistrationWarning(sections, profile = currentProfile()) {
 function cardHTML(course, opts = {}) {
   const sec = course.sections;
   const one = course.section || course.sections[0];
-  const registrationWarning = courseRegistrationWarning([one]);
+  const registrationWarning = courseRegistrationWarning(course.section ? [one] : sec);
   const instructorEntries = [...new Map(sec.map((section) => {
     if (section.instructor && section.instructor !== "Staff") {
       return [section.instructor, { name: section.instructor, recent: false }];

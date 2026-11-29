@@ -22,25 +22,14 @@
 
   function renderFriends(message = "") {
     if (!panel || !user) return;
-    if (!social) {
-      const needsGoogle = !user.sub;
-      panel.innerHTML = `<div class="my-panel-head"><h2>Friends</h2><span>Share course plans</span></div>
-        <p class="campus-friend-status" role="status" aria-live="polite">${text(message || (needsGoogle ? "Friends will be ready when Google is connected." : "Loading…"))}</p>
-        ${needsGoogle ? `<form class="campus-friend-verify" data-campus-google-verify hidden>
-            <label for="campus-google-code">Verification code</label>
-            <div><input id="campus-google-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code">
-              <button type="submit">Verify</button></div>
-          </form>` : `<a class="campus-friend-connect" href="/login/?next=%2Faccount%2F">Reconnect Google <span aria-hidden="true">↗</span></a>`}`;
-      return;
-    }
-    const incoming = social.friends.filter((friend) => !friend.accepted && !friend.outgoing);
-    const outgoing = social.friends.filter((friend) => !friend.accepted && friend.outgoing);
-    const accepted = social.friends.filter((friend) => friend.accepted);
+    const socialReady = Boolean(social);
+    const needsGoogle = !user.sub;
+    const visibleFriends = (social?.friends || []).filter((friend) => !friend.official);
+    const incoming = visibleFriends.filter((friend) => !friend.accepted && !friend.outgoing);
+    const outgoing = visibleFriends.filter((friend) => !friend.accepted && friend.outgoing);
+    const accepted = visibleFriends.filter((friend) => friend.accepted);
     if (!accepted.some((friend) => friend.code === activeFriend)) activeFriend = accepted[0]?.code;
     const selected = accepted.find((friend) => friend.code === activeFriend);
-    const selectedIsOfficial = Boolean(selected?.official);
-    const canBroadcast = selectedIsOfficial && Boolean(social.officialAdmin);
-    const personalAccepted = accepted.filter((friend) => !friend.official);
     const incomingRows = incoming.map((friend) => `<li class="community-friend-row is-incoming">
       <span class="community-friend-avatar">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
       <div class="community-friend-identity"><b>${text(friend.name)}</b><span>Wants to connect</span></div>
@@ -50,56 +39,42 @@
       <span class="community-friend-avatar">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
       <div class="community-friend-identity"><b>${text(friend.name)}</b><span>Request sent</span></div>
       <div class="community-friend-row-actions"><button data-friend-action="remove" data-code="${text(friend.code)}">Cancel</button></div></li>`).join("");
-    const acceptedRows = personalAccepted.map((friend) => `<li class="community-friend-row">
+    const acceptedRows = accepted.map((friend) => `<li class="community-friend-row">
       <span class="community-friend-avatar">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
       <div class="community-friend-identity"><b>${text(friend.name)}</b><span>Friend</span></div>
       <div class="community-friend-row-actions"><button data-friend-action="open" data-code="${text(friend.code)}">Message</button>
       <button data-friend-action="remove" data-code="${text(friend.code)}">Remove</button></div></li>`).join("");
-    const messages = (social.messages || []).filter((entry) => entry.code === activeFriend);
+    const messages = (social?.messages || []).filter((entry) => entry.code === activeFriend && !entry.official);
     const conversations = accepted.map((friend) => {
-      const last = (social.messages || []).filter((entry) => entry.code === friend.code).at(-1);
+      const last = (social?.messages || []).filter((entry) => entry.code === friend.code && !entry.official).at(-1);
       const unread = Math.max(0, Number(friend.unread) || 0);
-      const displayName = friend.official ? "ANTIVERGIL" : friend.name;
       const preview = last?.attachment?.kind === "schedule"
         ? `${scheduleTermLabel(last.attachment.term)} schedule · ${last.attachment.sections?.length || 0} courses`
         : last?.body || "Start a conversation";
-      return `<button type="button" class="community-conversation ${friend.code === activeFriend ? "is-active" : ""} ${unread ? "has-unread" : ""} ${friend.official ? "is-official" : ""}" data-name="${text(friend.name.toLowerCase())}" data-friend-action="open" data-code="${text(friend.code)}"><span class="community-avatar ${friend.official ? "is-official" : ""}" aria-hidden="true">${friend.official ? '<img src="/assets/favicon.png" alt="">' : text(friend.name.trim().charAt(0).toUpperCase())}</span><span class="community-conversation-copy"><b>${text(displayName)}${friend.official ? '<span class="community-official-badge">Official</span>' : ""}</b><small>${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button>`;
+      return `<button type="button" class="community-conversation ${friend.code === activeFriend ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(friend.name.toLowerCase())}" data-friend-action="open" data-code="${text(friend.code)}"><span class="community-avatar" aria-hidden="true">${text(friend.name.trim().charAt(0).toUpperCase())}</span><span class="community-conversation-copy"><b>${text(friend.name)}</b><small>${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button>`;
     }).join("");
     const normalComposer = `<form id="community-message-form" class="community-compose"><details class="attachment-menu"><summary aria-label="Add attachment">＋</summary><div><label>File or photo<input type="file" data-upload hidden></label><button type="button" data-share-term>Share schedule</button></div></details><label class="community-sr-only" for="community-message-input">Message</label><textarea id="community-message-input" name="body" maxlength="2000" required></textarea><button type="submit" aria-label="Send message" title="Send (Enter)"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form>`;
-    const broadcastComposer = `<form id="community-broadcast-form" class="community-broadcast-compose">
-      <header><span class="community-broadcast-mark" aria-hidden="true"><img src="/assets/favicon.png" alt=""></span><div><b>Official broadcast</b><span>Visible to every user</span></div><output data-broadcast-count>0 / 2000</output></header>
-      <div class="community-broadcast-row"><label class="community-sr-only" for="community-broadcast-input">Announcement</label><textarea id="community-broadcast-input" name="body" maxlength="2000" required placeholder="Write an announcement for everyone…"></textarea><button type="submit" disabled><span>Publish</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>
-    </form>`;
-    const officialReadonly = `<div class="community-official-readonly"><b>ANTIVERGIL updates</b><span>Only the official team can publish here.</span></div>`;
-    const composer = selected ? (selectedIsOfficial ? (canBroadcast ? broadcastComposer : officialReadonly) : normalComposer) : "";
-    const officialFriend = accepted.find((friend) => friend.official);
-    const officialRow = officialFriend ? `<section class="community-official-contact" aria-label="Official account">
-      <span class="community-friend-avatar is-official" aria-hidden="true"><img src="/assets/favicon.png" alt=""></span>
-      <div class="community-friend-identity"><b>${text(officialFriend.name)}</b><span>Announcements and official updates</span></div>
-      <button type="button" data-friend-action="open" data-code="${text(officialFriend.code)}">Open</button>
-    </section>` : "";
-    const chat = selected ? `<header class="community-chat-head"><div>${selected.official ? '<span class="community-chat-avatar" aria-hidden="true"><img src="/assets/favicon.png" alt=""></span>' : ""}<b>${text(selected.name)}</b>${selected.official ? '<span class="community-official-badge">Official</span>' : ""}</div></header>
+    const composer = selected ? normalComposer : "";
+    const chat = selected ? `<header class="community-chat-head"><div><b>${text(selected.name)}</b></div></header>
       <div class="community-messages" aria-live="polite">${messages.length ? messages.map((entry) => `<div class="community-message ${entry.mine ? "is-mine" : ""} ${entry.official ? "is-official" : ""} ${entry.pending ? "is-pending" : ""} ${entry.attachment?.kind === "schedule" ? "has-schedule" : entry.attachment?.kind === "file" ? `has-file ${String(entry.attachment.mime || "").startsWith("image/") ? "has-image" : ""}` : entry.attachment?.kind === "ad" ? "has-ad" : ""}">${messageContent(entry)}<div class="community-message-meta"><time datetime="${text(entry.createdAt)}">${text(new Date(entry.createdAt).toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}))}</time>${entry.mine ? `<span class="community-read-state ${entry.pending ? "is-sending" : entry.readAt ? "is-read" : "is-delivered"}">${entry.pending ? "Sending" : entry.readAt ? "Read" : "Delivered"}</span>` : ""}</div></div>`).join("") : '<p class="community-chat-empty">Say hello to start your conversation.</p>'}</div>
-      ${composer}` : `<div class="community-empty-state"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none"><path d="M7 21c0-7.2 7-13 15.6-13S38 13.8 38 21 31 34 22.6 34c-2 0-4-.3-5.7-1l-6.4 3 1.5-5.5C8.9 28.2 7 24.8 7 21Z" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="#f8f8f7"/><circle cx="27" cy="19" r="1.6" fill="#f8f8f7"/></svg><span>${accepted.length ? 'Select a conversation' : 'Add a friend to start chatting'}</span></div>`;
+      ${composer}` : `<div class="community-empty-state"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none"><path d="M7 21c0-7.2 7-13 15.6-13S38 13.8 38 21 31 34 22.6 34c-2 0-4-.3-5.7-1l-6.4 3 1.5-5.5C8.9 28.2 7 24.8 7 21Z" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="#f8f8f7"/><circle cx="27" cy="19" r="1.6" fill="#f8f8f7"/></svg><strong>${accepted.length ? 'Select a conversation' : 'No conversations yet'}</strong><span>${accepted.length ? 'Choose a friend on the left to open your chat.' : 'Add a friend to start chatting.'}</span>${accepted.length ? '' : '<button type="button" class="community-empty-add" data-community-tab="friends">Add a friend</button>'}</div>`;
+    const connectCard = `<a class="campus-friend-connect" href="/login/?next=%2Faccount%2F">${needsGoogle ? "Connect Google to add friends" : "Reconnect Google to sync friends"} <span aria-hidden="true">↗</span></a>`;
+    const friendTools = socialReady
+      ? `<section class="campus-friend-code"><div><span>Your invite code</span><code>${text(social.code)}</code></div><button type="button" data-copy-friend-code>Copy</button></section>
+          <form id="campus-friend-invite" class="campus-friend-invite">
+            <div class="community-friend-form-copy"><h4>Add a friend</h4><p>Enter their 12-character invite code.</p></div>
+            <div class="campus-friend-invite-row"><label class="community-sr-only" for="campus-friend-code">Friend code</label><input id="campus-friend-code" name="code" required pattern="[A-Za-z0-9_\\-]{12}" maxlength="12" placeholder="Friend code"><button type="submit">Send request</button></div>
+          </form>`
+      : `<section class="campus-friend-code community-connect-card"><div><span>Add a friend</span><p>${text(message || (needsGoogle ? "Connect Google to create an invite code and manage friends." : "Sign in again to sync friends."))}</p></div>${connectCard}</section>`;
     panel.innerHTML = `<div class="community-tabs" hidden></div>
-      <div id="community-panel-chats" ${communityTab === 'chats' ? '' : 'hidden'}><div class="community-layout"><aside class="community-sidebar"><header class="community-list-heading"><div class="community-search"><label class="community-sr-only" for="community-search-input">Search conversations</label><input id="community-search-input" type="search" placeholder="Search"></div><button type="button" class="community-add" data-community-tab="friends" aria-label="Add a friend" title="Add a friend">＋</button></header><div class="community-conversations">${conversations || '<p class="community-chat-empty">No conversations yet.</p>'}</div></aside><section class="community-chat" aria-label="Conversation">${chat}</section></div></div>
+      <div id="community-panel-chats" ${communityTab === 'chats' ? '' : 'hidden'}><div class="community-layout"><aside class="community-sidebar"><header class="community-list-heading"><h2 class="community-list-title">Chats</h2><button type="button" class="community-add" data-community-tab="friends" aria-label="Add a friend" title="Add a friend">＋</button></header><div class="community-search"><label class="community-sr-only" for="community-search-input">Search conversations</label><input id="community-search-input" type="search" placeholder="Search"></div><div class="community-conversations">${conversations || '<p class="community-chat-empty">No conversations yet.</p>'}</div></aside><section class="community-chat" aria-label="Conversation">${chat}</section></div></div>
       <p id="campus-friend-status" class="campus-friend-status ${message ? "has-update" : ""}" role="status" aria-live="polite">${text(message)}</p>
       <section id="community-panel-friends" class="community-friend-settings" ${communityTab === 'friends' ? '' : 'hidden'}>
         <header class="community-friends-heading">
           <button type="button" class="community-back-to-chats" data-community-tab="chats" aria-label="Back to chats">←</button>
           <div><span class="community-friends-kicker">Community</span><h3>Friends</h3><p>Connect with classmates and manage invitations.</p></div>
         </header>
-        <div class="community-friends-tools">
-          <section class="campus-friend-code">
-            <div><span>Your invite code</span><code>${text(social.code)}</code></div>
-            <button type="button" data-copy-friend-code>Copy</button>
-          </section>
-          <form id="campus-friend-invite" class="campus-friend-invite">
-            <div class="community-friend-form-copy"><h4>Add a friend</h4><p>Enter their 12-character invite code.</p></div>
-            <div class="campus-friend-invite-row"><label class="community-sr-only" for="campus-friend-code">Friend code</label><input id="campus-friend-code" name="code" required pattern="[A-Za-z0-9_\\-]{12}" maxlength="12" placeholder="Friend code"><button type="submit">Send request</button></div>
-          </form>
-        </div>
-        ${officialRow}
+        <div class="community-friends-tools">${friendTools}</div>
         <section class="campus-friend-group" aria-labelledby="campus-incoming-heading">
           <div class="campus-friend-group-head"><div><h3 id="campus-incoming-heading">Incoming requests</h3><p>People waiting to connect with you.</p></div>
             <span class="campus-friend-request-count ${incoming.length ? "has-requests" : ""}">${incoming.length || "0"}</span></div>
@@ -108,8 +83,8 @@
         ${outgoing.length ? `<section class="campus-friend-group" aria-labelledby="campus-outgoing-heading">
           <div class="campus-friend-group-head"><div><h3 id="campus-outgoing-heading">Sent requests</h3><p>Waiting for a response.</p></div><span class="campus-friend-request-count">${outgoing.length}</span></div>
           <ul class="campus-friend-list">${outgoingRows}</ul></section>` : ""}
-        ${personalAccepted.length ? `<section class="campus-friend-group" aria-labelledby="campus-accepted-heading">
-          <div class="campus-friend-group-head"><div><h3 id="campus-accepted-heading">Your friends</h3><p>Your accepted Community connections.</p></div><span class="campus-friend-request-count">${personalAccepted.length}</span></div>
+        ${accepted.length ? `<section class="campus-friend-group" aria-labelledby="campus-accepted-heading">
+          <div class="campus-friend-group-head"><div><h3 id="campus-accepted-heading">Your friends</h3><p>Your accepted Community connections.</p></div><span class="campus-friend-request-count">${accepted.length}</span></div>
           <ul class="campus-friend-list">${acceptedRows}</ul></section>` : ""}
       </section>
       <div id="community-toast" class="community-toast" role="status" aria-live="polite" hidden></div>`;
@@ -679,7 +654,7 @@
   });
 
   function renderPoints() {
-    const people = (social?.friends || []).filter((friend) => friend.accepted && Number.isFinite(friend.latitude) && Number.isFinite(friend.longitude) && Date.parse(friend.expiresAt) > Date.now());
+    const people = (social?.friends || []).filter((friend) => !friend.official && friend.accepted && Number.isFinite(friend.latitude) && Number.isFinite(friend.longitude) && Date.parse(friend.expiresAt) > Date.now());
     if (own) people.push(own);
     window.updateCampusLivePoints?.(people);
     if (!markers) return;
