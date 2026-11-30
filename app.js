@@ -7459,7 +7459,7 @@ function avatarBuilderSwatches(key, label) {
     <div class="avatar-builder-swatches">
       ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<button type="button" class="avatar-color-swatch${avatarBuilderState[key] === value ? " is-selected" : ""}" data-avatar-color-key="${key}" data-avatar-color="${value}" style="${value === "transparent" ? "--swatch:repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 50% / 10px 10px" : `--swatch:#${value}`}" aria-label="${esc(label)} ${value}" aria-pressed="${avatarBuilderState[key] === value}">${value === "transparent" ? "×" : ""}</button>`).join("")}
     </div>
-    ${key === "backgroundColor" ? "" : `<label class="avatar-custom-color"><input type="color" data-avatar-color-input="${key}" value="#${esc(avatarBuilderState[key])}"><span>Custom color</span></label>`}
+    ${key === "backgroundColor" ? "" : `<label class="avatar-custom-color${AVATAR_BUILDER_OPTIONS[key].includes(avatarBuilderState[key]) ? "" : " is-active"}" title="Custom ${esc(label.toLowerCase())}" aria-label="Custom ${esc(label.toLowerCase())}"><input type="color" data-avatar-color-input="${key}" value="#${esc(avatarBuilderState[key])}" aria-label="Custom ${esc(label.toLowerCase())}"></label>`}
   </div>`;
 }
 
@@ -7514,6 +7514,7 @@ function openAvatarBuilder(nextState = null) {
   document.querySelectorAll("[data-avatar-color]").forEach((button) => {
     button.addEventListener("click", () => {
       avatarBuilderState[button.dataset.avatarColorKey] = button.dataset.avatarColor;
+      button.closest(".avatar-builder-colors")?.querySelector(".avatar-custom-color")?.classList.remove("is-active");
       document.querySelectorAll(`[data-avatar-color-key="${button.dataset.avatarColorKey}"]`).forEach((swatch) => {
         const selected = swatch === button;
         swatch.classList.toggle("is-selected", selected);
@@ -7525,6 +7526,7 @@ function openAvatarBuilder(nextState = null) {
   document.querySelectorAll("[data-avatar-color-input]").forEach((input) => {
     input.addEventListener("input", () => {
       avatarBuilderState[input.dataset.avatarColorInput] = input.value.replace(/^#/, "").toLowerCase();
+      input.closest(".avatar-custom-color")?.classList.add("is-active");
       document.querySelectorAll(`[data-avatar-color-key="${input.dataset.avatarColorInput}"]`).forEach((swatch) => {
         swatch.classList.remove("is-selected");
         swatch.setAttribute("aria-pressed", "false");
