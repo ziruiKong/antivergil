@@ -18151,20 +18151,37 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
 .avatar-builder-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 15px;
   padding-top: 13px;
   border-top: 1px solid #deded7;
 }
-.avatar-builder-actions > span {
-  color: #777970;
-  font: 500 9px/1.35 var(--font);
-}
 .avatar-builder-actions > div {
   display: flex;
   gap: 8px;
+  margin-left: auto;
+}
+.avatar-builder-credit {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #d1d0c7;
+  border-radius: 50%;
+  color: #777970;
+  font: 600 11px/1 Georgia, serif;
+  text-decoration: none;
+}
+.avatar-builder-credit:hover,
+.avatar-builder-credit:focus-visible {
+  border-color: #8d8f87;
+  color: var(--sa-ink);
+  outline: none;
 }
 .avatar-builder-actions button {
+  box-sizing: border-box;
+  width: 104px;
+  height: 34px;
   min-height: 33px;
   padding: 6px 11px;
   border: 1px solid #d1d0c7;

@@ -7069,16 +7069,75 @@ AVATAR_CHOICES.push(
 );
 const AVATAR_URLS = new Set(AVATAR_CHOICES.map((avatar) => avatar.url));
 const AVATAR_BUILDER_OPTIONS = {
-  hairVariant: ["short01", "short03", "short05", "short08", "short13", "long01", "long04", "long08", "long12", "long18"],
-  eyesVariant: ["variant01", "variant04", "variant07", "variant10", "variant13", "variant17", "variant21", "variant25"],
-  eyebrowsVariant: ["variant01", "variant03", "variant05", "variant08", "variant11", "variant14"],
-  mouthVariant: ["variant01", "variant04", "variant08", "variant12", "variant16", "variant21", "variant25", "variant29"],
+  hairVariant: [
+    "short01", "short02", "short03", "short04", "short05", "short06", "short07", "short08",
+    "short09", "short10", "short11", "short12", "short13", "short14", "short15", "short16",
+    "short17", "short18", "short19", "long01", "long02", "long03", "long04", "long05", "long06",
+    "long07", "long08", "long09", "long10", "long11", "long12", "long13", "long14", "long15",
+    "long16", "long17", "long18", "long19", "long20", "long21", "long22", "long23", "long24",
+    "long25", "long26",
+  ],
+  eyesVariant: Array.from({ length: 26 }, (_, index) => `variant${String(index + 1).padStart(2, "0")}`),
+  eyebrowsVariant: Array.from({ length: 15 }, (_, index) => `variant${String(index + 1).padStart(2, "0")}`),
+  mouthVariant: Array.from({ length: 30 }, (_, index) => `variant${String(index + 1).padStart(2, "0")}`),
   glassesVariant: ["none", "variant01", "variant02", "variant03", "variant04", "variant05"],
-  earringsVariant: ["none", "variant01", "variant02", "variant03", "variant04"],
+  earringsVariant: ["none", "variant01", "variant02", "variant03", "variant04", "variant05"],
   detailsVariant: ["none", "freckles", "blush", "birthmark", "mustache"],
   hairColor: ["171412", "4d2d1b", "7a3f24", "b77b45", "d9bc7a", "7a6d65", "c4c4c4", "2f6f6b", "385786", "664c7a"],
   skinColor: ["f5d0b5", "e8b894", "cf956d", "ad7048", "81512f", "5d3924", "f1c1a3", "d9a27f"],
   backgroundColor: ["f2efe6", "e9e6dd", "dfded8", "dfeadc", "e5edf6", "f5e6dc", "f0e4f2", "1f2327", "transparent"],
+};
+const AVATAR_OPTION_LABELS = {
+  hairVariant: {
+    short01: "Side part", short02: "Tousled crop", short03: "Wavy crop", short04: "Short crop",
+    short05: "Top knot", short06: "Long fringe", short07: "Messy side", short08: "Tapered crop",
+    short09: "Layered short", short10: "Center part", short11: "Side swept", short12: "Mini side",
+    short13: "Clean crop", short14: "Slick side", short15: "Faux hawk", short16: "Spiky",
+    short17: "Curly crop", short18: "Curly top", short19: "Buzz cut", long01: "Classic bob",
+    long02: "Wavy bob", long03: "Flower crown", long04: "Side bangs", long05: "Long bob",
+    long06: "Long curls", long07: "Blunt bangs", long08: "Braided crown", long09: "Shoulder waves",
+    long10: "Top bun", long11: "High bun", long12: "Side bun", long13: "Double buns",
+    long14: "Low pigtails", long15: "High pigtails", long16: "Side braid", long17: "Short curls",
+    long18: "Side flower", long19: "Ponytail", long20: "Curtain fringe", long21: "Curly bangs",
+    long22: "Big curls", long23: "Space buns", long24: "Curly shoulder", long25: "Slick bun",
+    long26: "Straight fringe",
+  },
+  eyesVariant: {
+    variant01: "Wide round", variant02: "Bright side", variant03: "Curious up", variant04: "Narrow calm",
+    variant05: "Sleepy soft", variant06: "Side glance", variant07: "Surprised", variant08: "Round side",
+    variant09: "Wide curious", variant10: "Playful round", variant11: "Soft round", variant12: "Downcast",
+    variant13: "Side sleepy", variant14: "Narrow gaze", variant15: "Glance up", variant16: "Cool side",
+    variant17: "Low gaze", variant18: "Unimpressed", variant19: "Happy closed", variant20: "Peaceful closed",
+    variant21: "Wink", variant22: "Side eye", variant23: "Big side", variant24: "Inquisitive",
+    variant25: "Alarmed", variant26: "Confident side",
+  },
+  eyebrowsVariant: {
+    variant01: "Bold straight", variant02: "Soft outward", variant03: "Soft straight", variant04: "Confident arch",
+    variant05: "Rounded arch", variant06: "Raised thin", variant07: "Worried arch", variant08: "Raised",
+    variant09: "Curved", variant10: "Relaxed flat", variant11: "High arch", variant12: "Inner raised",
+    variant13: "Concerned", variant14: "Slim arch", variant15: "Soft angled",
+  },
+  mouthVariant: {
+    variant01: "Small smile", variant02: "Neutral", variant03: "Tiny smile", variant04: "Straight",
+    variant05: "Warm smile", variant06: "Rosy smile", variant07: "Surprised", variant08: "Calm",
+    variant09: "Half smile", variant10: "Concerned", variant11: "Gritted teeth", variant12: "Tongue out",
+    variant13: "Open frown", variant14: "Speaking", variant15: "Open gasp", variant16: "Playful tongue",
+    variant17: "Serious", variant18: "O-shaped", variant19: "Closed smile", variant20: "Side smile",
+    variant21: "Soft grin", variant22: "Wide grin", variant23: "Big smile", variant24: "Tongue grin",
+    variant25: "Laughing", variant26: "Toothy smirk", variant27: "Open laugh", variant28: "Cheeky tongue",
+    variant29: "Smirk", variant30: "Talking smile",
+  },
+  glassesVariant: {
+    none: "None", variant01: "Sunglasses", variant02: "Round frames",
+    variant03: "Wire glasses", variant04: "Aviators", variant05: "Reading glasses",
+  },
+  earringsVariant: {
+    none: "None", variant01: "Statement", variant02: "Pearl stud",
+    variant03: "Gold hoop", variant04: "Small stud", variant05: "Double stud",
+  },
+  detailsVariant: {
+    none: "None", freckles: "Freckles", blush: "Blush", birthmark: "Birthmark", mustache: "Mustache",
+  },
 };
 const AVATAR_BUILDER_DEFAULT = {
   hairVariant: "short05",
@@ -7361,7 +7420,8 @@ function openAvatarPicker() {
   $(".avatar-picker .avatar-choice.is-selected")?.focus({ preventScroll: true });
 }
 
-function avatarOptionLabel(value) {
+function avatarOptionLabel(key, value) {
+  if (AVATAR_OPTION_LABELS[key]?.[value]) return AVATAR_OPTION_LABELS[key][value];
   if (value === "none") return "None";
   if (/^variant\d+$/i.test(value)) return `Style ${Number(value.slice(-2))}`;
   if (/^(short|long)\d+$/i.test(value)) return `${value.startsWith("short") ? "Short" : "Long"} ${Number(value.slice(-2))}`;
@@ -7390,7 +7450,7 @@ function avatarBuilderStateFromUrl(url) {
 
 function avatarBuilderSelect(key, label) {
   return `<label class="avatar-builder-field"><span>${label}</span><select data-avatar-select="${key}">
-    ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<option value="${value}"${avatarBuilderState[key] === value ? " selected" : ""}>${esc(avatarOptionLabel(value))}</option>`).join("")}
+    ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<option value="${value}"${avatarBuilderState[key] === value ? " selected" : ""}>${esc(avatarOptionLabel(key, value))}</option>`).join("")}
   </select></label>`;
 }
 
@@ -7439,7 +7499,7 @@ function openAvatarBuilder(nextState = null) {
       </div>
     </div>
     <footer class="avatar-builder-actions">
-      <span>Illustrations by DiceBear · CC BY 4.0</span>
+      <a class="avatar-builder-credit" href="https://www.dicebear.com/" target="_blank" rel="noopener noreferrer" aria-label="Avatar illustrations by DiceBear, licensed CC BY 4.0" title="Avatar illustrations by DiceBear · CC BY 4.0">i</a>
       <div><button type="button" data-avatar-builder-back>Cancel</button><button type="button" class="is-primary" data-save-custom-avatar>Save avatar</button></div>
     </footer>
   </section>`;
