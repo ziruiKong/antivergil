@@ -12,7 +12,6 @@
   const center = [40.8077, -73.9621];
   let user, term, social, activeFriend, request, streetLoad, map, markers;
   let pendingMessages = [];
-  let communityTab = 'chats';
   let communityPane = 'announcement';
   let stickToMessagesBottom = true;
   const readRequests = new Set();
@@ -24,13 +23,12 @@
 
   function releaseArticleMarkup(announcements) {
     const notices = announcements.length ? `<section class="community-article-notices"><h2>Community updates</h2>${announcements.map(entry => `<article><time>${text(entry.createdAt ? new Date(entry.createdAt).toLocaleString("en-US", {dateStyle:"medium",timeStyle:"short"}) : "")}</time><p>${text(entry.body)}</p></article>`).join("")}</section>` : "";
-    return `<article class="community-release-article"><header class="community-article-header"><div class="community-article-meta">ANTIVERGIL · VERSION 1.0</div><h1>A clearer way to plan your semester</h1><p class="community-article-dek">Explore courses, build your schedule, and make plans with classmates—all in one place.</p><div class="community-article-byline">November 29, 2026 · Antivergil Team</div><figure class="community-article-hero"><img src="/assets/antivergil-1-dusk.png" alt="Antivergil 1.0 logo against a dusk sky"></figure></header><div class="community-article-body"><p class="community-article-lead">Choosing classes means balancing more than a list of course names. You need to understand what a class covers, whether you are eligible to register, how it fits your week, and where it meets. Antivergil brings those pieces together so you can make a more informed plan.</p><h2>Find the courses that matter to you</h2><p>Browse lets you search by course, department, or instructor and compare sections. Each course card brings together meeting days, time, instructor, credits, and available seats. Open a course to read its description, prerequisites, location, and other details. Course details also provide shared materials, history, and reviews where available.</p><h2>Understand registration restrictions</h2><p>Some sections are limited to particular schools, degree programs, or majors. Antivergil compares available restriction information with your academic profile and highlights courses that may not match. Restrictions can be nuanced and the available data is incomplete. Confirm the current rules in Vergil or with the department before registering.</p><h2>Build a schedule around your week</h2><p>Add sections to your schedule to see courses together and identify overlapping meeting times. Use the calendar view to understand your week and connect your account to synchronize your schedule when available. Adding a course here does not register you for it; complete registration through the university’s official system.</p><h2>Plan together in Community</h2><p>Connect with classmates using a friend code and start a conversation. Send messages, images, files, and course schedules. A recipient can add courses from a shared schedule to their own plan, making it easier to compare options and coordinate classes.</p><h2>See your courses on campus</h2><p>The campus map places scheduled classes alongside buildings and streets, helping you understand where classes meet and how your day is distributed across campus. Locations are intended to help with orientation and may not reflect every entrance or route.</p><h2>What we are still improving</h2><p>Version 1.0 is an early release. Program-level eligibility information, including restrictions affecting STAT and other graduate courses, is still being refined and can produce missing or incorrect warnings. Seat counts may lag behind university systems, and calendar synchronization depends on the connected account. For registration decisions, use the latest information from Vergil and your department.</p>${notices}<footer class="community-article-footer">Antivergil · Version 1.0</footer></div></article>`;
+    return `<article class="community-release-article"><header class="community-article-header"><div class="community-article-meta">ANTIVERGIL · VERSION 1.0</div><h1>A clearer way to plan your semester</h1><p class="community-article-dek">Explore courses, build your schedule, and make plans with classmates—all in one place.</p><div class="community-article-byline">November 29, 2026 · Antivergil Team</div><figure class="community-article-hero"><img src="/assets/antivergil-1-frosted-glass.png" alt="Frosted glass Antivergil 1.0 badge on a blue background"></figure></header><div class="community-article-body"><p class="community-article-lead">Choosing classes means balancing more than a list of course names. You need to understand what a class covers, whether you are eligible to register, how it fits your week, and where it meets. Antivergil brings those pieces together so you can make a more informed plan.</p><h2>Find the courses that matter to you</h2><p>Browse lets you search by course, department, or instructor and compare sections. Each course card brings together meeting days, time, instructor, credits, and available seats. Open a course to read its description, prerequisites, location, and other details. Course details also provide shared materials, history, and reviews where available.</p><h2>Understand registration restrictions</h2><p>Some sections are limited to particular schools, degree programs, or majors. Antivergil compares available restriction information with your academic profile and highlights courses that may not match. Restrictions can be nuanced and the available data is incomplete. Confirm the current rules in Vergil or with the department before registering.</p><h2>Build a schedule around your week</h2><p>Add sections to your schedule to see courses together and identify overlapping meeting times. Use the calendar view to understand your week and connect your account to synchronize your schedule when available. Adding a course here does not register you for it; complete registration through the university’s official system.</p><h2>Plan together in Community</h2><p>Connect with classmates using a friend code and start a conversation. Send messages, images, files, and course schedules. A recipient can add courses from a shared schedule to their own plan, making it easier to compare options and coordinate classes.</p><h2>See your courses on campus</h2><p>The campus map places scheduled classes alongside buildings and streets, helping you understand where classes meet and how your day is distributed across campus. Locations are intended to help with orientation and may not reflect every entrance or route.</p><h2>What we are still improving</h2><p>Version 1.0 is an early release. Program-level eligibility information, including restrictions affecting STAT and other graduate courses, is still being refined and can produce missing or incorrect warnings. Seat counts may lag behind university systems, and calendar synchronization depends on the connected account. For registration decisions, use the latest information from Vergil and your department.</p>${notices}<footer class="community-article-footer">Antivergil · Version 1.0</footer></div></article>`;
   }
 
   function renderFriends(message = "") {
     if (!panel || !user) return;
     const socialReady = Boolean(social);
-    const needsGoogle = !user.sub;
     const visibleFriends = (social?.friends || []).filter((friend) => !friend.official);
     const incoming = visibleFriends.filter((friend) => !friend.accepted && !friend.outgoing);
     const outgoing = visibleFriends.filter((friend) => !friend.accepted && friend.outgoing);
@@ -40,20 +38,19 @@
     const announcements = (social?.messages || []).filter((entry) => entry.official && entry.attachment?.kind === "ad" && entry.body)
       .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
     const announcementEntry = `<button type="button" class="community-announcement-entry ${communityPane === "announcement" ? "is-active" : ""}" data-open-announcement aria-label="Read the Antivergil 1.0 community announcement"><span class="community-bulletin-icon" aria-hidden="true"><img src="/assets/favicon.png" alt=""></span><span class="community-announcement-copy"><b>Antivergil 1.0</b></span><span class="community-bulletin-tag" aria-label="Pinned" role="img"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 3 6 0-1 5 3 3v2H7v-2l3-3-1-5ZM12 13v8"/></svg></span></button>`;
-    const incomingRows = incoming.map((friend) => `<li class="community-friend-row is-incoming">
-      <span class="community-friend-avatar">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
-      <div class="community-friend-identity"><b>${text(friend.name)}</b><span>Wants to connect</span></div>
-      <div class="community-friend-row-actions"><button data-friend-action="accept" data-code="${text(friend.code)}">Accept</button>
-      <button data-friend-action="remove" data-code="${text(friend.code)}">Decline</button></div></li>`).join("");
-    const outgoingRows = outgoing.map((friend) => `<li class="community-friend-row">
-      <span class="community-friend-avatar">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
-      <div class="community-friend-identity"><b>${text(friend.name)}</b><span>Request sent</span></div>
-      <div class="community-friend-row-actions"><button data-friend-action="remove" data-code="${text(friend.code)}">Cancel</button></div></li>`).join("");
-    const acceptedRows = accepted.map((friend) => `<li class="community-friend-row">
-      <span class="community-friend-avatar">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
-      <div class="community-friend-identity"><b>${text(friend.name)}</b><span>Friend</span></div>
-      <div class="community-friend-row-actions"><button data-friend-action="open" data-code="${text(friend.code)}">Message</button>
-      <button data-friend-action="remove" data-code="${text(friend.code)}">Remove</button></div></li>`).join("");
+    const requestRows = [
+      ...incoming.map((friend) => `<div class="community-request-row is-incoming" data-name="${text(`${friend.name} ${friend.code}`.toLowerCase())}" role="group" aria-label="Friend request from ${text(friend.name)}">
+        <span class="community-avatar" aria-hidden="true">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
+        <span class="community-request-copy"><b>${text(friend.name)}</b><small>Friend request</small></span>
+        <span class="community-request-actions"><button type="button" data-friend-action="accept" data-code="${text(friend.code)}">Accept</button><button type="button" class="is-quiet" data-friend-action="remove" data-code="${text(friend.code)}">Decline</button></span>
+      </div>`),
+      ...outgoing.map((friend) => `<div class="community-request-row is-outgoing" data-name="${text(`${friend.name} ${friend.code}`.toLowerCase())}" role="group" aria-label="Friend request sent to ${text(friend.name)}">
+        <span class="community-avatar" aria-hidden="true">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
+        <span class="community-request-copy"><b>${text(friend.name)}</b><small>Request sent</small></span>
+        <span class="community-request-actions"><button type="button" class="is-quiet" data-friend-action="remove" data-code="${text(friend.code)}">Cancel</button></span>
+      </div>`),
+    ].join("");
+    const requestFeed = requestRows ? `<section class="community-request-feed" aria-label="Friend requests"><header><b>Friend requests</b><span>${incoming.length + outgoing.length}</span></header>${requestRows}</section>` : "";
     const messages = (social?.messages || []).filter((entry) => entry.code === activeFriend && !entry.official);
     const conversations = accepted.map((friend) => {
       const last = (social?.messages || []).filter((entry) => entry.code === friend.code && !entry.official).at(-1);
@@ -71,36 +68,17 @@
     const chat = articleOpen ? releaseArticleMarkup(announcements, selected) : `<header class="community-chat-head"><div><b>${text(selected.name)}</b></div></header>
       <div class="community-messages" aria-live="polite">${messages.length ? messages.map((entry) => `<div class="community-message ${entry.mine ? "is-mine" : ""} ${entry.official ? "is-official" : ""} ${entry.pending ? "is-pending" : ""} ${entry.attachment?.kind === "schedule" ? "has-schedule" : entry.attachment?.kind === "file" ? `has-file ${String(entry.attachment.mime || "").startsWith("image/") ? "has-image" : ""}` : entry.attachment?.kind === "ad" ? "has-ad" : ""}">${messageContent(entry)}<div class="community-message-meta"><time datetime="${text(entry.createdAt)}">${text(new Date(entry.createdAt).toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}))}</time>${entry.mine ? `<span class="community-read-state ${entry.pending ? "is-sending" : entry.readAt ? "is-read" : "is-delivered"}">${entry.pending ? "Sending" : entry.readAt ? "Read" : "Delivered"}</span>` : ""}</div></div>`).join("") : '<p class="community-chat-empty">Say hello to start your conversation.</p>'}</div>
       ${composer}`;
-    const connectCard = `<a class="campus-friend-connect" href="/login/?next=%2Faccount%2F">${needsGoogle ? "Connect Google to add friends" : "Reconnect Google to sync friends"} <span aria-hidden="true">↗</span></a>`;
-    const friendTools = socialReady
-      ? `<section class="campus-friend-code"><div><span>Your invite code</span><code>${text(social.code)}</code></div><button type="button" data-copy-friend-code>Copy</button></section>
-          <form id="campus-friend-invite" class="campus-friend-invite">
-            <div class="community-friend-form-copy"><h4>Add a friend</h4><p>Enter their 12-character invite code.</p></div>
-            <div class="campus-friend-invite-row"><label class="community-sr-only" for="campus-friend-code">Friend code</label><input id="campus-friend-code" name="code" required pattern="[A-Za-z0-9_\\-]{12}" maxlength="12" placeholder="Friend code"><button type="submit">Send request</button></div>
-          </form>`
-      : `<section class="campus-friend-code community-connect-card"><div><span>Add a friend</span><p>${text(message || (needsGoogle ? "Connect Google to create an invite code and manage friends." : "Sign in again to sync friends."))}</p></div>${connectCard}</section>`;
-    panel.innerHTML = `<div class="community-tabs" hidden></div>
-      <div id="community-panel-chats" ${communityTab === 'chats' ? '' : 'hidden'}><div class="community-layout"><aside class="community-sidebar"><header class="community-list-heading"><div class="community-search"><label class="community-sr-only" for="community-search-input">Search conversations</label><input id="community-search-input" type="search" placeholder="Search"></div><div class="community-heading-actions">${broadcastButton}<button type="button" class="community-add" data-community-tab="friends" aria-label="Add a friend" title="Add a friend">＋</button></div></header><div class="community-conversations">${announcementEntry}${conversations || '<p class="community-chat-empty">No conversations yet.</p>'}</div></aside><section class="community-chat ${articleOpen ? "is-article" : ""}" aria-label="${articleOpen ? "Community announcement" : "Conversation"}">${chat}</section></div></div>
+    const friendSearchTools = socialReady
+      ? `<form id="community-friend-search" class="community-search community-friend-search" novalidate>
+          <label class="community-sr-only" for="community-search-input">Search conversations or enter a friend code</label>
+          <input id="community-search-input" name="code" type="search" maxlength="40" autocomplete="off" placeholder="Search or enter friend code">
+          <p id="community-invite-hint" class="community-invite-hint" aria-live="polite">Press Enter to send a friend request</p>
+        </form>
+        <div class="community-code-row"><span>Your code</span><button type="button" data-copy-friend-code><code>${text(social.code)}</code><span>Copy</span></button></div>`
+      : `<form class="community-search community-friend-search"><label class="community-sr-only" for="community-search-input">Search conversations</label><input id="community-search-input" type="search" placeholder="Search conversations"></form>`;
+    panel.innerHTML = `<div id="community-panel-chats"><div class="community-layout"><aside class="community-sidebar"><header class="community-list-heading">${friendSearchTools}${broadcastButton ? `<div class="community-heading-actions">${broadcastButton}</div>` : ""}</header><div class="community-conversations">${requestFeed}${announcementEntry}${conversations || (!requestRows ? '<p class="community-chat-empty">No conversations yet.</p>' : "")}</div></aside><section class="community-chat ${articleOpen ? "is-article" : ""}" aria-label="${articleOpen ? "Community announcement" : "Conversation"}">${chat}</section></div></div>
       <p id="campus-friend-status" class="campus-friend-status ${message ? "has-update" : ""}" role="status" aria-live="polite">${text(message)}</p>
       ${broadcastDialog}
-      <section id="community-panel-friends" class="community-friend-settings" ${communityTab === 'friends' ? '' : 'hidden'}>
-        <header class="community-friends-heading">
-          <button type="button" class="community-back-to-chats" data-community-tab="chats" aria-label="Back to chats">←</button>
-          <div><span class="community-friends-kicker">Community</span><h3>Friends</h3><p>Connect with classmates and manage invitations.</p></div>
-        </header>
-        <div class="community-friends-tools">${friendTools}</div>
-        <section class="campus-friend-group" aria-labelledby="campus-incoming-heading">
-          <div class="campus-friend-group-head"><div><h3 id="campus-incoming-heading">Incoming requests</h3><p>People waiting to connect with you.</p></div>
-            <span class="campus-friend-request-count ${incoming.length ? "has-requests" : ""}">${incoming.length || "0"}</span></div>
-          ${incoming.length ? `<ul class="campus-friend-list">${incomingRows}</ul>` : '<p class="community-friend-empty">No new requests.</p>'}
-        </section>
-        ${outgoing.length ? `<section class="campus-friend-group" aria-labelledby="campus-outgoing-heading">
-          <div class="campus-friend-group-head"><div><h3 id="campus-outgoing-heading">Sent requests</h3><p>Waiting for a response.</p></div><span class="campus-friend-request-count">${outgoing.length}</span></div>
-          <ul class="campus-friend-list">${outgoingRows}</ul></section>` : ""}
-        ${accepted.length ? `<section class="campus-friend-group" aria-labelledby="campus-accepted-heading">
-          <div class="campus-friend-group-head"><div><h3 id="campus-accepted-heading">Your friends</h3><p>Your accepted Community connections.</p></div><span class="campus-friend-request-count">${accepted.length}</span></div>
-          <ul class="campus-friend-list">${acceptedRows}</ul></section>` : ""}
-      </section>
       <div id="community-toast" class="community-toast" role="status" aria-live="polite" hidden></div>`;
     const scroller = panel.querySelector(".community-messages");
     if (scroller) {
@@ -529,9 +507,15 @@
       document.dispatchEvent(new CustomEvent("antivergil-announcements-updated", {
         detail: { announcements: (social.messages || []).filter((entry) => entry.official && entry.attachment?.kind === "ad") },
       }));
+      document.dispatchEvent(new CustomEvent("antivergil-profile-record-updated", {
+        detail: { ready: true, code: social.code || "", points: Number(social.points) || 0 },
+      }));
       return social;
     }).catch((error) => {
       if (!social && user?.sub === account) renderFriends(error.message);
+      document.dispatchEvent(new CustomEvent("antivergil-profile-record-updated", {
+        detail: { ready: true, code: social?.code || "", points: Number(social?.points) || 0 },
+      }));
     }).finally(() => { request = null; });
     return request;
   }
@@ -554,6 +538,7 @@
         status.classList.toggle("has-update", action !== "share");
         status.classList.remove("is-error");
       }
+      return true;
     } catch (error) {
       const status = find("campus-friend-status");
       if (status) {
@@ -561,6 +546,7 @@
         status.classList.remove("has-update");
         status.classList.add("is-error");
       }
+      return false;
     }
   }
 
@@ -634,8 +620,16 @@
       document.dispatchEvent(new CustomEvent("campus-google-verification", { detail: { code } }));
       return;
     }
-    if (event.target.id === "campus-friend-invite") {
-      perform("invite", new FormData(event.target).get("code").trim());
+    if (event.target.id === "community-friend-search") {
+      const friendCode = new FormData(event.target).get("code").trim();
+      if (!/^[A-Za-z0-9_-]{12}$/.test(friendCode)) {
+        showCommunityToast("Enter a 12-character friend code to send a request.", true);
+        return;
+      }
+      perform("invite", friendCode);
+      event.target.reset();
+      event.target.classList.remove("has-code");
+      return;
     }
   });
   panel?.addEventListener('input', (event) => {
@@ -646,8 +640,12 @@
       return;
     }
     if (event.target.id !== 'community-search-input') return;
-    const query = event.target.value.trim().toLowerCase();
-    panel.querySelectorAll('.community-conversation').forEach((row) => { row.hidden = !row.dataset.name.includes(query); });
+    const value = event.target.value.trim();
+    const query = value.toLowerCase();
+    event.target.form?.classList.toggle("has-code", /^[A-Za-z0-9_-]{12}$/.test(value));
+    panel.querySelectorAll('.community-conversation, .community-request-row').forEach((row) => {
+      row.hidden = !row.dataset.name.includes(query);
+    });
   });
   panel?.addEventListener("click", (event) => {
     if (event.target.closest("[data-broadcast-open]")) {
@@ -664,20 +662,12 @@
     }
     if (event.target.closest("[data-open-announcement]")) {
       communityPane = "announcement";
-      if (communityTab !== "chats") communityTab = "chats";
       renderFriends();
       return;
     }
     if (event.target.closest("[data-return-chat]")) {
       if (activeFriend) communityPane = "chat";
       renderFriends();
-      return;
-    }
-    const tabButton = event.target.closest('[data-community-tab]');
-    if (tabButton) {
-      communityTab = tabButton.dataset.communityTab;
-      renderFriends();
-      panel.querySelector(`[data-community-tab="${communityTab}"]`)?.focus();
       return;
     }
     if (event.target.closest("[data-copy-friend-code]")) {
@@ -697,8 +687,14 @@
     if (action === "open") {
       activeFriend = code;
       communityPane = "chat";
-      if (communityTab === "friends") communityTab = "chats";
       renderFriends();
+    } else if (action === "accept") {
+      perform(action, code).then((accepted) => {
+        if (!accepted) return;
+        activeFriend = code;
+        communityPane = "chat";
+        renderFriends();
+      });
     } else {
       perform(action, code);
     }
@@ -871,6 +867,12 @@
   }, 12000);
 
   window.CampusSocial = {
+    getFriendCode() {
+      return social?.code || "";
+    },
+    getPoints() {
+      return Number(social?.points) || 0;
+    },
     getAnnouncements() {
       return (social?.messages || []).filter((entry) => entry.official && entry.attachment?.kind === "ad");
     },

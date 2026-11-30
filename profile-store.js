@@ -319,19 +319,40 @@
     return `${KEY_PREFIX}${normalizeEmail(email)}`;
   }
 
+  function completeProfile(value) {
+    return Boolean(value
+      && value.version === 1
+      && value.email
+      && ["undergraduate", "graduate"].includes(value.stage)
+      && value.school
+      && value.major
+      && Array.isArray(value.interests)
+      && value.interests.length > 0
+      && WORKLOAD_OPTIONS.some((item) => item.id === value.workload));
+  }
+
   function read(email) {
     try {
       const value = JSON.parse(localStorage.getItem(storageKey(email)) || "null");
-      const complete = value
-        && value.version === 1
-        && value.email
-        && ["undergraduate", "graduate"].includes(value.stage)
-        && value.school
-        && value.major
-        && Array.isArray(value.interests)
-        && value.interests.length > 0
-        && WORKLOAD_OPTIONS.some((item) => item.id === value.workload);
-      return complete ? value : null;
+      return completeProfile(value) ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function rememberRemote(profile, email = "") {
+    const normalizedEmail = normalizeEmail(profile?.email || email);
+    const value = {
+      ...profile,
+      email: normalizedEmail,
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      schedules: readSchedules(normalizedEmail),
+    };
+    if (!completeProfile(value)) return null;
+    try {
+      localStorage.setItem(storageKey(normalizedEmail), JSON.stringify(value));
+      return value;
     } catch {
       return null;
     }
@@ -462,6 +483,7 @@
     majorOptionsFor,
     schoolMajorsFor,
     interestsFor,
+    rememberRemote,
     read,
     save,
     readSchedules,

@@ -47,6 +47,31 @@ function validSections(sections) {
   });
 }
 
+function cleanProfile(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const stage = ["undergraduate", "graduate"].includes(value.stage) ? value.stage : "";
+  const institution = ["columbia", "miami"].includes(value.institution) ? value.institution : "";
+  const school = typeof value.school === "string" ? value.school.trim().slice(0, 100) : "";
+  const major = typeof value.major === "string" ? value.major.trim().slice(0, 100) : "";
+  const workload = ["exploratory", "balanced", "rigorous"].includes(value.workload) ? value.workload : "";
+  const interests = Array.isArray(value.interests)
+    ? [...new Set(value.interests.filter((item) => typeof item === "string" && /^[\w-]{1,64}$/.test(item)))].slice(0, 5)
+    : [];
+  if (!stage || !institution || !school || !major || !interests.length || !workload) return null;
+  return {
+    version: 1,
+    institution,
+    stage,
+    school,
+    major,
+    interests,
+    workload,
+    completedAt: typeof value.completedAt === "string" && !Number.isNaN(Date.parse(value.completedAt))
+      ? new Date(value.completedAt).toISOString()
+      : new Date().toISOString(),
+  };
+}
+
 export default async function schedule(request) {
   const origin = request.headers.get("origin");
   const requestOrigin = new URL(request.url).origin;
@@ -66,10 +91,13 @@ export default async function schedule(request) {
 
   try {
     const { sql } = getDatabase();
-    const social = new URL(request.url).searchParams.has("social");
-    const alerts = new URL(request.url).searchParams.has("alerts");
-    const reviews = new URL(request.url).searchParams.has("reviews");
-    if (!social && !alerts && !reviews && request.method === "POST") {
+    const params = new URL(request.url).searchParams;
+    const social = params.has("social");
+    const alerts = params.has("alerts");
+    const reviews = params.has("reviews");
+    const profileRequest = params.has("profile");
+    const pointsRequest = params.has("points");
+    if (!social && !alerts && !reviews && !profileRequest && !pointsRequest && request.method === "POST") {
       return send({ error: "Complete Google sign-in and email verification.", verificationRequired: true }, 401);
     }
 
@@ -87,6 +115,34 @@ export default async function schedule(request) {
     if (social) return await campusSocial(request, send, sql, id);
     if (alerts) return await courseAlerts(request, send, sql, id);
     if (reviews) return await courseComments(request, send, sql, id);
+    if (pointsRequest) {
+      if (request.method !== "GET") return send({ error: "Method not allowed." }, 405);
+      const [person] = await sql`SELECT points FROM campus_people WHERE subject = ${id}`;
+      const events = await sql`SELECT id::text AS id, delta, reason, course,
+          created_at AS "createdAt"
+        FROM campus_point_events
+        WHERE subject = ${id}
+        ORDER BY created_at DESC, id DESC
+        LIMIT 200`;
+      return send({ points: Number(person?.points) || 0, events });
+    }
+    if (profileRequest) {
+      if (request.method === "GET") {
+        const [saved] = await sql`SELECT profile, updated_at AS "updatedAt"
+          FROM campus_profiles WHERE subject = ${id}`;
+        return send({ profile: saved?.profile || null, updatedAt: saved?.updatedAt || null });
+      }
+      if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
+      if (Number(request.headers.get("content-length")) > 16000) return send({ error: "Profile is too large." }, 413);
+      const { profile } = await request.json();
+      const cleaned = cleanProfile(profile);
+      if (!cleaned) return send({ error: "Complete your study profile first." }, 400);
+      const [saved] = await sql`INSERT INTO campus_profiles (subject, profile)
+        VALUES (${id}, ${JSON.stringify(cleaned)}::jsonb)
+        ON CONFLICT (subject) DO UPDATE SET profile = excluded.profile, updated_at = now()
+        RETURNING profile`;
+      return send({ profile: saved.profile });
+    }
     if (request.method === "GET") {
       const schedules = await sql`SELECT term, sections, revision FROM course_schedules
         WHERE google_subject = ${id}`;

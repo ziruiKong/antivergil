@@ -37,6 +37,7 @@ const appRoutes = [
   "history",
   "account",
   "profile",
+  "points",
   "community",
   "search",
   "instructor",

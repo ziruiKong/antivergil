@@ -748,13 +748,13 @@ const NAV = [
   ["calendar", "Calendar"],
   ["map", "Map"],
 ];
-const MIAMI_VIEWS = new Set(["browse", "search", "planner", "calendar", "community", "me"]);
+const MIAMI_VIEWS = new Set(["browse", "search", "planner", "calendar", "community", "me", "points"]);
 
 function currentNav() {
   return state.school === "miami" ? NAV.filter(([id]) => MIAMI_VIEWS.has(id)) : NAV;
 }
 
-const AUTH_REQUIRED_VIEWS = new Set(["rankings", "analysis", "history", "instructor", "department", "me", "community"]);
+const AUTH_REQUIRED_VIEWS = new Set(["rankings", "analysis", "history", "instructor", "department", "me", "community", "points"]);
 
 const VIEW_PATHS = {
   browse: "/browse/",
@@ -765,6 +765,7 @@ const VIEW_PATHS = {
   map: "/map/",
   history: "/history/",
   me: "/profile/",
+  points: "/points/",
   community: "/community/",
   search: "/search/",
   instructor: "/instructor/",
@@ -781,6 +782,7 @@ const PATH_VIEWS = {
   calendar: "calendar",
   map: "map",
   history: "history",
+  points: "points",
   account: "me",
   profile: "me",
   me: "me",
@@ -976,7 +978,7 @@ function switchView(id, opts = {}) {
   const targetPath = authViewPath(id);
   if (AUTH_REQUIRED_VIEWS.has(id) && !requireAuthenticated(targetPath)) return;
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${id}`));
-  const navId = id === "search" || id === "instructor" || id === "department" ? "browse" : id;
+  const navId = id === "points" ? "me" : id === "search" || id === "instructor" || id === "department" ? "browse" : id;
   $$(".nav button").forEach((button) => {
     const active = button.dataset.view === navId;
     button.classList.toggle("active", active);
@@ -1029,6 +1031,7 @@ function switchView(id, opts = {}) {
   if (id === "department") renderDepartmentProfile();
   if (id === "rankings") renderRankings();
   if (id === "me") renderMyPage();
+  if (id === "points") renderPointsPage();
   if (id === "community") window.CampusSocial?.setAccount(authUser, state.term);
   if (id === "analysis") renderAnalysis();
   if (id === "planner") renderPlanner();
@@ -2292,6 +2295,7 @@ function bindCourseCommunity(host, course, section, files) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     submit.disabled = true;
+    let pointResult = null;
     try {
       if (files) {
         const file = field.files[0];
@@ -2304,7 +2308,7 @@ function bindCourseCommunity(host, course, section, files) {
           reader.onerror = () => reject(new Error("The file could not be read."));
           reader.readAsDataURL(file);
         });
-        await call("PUT", { name: `${cleanTitle}.pdf`, content: data });
+        pointResult = await call("PUT", { name: `${cleanTitle}.pdf`, content: data });
         form.reset();
         fileName.textContent = "No file selected";
         fileName.title = "";
@@ -2314,7 +2318,9 @@ function bindCourseCommunity(host, course, section, files) {
         setCourseRating(code, rating);
       }
       await load();
-      status.textContent = files ? "PDF uploaded." : "Review saved.";
+      status.textContent = files
+        ? `PDF uploaded. +1 point${Number.isFinite(pointResult?.points) ? ` · ${pointResult.points} total` : ""}.`
+        : "Review saved.";
     } catch (error) { failure(error); submit.disabled = false; }
   });
   host.addEventListener("click", async (event) => {
@@ -2323,10 +2329,12 @@ function bindCourseCommunity(host, course, section, files) {
     action.disabled = true;
     try {
       if (action.hasAttribute("data-remove")) {
-        await call("DELETE", undefined, action.dataset.remove || undefined);
+        const pointResult = await call("DELETE", undefined, action.dataset.remove || undefined);
         if (!files) { setCourseRating(code, null); field.value = ""; }
         await load();
-        status.textContent = files ? "File removed." : "Review removed.";
+        status.textContent = files
+          ? `File removed.${pointResult?.reversed ? " Same-day upload reversed: −1 point." : ""}${Number.isFinite(pointResult?.points) ? ` ${pointResult.points} total.` : ""}`
+          : "Review removed.";
       } else {
         const file = await call("GET", undefined, action.dataset.download);
         const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(file.content), (char) => char.charCodeAt(0))], { type: "application/pdf" }));
@@ -7032,6 +7040,9 @@ function renderMyPage() {
   const calendarCourses = state.schedule.length;
   const currentCourses = getGrouped();
   const titleForCode = (code) => currentCourses.find((course) => course.code === code)?.title || "Course";
+  const friendCode = String(window.CampusSocial?.getFriendCode?.() || "");
+  const friendCodePending = !friendCode && Boolean(authUser.sub) && Boolean(window.AntivergilScheduleCloud?.social);
+  const points = Math.max(0, Number(window.CampusSocial?.getPoints?.()) || 0);
   const avatar = authUser.picture
     ? `<img src="${esc(authUser.picture)}" alt="" referrerpolicy="no-referrer" />`
     : `<span>${esc(initialsOf(authUser))}</span>`;
@@ -7069,7 +7080,15 @@ function renderMyPage() {
         <div class="my-avatar">${avatar}</div>
         <div class="my-identity-copy">
           <h1>${esc(authUser.name || "Antivergil user")}</h1>
-          <p>${esc(authUser.email || "")}</p>
+          <div class="my-identity-meta">
+            <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
+            <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
+              <button type="button" data-copy-profile-friend-code aria-label="Copy friend code"${friendCode ? "" : " disabled"}>
+                <code>${esc(friendCode || (friendCodePending ? "Loading…" : "Unavailable"))}</code>
+              </button>
+            </span>
+            <a class="my-points-badge" href="/points/" data-profile-points aria-label="View point activity"><span>Points</span><b>${points}</b></a>
+          </div>
         </div>
       </div>
     </header>
@@ -7099,11 +7118,36 @@ function renderMyPage() {
     <div class="my-footer-actions">
       <div class="profile-tech-stack" aria-label="Technologies used by Antivergil">
         <span class="profile-tech-label">Built with</span>
-        ${[["html5", "HTML5"], ["css", "CSS"], ["javascript", "JavaScript"], ["nodedotjs", "Node.js"], ["netlify", "Netlify"], ["alibabacloud", "Alibaba Cloud"], ["postgresql", "PostgreSQL"], ["google", "Google"], ["github", "GitHub"], ["openai", "Codex"], ["deepseek", "DeepSeek"]].map(([icon, name]) => `<span class="profile-tech-item" title="${name}"><img src="/assets/tech/${icon}.svg" alt=""><span>${name}</span></span>`).join("")}
+        ${[
+          ["html5", "HTML5", "https://html.spec.whatwg.org/", "#e34f26"],
+          ["css", "CSS", "https://www.w3.org/Style/CSS/", "#663399"],
+          ["javascript", "JavaScript", "https://developer.mozilla.org/docs/Web/JavaScript", "#b38a00"],
+          ["nodedotjs", "Node.js", "https://nodejs.org/", "#5fa04e"],
+          ["netlify", "Netlify", "https://www.netlify.com/", "#00a6a6"],
+          ["alibabacloud", "Alibaba Cloud", "https://www.alibabacloud.com/", "#ff6a00"],
+          ["postgresql", "PostgreSQL", "https://www.postgresql.org/", "#4169e1"],
+          ["google", "Google", "https://www.google.com/", "#4285f4"],
+          ["github", "GitHub", "https://github.com/", "#6e40c9"],
+          ["openai", "Codex", "https://openai.com/codex/", "#10a37f"],
+          ["deepseek", "DeepSeek", "https://www.deepseek.com/", "#4d6bfe"],
+        ].map(([icon, name, href, color]) => `<a class="profile-tech-item" href="${href}" target="_blank" rel="noopener noreferrer" title="${name} official website" aria-label="${name} official website" style="--tech-color:${color};--tech-icon:url('/assets/tech/${icon}.svg')"><span class="profile-tech-icon" aria-hidden="true"></span><span>${name}</span></a>`).join("")}
       </div>
       <button class="btn small ghost" type="button" data-my-signout>Sign out</button>
     </div>`;
   const friendsMount = host.querySelector("#my-friends-mount");
+  syncProfileRecord();
+  host.querySelector("[data-copy-profile-friend-code]")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const code = String(window.CampusSocial?.getFriendCode?.() || "");
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      button.setAttribute("aria-label", "Friend code copied");
+      window.setTimeout(() => button.setAttribute("aria-label", "Copy friend code"), 1400);
+    } catch {
+      button.setAttribute("aria-label", "Could not copy friend code");
+    }
+  });
   if (friendsPanel && friendsMount) friendsMount.append(friendsPanel);
   if (friendsPanel && authUser && !authUser.sub && !String(authUser.email || "").endsWith(".local")) {
     let attempted = false;
@@ -7149,6 +7193,113 @@ function renderMyPage() {
     tabAnimation.onfinish = () => { if (!opening) { notice.open = false; noticeAnimations.forEach((animation) => animation.cancel()); noticeAnimations = []; } };
   });
   host.querySelector("[data-my-signout]")?.addEventListener("click", signOut);
+}
+
+function syncProfileRecord(detail) {
+  const code = String((detail?.code ?? window.CampusSocial?.getFriendCode?.()) || "");
+  const codePending = !detail && !code && Boolean(authUser?.sub) && Boolean(window.AntivergilScheduleCloud?.social);
+  document.querySelectorAll("[data-profile-friend-code]").forEach((root) => {
+    root.classList.toggle("is-loading", codePending);
+    root.classList.toggle("is-unavailable", !codePending && !code);
+    root.querySelector("code").textContent = code || (codePending ? "Loading…" : "Unavailable");
+    const button = root.querySelector("button");
+    if (button) button.disabled = !code;
+  });
+  const points = Math.max(0, Number(detail?.points ?? window.CampusSocial?.getPoints?.()) || 0);
+  document.querySelectorAll("[data-profile-points]").forEach((badge) => {
+    const value = badge.querySelector("b");
+    if (value) value.textContent = String(points);
+  });
+}
+
+document.addEventListener("antivergil-profile-record-updated", (event) => {
+  syncProfileRecord(event.detail);
+});
+
+function pointEventLabel(reason) {
+  return ({
+    file_upload: "Course PDF uploaded",
+    same_day_file_delete: "Same-day file removal",
+  })[reason] || "Point adjustment";
+}
+
+function pointsPageMarkup({ total = 0, events = [], error = "", loading = false, synced = true }) {
+  const earned = events.filter((event) => Number(event.delta) > 0).reduce((sum, event) => sum + Number(event.delta || 0), 0);
+  const adjusted = events.filter((event) => Number(event.delta) < 0).reduce((sum, event) => sum + Number(event.delta || 0), 0);
+  const rows = events.map((event) => {
+    const delta = Number(event.delta) || 0;
+    const date = new Date(event.createdAt);
+    const when = Number.isNaN(date.getTime())
+      ? "Unknown time"
+      : date.toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: "America/New_York",
+        });
+    return `<li class="point-event ${delta < 0 ? "is-negative" : "is-positive"}">
+      <span class="point-event-mark" aria-hidden="true">${delta < 0 ? "−" : "+"}</span>
+      <span class="point-event-copy"><b>${esc(pointEventLabel(event.reason))}</b><span>${esc(event.course || "Course materials")}</span></span>
+      <span class="point-event-meta"><b>${delta > 0 ? "+" : ""}${delta}</b><time datetime="${esc(event.createdAt || "")}">${esc(when)}</time></span>
+    </li>`;
+  }).join("");
+  return `<section class="points-workspace">
+    <header class="points-hero">
+      <a class="points-back" href="/profile/">← Profile</a>
+      <div class="points-heading"><span>Contribution record</span><h1>Points</h1><p>Earn one point for each course PDF you share. A same-day deletion reverses that point.</p></div>
+      <div class="points-total" aria-label="${total} points"><b>${total}</b><span>Current balance</span></div>
+    </header>
+    <div class="points-summary">
+      <div><span>Earned</span><b>${earned > 0 ? "+" : ""}${earned}</b></div>
+      <div><span>Adjusted</span><b>${adjusted}</b></div>
+      <div><span>Entries</span><b>${events.length}</b></div>
+    </div>
+    <section class="points-activity">
+      <header><div><span>Activity</span><h2>Point history</h2></div>${synced ? '<span class="points-synced">Synced</span>' : ""}</header>
+      ${loading ? '<div class="points-loading"><i></i><i></i><i></i></div>' : error
+        ? `<div class="points-empty"><b>Point history could not be loaded.</b><span>${esc(error)}</span><button type="button" data-points-retry>Try again</button></div>`
+        : rows
+          ? `<ol class="point-events">${rows}</ol>`
+          : '<div class="points-empty"><b>No point activity yet.</b><span>Upload a course PDF to earn your first point.</span></div>'}
+    </section>
+  </section>`;
+}
+
+async function renderPointsPage() {
+  const host = $("#points-page");
+  if (!host) return;
+  if (!authUser) {
+    redirectToLogin("/points/");
+    return;
+  }
+  const cloud = window.AntivergilScheduleCloud;
+  const cachedTotal = Math.max(0, Number(window.CampusSocial?.getPoints?.()) || 0);
+  host.innerHTML = pointsPageMarkup({ total: cachedTotal, loading: true });
+  if (!cloud?.enabled || !cloud.points) {
+    host.innerHTML = pointsPageMarkup({
+      total: cachedTotal,
+      synced: false,
+      error: "Point history requires a connected cloud account.",
+    });
+    host.querySelector("[data-points-retry]")?.addEventListener("click", renderPointsPage);
+    return;
+  }
+  try {
+    const result = await cloud.points(authUser);
+    host.innerHTML = pointsPageMarkup({
+      total: Math.max(0, Number(result.points) || 0),
+      events: Array.isArray(result.events) ? result.events : [],
+    });
+  } catch (error) {
+    host.innerHTML = pointsPageMarkup({
+      total: cachedTotal,
+      synced: false,
+      error: error.message || "Try again in a moment.",
+    });
+    host.querySelector("[data-points-retry]")?.addEventListener("click", renderPointsPage);
+  }
 }
 
 const GOOGLE_CALENDAR_CLIENT_KEY = "cu-google-calendar-client-id";

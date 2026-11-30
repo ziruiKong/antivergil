@@ -152,6 +152,16 @@
       url.searchParams.set("social", "1");
       return request(body ? "PUT" : "GET", body, session(user), url);
     },
+    profile(user, profile) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("profile", "1");
+      return request(profile ? "PUT" : "GET", profile ? { profile } : null, session(user), url);
+    },
+    points(user) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("points", "1");
+      return request("GET", null, session(user), url);
+    },
     update(user, term, before, after) {
       enqueue(user, term, serialize(before), serialize(after), sectionKey);
       return sync(user, { [term]: before });

@@ -71,12 +71,25 @@ function saveUser(user) {
   } catch (_) {}
 }
 
-function completeSignIn(user) {
+function restoreRemoteProfile(user) {
+  if (user?.profile) window.AntivergilProfile?.rememberRemote?.(user.profile, user.email);
+}
+
+async function completeSignIn(user) {
   if (!isValidEmail(user.email)) {
     setStatus("Use a valid email address.", "error");
     return;
   }
   saveUser({ ...user, email: user.email.toLowerCase() });
+  restoreRemoteProfile(user);
+  const localProfile = window.AntivergilProfile?.read(user.email);
+  if (localProfile && !user.profile && window.AntivergilScheduleCloud?.enabled && user.sub) {
+    try {
+      await window.AntivergilScheduleCloud.profile(user, localProfile);
+    } catch (error) {
+      console.warn("Existing study profile could not be synced.", error);
+    }
+  }
   const next = safeNextPath();
   const profile = window.AntivergilProfile?.read(user.email);
   if (!profile) {
@@ -252,6 +265,7 @@ function redirectSavedUser() {
   if (!user) return;
 
   authRedirectStarted = true;
+  restoreRemoteProfile(user);
   const next = safeNextPath();
   if (!window.AntivergilProfile?.read(user.email)) {
     try {

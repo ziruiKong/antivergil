@@ -162,10 +162,10 @@
     render();
   }
 
-  function finishProfile() {
+  async function finishProfile() {
     if (!isComplete(0) || !isComplete(1) || !isComplete(2) || !isComplete(3) || !isComplete(4)) return;
     if (localOnboardingPreview) return;
-    store.save({
+    const saved = store.save({
       email: user.email,
       institution: state.institution,
       stage: state.stage,
@@ -175,6 +175,13 @@
       workload: state.workload,
       completedAt: new Date().toISOString(),
     });
+    if (window.AntivergilScheduleCloud?.enabled && window.AntivergilScheduleCloud?.profile) {
+      try {
+        await window.AntivergilScheduleCloud.profile(user, saved);
+      } catch (error) {
+        console.warn("Study profile was saved locally but could not sync.", error);
+      }
+    }
     let next = "/browse/";
     try { next = sessionStorage.getItem("antivergil-next") || next; sessionStorage.removeItem("antivergil-next"); } catch {}
     if (/^\/profile\/?/.test(next)) next = "/browse/";

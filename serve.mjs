@@ -146,6 +146,7 @@ const server = http.createServer(async (req, res) => {
     "/history",
     "/account",
     "/profile",
+    "/points",
     "/me",
     "/community",
     "/search",

@@ -18,7 +18,7 @@ export async function campusSocial(request, send, sql, subject) {
     return file ? send(file) : send({error:"File unavailable."},404);
   }
   if (request.method === "GET") {
-    const [person] = await sql`SELECT invite_code AS code FROM campus_people WHERE subject = ${subject}`;
+    const [person] = await sql`SELECT invite_code AS code, points FROM campus_people WHERE subject = ${subject}`;
     if (!person) return send({ error: "Reconnect your Google account to use Friends." }, 401);
     const friends = await sql`SELECT p.invite_code AS code, p.display_name AS name, f.accepted,
         f.requested_by = ${subject} AS outgoing,
@@ -60,6 +60,7 @@ export async function campusSocial(request, send, sql, subject) {
       shares,
       messages: messages.reverse(),
       officialAdmin,
+      points: Number(person.points) || 0,
     });
   }
   if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
