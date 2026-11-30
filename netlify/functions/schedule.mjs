@@ -47,6 +47,41 @@ function validSections(sections) {
   });
 }
 
+function safeAvatarUrl(value) {
+  if (!value) return true;
+  if (typeof value !== "string" || value.length > 1200) return false;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return false;
+    if (url.hostname === "images.unsplash.com") {
+      return /^\/photo-(?:1470770841072-f978cf4d019e|1500530855697-b586d89ba3ee|1501785888041-af3ef285b470|1517849845537-4d257902454a|1574158622682-e40e69881006|1518791841217-8f162f1e1131|1505740420928-5e560c06d30e|1526170375885-4d8ecf77b99f|1516979187457-637abb4f9353)$/.test(url.pathname)
+        && url.search === "?w=256";
+    }
+    if (url.hostname !== "api.dicebear.com" || !/^\/9\.x\/adventurer\/png$/.test(url.pathname)) return false;
+    const allowed = new Map([
+      ["seed", /^[\w-]{1,64}$/],
+      ["size", /^256$/],
+      ["hair", /^(?:short|long)\d{2}$/],
+      ["eyes", /^variant\d{2}$/],
+      ["eyebrows", /^variant\d{2}$/],
+      ["mouth", /^variant\d{2}$/],
+      ["glasses", /^variant\d{2}$/],
+      ["earrings", /^variant\d{2}$/],
+      ["features", /^(?:birthmark|blush|freckles|mustache)$/],
+      ["hairColor", /^[0-9a-f]{6}$/i],
+      ["skinColor", /^[0-9a-f]{6}$/i],
+      ["backgroundColor", /^(?:[0-9a-f]{6}|transparent)$/i],
+      ["flip", /^true$/],
+      ["glassesProbability", /^100$/],
+      ["earringsProbability", /^100$/],
+      ["featuresProbability", /^100$/],
+    ]);
+    return [...url.searchParams].every(([key, item]) => allowed.get(key)?.test(item));
+  } catch {
+    return false;
+  }
+}
+
 function cleanProfile(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const stage = ["undergraduate", "graduate"].includes(value.stage) ? value.stage : "";
@@ -57,10 +92,7 @@ function cleanProfile(value) {
   const interests = Array.isArray(value.interests)
     ? [...new Set(value.interests.filter((item) => typeof item === "string" && /^[\w-]{1,64}$/.test(item)))].slice(0, 5)
     : [];
-  const avatarUrl = typeof value.avatarUrl === "string"
-    && (!value.avatarUrl
-      || /^https:\/\/images\.unsplash\.com\/photo-(?:1470770841072-f978cf4d019e|1500530855697-b586d89ba3ee|1501785888041-af3ef285b470|1517849845537-4d257902454a|1574158622682-e40e69881006|1518791841217-8f162f1e1131|1505740420928-5e560c06d30e|1526170375885-4d8ecf77b99f|1516979187457-637abb4f9353)\?w=256$/.test(value.avatarUrl)
-      || /^https:\/\/api\.dicebear\.com\/9\.x\/adventurer\/png\?seed=(?:Akira|Mika|Ren)$/.test(value.avatarUrl))
+  const avatarUrl = typeof value.avatarUrl === "string" && safeAvatarUrl(value.avatarUrl)
     ? value.avatarUrl
     : "";
   if (!stage || !institution || !school || !major || !interests.length || !workload) return null;

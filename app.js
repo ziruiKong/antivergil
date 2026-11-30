@@ -7068,7 +7068,81 @@ AVATAR_CHOICES.push(
   { id: "anime-03", category: "Anime", url: "https://api.dicebear.com/9.x/adventurer/png?seed=Ren" },
 );
 const AVATAR_URLS = new Set(AVATAR_CHOICES.map((avatar) => avatar.url));
-const allowedAvatar = (url) => AVATAR_URLS.has(String(url || ""));
+const AVATAR_BUILDER_OPTIONS = {
+  hairVariant: ["short01", "short03", "short05", "short08", "short13", "long01", "long04", "long08", "long12", "long18"],
+  eyesVariant: ["variant01", "variant04", "variant07", "variant10", "variant13", "variant17", "variant21", "variant25"],
+  eyebrowsVariant: ["variant01", "variant03", "variant05", "variant08", "variant11", "variant14"],
+  mouthVariant: ["variant01", "variant04", "variant08", "variant12", "variant16", "variant21", "variant25", "variant29"],
+  glassesVariant: ["none", "variant01", "variant02", "variant03", "variant04", "variant05"],
+  earringsVariant: ["none", "variant01", "variant02", "variant03", "variant04"],
+  detailsVariant: ["none", "freckles", "blush", "birthmark", "mustache"],
+  hairColor: ["171412", "4d2d1b", "7a3f24", "b77b45", "d9bc7a", "7a6d65", "c4c4c4", "2f6f6b", "385786", "664c7a"],
+  skinColor: ["f5d0b5", "e8b894", "cf956d", "ad7048", "81512f", "5d3924", "f1c1a3", "d9a27f"],
+  backgroundColor: ["f2efe6", "e9e6dd", "dfded8", "dfeadc", "e5edf6", "f5e6dc", "f0e4f2", "1f2327", "transparent"],
+};
+const AVATAR_BUILDER_DEFAULT = {
+  hairVariant: "short05",
+  eyesVariant: "variant07",
+  eyebrowsVariant: "variant03",
+  mouthVariant: "variant08",
+  glassesVariant: "none",
+  earringsVariant: "none",
+  detailsVariant: "none",
+  hairColor: "4d2d1b",
+  skinColor: "e8b894",
+  backgroundColor: "e9e6dd",
+  flip: "none",
+};
+let avatarBuilderState = null;
+
+function avatarBuilderUrl(state) {
+  const params = new URLSearchParams({
+    seed: "antivergil-avatar",
+    size: "256",
+    hair: state.hairVariant,
+    hairColor: state.hairColor,
+    skinColor: state.skinColor,
+    eyes: state.eyesVariant,
+    eyebrows: state.eyebrowsVariant,
+    mouth: state.mouthVariant,
+    backgroundColor: state.backgroundColor,
+  });
+  if (state.flip === "horizontal") params.set("flip", "true");
+  for (const [key, probability] of [
+    ["glassesVariant", "glassesProbability", "glasses"],
+    ["earringsVariant", "earringsProbability", "earrings"],
+    ["detailsVariant", "featuresProbability", "features"],
+  ]) {
+    if (state[key] !== "none") {
+      params.set(probability.slice(0, -"Probability".length), state[key]);
+      params.set(probability, "100");
+    }
+  }
+  return `https://api.dicebear.com/9.x/adventurer/png?${params}`;
+}
+
+function isAllowedDiceBearAvatar(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "api.dicebear.com"
+      || !/^\/9\.x\/adventurer\/png$/.test(parsed.pathname)) return false;
+    const allowed = new Set([
+      "seed", "size", "hair", "hairColor", "skinColor", "eyes",
+      "eyebrows", "mouth", "backgroundColor", "flip",
+      "glasses", "glassesProbability", "earrings", "earringsProbability",
+      "features", "featuresProbability",
+    ]);
+    return [...parsed.searchParams].every(([key, value]) =>
+      allowed.has(key) && /^[\w-]{1,24}$/.test(value));
+  } catch {
+    return false;
+  }
+}
+
+function allowedAvatar(url) {
+  const value = String(url || "");
+  return AVATAR_URLS.has(value) || isAllowedDiceBearAvatar(value);
+}
 
 function renderMyPage() {
   const host = $("#my-page");
@@ -7128,8 +7202,7 @@ function renderMyPage() {
     <header class="my-hero">
       <div class="my-identity">
         <span class="my-avatar-wrap">
-          <button class="my-avatar" type="button" data-open-avatar-picker aria-label="Choose profile avatar" title="Choose profile avatar">${avatar}</button>
-          <span class="my-avatar-edit" aria-hidden="true">＋</span>
+          <button class="my-avatar" type="button" data-open-avatar-builder aria-label="Edit profile avatar" title="Edit profile avatar">${avatar}</button>
         </span>
         <div class="my-identity-copy">
           <h1>${esc(authUser.name || "Antivergil user")}</h1>
@@ -7191,7 +7264,7 @@ function renderMyPage() {
   const friendsMount = host.querySelector("#my-friends-mount");
   host.dataset.pointLevel = level.id;
   syncProfileRecord();
-  host.querySelector("[data-open-avatar-picker]")?.addEventListener("click", openAvatarPicker);
+  host.querySelector("[data-open-avatar-builder]")?.addEventListener("click", () => openAvatarBuilder());
   host.querySelector("[data-copy-profile-friend-code]")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const code = String(window.CampusSocial?.getFriendCode?.() || "");
@@ -7267,6 +7340,10 @@ function openAvatarPicker() {
         <span>${esc(initialsOf(authUser))}</span>
         <small>${fallbackLabel}</small>
       </button>
+      <button type="button" class="avatar-choice avatar-choice-custom" data-open-avatar-builder>
+        <img src="${esc(avatarBuilderUrl(avatarBuilderStateFromUrl(selected)))}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <span>Custom avatar</span>
+      </button>
       ${AVATAR_CHOICES.map((avatar) => `<button type="button" class="avatar-choice${selected === avatar.url ? " is-selected" : ""}" data-profile-avatar="${esc(avatar.url)}" aria-pressed="${selected === avatar.url}" aria-label="${esc(avatar.category)} avatar ${esc(avatar.id.split("-").at(-1))}">
         <img src="${esc(avatar.url)}" alt="" loading="lazy" referrerpolicy="no-referrer">
         <span class="avatar-choice-category">${esc(avatar.category)}</span>
@@ -7279,8 +7356,154 @@ function openAvatarPicker() {
   document.querySelectorAll("[data-profile-avatar]").forEach((button) => {
     button.addEventListener("click", () => chooseProfileAvatar(button.dataset.profileAvatar || ""));
   });
+  $(".avatar-choice-custom[data-open-avatar-builder]")?.addEventListener("click", () => openAvatarBuilder());
   $("[data-close-avatar-picker]")?.addEventListener("click", () => closeModal());
   $(".avatar-picker .avatar-choice.is-selected")?.focus({ preventScroll: true });
+}
+
+function avatarOptionLabel(value) {
+  if (value === "none") return "None";
+  if (/^variant\d+$/i.test(value)) return `Style ${Number(value.slice(-2))}`;
+  if (/^(short|long)\d+$/i.test(value)) return `${value.startsWith("short") ? "Short" : "Long"} ${Number(value.slice(-2))}`;
+  return value.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function avatarBuilderStateFromUrl(url) {
+  const state = { ...AVATAR_BUILDER_DEFAULT };
+  if (!isAllowedDiceBearAvatar(url)) return state;
+  try {
+    const params = new URL(url).searchParams;
+    if (params.has("hair")) state.hairVariant = params.get("hair");
+    if (params.has("eyes")) state.eyesVariant = params.get("eyes");
+    if (params.has("eyebrows")) state.eyebrowsVariant = params.get("eyebrows");
+    if (params.has("mouth")) state.mouthVariant = params.get("mouth");
+    if (params.has("glasses")) state.glassesVariant = params.get("glasses");
+    if (params.has("earrings")) state.earringsVariant = params.get("earrings");
+    if (params.has("features")) state.detailsVariant = params.get("features");
+    for (const key of ["hairColor", "skinColor", "backgroundColor"]) {
+      if (params.has(key)) state[key] = params.get(key);
+    }
+    state.flip = params.get("flip") === "true" ? "horizontal" : "none";
+  } catch {}
+  return state;
+}
+
+function avatarBuilderSelect(key, label) {
+  return `<label class="avatar-builder-field"><span>${label}</span><select data-avatar-select="${key}">
+    ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<option value="${value}"${avatarBuilderState[key] === value ? " selected" : ""}>${esc(avatarOptionLabel(value))}</option>`).join("")}
+  </select></label>`;
+}
+
+function avatarBuilderSwatches(key, label) {
+  return `<div class="avatar-builder-field avatar-builder-colors"><span>${label}</span>
+    <div class="avatar-builder-swatches">
+      ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<button type="button" class="avatar-color-swatch${avatarBuilderState[key] === value ? " is-selected" : ""}" data-avatar-color-key="${key}" data-avatar-color="${value}" style="${value === "transparent" ? "--swatch:repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 50% / 10px 10px" : `--swatch:#${value}`}" aria-label="${esc(label)} ${value}" aria-pressed="${avatarBuilderState[key] === value}">${value === "transparent" ? "×" : ""}</button>`).join("")}
+    </div>
+    ${key === "backgroundColor" ? "" : `<label class="avatar-custom-color"><input type="color" data-avatar-color-input="${key}" value="#${esc(avatarBuilderState[key])}"><span>Custom</span></label>`}
+  </div>`;
+}
+
+function openAvatarBuilder(nextState = null) {
+  avatarBuilderState = nextState
+    ? { ...AVATAR_BUILDER_DEFAULT, ...nextState }
+    : avatarBuilderStateFromUrl(String(currentProfile()?.avatarUrl || authUser?.avatarUrl || ""));
+  $("#modal-body").innerHTML = `<section class="avatar-builder" aria-labelledby="avatar-builder-title">
+    <header>
+      <button type="button" class="avatar-builder-back" data-avatar-builder-back>← Gallery</button>
+      <div><span>Custom avatar</span><h2 id="avatar-builder-title">Make it yours</h2><p>Adjust the face, hair, colors and accessories. The preview updates as you choose.</p></div>
+    </header>
+    <div class="avatar-builder-layout">
+      <div class="avatar-builder-preview">
+        <img data-avatar-builder-preview alt="Custom avatar preview">
+        <button type="button" data-avatar-random>Surprise me</button>
+      </div>
+      <div class="avatar-builder-controls">
+        <div class="avatar-builder-row">
+          ${avatarBuilderSelect("hairVariant", "Hair")}
+          ${avatarBuilderSelect("eyesVariant", "Eyes")}
+        </div>
+        <div class="avatar-builder-row">
+          ${avatarBuilderSelect("eyebrowsVariant", "Eyebrows")}
+          ${avatarBuilderSelect("mouthVariant", "Mouth")}
+        </div>
+        <div class="avatar-builder-row">
+          ${avatarBuilderSelect("glassesVariant", "Glasses")}
+          ${avatarBuilderSelect("earringsVariant", "Earrings")}
+        </div>
+        <div class="avatar-builder-row">
+          ${avatarBuilderSelect("detailsVariant", "Face detail")}
+          <button type="button" class="avatar-flip-button" data-avatar-flip aria-pressed="${avatarBuilderState.flip === "horizontal"}">Mirror ${avatarBuilderState.flip === "horizontal" ? "on" : "off"}</button>
+        </div>
+        ${avatarBuilderSwatches("hairColor", "Hair color")}
+        ${avatarBuilderSwatches("skinColor", "Skin color")}
+        ${avatarBuilderSwatches("backgroundColor", "Background")}
+      </div>
+    </div>
+    <footer class="avatar-builder-actions">
+      <span>Illustrations by DiceBear · CC BY 4.0</span>
+      <div><button type="button" data-avatar-builder-back>Cancel</button><button type="button" class="is-primary" data-save-custom-avatar>Save avatar</button></div>
+    </footer>
+  </section>`;
+  $("#modal").hidden = false;
+  document.body.style.overflow = "hidden";
+  document.querySelectorAll("[data-avatar-select]").forEach((select) => {
+    select.addEventListener("change", () => {
+      avatarBuilderState[select.dataset.avatarSelect] = select.value;
+      updateAvatarBuilderPreview();
+    });
+  });
+  document.querySelectorAll("[data-avatar-color]").forEach((button) => {
+    button.addEventListener("click", () => {
+      avatarBuilderState[button.dataset.avatarColorKey] = button.dataset.avatarColor;
+      document.querySelectorAll(`[data-avatar-color-key="${button.dataset.avatarColorKey}"]`).forEach((swatch) => {
+        const selected = swatch === button;
+        swatch.classList.toggle("is-selected", selected);
+        swatch.setAttribute("aria-pressed", String(selected));
+      });
+      updateAvatarBuilderPreview();
+    });
+  });
+  document.querySelectorAll("[data-avatar-color-input]").forEach((input) => {
+    input.addEventListener("input", () => {
+      avatarBuilderState[input.dataset.avatarColorInput] = input.value.replace(/^#/, "").toLowerCase();
+      document.querySelectorAll(`[data-avatar-color-key="${input.dataset.avatarColorInput}"]`).forEach((swatch) => {
+        swatch.classList.remove("is-selected");
+        swatch.setAttribute("aria-pressed", "false");
+      });
+      updateAvatarBuilderPreview();
+    });
+  });
+  $("[data-avatar-flip]")?.addEventListener("click", (event) => {
+    avatarBuilderState.flip = avatarBuilderState.flip === "horizontal" ? "none" : "horizontal";
+    event.currentTarget.setAttribute("aria-pressed", String(avatarBuilderState.flip === "horizontal"));
+    event.currentTarget.textContent = `Mirror ${avatarBuilderState.flip === "horizontal" ? "on" : "off"}`;
+    updateAvatarBuilderPreview();
+  });
+  $("[data-avatar-random]")?.addEventListener("click", () => {
+    const randomized = {};
+    for (const [key, values] of Object.entries(AVATAR_BUILDER_OPTIONS)) {
+      randomized[key] = values[Math.floor(Math.random() * values.length)];
+    }
+    randomized.flip = Math.random() > 0.5 ? "horizontal" : "none";
+    openAvatarBuilder(randomized);
+  });
+  document.querySelectorAll("[data-avatar-builder-back]").forEach((button) => {
+    button.addEventListener("click", () => {
+      avatarBuilderState = null;
+      openAvatarPicker();
+    });
+  });
+  $("[data-save-custom-avatar]")?.addEventListener("click", () => {
+    chooseProfileAvatar(avatarBuilderUrl(avatarBuilderState));
+  });
+  updateAvatarBuilderPreview();
+  $("[data-save-custom-avatar]")?.focus({ preventScroll: true });
+}
+
+function updateAvatarBuilderPreview() {
+  const preview = $("[data-avatar-builder-preview]");
+  if (!preview || !avatarBuilderState) return;
+  preview.src = avatarBuilderUrl(avatarBuilderState);
 }
 
 async function chooseProfileAvatar(avatarUrl) {
