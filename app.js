@@ -2238,6 +2238,7 @@ function bindCourseCommunity(host, course, section, files) {
   const field = form.elements.entry;
   const submit = form.querySelector("[type=submit]");
   let own = null;
+  let downloadUnlocked = true;
   function failure(error) {
     if (files && error.status === 401) { signIn(); return; }
     status.textContent = error.status === 401 ? "Reconnect Google to use this section." : error.message;
@@ -2251,16 +2252,20 @@ function bindCourseCommunity(host, course, section, files) {
   async function load() {
     const result = await call("GET");
     if (files) {
+      downloadUnlocked = Number(result.points) > 0;
       list.innerHTML = result.files.map((file) => {
         const title = String(file.name || "Shared PDF").replace(/\.pdf$/i, "");
         return `<li class="course-file-item">
-          <button class="course-file-download" type="button" data-download="${esc(file.id)}" title="Download ${esc(file.name)}">
+          <button class="course-file-download${downloadUnlocked ? "" : " is-locked"}" type="button" data-download="${esc(file.id)}" title="${downloadUnlocked ? `Download ${esc(file.name)}` : "Upload a course PDF to unlock downloads"}"${downloadUnlocked ? "" : ' disabled aria-disabled="true"'}>
             <span class="course-file-icon" aria-hidden="true">PDF</span>
-            <span class="course-file-copy"><strong>${esc(title)}</strong><small>PDF document</small></span>
+            <span class="course-file-copy"><strong>${esc(title)}</strong><small>${downloadUnlocked ? "PDF document" : "Upload to unlock download"}</small></span>
           </button>
           ${file.own ? `<button class="course-file-remove" type="button" data-remove="${esc(file.id)}">Remove</button>` : ""}
         </li>`;
       }).join("") || '<li class="course-files-empty">No files shared yet</li>';
+      if (!downloadUnlocked) {
+        status.textContent = "Earn 1 point by uploading a course PDF to unlock downloads. Points are not consumed.";
+      }
       form.hidden = false;
     } else {
       own = result.own;
@@ -6698,6 +6703,10 @@ function loadAuthUser() {
 }
 function saveAuthUser(user) {
   try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user)); } catch { /* ignore */ }
+  try {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${AUTH_COOKIE}=${encodeURIComponent(JSON.stringify(user))}; Path=/; Max-Age=2592000; SameSite=Lax${secure}`;
+  } catch { /* ignore */ }
 }
 function clearAuthUser() {
   try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch { /* ignore */ }
@@ -6734,8 +6743,10 @@ function renderRailBrand() {
     btn.classList.add("is-user");
     btn.title = authUser.email ? `${authUser.name || "Signed in"} · ${authUser.email}` : "Signed in";
     btn.setAttribute("aria-label", "Account");
-    btn.innerHTML = authUser.picture
-      ? `<img src="${esc(authUser.picture)}" alt="" referrerpolicy="no-referrer" />`
+    const chosenAvatar = currentProfile()?.avatarUrl || authUser.avatarUrl;
+    const accountAvatar = allowedAvatar(chosenAvatar) ? chosenAvatar : authUser.picture;
+    btn.innerHTML = accountAvatar
+      ? `<img src="${esc(accountAvatar)}" alt="" referrerpolicy="no-referrer" />`
       : `<span class="topbar-initials">${esc(initialsOf(authUser))}</span>`;
   } else {
     btn.classList.remove("is-user");
@@ -7023,6 +7034,42 @@ document.addEventListener("campus-google-verification", async (event) => {
   catch (error) { setFriendsGoogleStatus(error.message || "The code could not be verified.", true); }
 });
 
+const POINT_LEVELS = [
+  { id: "newcomer", label: "Newcomer", level: 0, min: 0 },
+  { id: "contributor", label: "Contributor", level: 1, min: 1 },
+  { id: "curator", label: "Curator", level: 2, min: 10 },
+  { id: "archivist", label: "Archivist", level: 3, min: 25 },
+  { id: "luminary", label: "Luminary", level: 4, min: 50 },
+];
+
+function pointLevel(points) {
+  return [...POINT_LEVELS].reverse().find((level) => points >= level.min) || POINT_LEVELS[0];
+}
+
+const AVATAR_CHOICES = [
+  ["landscape-01", "Landscape", "photo-1470770841072-f978cf4d019e"],
+  ["landscape-02", "Landscape", "photo-1500530855697-b586d89ba3ee"],
+  ["landscape-03", "Landscape", "photo-1501785888041-af3ef285b470"],
+  ["animal-01", "Animal", "photo-1517849845537-4d257902454a"],
+  ["animal-02", "Animal", "photo-1574158622682-e40e69881006"],
+  ["animal-03", "Animal", "photo-1518791841217-8f162f1e1131"],
+  ["object-01", "Object", "photo-1505740420928-5e560c06d30e"],
+  ["object-02", "Object", "photo-1526170375885-4d8ecf77b99f"],
+  ["object-03", "Object", "photo-1516979187457-637abb4f9353"],
+].map(([id, category, photo]) => ({
+  id,
+  category,
+  url: `https://images.unsplash.com/${photo}?w=256`,
+}));
+
+AVATAR_CHOICES.push(
+  { id: "anime-01", category: "Anime", url: "https://api.dicebear.com/9.x/adventurer/png?seed=Akira" },
+  { id: "anime-02", category: "Anime", url: "https://api.dicebear.com/9.x/adventurer/png?seed=Mika" },
+  { id: "anime-03", category: "Anime", url: "https://api.dicebear.com/9.x/adventurer/png?seed=Ren" },
+);
+const AVATAR_URLS = new Set(AVATAR_CHOICES.map((avatar) => avatar.url));
+const allowedAvatar = (url) => AVATAR_URLS.has(String(url || ""));
+
 function renderMyPage() {
   const host = $("#my-page");
   const friendsPanel = $("#campus-friends");
@@ -7043,10 +7090,13 @@ function renderMyPage() {
   const friendCode = String(window.CampusSocial?.getFriendCode?.() || "");
   const friendCodePending = !friendCode && Boolean(authUser.sub) && Boolean(window.AntivergilScheduleCloud?.social);
   const points = Math.max(0, Number(window.CampusSocial?.getPoints?.()) || 0);
-  const avatar = authUser.picture
-    ? `<img src="${esc(authUser.picture)}" alt="" referrerpolicy="no-referrer" />`
-    : `<span>${esc(initialsOf(authUser))}</span>`;
+  const level = pointLevel(points);
   const profile = currentProfile();
+  const selectedAvatar = String(profile?.avatarUrl || authUser.avatarUrl || "");
+  const avatarUrl = allowedAvatar(selectedAvatar) ? selectedAvatar : "";
+  const avatar = avatarUrl
+    ? `<img src="${esc(avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
+    : `<span>${esc(initialsOf(authUser))}</span>`;
   const profileSummary = profile
     ? `<section class="my-profile-section" aria-label="Study profile">
         <details class="my-profile-summary">
@@ -7077,7 +7127,10 @@ function renderMyPage() {
     </details>
     <header class="my-hero">
       <div class="my-identity">
-        <div class="my-avatar">${avatar}</div>
+        <span class="my-avatar-wrap">
+          <button class="my-avatar" type="button" data-open-avatar-picker aria-label="Choose profile avatar" title="Choose profile avatar">${avatar}</button>
+          <span class="my-avatar-edit" aria-hidden="true">＋</span>
+        </span>
         <div class="my-identity-copy">
           <h1>${esc(authUser.name || "Antivergil user")}</h1>
           <div class="my-identity-meta">
@@ -7088,6 +7141,7 @@ function renderMyPage() {
               </button>
             </span>
             <a class="my-points-badge" href="/points/" data-profile-points aria-label="View point activity"><span>Points</span><b>${points}</b></a>
+            <span class="my-level-badge" data-profile-level><span>Level ${level.level}</span><b>${level.label}</b></span>
           </div>
         </div>
       </div>
@@ -7135,7 +7189,9 @@ function renderMyPage() {
       <button class="btn small ghost" type="button" data-my-signout>Sign out</button>
     </div>`;
   const friendsMount = host.querySelector("#my-friends-mount");
+  host.dataset.pointLevel = level.id;
   syncProfileRecord();
+  host.querySelector("[data-open-avatar-picker]")?.addEventListener("click", openAvatarPicker);
   host.querySelector("[data-copy-profile-friend-code]")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const code = String(window.CampusSocial?.getFriendCode?.() || "");
@@ -7195,6 +7251,60 @@ function renderMyPage() {
   host.querySelector("[data-my-signout]")?.addEventListener("click", signOut);
 }
 
+function openAvatarPicker() {
+  const profile = currentProfile();
+  const candidate = String(profile?.avatarUrl || authUser?.avatarUrl || "");
+  const selected = allowedAvatar(candidate) ? candidate : "";
+  const fallbackLabel = authUser?.picture ? "Use account photo" : "Use initials";
+  $("#modal-body").innerHTML = `<section class="avatar-picker" aria-labelledby="avatar-picker-title">
+    <header>
+      <span>Profile appearance</span>
+      <h2 id="avatar-picker-title">Choose an avatar</h2>
+      <p>Choose scenery, animals, objects, or an illustrated avatar. Your selection is saved to your profile.</p>
+    </header>
+    <div class="avatar-picker-grid">
+      <button type="button" class="avatar-choice avatar-choice-fallback${selected ? "" : " is-selected"}" data-profile-avatar="" aria-pressed="${!selected}">
+        <span>${esc(initialsOf(authUser))}</span>
+        <small>${fallbackLabel}</small>
+      </button>
+      ${AVATAR_CHOICES.map((avatar) => `<button type="button" class="avatar-choice${selected === avatar.url ? " is-selected" : ""}" data-profile-avatar="${esc(avatar.url)}" aria-pressed="${selected === avatar.url}" aria-label="${esc(avatar.category)} avatar ${esc(avatar.id.split("-").at(-1))}">
+        <img src="${esc(avatar.url)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <span class="avatar-choice-category">${esc(avatar.category)}</span>
+      </button>`).join("")}
+    </div>
+    <footer><span><a href="https://unsplash.com/" target="_blank" rel="noopener noreferrer">Photos: Unsplash ↗</a><a href="https://www.dicebear.com/" target="_blank" rel="noopener noreferrer">Illustrations: DiceBear ↗</a></span><button type="button" data-close-avatar-picker>Cancel</button></footer>
+  </section>`;
+  $("#modal").hidden = false;
+  document.body.style.overflow = "hidden";
+  document.querySelectorAll("[data-profile-avatar]").forEach((button) => {
+    button.addEventListener("click", () => chooseProfileAvatar(button.dataset.profileAvatar || ""));
+  });
+  $("[data-close-avatar-picker]")?.addEventListener("click", () => closeModal());
+  $(".avatar-picker .avatar-choice.is-selected")?.focus({ preventScroll: true });
+}
+
+async function chooseProfileAvatar(avatarUrl) {
+  if (!authUser) return;
+  let saved = null;
+  const profile = currentProfile();
+  if (profile) {
+    saved = window.AntivergilProfile?.save({ ...profile, avatarUrl });
+  }
+  authUser = { ...authUser, avatarUrl };
+  saveAuthUser(authUser);
+  renderMyPage();
+  renderRailBrand();
+  closeModal();
+  toast(avatarUrl ? "Profile avatar updated." : "Profile avatar reset.");
+  if (saved && window.AntivergilScheduleCloud?.enabled && window.AntivergilScheduleCloud?.profile) {
+    try {
+      await window.AntivergilScheduleCloud.profile(authUser, saved);
+    } catch (error) {
+      console.warn("Avatar was saved locally but could not sync.", error);
+    }
+  }
+}
+
 function syncProfileRecord(detail) {
   const code = String((detail?.code ?? window.CampusSocial?.getFriendCode?.()) || "");
   const codePending = !detail && !code && Boolean(authUser?.sub) && Boolean(window.AntivergilScheduleCloud?.social);
@@ -7210,6 +7320,15 @@ function syncProfileRecord(detail) {
     const value = badge.querySelector("b");
     if (value) value.textContent = String(points);
   });
+  const level = pointLevel(points);
+  const profilePage = $("#my-page");
+  if (profilePage) profilePage.dataset.pointLevel = level.id;
+  document.querySelectorAll("[data-profile-level]").forEach((badge) => {
+    const levelLabel = badge.querySelector("span");
+    const title = badge.querySelector("b");
+    if (levelLabel) levelLabel.textContent = `Level ${level.level}`;
+    if (title) title.textContent = level.label;
+  });
 }
 
 document.addEventListener("antivergil-profile-record-updated", (event) => {
@@ -7223,9 +7342,10 @@ function pointEventLabel(reason) {
   })[reason] || "Point adjustment";
 }
 
-function pointsPageMarkup({ total = 0, events = [], error = "", loading = false, synced = true }) {
+function pointsPageMarkup({ total = 0, events = [], leaderboard = [], error = "", loading = false, synced = true }) {
   const earned = events.filter((event) => Number(event.delta) > 0).reduce((sum, event) => sum + Number(event.delta || 0), 0);
   const adjusted = events.filter((event) => Number(event.delta) < 0).reduce((sum, event) => sum + Number(event.delta || 0), 0);
+  const level = pointLevel(total);
   const rows = events.map((event) => {
     const delta = Number(event.delta) || 0;
     const date = new Date(event.createdAt);
@@ -7245,25 +7365,39 @@ function pointsPageMarkup({ total = 0, events = [], error = "", loading = false,
       <span class="point-event-meta"><b>${delta > 0 ? "+" : ""}${delta}</b><time datetime="${esc(event.createdAt || "")}">${esc(when)}</time></span>
     </li>`;
   }).join("");
+  const leaderboardRows = leaderboard.map((person, index) => {
+    const personLevel = pointLevel(Math.max(0, Number(person.points) || 0));
+    return `<li class="point-rank ${person.mine ? "is-mine" : ""}">
+      <span class="point-rank-number">${String(index + 1).padStart(2, "0")}</span>
+      <span class="point-rank-copy"><b>${esc(person.name || "Student")}</b><small>Lv. ${personLevel.level} · ${esc(personLevel.label)}</small></span>
+      <strong>${Math.max(0, Number(person.points) || 0)}</strong>
+    </li>`;
+  }).join("");
   return `<section class="points-workspace">
     <header class="points-hero">
-      <a class="points-back" href="/profile/">← Profile</a>
-      <div class="points-heading"><span>Contribution record</span><h1>Points</h1><p>Earn one point for each course PDF you share. A same-day deletion reverses that point.</p></div>
-      <div class="points-total" aria-label="${total} points"><b>${total}</b><span>Current balance</span></div>
+      <a class="points-back" href="/profile/">Profile</a>
+      <div class="points-heading"><h1>Points</h1><p>Earn one point for each course PDF you share. One point unlocks downloads, and downloading never spends points.</p></div>
+      <div class="points-total" aria-label="${total} points"><b>${total}</b><span>Current balance</span><em>Lv. ${level.level} · ${esc(level.label)}</em></div>
     </header>
     <div class="points-summary">
       <div><span>Earned</span><b>${earned > 0 ? "+" : ""}${earned}</b></div>
       <div><span>Adjusted</span><b>${adjusted}</b></div>
       <div><span>Entries</span><b>${events.length}</b></div>
     </div>
-    <section class="points-activity">
-      <header><div><span>Activity</span><h2>Point history</h2></div>${synced ? '<span class="points-synced">Synced</span>' : ""}</header>
-      ${loading ? '<div class="points-loading"><i></i><i></i><i></i></div>' : error
-        ? `<div class="points-empty"><b>Point history could not be loaded.</b><span>${esc(error)}</span><button type="button" data-points-retry>Try again</button></div>`
-        : rows
-          ? `<ol class="point-events">${rows}</ol>`
-          : '<div class="points-empty"><b>No point activity yet.</b><span>Upload a course PDF to earn your first point.</span></div>'}
-    </section>
+    <div class="points-content">
+      <section class="points-activity">
+        <header><h2>Point history</h2>${synced ? '<span class="points-synced">Synced</span>' : ""}</header>
+        ${loading ? '<div class="points-loading"><i></i><i></i><i></i></div>' : error
+          ? `<div class="points-empty"><b>Point history could not be loaded.</b><span>${esc(error)}</span><button type="button" data-points-retry>Try again</button></div>`
+          : rows
+            ? `<ol class="point-events">${rows}</ol>`
+            : '<div class="points-empty"><b>No point activity yet.</b><span>Upload a course PDF to earn your first point.</span></div>'}
+      </section>
+      <aside class="points-leaderboard" aria-labelledby="points-leaderboard-title">
+        <header><h2 id="points-leaderboard-title">Contribution leaderboard</h2></header>
+        ${leaderboardRows ? `<ol class="point-rankings">${leaderboardRows}</ol>` : '<p class="points-rank-empty">The leaderboard appears after the first contribution.</p>'}
+      </aside>
+    </div>
   </section>`;
 }
 
@@ -7291,6 +7425,7 @@ async function renderPointsPage() {
     host.innerHTML = pointsPageMarkup({
       total: Math.max(0, Number(result.points) || 0),
       events: Array.isArray(result.events) ? result.events : [],
+      leaderboard: Array.isArray(result.leaderboard) ? result.leaderboard : [],
     });
   } catch (error) {
     host.innerHTML = pointsPageMarkup({

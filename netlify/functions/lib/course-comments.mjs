@@ -35,6 +35,10 @@ async function courseFiles(request, send, sql, subject, course, id) {
   if (id && !/^[0-9a-f-]{36}$/i.test(id)) return send({ error: "Invalid file." }, 400);
   if (request.method === "GET") {
     if (id) {
+      const [person] = await sql`SELECT points FROM campus_people WHERE subject = ${subject}`;
+      if (!person || Number(person.points) < 1) {
+        return send({ error: "Earn at least 1 point by uploading a course PDF to unlock downloads." }, 403);
+      }
       const [file] = await sql`SELECT name, content FROM course_files WHERE id::text = ${id} AND course = ${course}`;
       return file ? send(file) : send({ error: "File unavailable." }, 404);
     }

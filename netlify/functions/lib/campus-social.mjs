@@ -20,7 +20,7 @@ export async function campusSocial(request, send, sql, subject) {
   if (request.method === "GET") {
     const [person] = await sql`SELECT invite_code AS code, points FROM campus_people WHERE subject = ${subject}`;
     if (!person) return send({ error: "Reconnect your Google account to use Friends." }, 401);
-    const friends = await sql`SELECT p.invite_code AS code, p.display_name AS name, f.accepted,
+    const friends = await sql`SELECT p.invite_code AS code, p.display_name AS name, p.points, f.accepted,
         f.requested_by = ${subject} AS outgoing,
         (SELECT count(*) FROM campus_messages m
           WHERE m.sender = p.subject AND m.recipient = ${subject} AND m.read_at IS NULL)::int AS unread,
@@ -30,7 +30,7 @@ export async function campusSocial(request, send, sql, subject) {
       FROM campus_friendships f JOIN campus_people p
         ON p.subject = CASE WHEN f.person_a = ${subject} THEN f.person_b ELSE f.person_a END
       WHERE f.person_a = ${subject} OR f.person_b = ${subject} ORDER BY p.display_name`;
-    const [official] = await sql`SELECT invite_code AS code, display_name AS name,
+    const [official] = await sql`SELECT invite_code AS code, display_name AS name, points,
         true AS accepted, false AS outgoing, true AS official,
         (SELECT count(*) FROM campus_messages m
           WHERE m.sender = ${officialSubject} AND m.recipient = ${subject} AND m.read_at IS NULL)::int AS unread

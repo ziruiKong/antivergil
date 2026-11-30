@@ -57,9 +57,16 @@ function cleanProfile(value) {
   const interests = Array.isArray(value.interests)
     ? [...new Set(value.interests.filter((item) => typeof item === "string" && /^[\w-]{1,64}$/.test(item)))].slice(0, 5)
     : [];
+  const avatarUrl = typeof value.avatarUrl === "string"
+    && (!value.avatarUrl
+      || /^https:\/\/images\.unsplash\.com\/photo-(?:1470770841072-f978cf4d019e|1500530855697-b586d89ba3ee|1501785888041-af3ef285b470|1517849845537-4d257902454a|1574158622682-e40e69881006|1518791841217-8f162f1e1131|1505740420928-5e560c06d30e|1526170375885-4d8ecf77b99f|1516979187457-637abb4f9353)\?w=256$/.test(value.avatarUrl)
+      || /^https:\/\/api\.dicebear\.com\/9\.x\/adventurer\/png\?seed=(?:Akira|Mika|Ren)$/.test(value.avatarUrl))
+    ? value.avatarUrl
+    : "";
   if (!stage || !institution || !school || !major || !interests.length || !workload) return null;
   return {
     version: 1,
+    avatarUrl,
     institution,
     stage,
     school,
@@ -124,7 +131,12 @@ export default async function schedule(request) {
         WHERE subject = ${id}
         ORDER BY created_at DESC, id DESC
         LIMIT 200`;
-      return send({ points: Number(person?.points) || 0, events });
+      const leaderboard = await sql`SELECT display_name AS name, points, subject = ${id} AS mine
+        FROM campus_people
+        WHERE points > 0 AND subject <> 'official:antivergil'
+        ORDER BY points DESC, display_name ASC, subject ASC
+        LIMIT 20`;
+      return send({ points: Number(person?.points) || 0, events, leaderboard });
     }
     if (profileRequest) {
       if (request.method === "GET") {

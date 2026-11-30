@@ -10,6 +10,15 @@
   const text = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
   const center = [40.8077, -73.9621];
+  const pointLevels = [
+    { level: 0, label: "Newcomer", min: 0 },
+    { level: 1, label: "Contributor", min: 1 },
+    { level: 2, label: "Curator", min: 10 },
+    { level: 3, label: "Archivist", min: 25 },
+    { level: 4, label: "Luminary", min: 50 },
+  ];
+  const pointLevel = (points) => pointLevels.slice().reverse()
+    .find((level) => Number(points) >= level.min) || pointLevels[0];
   let user, term, social, activeFriend, request, streetLoad, map, markers;
   let pendingMessages = [];
   let communityPane = 'announcement';
@@ -41,12 +50,12 @@
     const requestRows = [
       ...incoming.map((friend) => `<div class="community-request-row is-incoming" data-name="${text(`${friend.name} ${friend.code}`.toLowerCase())}" role="group" aria-label="Friend request from ${text(friend.name)}">
         <span class="community-avatar" aria-hidden="true">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
-        <span class="community-request-copy"><b>${text(friend.name)}</b><small>Friend request</small></span>
+        <span class="community-request-copy"><span><b>${text(friend.name)}</b><em>Lv. ${pointLevel(friend.points).level}</em></span><small>${text(pointLevel(friend.points).label)} · Friend request</small></span>
         <span class="community-request-actions"><button type="button" data-friend-action="accept" data-code="${text(friend.code)}">Accept</button><button type="button" class="is-quiet" data-friend-action="remove" data-code="${text(friend.code)}">Decline</button></span>
       </div>`),
       ...outgoing.map((friend) => `<div class="community-request-row is-outgoing" data-name="${text(`${friend.name} ${friend.code}`.toLowerCase())}" role="group" aria-label="Friend request sent to ${text(friend.name)}">
         <span class="community-avatar" aria-hidden="true">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
-        <span class="community-request-copy"><b>${text(friend.name)}</b><small>Request sent</small></span>
+        <span class="community-request-copy"><span><b>${text(friend.name)}</b><em>Lv. ${pointLevel(friend.points).level}</em></span><small>${text(pointLevel(friend.points).label)} · Request sent</small></span>
         <span class="community-request-actions"><button type="button" class="is-quiet" data-friend-action="remove" data-code="${text(friend.code)}">Cancel</button></span>
       </div>`),
     ].join("");
@@ -58,14 +67,14 @@
       const preview = last?.attachment?.kind === "schedule"
         ? `${scheduleTermLabel(last.attachment.term)} schedule · ${last.attachment.sections?.length || 0} courses`
         : last?.body || "Start a conversation";
-      return `<button type="button" class="community-conversation ${friend.code === activeFriend && communityPane !== "announcement" ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(friend.name.toLowerCase())}" data-friend-action="open" data-code="${text(friend.code)}"><span class="community-avatar" aria-hidden="true">${text(friend.name.trim().charAt(0).toUpperCase())}</span><span class="community-conversation-copy"><b>${text(friend.name)}</b><small>${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button>`;
+      return `<button type="button" class="community-conversation ${friend.code === activeFriend && communityPane !== "announcement" ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(friend.name.toLowerCase())}" data-friend-action="open" data-code="${text(friend.code)}"><span class="community-avatar" aria-hidden="true">${text(friend.name.trim().charAt(0).toUpperCase())}</span><span class="community-conversation-copy"><span><b>${text(friend.name)}</b><em>Lv. ${pointLevel(friend.points).level}</em></span><small>${text(pointLevel(friend.points).label)} · ${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button>`;
     }).join("");
     const normalComposer = `<form id="community-message-form" class="community-compose"><details class="attachment-menu"><summary aria-label="Add attachment">＋</summary><div><label>File or photo<input type="file" data-upload hidden></label><button type="button" data-share-term>Share schedule</button></div></details><label class="community-sr-only" for="community-message-input">Message</label><textarea id="community-message-input" name="body" maxlength="2000" required></textarea><button type="submit" aria-label="Send message" title="Send (Enter)"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form>`;
     const broadcastButton = social?.officialAdmin ? `<button type="button" class="community-broadcast-open" data-broadcast-open aria-label="Publish an announcement" title="Publish an announcement"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a2 2 0 0 0 2 2h2l10 5V4L7 9H5a2 2 0 0 0-2 2Z"/><path d="m7 15 2 5h3l-2-6M20 9l2-2m-2 8 2 2"/></svg></button>` : "";
     const broadcastDialog = social?.officialAdmin ? `<dialog class="community-broadcast-dialog" aria-labelledby="community-broadcast-title"><form id="community-broadcast-form" class="community-broadcast-compose"><header><span class="community-broadcast-mark" aria-hidden="true">A</span><div><b id="community-broadcast-title">Broadcast to Community</b><span>Send an announcement to all connected Community accounts.</span></div></header><label class="community-sr-only" for="community-broadcast-input">Announcement</label><textarea id="community-broadcast-input" name="body" maxlength="2000" required>${text(RELEASE_BROADCAST_MESSAGE)}</textarea><footer><span data-broadcast-count>${RELEASE_BROADCAST_MESSAGE.length} / 2000</span><div><button type="button" data-broadcast-close>Cancel</button><button type="submit">Publish</button></div></footer></form></dialog>` : "";
     const articleOpen = communityPane === "announcement" || !selected;
     const composer = selected && !articleOpen ? normalComposer : "";
-    const chat = articleOpen ? releaseArticleMarkup(announcements, selected) : `<header class="community-chat-head"><div><b>${text(selected.name)}</b></div></header>
+    const chat = articleOpen ? releaseArticleMarkup(announcements, selected) : `<header class="community-chat-head"><div><b>${text(selected.name)}</b><span class="community-chat-level">Lv. ${pointLevel(selected.points).level} · ${text(pointLevel(selected.points).label)}</span></div></header>
       <div class="community-messages" aria-live="polite">${messages.length ? messages.map((entry) => `<div class="community-message ${entry.mine ? "is-mine" : ""} ${entry.official ? "is-official" : ""} ${entry.pending ? "is-pending" : ""} ${entry.attachment?.kind === "schedule" ? "has-schedule" : entry.attachment?.kind === "file" ? `has-file ${String(entry.attachment.mime || "").startsWith("image/") ? "has-image" : ""}` : entry.attachment?.kind === "ad" ? "has-ad" : ""}">${messageContent(entry)}<div class="community-message-meta"><time datetime="${text(entry.createdAt)}">${text(new Date(entry.createdAt).toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}))}</time>${entry.mine ? `<span class="community-read-state ${entry.pending ? "is-sending" : entry.readAt ? "is-read" : "is-delivered"}">${entry.pending ? "Sending" : entry.readAt ? "Read" : "Delivered"}</span>` : ""}</div></div>`).join("") : '<p class="community-chat-empty">Say hello to start your conversation.</p>'}</div>
       ${composer}`;
     const friendSearchTools = socialReady
