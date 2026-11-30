@@ -7399,7 +7399,7 @@ function avatarBuilderSwatches(key, label) {
     <div class="avatar-builder-swatches">
       ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<button type="button" class="avatar-color-swatch${avatarBuilderState[key] === value ? " is-selected" : ""}" data-avatar-color-key="${key}" data-avatar-color="${value}" style="${value === "transparent" ? "--swatch:repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 50% / 10px 10px" : `--swatch:#${value}`}" aria-label="${esc(label)} ${value}" aria-pressed="${avatarBuilderState[key] === value}">${value === "transparent" ? "×" : ""}</button>`).join("")}
     </div>
-    ${key === "backgroundColor" ? "" : `<label class="avatar-custom-color"><input type="color" data-avatar-color-input="${key}" value="#${esc(avatarBuilderState[key])}"><span>Custom</span></label>`}
+    ${key === "backgroundColor" ? "" : `<label class="avatar-custom-color"><input type="color" data-avatar-color-input="${key}" value="#${esc(avatarBuilderState[key])}"><span>Custom color</span></label>`}
   </div>`;
 }
 
@@ -7407,10 +7407,9 @@ function openAvatarBuilder(nextState = null) {
   avatarBuilderState = nextState
     ? { ...AVATAR_BUILDER_DEFAULT, ...nextState }
     : avatarBuilderStateFromUrl(String(currentProfile()?.avatarUrl || authUser?.avatarUrl || ""));
-  $("#modal-body").innerHTML = `<section class="avatar-builder" aria-labelledby="avatar-builder-title">
+  $("#modal-body").innerHTML = `<section class="avatar-builder" aria-label="Custom avatar editor">
     <header>
-      <button type="button" class="avatar-builder-back" data-avatar-builder-back>← Gallery</button>
-      <div><span>Custom avatar</span><h2 id="avatar-builder-title">Make it yours</h2><p>Adjust the face, hair, colors and accessories. The preview updates as you choose.</p></div>
+      <button type="button" class="avatar-builder-back" data-avatar-builder-back><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="10" y="1" width="5" height="5" rx="1"/><rect x="1" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/></svg><span>Gallery</span></button>
     </header>
     <div class="avatar-builder-layout">
       <div class="avatar-builder-preview">

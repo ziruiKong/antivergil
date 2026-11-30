@@ -17997,38 +17997,29 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
   gap: 16px;
 }
 .avatar-builder > header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 14px;
-  padding-right: 32px;
+  display: flex;
+  align-items: center;
+  padding-right: 38px;
 }
 .avatar-builder-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   min-height: 30px;
-  padding: 5px 9px;
-  border: 1px solid #d5d4cb;
+  padding: 6px 11px;
+  border: 1px solid #2a2b27;
   border-radius: 999px;
-  background: #fff;
-  color: #5d5f58;
-  font: 600 10px/1.2 var(--font);
+  background: #2a2b27;
+  color: #fff;
+  font: 600 11px/1.2 var(--font);
   cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
 }
-.avatar-builder > header > div > span {
-  color: #787a72;
-  font: 600 9px/1.2 var(--font);
-  letter-spacing: .07em;
-  text-transform: uppercase;
-}
-.avatar-builder h2 {
-  margin: 4px 0 4px;
-  color: var(--sa-ink);
-  font: 650 24px/1.15 var(--font);
-  letter-spacing: -.035em;
-}
-.avatar-builder > header p {
-  margin: 0;
-  color: #6f7169;
-  font: 400 11px/1.5 var(--font);
+.avatar-builder-back:hover,
+.avatar-builder-back:focus-visible {
+  background: #4a4c45;
+  outline: none;
+  transform: translateX(-2px);
 }
 .avatar-builder-layout {
   display: grid;
@@ -18128,23 +18119,35 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--sa-ink);
 }
 .avatar-custom-color {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  width: fit-content;
+  justify-content: space-between;
+  gap: 9px;
+  width: min(100%, 150px);
+  min-height: 32px;
+  padding: 2px 8px 2px 2px;
+  border: 1px solid #d1d0c7;
+  border-radius: 5px;
+  background: #fff;
   color: #73756d;
   font: 500 9px/1.2 var(--font);
   cursor: pointer;
 }
 .avatar-custom-color input {
-  width: 28px;
-  height: 28px;
-  padding: 2px;
-  border: 1px solid #d1d0c7;
-  border-radius: 50%;
-  background: #fff;
+  appearance: none;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 26px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
   cursor: pointer;
 }
+.avatar-custom-color input::-webkit-color-swatch-wrapper { padding: 0; }
+.avatar-custom-color input::-webkit-color-swatch { border: 0; border-radius: 3px; }
+.avatar-custom-color input::-moz-color-swatch { border: 0; border-radius: 3px; }
 .avatar-builder-actions {
   display: flex;
   align-items: center;
