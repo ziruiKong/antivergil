@@ -12,6 +12,7 @@ const runtimeFiles = [
   "login.html",
   "styles.css",
   "app.js",
+  "tour.js",
   "home-motion.css",
   "home-motion.js",
   "login.css",

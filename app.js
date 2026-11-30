@@ -5234,9 +5234,11 @@ function addSectionsToSchedule(code, sectionId = "") {
   if (!chosen) return;
   if (state.schedule.some((s) => s.classId === chosen.classId)) {
     toast("This section is already in your schedule.");
+    window.dispatchEvent(new CustomEvent("antivergil-schedule-added"));
     return;
   }
   state.schedule.push(chosen);
+  window.dispatchEvent(new CustomEvent("antivergil-schedule-added"));
   toast(persistProfileSchedule() ? `Added to schedule: ${chosen.code}` : "Added for this session. Profile storage is unavailable.");
   renderCalendar();
   refreshMapPins();
@@ -7049,10 +7051,19 @@ function renderMyPage() {
             </div>
           </div>
         </details>
-        <a class="my-edit-profile" href="/onboarding/?edit=1"><span>Edit profile</span><span aria-hidden="true">↗</span></a>
+        <a class="my-edit-profile" href="/onboarding/?edit=1"><span>Edit profile</span></a>
       </section>`
     : "";
   host.innerHTML = `
+    <details class="profile-notice">
+      <summary aria-label="Read the user notice"><span>About this project</span></summary>
+      <div class="profile-notice-content">
+        <h2>A note about Antivergil</h2>
+        <p>Antivergil is an independent student project created to help students explore courses and organize their studies while respecting academic integrity and university policies. Please use official university resources for registration and academic requirements.</p>
+        <p>This is a personal, independent, non-profit vibe coding learning project. It is not an official university service.</p>
+        <p>The “anti” in Antivergil is intended to suggest a contrast with the more formal experience of Vergil: a lighter, more relaxed way to explore course information. It is not intended to express opposition to the university. The name was also chosen with the logo and visual design in mind; if it causes any offense, we hope you will understand the intention behind it.</p>
+      </div>
+    </details>
     <header class="my-hero">
       <div class="my-identity">
         <div class="my-avatar">${avatar}</div>
@@ -7061,11 +7072,6 @@ function renderMyPage() {
           <p>${esc(authUser.email || "")}</p>
         </div>
       </div>
-      <div class="my-stats" aria-label="Planner activity">
-        <div><b>${calendarCourses}</b><span>scheduled courses</span></div>
-        <div><b>${plannedCodes.length}</b><span>planned courses</span></div>
-        <div><b>${ratings.length}</b><span>course ratings</span></div>
-      </div>
     </header>
     ${profileSummary}
     <div id="my-friends-mount"></div>
@@ -7073,8 +7079,8 @@ function renderMyPage() {
       <section class="my-panel my-schedule-panel">
         <div class="my-panel-head"><h2>Scheduled courses</h2><span>${esc(termShort(state.term))}</span></div>
         <div class="cloud-schedule-status" data-cloud-schedule-status hidden aria-live="polite"></div>
-        ${state.schedule.length ? `<div class="my-course-list">${state.schedule.map((section) =>
-          `<button type="button" data-my-course="${esc(section.code)}"><b>${esc(section.code)}</b><span>${esc(section.title)}</span></button>`).join("")}</div>`
+        ${state.schedule.length ? `<div class="my-course-list">${state.schedule.map((section, index) =>
+          `<div class="my-scheduled-row"><button type="button" data-my-course="${esc(section.code)}"><b>${esc(section.code)}</b><span>${esc(section.title)}</span></button><button type="button" class="my-remove-course" data-my-remove="${index}" aria-label="Remove ${esc(section.code)} from schedule" title="Remove from schedule">×</button></div>`).join("")}</div>`
           : '<div class="dept-empty my-empty"><b>No scheduled courses.</b></div>'}
       </section>
       <section class="my-panel my-plan-panel">
@@ -7091,6 +7097,10 @@ function renderMyPage() {
       </section>
     </div>
     <div class="my-footer-actions">
+      <div class="profile-tech-stack" aria-label="Technologies used by Antivergil">
+        <span class="profile-tech-label">Built with</span>
+        ${[["html5", "HTML5"], ["css", "CSS"], ["javascript", "JavaScript"], ["nodedotjs", "Node.js"], ["netlify", "Netlify"], ["alibabacloud", "Alibaba Cloud"], ["postgresql", "PostgreSQL"], ["google", "Google"], ["github", "GitHub"], ["openai", "Codex"], ["deepseek", "DeepSeek"]].map(([icon, name]) => `<span class="profile-tech-item" title="${name}"><img src="/assets/tech/${icon}.svg" alt=""><span>${name}</span></span>`).join("")}
+      </div>
       <button class="btn small ghost" type="button" data-my-signout>Sign out</button>
     </div>`;
   const friendsMount = host.querySelector("#my-friends-mount");
@@ -7105,6 +7115,38 @@ function renderMyPage() {
   }
   host.querySelectorAll("[data-my-course]").forEach((button) => {
     button.addEventListener("click", () => openCourse(button.dataset.myCourse));
+  });
+  host.querySelectorAll("[data-my-remove]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const section = state.schedule[Number(button.dataset.myRemove)];
+      if (!section) return;
+      removeFromSchedule(section.classId);
+      renderMyPage();
+    });
+  });
+  const notice = host.querySelector(".profile-notice");
+  const noticeSummary = notice?.querySelector("summary");
+  const noticeContent = notice?.querySelector(".profile-notice-content");
+  let noticeAnimations = [];
+  noticeSummary?.addEventListener("click", (event) => {
+    event.preventDefault();
+    noticeAnimations.forEach((animation) => animation.cancel());
+    noticeAnimations = [];
+    const opening = !notice.open;
+    if (opening) notice.open = true;
+    notice.style.setProperty("--notice-height", `${noticeContent.offsetHeight}px`);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !noticeContent.animate) {
+      notice.open = opening;
+      return;
+    }
+    const distance = noticeContent.offsetHeight;
+    const options = { duration: 380, easing: "cubic-bezier(.22,.7,.22,1)", fill: "both" };
+    const cardFrames = [{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }];
+    const tabFrames = [{ transform: "translateY(0)" }, { transform: `translateY(${distance}px)` }];
+    const cardAnimation = noticeContent.animate(opening ? cardFrames : cardFrames.reverse(), options);
+    const tabAnimation = noticeSummary.animate(opening ? tabFrames : tabFrames.reverse(), options);
+    noticeAnimations = [cardAnimation, tabAnimation];
+    tabAnimation.onfinish = () => { if (!opening) { notice.open = false; noticeAnimations.forEach((animation) => animation.cancel()); noticeAnimations = []; } };
   });
   host.querySelector("[data-my-signout]")?.addEventListener("click", signOut);
 }

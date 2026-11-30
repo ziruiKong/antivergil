@@ -6,18 +6,25 @@
   const locate = find("campus-locate");
   const share = find("campus-share-location");
   const locationStatus = find("campus-location-status");
+  const RELEASE_BROADCAST_MESSAGE = "Antivergil 1.0 is here. Read the Community article for features and known issues.";
   const text = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
   const center = [40.8077, -73.9621];
   let user, term, social, activeFriend, request, streetLoad, map, markers;
   let pendingMessages = [];
   let communityTab = 'chats';
+  let communityPane = 'announcement';
   let stickToMessagesBottom = true;
   const readRequests = new Set();
   let watch, own, locationRefreshPending = false, sharing = false, locationWrites = Promise.resolve(), lastSent = 0, sentLocation = false;
 
   async function call(body) {
     return window.AntivergilScheduleCloud.social(user, body);
+  }
+
+  function releaseArticleMarkup(announcements) {
+    const notices = announcements.length ? `<section class="community-article-notices"><h2>Community updates</h2>${announcements.map(entry => `<article><time>${text(entry.createdAt ? new Date(entry.createdAt).toLocaleString("en-US", {dateStyle:"medium",timeStyle:"short"}) : "")}</time><p>${text(entry.body)}</p></article>`).join("")}</section>` : "";
+    return `<article class="community-release-article"><header class="community-article-header"><div class="community-article-meta">ANTIVERGIL · VERSION 1.0</div><h1>A clearer way to plan your semester</h1><p class="community-article-dek">Explore courses, build your schedule, and make plans with classmates—all in one place.</p><div class="community-article-byline">November 29, 2026 · Antivergil Team</div><figure class="community-article-hero"><img src="/assets/antivergil-1-dusk.png" alt="Antivergil 1.0 logo against a dusk sky"></figure></header><div class="community-article-body"><p class="community-article-lead">Choosing classes means balancing more than a list of course names. You need to understand what a class covers, whether you are eligible to register, how it fits your week, and where it meets. Antivergil brings those pieces together so you can make a more informed plan.</p><h2>Find the courses that matter to you</h2><p>Browse lets you search by course, department, or instructor and compare sections. Each course card brings together meeting days, time, instructor, credits, and available seats. Open a course to read its description, prerequisites, location, and other details. Course details also provide shared materials, history, and reviews where available.</p><h2>Understand registration restrictions</h2><p>Some sections are limited to particular schools, degree programs, or majors. Antivergil compares available restriction information with your academic profile and highlights courses that may not match. Restrictions can be nuanced and the available data is incomplete. Confirm the current rules in Vergil or with the department before registering.</p><h2>Build a schedule around your week</h2><p>Add sections to your schedule to see courses together and identify overlapping meeting times. Use the calendar view to understand your week and connect your account to synchronize your schedule when available. Adding a course here does not register you for it; complete registration through the university’s official system.</p><h2>Plan together in Community</h2><p>Connect with classmates using a friend code and start a conversation. Send messages, images, files, and course schedules. A recipient can add courses from a shared schedule to their own plan, making it easier to compare options and coordinate classes.</p><h2>See your courses on campus</h2><p>The campus map places scheduled classes alongside buildings and streets, helping you understand where classes meet and how your day is distributed across campus. Locations are intended to help with orientation and may not reflect every entrance or route.</p><h2>What we are still improving</h2><p>Version 1.0 is an early release. Program-level eligibility information, including restrictions affecting STAT and other graduate courses, is still being refined and can produce missing or incorrect warnings. Seat counts may lag behind university systems, and calendar synchronization depends on the connected account. For registration decisions, use the latest information from Vergil and your department.</p>${notices}<footer class="community-article-footer">Antivergil · Version 1.0</footer></div></article>`;
   }
 
   function renderFriends(message = "") {
@@ -30,6 +37,9 @@
     const accepted = visibleFriends.filter((friend) => friend.accepted);
     if (!accepted.some((friend) => friend.code === activeFriend)) activeFriend = accepted[0]?.code;
     const selected = accepted.find((friend) => friend.code === activeFriend);
+    const announcements = (social?.messages || []).filter((entry) => entry.official && entry.attachment?.kind === "ad" && entry.body)
+      .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+    const announcementEntry = `<button type="button" class="community-announcement-entry ${communityPane === "announcement" ? "is-active" : ""}" data-open-announcement aria-label="Read the Antivergil 1.0 community announcement"><span class="community-bulletin-icon" aria-hidden="true"><img src="/assets/favicon.png" alt=""></span><span class="community-announcement-copy"><b>Antivergil 1.0</b></span><span class="community-bulletin-tag" aria-label="Pinned" role="img"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 3 6 0-1 5 3 3v2H7v-2l3-3-1-5ZM12 13v8"/></svg></span></button>`;
     const incomingRows = incoming.map((friend) => `<li class="community-friend-row is-incoming">
       <span class="community-friend-avatar">${text(friend.name.trim().charAt(0).toUpperCase())}</span>
       <div class="community-friend-identity"><b>${text(friend.name)}</b><span>Wants to connect</span></div>
@@ -51,13 +61,16 @@
       const preview = last?.attachment?.kind === "schedule"
         ? `${scheduleTermLabel(last.attachment.term)} schedule · ${last.attachment.sections?.length || 0} courses`
         : last?.body || "Start a conversation";
-      return `<button type="button" class="community-conversation ${friend.code === activeFriend ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(friend.name.toLowerCase())}" data-friend-action="open" data-code="${text(friend.code)}"><span class="community-avatar" aria-hidden="true">${text(friend.name.trim().charAt(0).toUpperCase())}</span><span class="community-conversation-copy"><b>${text(friend.name)}</b><small>${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button>`;
+      return `<button type="button" class="community-conversation ${friend.code === activeFriend && communityPane !== "announcement" ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(friend.name.toLowerCase())}" data-friend-action="open" data-code="${text(friend.code)}"><span class="community-avatar" aria-hidden="true">${text(friend.name.trim().charAt(0).toUpperCase())}</span><span class="community-conversation-copy"><b>${text(friend.name)}</b><small>${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button>`;
     }).join("");
     const normalComposer = `<form id="community-message-form" class="community-compose"><details class="attachment-menu"><summary aria-label="Add attachment">＋</summary><div><label>File or photo<input type="file" data-upload hidden></label><button type="button" data-share-term>Share schedule</button></div></details><label class="community-sr-only" for="community-message-input">Message</label><textarea id="community-message-input" name="body" maxlength="2000" required></textarea><button type="submit" aria-label="Send message" title="Send (Enter)"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form>`;
-    const composer = selected ? normalComposer : "";
-    const chat = selected ? `<header class="community-chat-head"><div><b>${text(selected.name)}</b></div></header>
+    const broadcastButton = social?.officialAdmin ? `<button type="button" class="community-broadcast-open" data-broadcast-open aria-label="Publish an announcement" title="Publish an announcement"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a2 2 0 0 0 2 2h2l10 5V4L7 9H5a2 2 0 0 0-2 2Z"/><path d="m7 15 2 5h3l-2-6M20 9l2-2m-2 8 2 2"/></svg></button>` : "";
+    const broadcastDialog = social?.officialAdmin ? `<dialog class="community-broadcast-dialog" aria-labelledby="community-broadcast-title"><form id="community-broadcast-form" class="community-broadcast-compose"><header><span class="community-broadcast-mark" aria-hidden="true">A</span><div><b id="community-broadcast-title">Broadcast to Community</b><span>Send an announcement to all connected Community accounts.</span></div></header><label class="community-sr-only" for="community-broadcast-input">Announcement</label><textarea id="community-broadcast-input" name="body" maxlength="2000" required>${text(RELEASE_BROADCAST_MESSAGE)}</textarea><footer><span data-broadcast-count>${RELEASE_BROADCAST_MESSAGE.length} / 2000</span><div><button type="button" data-broadcast-close>Cancel</button><button type="submit">Publish</button></div></footer></form></dialog>` : "";
+    const articleOpen = communityPane === "announcement" || !selected;
+    const composer = selected && !articleOpen ? normalComposer : "";
+    const chat = articleOpen ? releaseArticleMarkup(announcements, selected) : `<header class="community-chat-head"><div><b>${text(selected.name)}</b></div></header>
       <div class="community-messages" aria-live="polite">${messages.length ? messages.map((entry) => `<div class="community-message ${entry.mine ? "is-mine" : ""} ${entry.official ? "is-official" : ""} ${entry.pending ? "is-pending" : ""} ${entry.attachment?.kind === "schedule" ? "has-schedule" : entry.attachment?.kind === "file" ? `has-file ${String(entry.attachment.mime || "").startsWith("image/") ? "has-image" : ""}` : entry.attachment?.kind === "ad" ? "has-ad" : ""}">${messageContent(entry)}<div class="community-message-meta"><time datetime="${text(entry.createdAt)}">${text(new Date(entry.createdAt).toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}))}</time>${entry.mine ? `<span class="community-read-state ${entry.pending ? "is-sending" : entry.readAt ? "is-read" : "is-delivered"}">${entry.pending ? "Sending" : entry.readAt ? "Read" : "Delivered"}</span>` : ""}</div></div>`).join("") : '<p class="community-chat-empty">Say hello to start your conversation.</p>'}</div>
-      ${composer}` : `<div class="community-empty-state"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none"><path d="M7 21c0-7.2 7-13 15.6-13S38 13.8 38 21 31 34 22.6 34c-2 0-4-.3-5.7-1l-6.4 3 1.5-5.5C8.9 28.2 7 24.8 7 21Z" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="#f8f8f7"/><circle cx="27" cy="19" r="1.6" fill="#f8f8f7"/></svg><strong>${accepted.length ? 'Select a conversation' : 'No conversations yet'}</strong><span>${accepted.length ? 'Choose a friend on the left to open your chat.' : 'Add a friend to start chatting.'}</span>${accepted.length ? '' : '<button type="button" class="community-empty-add" data-community-tab="friends">Add a friend</button>'}</div>`;
+      ${composer}`;
     const connectCard = `<a class="campus-friend-connect" href="/login/?next=%2Faccount%2F">${needsGoogle ? "Connect Google to add friends" : "Reconnect Google to sync friends"} <span aria-hidden="true">↗</span></a>`;
     const friendTools = socialReady
       ? `<section class="campus-friend-code"><div><span>Your invite code</span><code>${text(social.code)}</code></div><button type="button" data-copy-friend-code>Copy</button></section>
@@ -67,8 +80,9 @@
           </form>`
       : `<section class="campus-friend-code community-connect-card"><div><span>Add a friend</span><p>${text(message || (needsGoogle ? "Connect Google to create an invite code and manage friends." : "Sign in again to sync friends."))}</p></div>${connectCard}</section>`;
     panel.innerHTML = `<div class="community-tabs" hidden></div>
-      <div id="community-panel-chats" ${communityTab === 'chats' ? '' : 'hidden'}><div class="community-layout"><aside class="community-sidebar"><header class="community-list-heading"><h2 class="community-list-title">Chats</h2><button type="button" class="community-add" data-community-tab="friends" aria-label="Add a friend" title="Add a friend">＋</button></header><div class="community-search"><label class="community-sr-only" for="community-search-input">Search conversations</label><input id="community-search-input" type="search" placeholder="Search"></div><div class="community-conversations">${conversations || '<p class="community-chat-empty">No conversations yet.</p>'}</div></aside><section class="community-chat" aria-label="Conversation">${chat}</section></div></div>
+      <div id="community-panel-chats" ${communityTab === 'chats' ? '' : 'hidden'}><div class="community-layout"><aside class="community-sidebar"><header class="community-list-heading"><div class="community-search"><label class="community-sr-only" for="community-search-input">Search conversations</label><input id="community-search-input" type="search" placeholder="Search"></div><div class="community-heading-actions">${broadcastButton}<button type="button" class="community-add" data-community-tab="friends" aria-label="Add a friend" title="Add a friend">＋</button></div></header><div class="community-conversations">${announcementEntry}${conversations || '<p class="community-chat-empty">No conversations yet.</p>'}</div></aside><section class="community-chat ${articleOpen ? "is-article" : ""}" aria-label="${articleOpen ? "Community announcement" : "Conversation"}">${chat}</section></div></div>
       <p id="campus-friend-status" class="campus-friend-status ${message ? "has-update" : ""}" role="status" aria-live="polite">${text(message)}</p>
+      ${broadcastDialog}
       <section id="community-panel-friends" class="community-friend-settings" ${communityTab === 'friends' ? '' : 'hidden'}>
         <header class="community-friends-heading">
           <button type="button" class="community-back-to-chats" data-community-tab="chats" aria-label="Back to chats">←</button>
@@ -490,6 +504,8 @@
       if (changed) {
         const draft = panel.querySelector('#community-message-input')?.value || '';
         const composing = document.activeElement === panel.querySelector('#community-message-input');
+        const broadcastDraft = panel.querySelector('#community-broadcast-input')?.value;
+        const broadcastOpen = Boolean(panel.querySelector('.community-broadcast-dialog')?.open);
         const message = acceptedByOther
           ? `${acceptedByOther.name} accepted your friend request. You are now friends.`
           : newIncoming.length === 1
@@ -500,9 +516,19 @@
         renderFriends(message);
         if (panel.querySelector('#community-message-input')) panel.querySelector('#community-message-input').value = draft;
         if (composing) panel.querySelector('#community-message-input')?.focus();
+        const broadcastInput = panel.querySelector('#community-broadcast-input');
+        if (broadcastInput && broadcastDraft !== undefined) {
+          broadcastInput.value = broadcastDraft;
+          broadcastInput.form.querySelector('[data-broadcast-count]').textContent = `${broadcastDraft.length} / 2000`;
+          broadcastInput.form.querySelector('[type="submit"]').disabled = !broadcastDraft.trim();
+          if (broadcastOpen) panel.querySelector('.community-broadcast-dialog')?.showModal();
+        }
       }
       share.hidden = false;
       renderPoints();
+      document.dispatchEvent(new CustomEvent("antivergil-announcements-updated", {
+        detail: { announcements: (social.messages || []).filter((entry) => entry.official && entry.attachment?.kind === "ad") },
+      }));
       return social;
     }).catch((error) => {
       if (!social && user?.sub === account) renderFriends(error.message);
@@ -558,6 +584,7 @@
       button.disabled = true;
       call({ action: "broadcast", body }).then(async (result) => {
         input.value = "";
+        panel.querySelector(".community-broadcast-dialog")?.close();
         await refresh();
         showCommunityToast(`Announcement published to ${result.delivered || 0} users.`);
       }).catch((error) => {
@@ -623,6 +650,29 @@
     panel.querySelectorAll('.community-conversation').forEach((row) => { row.hidden = !row.dataset.name.includes(query); });
   });
   panel?.addEventListener("click", (event) => {
+    if (event.target.closest("[data-broadcast-open]")) {
+      const dialog = panel.querySelector(".community-broadcast-dialog");
+      if (dialog && typeof dialog.showModal === "function") {
+        dialog.showModal();
+        dialog.querySelector("textarea")?.focus();
+      }
+      return;
+    }
+    if (event.target.closest("[data-broadcast-close]")) {
+      panel.querySelector(".community-broadcast-dialog")?.close();
+      return;
+    }
+    if (event.target.closest("[data-open-announcement]")) {
+      communityPane = "announcement";
+      if (communityTab !== "chats") communityTab = "chats";
+      renderFriends();
+      return;
+    }
+    if (event.target.closest("[data-return-chat]")) {
+      if (activeFriend) communityPane = "chat";
+      renderFriends();
+      return;
+    }
     const tabButton = event.target.closest('[data-community-tab]');
     if (tabButton) {
       communityTab = tabButton.dataset.communityTab;
@@ -646,6 +696,7 @@
     const { friendAction: action, code } = button.dataset;
     if (action === "open") {
       activeFriend = code;
+      communityPane = "chat";
       if (communityTab === "friends") communityTab = "chats";
       renderFriends();
     } else {
@@ -820,6 +871,9 @@
   }, 12000);
 
   window.CampusSocial = {
+    getAnnouncements() {
+      return (social?.messages || []).filter((entry) => entry.official && entry.attachment?.kind === "ad");
+    },
     setGoogleConnectStatus(message, error = false) {
       const status = find("campus-friend-status");
       if (!status) return;
