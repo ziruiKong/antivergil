@@ -3241,20 +3241,26 @@ body.auth-authenticated[data-view="me"] #my-page .my-scheduled-row > .my-remove-
   grid-template-columns: 52px minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
-  padding: 7px 2px;
+  padding: 6px 2px;
   border-bottom: 1px solid #e7e5df;
   color: inherit;
   text-decoration: none;
 }
 .my-plaza-activity:last-child { border-bottom: 0; }
-.my-plaza-activity:hover { background: rgb(255 255 255 / 55%); }
+.my-plaza-activity:hover { background: transparent; }
+.my-plaza-activity:hover .my-plaza-copy b {
+  color: #2d68a5;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .my-plaza-kind {
   justify-self: start;
-  padding: 3px 6px;
-  border-radius: 999px;
-  background: #ecebe6;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: #62665e;
   font: 650 8px/1 var(--font);
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
 .my-plaza-copy {
@@ -20877,16 +20883,16 @@ body.auth-authenticated[data-view="me"] #my-page .my-grid {
 body.auth-authenticated[data-view="me"] #my-page .my-panel {
   position: relative;
   overflow: visible;
-  border: 2px solid var(--sa-ink);
+  border: 0;
   border-radius: 8px;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel,
 body.auth-authenticated[data-view="me"] #my-page .my-comments-panel {
-  margin-left: 30px;
+  margin-left: 0;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-plan-panel,
 body.auth-authenticated[data-view="me"] #my-page .my-ratings-panel {
-  margin-right: 30px;
+  margin-right: 0;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel {
   grid-column: 1;
@@ -20903,29 +20909,28 @@ body.auth-authenticated[data-view="me"] #my-page .my-panel-head {
   position: absolute;
   z-index: 2;
   top: 50%;
-  left: -32px;
+  left: -26px;
   display: grid;
+  width: 26px;
   place-items: center;
   margin: 0 !important;
-  padding: 5px 4px !important;
-  border: 2px solid var(--sa-ink);
-  border-right: 0;
+  padding: 8px 3px !important;
+  border: 0;
   border-radius: 8px 0 0 8px;
-  background: var(--my-card);
+  background: #9f2f3b;
+  color: #fff;
   transform: translateY(-50%);
 }
 body.auth-authenticated[data-view="me"] #my-page .my-plan-panel .my-panel-head,
 body.auth-authenticated[data-view="me"] #my-page .my-ratings-panel .my-panel-head {
-  right: -32px;
+  right: -26px;
   left: auto;
-  border-right: 2px solid var(--sa-ink);
-  border-left: 0;
   border-radius: 0 8px 8px 0;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-panel-head h2 {
   margin: 0;
-  color: #333730;
-  font: 650 12px/1.15 var(--font);
+  color: #fff;
+  font: 650 11px/1.15 var(--font);
   letter-spacing: -.01em;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
@@ -21047,11 +21052,11 @@ body.auth-authenticated[data-view="me"] #my-page .my-scheduled-row > .my-remove-
   }
   body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel,
   body.auth-authenticated[data-view="me"] #my-page .my-comments-panel {
-    margin-left: 24px;
+    margin-left: 0;
   }
   body.auth-authenticated[data-view="me"] #my-page .my-plan-panel,
   body.auth-authenticated[data-view="me"] #my-page .my-ratings-panel {
-    margin-right: 24px;
+    margin-right: 0;
   }
 }
 body.auth-authenticated[data-view="me"] #my-page .my-friend-code {
