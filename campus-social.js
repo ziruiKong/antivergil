@@ -86,11 +86,18 @@
       : entry.attachment?.kind === "file"
         ? `has-file ${String(entry.attachment.mime || "").startsWith("image/") ? "has-image" : ""}`
         : entry.attachment?.kind === "ad" ? "has-ad" : "";
+    const friend = !group ? social?.friends?.find((person) => person.code === entry.code) : null;
     const authorPerson = entry.mine
       ? { name: "You", avatarUrl: entry.senderAvatarUrl || social?.avatarUrl || "" }
-      : { name: entry.senderName, avatarUrl: entry.senderAvatarUrl };
-    const author = group || entry.mine
-      ? `<div class="community-group-author${entry.mine ? " is-mine" : ""}">${personAvatar(authorPerson, "community-group-author-avatar")}<span>${text(entry.mine ? "You" : entry.senderName || "Group member")}</span></div>`
+      : group
+        ? { name: entry.senderName, avatarUrl: entry.senderAvatarUrl }
+        : friend;
+    const authorName = entry.mine ? "You" : group ? entry.senderName || "Group member" : friend?.name || "Classmate";
+    const authorAvatar = authorPerson ? personAvatar(authorPerson, "community-group-author-avatar") : "";
+    const author = !entry.official && authorPerson
+      ? `<div class="community-group-author${entry.mine ? " is-mine" : ""}">${entry.mine
+        ? `<span>${text(authorName)}</span>${authorAvatar}`
+        : `${authorAvatar}<span>${text(authorName)}</span>`}</div>`
       : "";
     const selfName = group?.members?.find((member) => member.code === social?.code)?.name;
     const mentionsMe = Boolean(group && selfName && !entry.mine && String(entry.body || "").includes(`@${selfName}`));
