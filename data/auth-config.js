@@ -18,4 +18,5 @@ window.COLUMBIA_AUTH = {
   // Set to the deployed Netlify Function URL when serving the site from GitHub Pages.
   scheduleApi: "https://antivergil-schedule.netlify.app/api/schedule",
   privacyApi: "https://antivergil-schedule.netlify.app/api/privacy",
+  aiApi: "https://antivergil-schedule.netlify.app/api/ai",
 };

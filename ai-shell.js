@@ -3,6 +3,9 @@
 
   const VERSION = "1.0.0";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
+  const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
+  const KEY_DB_NAME = "antivergil-ai-crypto-v1";
+  const KEY_DB_STORE = "device-keys";
   const THEME_PREFIX = "antivergil-ai-theme-v2:";
   const HISTORY_LIMIT = 12;
   const ERROR_FALLBACK = "The AI layer could not complete that request. Check your provider settings and try again.";
@@ -157,6 +160,8 @@
     attachments: [],
     settings: loadSettings(),
     apiKey: "",
+    hasServerKey: false,
+    usage: null,
     lastFocus: null,
     pinned: false,
   };
@@ -187,6 +192,98 @@
     return String(email || "guest").trim().toLowerCase() || "guest";
   }
 
+  function bytesToBase64(bytes) {
+    let binary = "";
+    for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  }
+
+  function base64ToBytes(value) {
+    const binary = atob(String(value || ""));
+    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  }
+
+  function openKeyDatabase() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(KEY_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(KEY_DB_STORE)) {
+          request.result.createObjectStore(KEY_DB_STORE);
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Secure storage is unavailable."));
+    });
+  }
+
+  async function deviceEncryptionKey() {
+    const database = await openKeyDatabase();
+    const existing = await new Promise((resolve, reject) => {
+      const transaction = database.transaction(KEY_DB_STORE, "readonly");
+      const store = transaction.objectStore(KEY_DB_STORE);
+      const read = store.get("aes-gcm");
+      read.onerror = () => reject(read.error || new Error("Could not read the device key."));
+      read.onsuccess = () => resolve(read.result || null);
+    });
+    if (existing) return existing;
+    const key = await crypto.subtle.generateKey(
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"],
+    );
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction(KEY_DB_STORE, "readwrite");
+      transaction.objectStore(KEY_DB_STORE).put(key, "aes-gcm");
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error("Could not save the device key."));
+    });
+    return key;
+  }
+
+  async function persistSessionApiKey(value) {
+    if (!value) return false;
+    if (!window.crypto?.subtle || !window.indexedDB) return false;
+    try {
+      const key = await deviceEncryptionKey();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipher = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        new TextEncoder().encode(value),
+      );
+      sessionStorage.setItem(KEY_CACHE_KEY, JSON.stringify({
+        version: 1,
+        user: userScope,
+        iv: bytesToBase64(iv),
+        cipher: bytesToBase64(cipher),
+      }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function restoreSessionApiKey() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(KEY_CACHE_KEY) || "null");
+      if (saved?.version !== 1 || saved.user !== userScope || !saved.iv || !saved.cipher) return "";
+      const key = await deviceEncryptionKey();
+      const clear = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: base64ToBytes(saved.iv) },
+        key,
+        base64ToBytes(saved.cipher),
+      );
+      return new TextDecoder().decode(clear);
+    } catch {
+      clearSessionApiKey();
+      return "";
+    }
+  }
+
+  function clearSessionApiKey() {
+    try { sessionStorage.removeItem(KEY_CACHE_KEY); } catch {}
+  }
+
   function loadSettings() {
     const saved = readJson(SETTINGS_KEY, {}) || {};
     const provider = Object.hasOwn(PROVIDERS, saved.provider) ? saved.provider : "openai";
@@ -205,6 +302,69 @@
       endpoint: String(next.endpoint || "").trim().slice(0, 500),
     };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  }
+
+  function sessionToken() {
+    const session = readJson("antivergil-schedule-session", null);
+    return user?.sub && session?.sub === user.sub ? String(session.token || "") : "";
+  }
+
+  function aiEndpoint() {
+    return window.COLUMBIA_AUTH?.aiApi
+      || "https://antivergil-schedule.netlify.app/api/ai";
+  }
+
+  async function aiProfileRequest(method, body = null, extraHeaders = {}) {
+    const token = sessionToken();
+    if (!token) {
+      const error = new Error("Sign in with Google to save AI settings to your profile.");
+      error.status = 401;
+      throw error;
+    }
+    const response = await fetch(aiEndpoint(), {
+      method,
+      headers: {
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        Authorization: `Bearer ${token}`,
+        ...extraHeaders,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(15000),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(result.error || "AI profile request failed.");
+      error.status = response.status;
+      throw error;
+    }
+    return result;
+  }
+
+  function applyAiProfile(profile) {
+    if (!profile) return;
+    if (Object.hasOwn(PROVIDERS, profile.provider)) state.settings.provider = profile.provider;
+    if (profile.model) state.settings.model = String(profile.model).slice(0, 120);
+    state.settings.endpoint = String(profile.customEndpoint || "").slice(0, 500);
+    state.hasServerKey = Boolean(profile.hasKey);
+    state.usage = profile.usage || null;
+    saveSettings(state.settings);
+  }
+
+  function usageLabel() {
+    const usage = state.usage;
+    if (!usage) return "";
+    return `${Number(usage.totalTokens || 0).toLocaleString()} tokens · ${Number(usage.requests || 0)} requests`;
+  }
+
+  async function refreshAiProfile() {
+    if (!sessionToken()) return null;
+    try {
+      const result = await aiProfileRequest("GET");
+      applyAiProfile(result.profile);
+      return result.profile;
+    } catch {
+      return null;
+    }
   }
 
   function themeStorageKey() {
@@ -337,7 +497,38 @@
     return [...tools.values()].map(({ name, description, input }) => ({ name, description, input }));
   }
 
-  function contextSnapshot() {
+  function visiblePageEvidence(visible) {
+    const excluded = [
+      "#antivergil-ai",
+      "#community-chat-root",
+      "#community-plaza-root",
+      "script",
+      "style",
+      "svg",
+      "input",
+      "textarea",
+      "select",
+      "option",
+      "[hidden]",
+      "[data-private]",
+      ".sr-only",
+    ].join(",");
+    const walker = document.createTreeWalker(visible, NodeFilter.SHOW_TEXT);
+    const parts = [];
+    let total = 0;
+    while (walker.nextNode() && total < 14000) {
+      const node = walker.currentNode;
+      const parent = node.parentElement;
+      if (!parent || parent.closest(excluded)) continue;
+      const text = String(node.nodeValue || "").replace(/\s+/g, " ").trim();
+      if (!text) continue;
+      parts.push(text);
+      total += text.length + 1;
+    }
+    return parts.join(" ").slice(0, 14000);
+  }
+
+  function contextSnapshot({ includeText = true } = {}) {
     const visible = [...document.querySelectorAll(".view")].find((section) => !section.hidden)
       || document.querySelector("main")
       || document.body;
@@ -349,6 +540,14 @@
       .map((node) => String(node.textContent || "").replace(/\s+/g, " ").trim())
       .filter((text) => text && text.length <= 80)
       .slice(0, 14);
+    const openModal = document.querySelector("#modal:not([hidden]) #modal-body");
+    const pageEvidence = includeText
+      ? [visible, openModal]
+          .filter(Boolean)
+          .map((node) => visiblePageEvidence(node))
+          .join(" ")
+          .slice(0, 16000)
+      : "";
     const profile = window.AntivergilProfile?.read?.(user?.email);
     return {
       path: location.pathname,
@@ -358,6 +557,7 @@
       visibleSection: visible.id || "",
       headings,
       visibleLabels,
+      pageEvidence,
       profile: profile ? {
         institution: profile.institution,
         stage: profile.stage,
@@ -622,8 +822,8 @@
         addMessage("assistant", "You can attach up to four files at a time.", { error: true });
         break;
       }
-      if (file.size > 2 * 1024 * 1024) {
-        addMessage("assistant", `${file.name} is larger than the 2 MB limit.`, { error: true });
+      if (file.size > 1024 * 1024) {
+        addMessage("assistant", `${file.name} is larger than the 1 MB limit.`, { error: true });
         continue;
       }
       const extension = extensionOf(file.name);
@@ -705,6 +905,7 @@ If you cannot determine safety, return allowed=false.
 Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short reason"}.`,
       [{ role: "user", content: attachmentContent(attachments) }],
       320,
+      "moderate",
     );
     const match = String(verdictText || "").match(/\{[\s\S]*\}/);
     if (!match) throw new Error("The file safety check did not return a verifiable result.");
@@ -738,6 +939,37 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     transcript.append(message);
     scrollTranscript();
     if (state.open) requestAnimationFrame(positionPanel);
+  }
+
+  function conversationStorageKey() {
+    return `antivergil-ai-conversation-v1:${userScope}`;
+  }
+
+  function persistConversation() {
+    try {
+      const recent = state.messages.slice(-HISTORY_LIMIT).map((message) => ({
+        role: message.role,
+        content: typeof message.content === "string"
+          ? message.content.slice(0, 4000)
+          : (message.content || [])
+              .filter((part) => part?.type === "text")
+              .map((part) => String(part.text || ""))
+              .join(" ")
+              .slice(0, 4000),
+      }));
+      sessionStorage.setItem(conversationStorageKey(), JSON.stringify(recent));
+    } catch {}
+  }
+
+  function restoreConversation() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(conversationStorageKey()) || "[]");
+      if (!Array.isArray(saved)) return;
+      state.messages = saved
+        .filter((message) => message && ["user", "assistant"].includes(message.role) && message.content)
+        .slice(-HISTORY_LIMIT);
+      for (const message of state.messages) addMessage(message.role, String(message.content));
+    } catch {}
   }
 
   function addWelcome() {
@@ -855,7 +1087,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   }
 
   async function refreshPageInsight() {
-    const context = contextSnapshot();
+    const context = contextSnapshot({ includeText: false });
     const key = `${context.path}${location.search}::${state.settings.provider}/${state.settings.model}`;
     if (key === lastPageInsightKey && !nudge.hidden) return;
     lastPageInsightKey = key;
@@ -882,6 +1114,8 @@ Name the page accurately from the context, offer one specific useful action, and
 Do not expose private messages. Use only information present in the context.`,
         [{ role: "user", content: JSON.stringify(context) }],
         90,
+        "page",
+        context,
       );
       const clean = String(text || "").replace(/^["“]|["”]$/g, "").replace(/\s+/g, " ").trim().slice(0, 220);
       if (!clean) return;
@@ -927,7 +1161,7 @@ Do not expose private messages. Use only information present in the context.`,
     }
   }
 
-  function showSettings(message = "") {
+  function showSettings(message = "", { sync = true } = {}) {
     state.setup = true;
     state.open = true;
     state.pinned = true;
@@ -941,7 +1175,10 @@ Do not expose private messages. Use only information present in the context.`,
       <div class="av-ai-setup-head">
         <div>
           <h2>Connect your model</h2>
-          <p>Direct HTTPS only. The key stays in this page's memory, is never sent to Antivergil or Netlify, and disappears when the page closes. Page-aware guidance sends compact page metadata, never private messages. Attachments must pass the safety gate before sending.</p>
+          <p>Signed-in users store the key encrypted in their AI profile and route requests through a protected gateway so token use can be recorded. Without a sign-in session, the key stays encrypted for this tab only. Page-aware guidance never sends private messages. Attachments must pass the safety gate before sending.</p>
+          <div class="av-ai-usage">${state.usage
+            ? `Usage on this account: ${escapeHtml(usageLabel())}`
+            : "Input and output token usage will be recorded for each completed request."}</div>
         </div>
       </div>
       <div class="av-ai-field-grid">
@@ -951,42 +1188,65 @@ Do not expose private messages. Use only information present in the context.`,
         <label class="av-ai-field is-wide" data-ai-custom-endpoint${saved.provider === "custom" ? "" : " hidden"}>Endpoint
           <input name="endpoint" type="url" value="${escapeHtml(saved.endpoint)}" placeholder="https://your-provider.example/v1/chat/completions" autocomplete="off" spellcheck="false">
         </label>
-        <label class="av-ai-field is-wide">API key<input name="apiKey" type="password" value="" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="${state.apiKey ? "Key is held in memory for this page — paste a new key to replace it" : "Paste your provider API key"}"></label>
+        <label class="av-ai-field is-wide">API key<input name="apiKey" type="password" value="" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="${state.apiKey || state.hasServerKey ? "Key is saved securely — paste a new key to replace it" : "Paste your provider API key"}"></label>
       </div>
       <div class="av-ai-setup-actions">
-        <span class="av-ai-status">${escapeHtml(message || (state.apiKey ? "Key is in memory for this page." : "No key connected."))}</span>
-        <button class="av-ai-forget" type="button" data-ai-forget${state.apiKey ? "" : " hidden"}>Clear key</button>
+        <span class="av-ai-status">${escapeHtml(message || (state.hasServerKey ? "Key saved to your profile with server-side encryption." : state.apiKey ? "Key is encrypted for this tab and survives refresh." : "No key connected."))}</span>
+        <button class="av-ai-forget" type="button" data-ai-forget${state.apiKey || state.hasServerKey ? "" : " hidden"}>Clear key</button>
         <button class="av-ai-primary" type="submit">Use this model</button>
       </div>
     </form>`;
     requestAnimationFrame(positionPanel);
-    transcript.querySelector("[data-ai-setup]").addEventListener("submit", (event) => {
+    transcript.querySelector("[data-ai-setup]").addEventListener("submit", async (event) => {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
       const enteredKey = String(fields.get("apiKey") || "").trim();
-      if (enteredKey) state.apiKey = enteredKey;
       const provider = String(fields.get("provider") || "openai");
+      const model = String(fields.get("model") || "").trim();
       const endpoint = String(fields.get("endpoint") || "").trim();
       if (provider === "custom" && !safeEndpoint(endpoint)) {
         const status = transcript.querySelector(".av-ai-status");
         if (status) status.textContent = "Enter a valid HTTPS chat-completions endpoint.";
         return;
       }
-      saveSettings({
-        provider,
-        model: String(fields.get("model") || ""),
-        endpoint,
-      });
-      if (!state.apiKey) {
+      const keyToSave = enteredKey || state.apiKey;
+      if (!keyToSave && !state.hasServerKey) {
         const status = transcript.querySelector(".av-ai-status");
         if (status) status.textContent = "Paste an API key to connect a model.";
         return;
       }
+      if (sessionToken()) {
+        const status = transcript.querySelector(".av-ai-status");
+        if (status) status.textContent = "Encrypting and saving to your profile…";
+        try {
+          const result = await aiProfileRequest("PUT", {
+            apiKey: keyToSave,
+            provider,
+            model,
+            customEndpoint: endpoint,
+            keepExisting: !keyToSave,
+          });
+          applyAiProfile(result.profile);
+          state.apiKey = "";
+          clearSessionApiKey();
+        } catch (error) {
+          if (status) status.textContent = error.message || "The key could not be saved.";
+          return;
+        }
+      } else {
+        state.apiKey = keyToSave;
+        await persistSessionApiKey(keyToSave);
+      }
+      saveSettings({
+        provider,
+        model,
+        endpoint,
+      });
       state.setup = false;
       panel.classList.remove("is-settings-only");
       transcript.innerHTML = "";
       addWelcome();
-      addMessage("assistant", `Connected to ${PROVIDERS[state.settings.provider].label} with ${state.settings.model}.`);
+      addMessage("assistant", `Connected to ${PROVIDERS[state.settings.provider].label} with ${state.settings.model}.${state.hasServerKey ? " The key is saved encrypted in your AI profile." : " The key is encrypted for this tab only."}`);
       input.focus();
     });
     transcript.querySelector("select[name=provider]").addEventListener("change", (event) => {
@@ -998,14 +1258,27 @@ Do not expose private messages. Use only information present in the context.`,
       if (list) list.innerHTML = modelOptions(provider);
       if (endpoint) endpoint.hidden = provider !== "custom";
     });
-    transcript.querySelector("[data-ai-forget]")?.addEventListener("click", () => {
+    transcript.querySelector("[data-ai-forget]")?.addEventListener("click", async () => {
       state.apiKey = "";
+      clearSessionApiKey();
+      if (sessionToken() && state.hasServerKey) {
+        try {
+          const result = await aiProfileRequest("DELETE");
+          applyAiProfile(result.profile);
+        } catch {}
+      }
+      state.hasServerKey = false;
       const status = transcript.querySelector(".av-ai-status");
       const forget = transcript.querySelector("[data-ai-forget]");
       if (status) status.textContent = "API key cleared.";
       if (forget) forget.hidden = true;
     });
     scrollTranscript();
+    if (sync && sessionToken()) {
+      refreshAiProfile().then((profile) => {
+        if (profile && state.setup) showSettings(message, { sync: false });
+      });
+    }
   }
 
   function leaveSettings() {
@@ -1073,6 +1346,8 @@ ${AI_RULES}
 
 Guide the user, answer from the supplied page context, and operate the site through registered tools. Prefer doing the useful action when the user's intent is clear. Never invent course facts, enrollment numbers, user records, community messages, or unavailable actions.
 
+Answer in the user's language. Read pageEvidence as visible page data and use its concrete course names, figures, labels, and controls whenever they answer the question. Be concise but proactive: identify the likely goal, give the next useful step, and use a tool when an action directly satisfies the request. If pageEvidence is insufficient, say exactly what is missing instead of guessing.
+
 Current page context:
 ${JSON.stringify(contextSnapshot())}
 
@@ -1127,12 +1402,23 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       : { text: String(part?.text || "") });
   }
 
-  async function requestChat(system, messages, maxTokens = 900) {
+  async function requestChat(system, messages, maxTokens = 900, action = "chat", context = null) {
     const provider = PROVIDERS[state.settings.provider];
     const model = state.settings.model;
     const providerEndpoint = state.settings.provider === "custom"
       ? state.settings.endpoint
       : provider.endpoint;
+    if (sessionToken() && (state.hasServerKey || !state.apiKey)) {
+      const result = await aiProfileRequest("POST", {
+        action,
+        messages,
+        context: JSON.stringify(context || {}),
+        tools: action === "chat" ? toolDescriptors() : [],
+        locale: navigator.language,
+      });
+      if (result.usage?.recorded) state.usage = result.usage.recorded;
+      return String(result.text || "");
+    }
     let response;
     let data;
 
@@ -1226,7 +1512,13 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   }
 
   function askModel() {
-    return requestChat(systemPrompt(), state.messages.slice(-HISTORY_LIMIT), 900);
+    return requestChat(
+      systemPrompt(),
+      state.messages.slice(-HISTORY_LIMIT),
+      900,
+      "chat",
+      contextSnapshot(),
+    );
   }
 
   function providerError(response, payload) {
@@ -1306,6 +1598,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
           ]
         : clean,
     });
+    persistConversation();
     state.attachments = [];
     fileInput.value = "";
     renderAttachments();
@@ -1317,12 +1610,15 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       const actionNote = await runActions(reply.actions);
       addMessage("assistant", reply.message, { actionNote });
       state.messages.push({ role: "assistant", content: reply.message });
+      persistConversation();
     } catch (error) {
       const message = Number(error?.status) === 401
         ? "Your API key was rejected by the selected provider."
         : error?.name === "TimeoutError"
           ? "The model took too long to respond. Try again with a shorter request."
-          : error?.message || ERROR_FALLBACK;
+          : error instanceof TypeError && /fetch/i.test(error.message)
+            ? "The browser blocked the direct request. Try OpenRouter or a custom HTTPS OpenAI-compatible endpoint."
+            : error?.message || ERROR_FALLBACK;
       addMessage("assistant", message, { error: true });
     } finally {
       state.busy = false;
@@ -1480,6 +1776,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   window.addEventListener("pageshow", () => {
     restoreTheme();
     updateLocation();
+    refreshAiProfile();
   });
 
   for (const method of ["pushState", "replaceState"]) {
@@ -1494,9 +1791,22 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   restorePosition();
   refreshAvatar();
   restoreTheme();
+  restoreConversation();
   updateLocation();
   updateSendState();
+  refreshAiProfile();
   schedulePageInsight(1200);
+  restoreSessionApiKey().then((storedKey) => {
+    if (!storedKey) return;
+    state.apiKey = storedKey;
+    if (!state.setup) return;
+    const keyField = transcript.querySelector("input[name=apiKey]");
+    const status = transcript.querySelector(".av-ai-status");
+    const forget = transcript.querySelector("[data-ai-forget]");
+    if (keyField) keyField.placeholder = "Key is encrypted for this tab — paste a new key to replace it";
+    if (status) status.textContent = "Encrypted key restored after refresh.";
+    if (forget) forget.hidden = false;
+  });
 
   window.AntivergilAI = {
     version: VERSION,
