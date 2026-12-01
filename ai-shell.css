@@ -214,7 +214,10 @@
 
 .av-ai-panel.is-settings-only .av-ai-composer,
 .av-ai-panel.is-settings-only .av-ai-attachments,
-.av-ai-panel.is-settings-only .av-ai-activity {
+.av-ai-panel.is-settings-only .av-ai-activity,
+.av-ai-panel.is-history-only .av-ai-composer,
+.av-ai-panel.is-history-only .av-ai-attachments,
+.av-ai-panel.is-history-only .av-ai-activity {
   display: none;
 }
 
@@ -533,7 +536,7 @@
   position: relative;
   align-self: flex-end;
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-columns: 26px 30px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   width: min(100%, 680px);
@@ -734,6 +737,148 @@
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.av-ai-menu-button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #666158;
+  font: 16px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+
+.av-ai-menu-button:hover,
+.av-ai-menu-button[aria-expanded="true"] {
+  background: rgba(25, 25, 23, 0.07);
+  color: #1b1b19;
+}
+
+.av-ai-menu-popover {
+  position: absolute;
+  right: 52px;
+  bottom: 68px;
+  z-index: 4;
+  display: grid;
+  width: 168px;
+  padding: 5px;
+  border: 1px solid rgba(25, 25, 23, 0.2);
+  border-radius: 13px 15px 12px 14px;
+  background: rgba(255, 253, 247, 0.98);
+  box-shadow: 2px 3px 0 rgba(25, 25, 23, 0.06), 0 14px 34px rgba(25, 25, 23, 0.12);
+}
+
+.av-ai-menu-popover button {
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #3f3b34;
+  font: 10px "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.av-ai-menu-popover button:hover {
+  background: rgba(25, 25, 23, 0.06);
+}
+
+.av-ai-history {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 460px);
+  align-self: flex-end;
+  padding: 12px;
+  border: 1px solid rgba(25, 25, 23, 0.2);
+  border-radius: 18px 20px 8px 18px;
+  background: rgba(255, 253, 247, 0.98);
+  box-shadow: 2px 3px 0 rgba(25, 25, 23, 0.06), 0 14px 34px rgba(25, 25, 23, 0.1);
+}
+
+.av-ai-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 1px 2px 7px;
+  border-bottom: 1px dashed rgba(25, 25, 23, 0.18);
+}
+
+.av-ai-history-head strong {
+  font-size: 12px;
+  font-weight: 680;
+}
+
+.av-ai-history-head button,
+.av-ai-history-delete {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #746f64;
+  font: 9px "DM Mono", ui-monospace, monospace;
+  cursor: pointer;
+}
+
+.av-ai-history-list {
+  display: grid;
+  gap: 4px;
+  max-height: min(500px, calc(100vh - 260px));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.av-ai-history-list::-webkit-scrollbar {
+  display: none;
+}
+
+.av-ai-history-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 6px 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+}
+
+.av-ai-history-item.is-active {
+  border-color: rgba(25, 25, 23, 0.16);
+  background: rgba(25, 25, 23, 0.045);
+}
+
+.av-ai-history-open {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #302e29;
+  text-align: left;
+  cursor: pointer;
+}
+
+.av-ai-history-open b,
+.av-ai-history-open small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av-ai-history-open b {
+  font-size: 10.5px;
+  font-weight: 620;
+}
+
+.av-ai-history-open small {
+  color: #817b70;
+  font: 8.5px "DM Mono", ui-monospace, monospace;
 }
 
 .av-ai-setup {

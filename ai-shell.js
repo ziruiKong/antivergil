@@ -159,6 +159,8 @@
     busy: false,
     setup: false,
     messages: [],
+    chats: [],
+    activeChatId: "",
     attachments: [],
     settings: loadSettings(),
     apiKey: "",
@@ -983,7 +985,9 @@
   }
 
   function setMessageBody(body, text) {
-    body.replaceChildren(renderMarkdown(text));
+    const cleaned = parseDsmlCalls(String(text || "")).message;
+    body.replaceChildren(renderMarkdown(cleaned));
+    return cleaned;
   }
 
   function decodeMarkupValue(value) {
@@ -1095,6 +1099,7 @@
         <div class="av-ai-transcript" data-ai-transcript aria-live="polite"></div>
         <div class="av-ai-attachments" data-ai-attachments hidden></div>
         <form class="av-ai-composer" data-ai-form>
+          <button class="av-ai-menu-button" type="button" data-ai-menu aria-label="Open AI tools" aria-expanded="false">⋯</button>
           <button class="av-ai-attach" type="button" data-ai-attach aria-label="Attach a file">+</button>
           <input data-ai-file type="file" hidden multiple accept=".txt,.md,.csv,.json,.js,.ts,.jsx,.tsx,.html,.css,.xml,.yaml,.yml,.py,.java,.c,.cpp,.h,.sql,.log,image/png,image/jpeg,image/webp,image/gif">
           <input class="av-ai-input" data-ai-input type="text" maxlength="20000" autocomplete="off"
@@ -1103,6 +1108,11 @@
             <span>Send</span>
           </button>
         </form>
+        <div class="av-ai-menu-popover" data-ai-menu-popover hidden>
+          <button type="button" data-ai-new-chat>New chat</button>
+          <button type="button" data-ai-history>Chat history</button>
+          <button type="button" data-ai-menu-settings>API settings</button>
+        </div>
       </section>
       <button class="av-ai-launcher" data-ai-launcher type="button" aria-label="Open Antivergil assistant"
         aria-expanded="false" aria-controls="av-ai-panel">
@@ -1126,6 +1136,8 @@
   const fileInput = host.querySelector("[data-ai-file]");
   const input = host.querySelector("[data-ai-input]");
   const send = host.querySelector(".av-ai-send");
+  const menuButton = host.querySelector("[data-ai-menu]");
+  const menuPopover = host.querySelector("[data-ai-menu-popover]");
   const launcher = host.querySelector("[data-ai-launcher]");
   const head = host.querySelector(".av-ai-head");
   const avatarImage = host.querySelector("[data-ai-avatar]");
@@ -1354,11 +1366,13 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   }
 
   function addMessage(role, content, { error = false, actionNote = "", welcome = false } = {}) {
+    const displayContent = parseDsmlCalls(String(content || "")).message.trim();
+    if (!displayContent && !actionNote) return null;
     const message = document.createElement("div");
     message.className = `av-ai-message ${role === "user" ? "is-user" : "is-assistant"}${error ? " is-error" : ""}${welcome ? " is-welcome" : ""}`;
     const body = document.createElement("div");
     body.className = "av-ai-message-body";
-    setMessageBody(body, content);
+    setMessageBody(body, displayContent);
     if (actionNote) {
       const note = document.createElement("span");
       note.className = "av-ai-action-note";
@@ -1380,15 +1394,38 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     const messages = state.messages.map((message) => ({
         role: message.role,
         content: typeof message.content === "string"
-          ? message.content
+          ? parseDsmlCalls(message.content).message
           : (message.content || [])
               .filter((part) => part?.type === "text")
               .map((part) => String(part.text || ""))
               .join(" "),
       }));
-    const record = { userScope, messages, updatedAt: Date.now() };
+    const now = Date.now();
+    if (!state.activeChatId) state.activeChatId = crypto.randomUUID();
+    let chat = state.chats.find((item) => item.id === state.activeChatId);
+    if (messages.length) {
+      const title = messages.find((message) => message.role === "user")?.content
+        ?.replace(/\s+/g, " ").trim().slice(0, 54) || "New chat";
+      if (!chat) {
+        chat = { id: state.activeChatId, title, createdAt: now, updatedAt: now, messages: [] };
+        state.chats.unshift(chat);
+      }
+      chat.title = title;
+      chat.updatedAt = now;
+      chat.messages = messages;
+    } else if (chat) {
+      chat.messages = [];
+      chat.updatedAt = now;
+    }
+    const record = {
+      version: 2,
+      userScope,
+      activeChatId: state.activeChatId,
+      chats: state.chats.slice(0, 100),
+      updatedAt: now,
+    };
     try {
-      sessionStorage.setItem(conversationStorageKey(), JSON.stringify(messages));
+      sessionStorage.setItem(conversationStorageKey(), JSON.stringify(record));
     } catch {}
     if (window.indexedDB) {
       openKeyDatabase().then((database) => new Promise((resolve, reject) => {
@@ -1406,17 +1443,49 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     if (!Array.isArray(messages)) return;
     state.messages = messages
       .filter((message) => message && ["user", "assistant"].includes(message.role) && message.content)
+      .map((message) => ({ ...message, content: parseDsmlCalls(String(message.content)).message }))
+      .filter((message) => message.content)
       .slice(-HISTORY_LIMIT);
     for (const message of state.messages) addMessage(message.role, String(message.content));
   }
 
+  function normalizeConversationRecord(value) {
+    if (Array.isArray(value)) {
+      const messages = value;
+      const id = `legacy-${userScope}`;
+      return {
+        version: 2,
+        userScope,
+        activeChatId: id,
+        chats: [{ id, title: "Previous chat", createdAt: Date.now(), updatedAt: Date.now(), messages }],
+      };
+    }
+    if (!value || value.version !== 2 || !Array.isArray(value.chats)) return null;
+    return {
+      ...value,
+      chats: value.chats
+        .filter((chat) => chat && typeof chat.id === "string" && Array.isArray(chat.messages))
+        .slice(0, 100),
+    };
+  }
+
+  function restoreConversationRecord(record) {
+    const normalized = normalizeConversationRecord(record);
+    if (!normalized) return;
+    state.chats = normalized.chats;
+    state.activeChatId = state.chats.some((chat) => chat.id === normalized.activeChatId)
+      ? normalized.activeChatId
+      : state.chats.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]?.id || "";
+    const active = state.chats.find((chat) => chat.id === state.activeChatId);
+    applyStoredConversation(active?.messages || []);
+  }
+
   function restoreConversation() {
-    let sessionMessages = [];
+    let sessionRecord = null;
     try {
-      const saved = JSON.parse(sessionStorage.getItem(conversationStorageKey()) || "[]");
-      if (Array.isArray(saved)) sessionMessages = saved;
+      sessionRecord = JSON.parse(sessionStorage.getItem(conversationStorageKey()) || "null");
     } catch {}
-    if (sessionMessages.length) applyStoredConversation(sessionMessages);
+    if (sessionRecord) restoreConversationRecord(sessionRecord);
     if (!window.indexedDB) return;
     openKeyDatabase().then((database) => new Promise((resolve, reject) => {
       const transaction = database.transaction(CHAT_DB_STORE, "readonly");
@@ -1424,10 +1493,106 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       read.onsuccess = () => resolve(read.result || null);
       read.onerror = () => reject(read.error);
     })).then((record) => {
-      if (!record?.messages?.length) return;
-      if (record.messages.length <= state.messages.length && state.messages.length > 0) return;
-      applyStoredConversation(record.messages);
+      if (!record?.chats?.length) return;
+      if (record.chats.length === state.chats.length
+        && (record.updatedAt || 0) <= Math.max(0, ...state.chats.map((chat) => chat.updatedAt || 0))) return;
+      restoreConversationRecord(record);
     }).catch(() => {});
+  }
+
+  function startNewChat() {
+    persistConversation();
+    state.activeChatId = crypto.randomUUID();
+    state.messages = [];
+    currentSuggestionNode = null;
+    transcript.innerHTML = "";
+    panel.classList.remove("is-history-only", "is-settings-only", "is-hover-only");
+    addWelcome();
+    persistConversation();
+    hideMenu();
+    input.focus();
+  }
+
+  function showChatHistory() {
+    persistConversation();
+    state.setup = false;
+    panel.classList.remove("is-hover-only", "is-settings-only");
+    panel.classList.add("is-history-only");
+    transcript.innerHTML = "";
+    const history = document.createElement("section");
+    history.className = "av-ai-history";
+    const head = document.createElement("header");
+    head.className = "av-ai-history-head";
+    const title = document.createElement("strong");
+    title.textContent = "Chat history";
+    const back = document.createElement("button");
+    back.type = "button";
+    back.textContent = "Back to chat";
+    back.addEventListener("click", openActiveChat);
+    head.append(title, back);
+    const list = document.createElement("div");
+    list.className = "av-ai-history-list";
+    const chats = state.chats.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    if (!chats.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No saved chats yet.";
+      list.append(empty);
+    }
+    for (const chat of chats) {
+      const row = document.createElement("div");
+      row.className = `av-ai-history-item${chat.id === state.activeChatId ? " is-active" : ""}`;
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "av-ai-history-open";
+      const name = document.createElement("b");
+      name.textContent = chat.title || "New chat";
+      const meta = document.createElement("small");
+      meta.textContent = `${new Date(chat.updatedAt || chat.createdAt || Date.now()).toLocaleDateString()} · ${chat.messages?.length || 0} messages`;
+      open.append(name, meta);
+      open.addEventListener("click", () => openChat(chat.id));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "av-ai-history-delete";
+      remove.textContent = "Delete";
+      remove.addEventListener("click", () => deleteChat(chat.id));
+      row.append(open, remove);
+      list.append(row);
+    }
+    history.append(head, list);
+    transcript.append(history);
+    hideMenu();
+    positionPanel();
+  }
+
+  function openChat(id) {
+    persistConversation();
+    const chat = state.chats.find((item) => item.id === id);
+    if (!chat) return;
+    state.activeChatId = chat.id;
+    panel.classList.remove("is-history-only", "is-settings-only", "is-hover-only");
+    applyStoredConversation(chat.messages || []);
+    persistConversation();
+    input.focus();
+  }
+
+  function openActiveChat() {
+    const chat = state.chats.find((item) => item.id === state.activeChatId);
+    if (chat) openChat(chat.id);
+    else {
+      panel.classList.remove("is-history-only");
+      transcript.innerHTML = "";
+      addWelcome();
+    }
+  }
+
+  function deleteChat(id) {
+    state.chats = state.chats.filter((chat) => chat.id !== id);
+    if (id === state.activeChatId) {
+      state.activeChatId = "";
+      state.messages = [];
+    }
+    persistConversation();
+    showChatHistory();
   }
 
   async function restoreEncryptedTabKey() {
@@ -1456,13 +1621,14 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   function openPanel({ focus = false, pin = false } = {}) {
     refreshAvatar();
     hideNudge();
+    hideMenu();
     if (state.setup) {
       state.setup = false;
       transcript.innerHTML = "";
     }
     if (!transcript.children.length) addWelcome();
     panel.hidden = false;
-    panel.classList.remove("is-hover-only", "is-settings-only");
+    panel.classList.remove("is-hover-only", "is-settings-only", "is-history-only");
     state.open = true;
     if (pin) state.pinned = true;
     launcher.setAttribute("aria-expanded", "true");
@@ -1717,7 +1883,19 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     state.open = false;
     state.pinned = false;
     launcher.setAttribute("aria-expanded", "false");
+    hideMenu();
     input.blur();
+  }
+
+  function hideMenu() {
+    menuPopover.hidden = true;
+    menuButton?.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleMenu() {
+    const open = menuPopover.hidden;
+    menuPopover.hidden = !open;
+    menuButton?.setAttribute("aria-expanded", String(open));
   }
 
   function providerOptions(selected) {
@@ -1748,7 +1926,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     state.open = true;
     state.pinned = true;
     panel.hidden = false;
-    panel.classList.remove("is-hover-only");
+    panel.classList.remove("is-hover-only", "is-history-only");
     panel.classList.add("is-settings-only");
     launcher.setAttribute("aria-expanded", "true");
     transcript.innerHTML = "";
@@ -1873,7 +2051,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
 
   function leaveSettings() {
     state.setup = false;
-    panel.classList.remove("is-settings-only");
+    panel.classList.remove("is-settings-only", "is-history-only");
     transcript.innerHTML = "";
     addWelcome();
   }
@@ -1901,9 +2079,14 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         try { return normalized(JSON.parse(parsed)); } catch { return null; }
       }
       if (!parsed || typeof parsed !== "object" || !("message" in parsed) && !("reply" in parsed)) return null;
+      const originalMessage = String(parsed.message || parsed.reply || "");
+      const dsml = parseDsmlCalls(originalMessage);
       return {
-        message: String(parsed.message || parsed.reply || "").trim() || ERROR_FALLBACK,
-        actions: Array.isArray(parsed.actions) ? parsed.actions.slice(0, 5) : [],
+        message: dsml.message.trim() || ERROR_FALLBACK,
+        actions: [
+          ...(Array.isArray(parsed.actions) ? parsed.actions : []),
+          ...dsml.actions,
+        ].slice(0, 5),
       };
     }
 
@@ -2017,7 +2200,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         showActivity(activityLabel(definition.name));
         const result = await definition.handler(action.input || {});
         const resultText = String(result || definition.name);
-        notes.push(resultText.slice(0, 180));
+        notes.push(readableToolNote(definition.name, resultText));
         executions.push({ tool: definition.name, input: action.input || {}, result: resultText });
       } catch (error) {
         const message = `${definition.name} failed: ${error?.message || "unknown error"}`;
@@ -2026,6 +2209,31 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       }
     }
     return { note: notes.slice(0, 6).join(" · "), executions };
+  }
+
+  function readableToolNote(toolName, resultText) {
+    let parsed;
+    try { parsed = JSON.parse(resultText); } catch {}
+    if (toolName === "list_catalog_departments" && Array.isArray(parsed)) {
+      return `Scanned ${parsed.length} departments.`;
+    }
+    if (toolName === "browse_catalog_department" && parsed?.department) {
+      return `Read ${parsed.courses?.length || 0} of ${parsed.total || 0} entries from ${parsed.department.name}.`;
+    }
+    if (toolName === "read_calendar_events" && parsed?.range) {
+      return `Read ${parsed.events?.length || 0} calendar events from ${parsed.range.startDate} to ${parsed.range.endDate}.`;
+    }
+    if (toolName === "read_schedule" && parsed?.courses) {
+      return `Read ${parsed.courses.length} scheduled courses and ${parsed.conflicts?.length || 0} conflicts.`;
+    }
+    if ((toolName === "query_courses" || toolName === "get_course_details") && Array.isArray(parsed)) {
+      return `Loaded ${parsed.length} course sections.`;
+    }
+    if (/^(?:create|delete)_calendar_event$/.test(toolName) && typeof resultText === "string" && !resultText.trim().startsWith("{")) {
+      return resultText.replace(/\s+/g, " ").slice(0, 180);
+    }
+    if (parsed && typeof parsed === "object") return `${toolName.replaceAll("_", " ")} completed.`;
+    return String(resultText || toolName).replace(/\s+/g, " ").slice(0, 180);
   }
 
   function activityLabel(toolName) {
@@ -2427,9 +2635,24 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   });
   host.querySelector("[data-ai-close]").addEventListener("click", closePanel);
   host.querySelector("[data-ai-settings]").addEventListener("click", () => {
+    hideMenu();
     state.pinned = true;
     if (state.setup) leaveSettings();
     else showSettings();
+  });
+  menuButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleMenu();
+  });
+  host.querySelector("[data-ai-new-chat]").addEventListener("click", startNewChat);
+  host.querySelector("[data-ai-history]").addEventListener("click", showChatHistory);
+  host.querySelector("[data-ai-menu-settings]").addEventListener("click", () => {
+    hideMenu();
+    state.pinned = true;
+    showSettings();
+  });
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest?.("#antivergil-ai")) hideMenu();
   });
   host.querySelector("[data-ai-nudge-close]").addEventListener("click", hideNudge);
   nudgeCopy.addEventListener("click", () => {
