@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.6.0";
+  const VERSION = "1.6.1";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -1464,11 +1464,13 @@
         cursor.setAttribute("aria-hidden", "true");
         body.append(cursor);
         scrollTranscript(body.closest(".av-ai-message"));
+        if (state.open) positionPanel();
         requestAnimationFrame(tick);
       } else {
         setMessageBody(body, source);
         onComplete();
         scrollTranscript(body.closest(".av-ai-message"));
+        if (state.open) positionPanel();
       }
     };
     requestAnimationFrame(tick);
