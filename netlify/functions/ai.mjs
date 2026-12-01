@@ -500,7 +500,15 @@ export default async function ai(request) {
           output_tokens AS "outputTokens", request_count AS "requestCount",
           allow_web_search AS "allowWebSearch"
         FROM campus_ai_profiles WHERE subject = ${subject}`;
-      return send({ profile: publicProfile(row) });
+      const dailyUsage = await sql`SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS date,
+          SUM(input_tokens + output_tokens)::int AS tokens,
+          COUNT(*)::int AS requests
+        FROM campus_ai_usage
+        WHERE subject = ${subject}
+          AND created_at >= date_trunc('day', now()) - interval '370 days'
+        GROUP BY 1
+        ORDER BY 1`;
+      return send({ profile: publicProfile(row), dailyUsage });
     }
 
     if (request.method === "PUT") {
@@ -603,6 +611,13 @@ export default async function ai(request) {
       WHERE subject = ${subject}
       RETURNING input_tokens AS "inputTokens", output_tokens AS "outputTokens",
         request_count AS "requestCount"`;
+    try {
+      await sql`INSERT INTO campus_ai_usage
+          (subject, provider, model, action, input_tokens, output_tokens)
+        VALUES (${subject}, ${row.provider}, ${row.model}, ${action}, ${inputTokens}, ${outputTokens})`;
+    } catch (error) {
+      console.error("AI usage event could not be recorded", error?.message || "unknown");
+    }
     if (!String(result.text || "").trim()) {
       return send({
         error: "The provider returned no final answer. It may have exhausted its output budget or blocked the response.",

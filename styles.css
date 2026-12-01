@@ -6165,28 +6165,28 @@ body:not([data-view="browse"]) .filter-panel {
 
 .course-card .course-full-badge {
   position: absolute;
-  top: 9px;
-  right: 10px;
+  top: 7px;
+  right: 8px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
-  height: 21px;
-  padding: 0 9px;
-  border: 1.5px solid #8d6812;
+  height: 16px;
+  padding: 0 6px;
+  border: 1px solid #8d6812;
   border-radius: 999px;
   background: #f2c94c;
   color: #2d240c;
-  font: 800 8.5px/1 var(--sa-font);
-  letter-spacing: .09em;
+  font: 800 6.5px/1 var(--sa-font);
+  letter-spacing: .075em;
   box-shadow: none;
 }
 
 .course-card:has(.course-full-badge) .cc-title {
-  padding-right: 62px;
+  padding-right: 48px;
 }
 
 .course-card:has(.course-full-badge) .course-eligibility-warning {
-  right: 76px;
+  right: 60px;
 }
 
 .course-card .card-add,
@@ -14423,8 +14423,8 @@ body[data-view="community"] #campus-share-location { display: none !important; }
 }
 .course-card:has(.course-eligibility-warning) .cc-title { padding-right: 34px; }
 :is(#course-list, #search-results) .course-card:has(.course-eligibility-warning) .cc-title { padding-right: 34px; }
-:is(#course-list, #search-results) .course-card:has(.course-full-badge) .cc-title { padding-right: 62px; }
-:is(#course-list, #search-results) .course-card:has(.course-full-badge) .course-eligibility-warning { right: 76px; }
+:is(#course-list, #search-results) .course-card:has(.course-full-badge) .cc-title { padding-right: 48px; }
+:is(#course-list, #search-results) .course-card:has(.course-full-badge) .course-eligibility-warning { right: 60px; }
 .course-eligibility-note {
   display: flex;
   align-items: flex-start;

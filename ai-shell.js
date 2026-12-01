@@ -1,7 +1,8 @@
 (function () {
   if (window.AntivergilAI?.version) return;
+  if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.4.1";
+  const VERSION = "1.5.0";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -167,6 +168,7 @@
     apiKey: "",
     hasServerKey: false,
     usage: null,
+    dailyUsage: [],
     lastFocus: null,
     pinned: false,
     docked: false,
@@ -375,13 +377,83 @@
     return `${Number(usage.totalTokens || 0).toLocaleString()} tokens · ${Number(usage.requests || 0)} requests`;
   }
 
+  function renderProfileAiActivity() {
+    const host = document.querySelector("#profile-ai-activity");
+    if (!host || location.pathname.replace(/\/+$/, "") !== "/profile") {
+      if (host) host.hidden = true;
+      return;
+    }
+    if (!user?.sub || !sessionToken()) {
+      host.hidden = true;
+      return;
+    }
+    const usage = state.usage || {};
+    const daily = Array.isArray(state.dailyUsage) ? state.dailyUsage : [];
+    const byDate = new Map(daily.map((entry) => [String(entry.date || ""), entry]));
+    const end = new Date();
+    end.setUTCHours(0, 0, 0, 0);
+    const start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - 370);
+    while (start.getUTCDay() !== 0) start.setUTCDate(start.getUTCDate() - 1);
+    const cells = [];
+    const monthLabels = [];
+    const cursor = new Date(start);
+    let column = 0;
+    let lastMonth = -1;
+    while (cursor <= end) {
+      const key = cursor.toISOString().slice(0, 10);
+      const entry = byDate.get(key);
+      const requests = Number(entry?.requests) || 0;
+      const tokens = Number(entry?.tokens) || 0;
+      const level = requests === 0 ? 0 : requests === 1 ? 1 : requests <= 3 ? 2 : requests <= 6 ? 3 : 4;
+      const row = cursor.getUTCDay() + 1;
+      if (lastMonth !== cursor.getUTCMonth()) {
+        monthLabels.push({ column, label: cursor.toLocaleString("en-US", { month: "short", timeZone: "UTC" }) });
+        lastMonth = cursor.getUTCMonth();
+      }
+      cells.push(`<span class="profile-ai-cell" data-level="${level}" style="grid-row:${row}" tabindex="0" aria-label="${escapeHtml(cursor.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }))}: ${requests} requests, ${tokens.toLocaleString()} tokens" title="${escapeHtml(cursor.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }))} · ${requests} requests · ${tokens.toLocaleString()} tokens"></span>`);
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+      if (cursor.getUTCDay() === 0) column += 1;
+    }
+    const weekCount = Math.max(1, Math.ceil(cells.length / 7));
+    const yearRequests = daily.reduce((sum, entry) => sum + (Number(entry.requests) || 0), 0);
+    const yearTokens = daily.reduce((sum, entry) => sum + (Number(entry.tokens) || 0), 0);
+    host.hidden = false;
+    host.innerHTML = `
+      <header class="profile-ai-activity-head">
+        <div>
+          <span class="profile-ai-activity-kicker">AI ACTIVITY</span>
+          <h2 id="profile-ai-activity-title">${yearRequests.toLocaleString()} requests in the last year</h2>
+        </div>
+        <div class="profile-ai-activity-stats">
+          <div><span>Tokens</span><b>${yearTokens.toLocaleString()}</b></div>
+          <div><span>All time</span><b>${Number(usage.totalTokens || 0).toLocaleString()}</b></div>
+        </div>
+      </header>
+      <div class="profile-ai-heatmap-shell">
+        <div class="profile-ai-weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
+        <div class="profile-ai-heatmap-scroll">
+          <div class="profile-ai-months" style="--weeks:${weekCount}">${monthLabels.map((item) => `<span style="grid-column:${item.column + 1}">${item.label}</span>`).join("")}</div>
+          <div class="profile-ai-grid" style="--weeks:${weekCount}" role="img" aria-label="Daily AI API requests over the last year">${cells.join("")}</div>
+        </div>
+      </div>
+      <footer class="profile-ai-activity-foot">
+        <span>Requests include chat, page guidance, suggestions, and safety checks.</span>
+        <span class="profile-ai-legend">Less ${[0, 1, 2, 3, 4].map((level) => `<i data-level="${level}"></i>`).join("")} More</span>
+      </footer>`;
+  }
+
   async function refreshAiProfile() {
     if (!sessionToken()) return null;
     try {
       const result = await aiProfileRequest("GET");
       applyAiProfile(result.profile);
+      state.dailyUsage = Array.isArray(result.dailyUsage) ? result.dailyUsage : [];
+      renderProfileAiActivity();
       return result.profile;
     } catch {
+      state.dailyUsage = [];
+      renderProfileAiActivity();
       return null;
     }
   }
@@ -2367,32 +2439,49 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     launcher.setAttribute("aria-expanded", "true");
     clearTranscript();
     const saved = state.settings;
+    const providerLabel = PROVIDERS[saved.provider]?.label || "Provider";
+    const isConnected = Boolean(state.hasServerKey || state.apiKey);
+    const compactUsage = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+    const storageCopy = sessionToken()
+      ? "Encrypted in your AI profile and routed through the protected gateway. Usage is recorded automatically."
+      : "Encrypted for this tab only. Sign in to save the key to your profile and record usage.";
     transcript.insertAdjacentHTML("beforeend", `<form class="av-ai-setup" data-ai-setup>
-      <div class="av-ai-setup-head">
-        <div>
+      <header class="av-ai-setup-head">
+        <div class="av-ai-setup-title">
+          <div class="av-ai-setup-kicker"><span>MODEL GATEWAY</span><span class="av-ai-connection-state${isConnected ? " is-connected" : ""}">${isConnected ? "Connected" : "Setup needed"}</span></div>
           <h2>Connect your model</h2>
-          <p>Signed-in users store the key encrypted in their AI profile and route requests through a protected gateway so token use can be recorded. Without a sign-in session, the key stays encrypted for this tab only. Page-aware guidance never sends private messages. Attachments must pass the safety gate before sending.</p>
-          <div class="av-ai-usage">${state.usage
-            ? `Usage on this account: ${escapeHtml(usageLabel())}`
-            : "Input and output token usage will be recorded for each completed request."}</div>
+          <p>${escapeHtml(storageCopy)}</p>
         </div>
+      </header>
+      <div class="av-ai-usage" aria-label="Token usage">
+        <div><span>Tokens used</span><b>${compactUsage.format(Number(state.usage?.totalTokens) || 0)}</b></div>
+        <div><span>Requests</span><b>${Number(state.usage?.requests || 0).toLocaleString()}</b></div>
+        <div><span>Active provider</span><b>${escapeHtml(isConnected ? providerLabel : "Not connected")}</b></div>
       </div>
       <div class="av-ai-field-grid">
-        <label class="av-ai-field">Provider<select name="provider">${providerOptions(saved.provider)}</select></label>
-        <label class="av-ai-field">Model<input name="model" list="av-ai-model-presets" value="${escapeHtml(saved.model)}" autocomplete="off" spellcheck="false"></label>
+        <label class="av-ai-field"><span class="av-ai-field-label">Provider</span><select name="provider">${providerOptions(saved.provider)}</select></label>
+        <label class="av-ai-field"><span class="av-ai-field-label">Model</span><input name="model" list="av-ai-model-presets" value="${escapeHtml(saved.model)}" autocomplete="off" spellcheck="false"></label>
         <datalist id="av-ai-model-presets">${modelOptions(saved.provider)}</datalist>
-        <label class="av-ai-field is-wide" data-ai-custom-endpoint${saved.provider === "custom" ? "" : " hidden"}>Endpoint
+        <label class="av-ai-field is-wide" data-ai-custom-endpoint${saved.provider === "custom" ? "" : " hidden"}>
+          <span class="av-ai-field-label">Custom endpoint</span>
           <input name="endpoint" type="url" value="${escapeHtml(saved.endpoint)}" placeholder="https://your-provider.example/v1/chat/completions" autocomplete="off" spellcheck="false">
         </label>
-        <label class="av-ai-field is-wide av-ai-web-search" data-ai-web-search${saved.provider === "deepseek" ? "" : " hidden"}>
-          <span><input name="allowWebSearch" type="checkbox"${saved.allowWebSearch !== false ? " checked" : ""}> Allow DeepSeek web search with cited sources</span>
+        <label class="av-ai-toggle-card is-wide" data-ai-web-search${saved.provider === "deepseek" ? "" : " hidden"}>
+          <span class="av-ai-toggle-copy"><b>Web search</b><small>Use cited web sources when site data is insufficient.</small></span>
+          <span class="av-ai-switch"><input name="allowWebSearch" type="checkbox"${saved.allowWebSearch !== false ? " checked" : ""}><i aria-hidden="true"></i></span>
         </label>
-        <label class="av-ai-field is-wide">API key<input name="apiKey" type="password" value="" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="${state.apiKey || state.hasServerKey ? "Key is saved securely — paste a new key to replace it" : "Paste your provider API key"}"></label>
+        <label class="av-ai-field is-wide">
+          <span class="av-ai-field-label"><span>API key</span><small>${state.hasServerKey ? "Encrypted at rest" : "Private to this session"}</small></span>
+          <input name="apiKey" type="password" value="" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="${state.apiKey || state.hasServerKey ? "Saved securely — paste a new key to replace it" : "Paste your provider API key"}">
+        </label>
       </div>
       <div class="av-ai-setup-actions">
-        <span class="av-ai-status">${escapeHtml(message || (state.hasServerKey ? "Key saved to your profile with server-side encryption." : state.apiKey ? "Key is encrypted for this tab and survives refresh." : "No key connected."))}</span>
-        <button class="av-ai-forget" type="button" data-ai-forget${state.apiKey || state.hasServerKey ? "" : " hidden"}>Clear key</button>
-        <button class="av-ai-primary" type="submit">Use this model</button>
+        <div class="av-ai-setup-note">
+          <i class="av-ai-status-dot${isConnected ? " is-ready" : ""}" aria-hidden="true"></i>
+          <span class="av-ai-status">${escapeHtml(message || (state.hasServerKey ? "Key saved to your profile." : state.apiKey ? "Key available in this tab." : "No key connected."))}</span>
+          <button class="av-ai-forget" type="button" data-ai-forget${state.apiKey || state.hasServerKey ? "" : " hidden"}>Remove</button>
+        </div>
+        <button class="av-ai-primary" type="submit">${isConnected ? "Save changes" : "Connect model"}</button>
       </div>
     </form>`);
     requestAnimationFrame(positionPanel);
