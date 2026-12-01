@@ -3316,6 +3316,86 @@ body.auth-authenticated[data-view="me"] #my-page .my-friend-code code {
   letter-spacing: .03em;
 }
 
+/* Reserve room below fixed workspace frames so the rounded bottom border is never clipped. */
+body:is([data-view="analysis"], [data-view="calendar"], [data-view="map"]) .main-wrap > main {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 10px;
+}
+body[data-view="analysis"] #view-analysis,
+body[data-view="calendar"] #view-calendar,
+body[data-view="map"] #view-map {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+/* Collapsible Community conversation sidebar. */
+body[data-view="community"] #view-community #community-chat-root .community-layout {
+  position: relative;
+}
+body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle {
+  position: absolute;
+  z-index: 24;
+  top: 12px;
+  left: calc(clamp(220px, 22%, 300px) - 15px);
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #c8cac2;
+  border-radius: 50%;
+  background: #f8f8f4;
+  color: #4e524b;
+  box-shadow: 0 4px 12px rgb(28 30 26 / 12%);
+  cursor: pointer;
+  transition: left 180ms ease, background 140ms ease;
+}
+body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle:hover,
+body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle:focus-visible {
+  outline: none;
+  background: #fff;
+  color: #20221e;
+}
+body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed {
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar {
+  width: 34px;
+  padding: 0;
+  border-right: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle {
+  left: 4px;
+}
+@media (max-width: 720px) {
+  body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle {
+    left: calc(clamp(100px, 28%, 142px) - 14px);
+  }
+  body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+  body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar {
+    width: 30px;
+  }
+  body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle {
+    left: 2px;
+  }
+}
+
 /* Compact profile courses and the user's Plaza activity. */
 body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel {
   grid-column: 1;

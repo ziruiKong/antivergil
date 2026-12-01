@@ -35,6 +35,8 @@
   let pendingMessages = [];
   let communityPane = 'announcement';
   let stickToMessagesBottom = true;
+  let sidebarCollapsed = false;
+  try { sidebarCollapsed = localStorage.getItem("antivergil-community-sidebar-collapsed") === "true"; } catch {}
   let mentionState = null;
   let mentionMenuIndex = 0;
   const CHAT_REFRESH_MS = 60000;
@@ -234,7 +236,7 @@
           <p id="community-invite-hint" class="community-invite-hint" aria-live="polite">Press Enter to send a friend request</p>
         </form>`
       : `<form class="community-search community-friend-search"><label class="community-sr-only" for="community-search-input">Search conversations</label><input id="community-search-input" type="search" placeholder="Search conversations"></form>`;
-    panel.innerHTML = `<div id="community-panel-chats"><div class="community-layout"><aside class="community-sidebar"><header class="community-list-heading">${friendSearchTools}${groupCreateButton ? `<div class="community-heading-actions">${groupCreateButton}</div>` : ""}</header><div class="community-conversations">${conversations || (!requestRows ? '<p class="community-chat-empty">No conversations yet.</p>' : "")}${requestFeed}</div></aside><section class="community-chat ${articleOpen ? "is-article" : ""}" aria-label="${articleOpen ? "Community announcement" : showingGroup ? "Group conversation" : "Conversation"}">${chat}</section></div></div>
+    panel.innerHTML = `<div id="community-panel-chats"><div class="community-layout${sidebarCollapsed ? " is-sidebar-collapsed" : ""}"><button type="button" class="community-sidebar-toggle" data-community-sidebar-toggle aria-expanded="${!sidebarCollapsed}" aria-label="${sidebarCollapsed ? "Show conversation sidebar" : "Hide conversation sidebar"}" title="${sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${sidebarCollapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5"}"/></svg></button><aside class="community-sidebar"><header class="community-list-heading">${friendSearchTools}${groupCreateButton ? `<div class="community-heading-actions">${groupCreateButton}</div>` : ""}</header><div class="community-conversations">${conversations || (!requestRows ? '<p class="community-chat-empty">No conversations yet.</p>' : "")}${requestFeed}</div></aside><section class="community-chat ${articleOpen ? "is-article" : ""}" aria-label="${articleOpen ? "Community announcement" : showingGroup ? "Group conversation" : "Conversation"}">${chat}</section></div></div>
       <p id="campus-friend-status" class="campus-friend-status ${message ? "has-update" : ""}" role="status" aria-live="polite">${text(message)}</p>
       ${groupDialog}
       <div id="community-toast" class="community-toast" role="status" aria-live="polite" hidden></div>`;
@@ -981,6 +983,21 @@
     });
   });
   panel?.addEventListener("click", (event) => {
+    if (event.target.closest("[data-community-sidebar-toggle]")) {
+      sidebarCollapsed = !sidebarCollapsed;
+      try { localStorage.setItem("antivergil-community-sidebar-collapsed", String(sidebarCollapsed)); } catch {}
+      const layout = panel.querySelector(".community-layout");
+      const toggle = panel.querySelector("[data-community-sidebar-toggle]");
+      layout?.classList.toggle("is-sidebar-collapsed", sidebarCollapsed);
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", String(!sidebarCollapsed));
+        toggle.setAttribute("aria-label", sidebarCollapsed ? "Show conversation sidebar" : "Hide conversation sidebar");
+        toggle.title = sidebarCollapsed ? "Show sidebar" : "Hide sidebar";
+        const path = toggle.querySelector("path");
+        if (path) path.setAttribute("d", sidebarCollapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5");
+      }
+      return;
+    }
     const mentionOption = event.target.closest("[data-mention-name]");
     if (mentionOption) {
       chooseMention(mentionOption.dataset.mentionName || "");
