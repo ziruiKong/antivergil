@@ -614,7 +614,7 @@ body[data-institution="miami"] .profile-step-body {
   outline: none;
   background: #fff;
   color: #292b27;
-  font: 500 13px/1.2 Arial, sans-serif;
+  font: 650 13px/1.2 Arial, sans-serif;
 }
 
 .profile-year-selects select:focus {
@@ -638,7 +638,7 @@ body[data-institution="miami"] .profile-step-body {
 
 .profile-avatar-picker .avatar-picker-toolbar > span {
   color: #666960;
-  font: 500 11px/1.35 Arial, sans-serif;
+  font: 650 11px/1.35 Arial, sans-serif;
 }
 
 .profile-avatar-picker .avatar-picker-toolbar > button {
@@ -647,7 +647,7 @@ body[data-institution="miami"] .profile-step-body {
   border: 1px solid #292b27;
   background: #292b27;
   color: #fff;
-  font: 600 11px/1.2 Arial, sans-serif;
+  font: 700 11px/1.2 Arial, sans-serif;
   cursor: pointer;
 }
 
