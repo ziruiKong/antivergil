@@ -403,6 +403,7 @@
 
 .av-ai-message {
   display: flex;
+  align-items: flex-start;
   gap: 7px;
   max-width: 92%;
   font-size: 12px;
@@ -412,6 +413,37 @@
 .av-ai-message.is-user {
   align-self: flex-end;
   justify-content: flex-end;
+}
+
+.av-ai-message-avatar {
+  display: grid;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(25, 25, 23, 0.26);
+  border-radius: 7px;
+  color: #2f332e;
+  font: 700 8px/1 "DM Mono", ui-monospace, monospace;
+  box-shadow: 0 3px 10px rgba(25, 25, 23, 0.1);
+}
+
+.av-ai-message-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center;
+}
+
+.av-ai-message.is-user .av-ai-message-avatar {
+  order: 2;
+}
+
+.av-ai-message.is-user .av-ai-message-body {
+  order: 1;
 }
 
 .av-ai-message-mark {
@@ -1608,15 +1640,18 @@ html[data-av-ai-theme="on"] .search-suggest {
 }
 
 .profile-ai-activity {
+  position: relative;
+  z-index: 2;
   width: min(100%, 1080px);
   margin: 24px auto 52px;
   padding: clamp(18px, 2.8vw, 26px);
   border: 1px solid rgba(18, 18, 18, .12);
   border-radius: 18px;
-  background: rgba(255, 255, 255, .82);
+  background: #fff;
   box-shadow: 0 18px 48px rgba(18, 18, 18, .045);
   color: #191917;
   font-family: var(--font, "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  isolation: isolate;
 }
 
 .profile-ai-activity-head {
@@ -1684,6 +1719,8 @@ html[data-av-ai-theme="on"] .search-suggest {
 .profile-ai-weekdays span:nth-child(3) { grid-row: 6; }
 
 .profile-ai-heatmap-scroll {
+  position: relative;
+  z-index: 1;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -1788,19 +1825,19 @@ html[data-av-ai-theme="on"] .search-suggest {
 }
 
 .profile-ai-activity.is-settings-card {
-  width: 100%;
-  margin: 0;
-  padding: 14px;
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 12px;
   border: 1px solid rgba(25, 25, 23, 0.14);
   border-radius: 12px;
-  background: rgba(25, 25, 23, 0.022);
+  background: #f7f7f4;
   box-shadow: none;
 }
 
 .profile-ai-activity.is-settings-card .profile-ai-activity-head {
   align-items: flex-start;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .profile-ai-activity.is-settings-card h2 {
@@ -1828,35 +1865,35 @@ html[data-av-ai-theme="on"] .search-suggest {
 }
 
 .profile-ai-activity.is-settings-card .profile-ai-heatmap-shell {
-  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-columns: 25px minmax(0, 1fr);
   gap: 6px;
 }
 
 .profile-ai-activity.is-settings-card .profile-ai-weekdays {
-  grid-template-rows: repeat(7, 9px);
+  grid-template-rows: repeat(7, 8px);
   gap: 2px;
-  padding-top: 18px;
+  padding-top: 16px;
   font-size: 7px;
-  line-height: 9px;
+  line-height: 8px;
 }
 
 .profile-ai-activity.is-settings-card .profile-ai-months {
-  grid-template-columns: repeat(var(--weeks), 9px);
+  grid-template-columns: repeat(var(--weeks), 8px);
   column-gap: 2px;
-  height: 15px;
+  height: 13px;
   font-size: 7px;
 }
 
 .profile-ai-activity.is-settings-card .profile-ai-grid {
-  grid-template-columns: repeat(var(--weeks), 9px);
-  grid-template-rows: repeat(7, 9px);
+  grid-template-columns: repeat(var(--weeks), 8px);
+  grid-template-rows: repeat(7, 8px);
   gap: 2px;
 }
 
 .profile-ai-activity.is-settings-card .profile-ai-cell,
 .profile-ai-activity.is-settings-card .profile-ai-legend i {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 2px;
 }
 

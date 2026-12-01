@@ -231,7 +231,7 @@
         <span class="eyebrow">ANTIVERGIL SITE INTELLIGENCE</span>
         <h1>API &amp; Site Tools</h1>
         <p>Connect your own model and use Antivergil's verified course, schedule, calendar, Plaza, and interface capabilities through one assistant endpoint.</p>
-        <div class="hero-meta"><span class="badge"><strong>26</strong> registered tools</span><span class="badge">User-owned API key</span><span class="badge">Server-side encryption</span><span class="badge">OpenAI-compatible providers</span></div>
+        <div class="hero-meta"><span class="badge"><strong>27</strong> registered tools</span><span class="badge">User-owned API key</span><span class="badge">Server-side encryption</span><span class="badge">OpenAI-compatible providers</span></div>
       </section>
 
       <section class="section" id="overview">
@@ -359,6 +359,7 @@ Content-Type: application/json
           ["reply_to_plaza_post", "reply_to_plaza_post({ postId, body })", "Add a public reply under an existing Plaza discussion."],
           ["read_plaza_post", "read_plaza_post({ postId?, postTitle? })", "Read one discussion and its replies, including exact reply IDs."],
           ["read_latest_plaza_posts", "read_latest_plaza_posts({ query?, limit?, sort? })", "Read recent or trending Plaza posts with links, scores, tags, and reply counts."],
+          ["search_plaza_history", "search_plaza_history({ query?, course?, limit? })", "Search all Plaza posts and replies for course reputation, student feedback, workload, and prior discussions."],
           ["delete_plaza_post", "delete_plaza_post({ postId?, postTitle? })", "Delete an owned discussion after explicit confirmation."],
           ["delete_plaza_reply", "delete_plaza_reply({ commentId })", "Delete an owned reply after explicit confirmation."],
           ["vote_plaza_post", "vote_plaza_post({ postId?, postTitle?, value })", "Upvote, downvote, or clear a vote on an existing discussion."]

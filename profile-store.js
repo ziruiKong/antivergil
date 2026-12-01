@@ -21,6 +21,105 @@
     { id: "IP", points: null },
   ];
   const GRADE_POINTS = new Map(GRADE_OPTIONS.map((grade) => [grade.id, grade.points]));
+  const FOREST_HERO_OPTIONS = {
+    hat: ["leafcap", "hood", "none"],
+    expression: ["determined", "smile", "surprised", "calm"],
+    hairColor: ["d79535", "b96f2d", "e0ad4f", "8c4c24"],
+    skinColor: ["f4c7a1", "e7b187", "cc9166", "a96943"],
+    backgroundColor: ["dfe9dc", "dce8e3", "e8dec8", "d9e2ee", "1d2a25"],
+  };
+  const FOREST_HERO_DEFAULT = {
+    hat: "leafcap",
+    expression: "determined",
+    hairColor: "d79535",
+    skinColor: "f4c7a1",
+    backgroundColor: "dfe9dc",
+    avatarX: 0,
+    avatarY: 0,
+  };
+
+  function safeHex(value, fallback) {
+    return /^[0-9a-f]{6}$/i.test(String(value || "")) ? String(value).toLowerCase() : fallback;
+  }
+
+  function forestHeroAvatarOptions(value = {}) {
+    return {
+      hat: FOREST_HERO_OPTIONS.hat.includes(value.hat) ? value.hat : FOREST_HERO_DEFAULT.hat,
+      expression: FOREST_HERO_OPTIONS.expression.includes(value.expression) ? value.expression : FOREST_HERO_DEFAULT.expression,
+      hairColor: safeHex(value.hairColor, FOREST_HERO_DEFAULT.hairColor),
+      skinColor: safeHex(value.skinColor, FOREST_HERO_DEFAULT.skinColor),
+      backgroundColor: safeHex(value.backgroundColor, FOREST_HERO_DEFAULT.backgroundColor),
+      avatarX: Math.min(30, Math.max(-30, Math.round(Number(value.avatarX) || 0))),
+      avatarY: Math.min(30, Math.max(-30, Math.round(Number(value.avatarY) || 0))),
+    };
+  }
+
+  function forestHeroAvatarSvg(options = {}) {
+    const config = forestHeroAvatarOptions(options);
+    const hair = `#${config.hairColor}`;
+    const skin = `#${config.skinColor}`;
+    const background = `#${config.backgroundColor}`;
+    const darkMode = ["1d2a25", "111a16"].includes(config.backgroundColor);
+    const hat = config.hat === "none" ? "" : config.hat === "hood"
+      ? `<path d="M66 103C62 72 91 43 128 43c38 0 69 29 64 62l-12 29-44-11-47 12z" fill="#2f754a" stroke="#173f2a" stroke-width="4"/><path d="M74 98c5-27 27-43 55-43 25 0 45 14 52 37-21-11-41-15-61-13-17 1-32 7-46 19z" fill="#4b9461"/>`
+      : `<path d="M61 105C55 70 87 42 126 42c25 0 47 12 59 32l-2 29c-16-14-36-22-59-22-24 0-45 8-63 24z" fill="#2f754a" stroke="#173f2a" stroke-width="4"/><path d="M153 63c29-14 50 0 49 19-1 14-17 20-33 12 12 3 21-3 20-11-1-9-17-13-36-1z" fill="#347e4e" stroke="#173f2a" stroke-width="3"/><path d="M70 99c9-24 31-38 58-38 23 0 42 12 53 31-19-9-38-13-57-11-18 1-36 8-54 18z" fill="#4b9461"/>`;
+    const eyebrows = config.expression === "calm"
+      ? `<path d="M88 112c7-3 14-3 21 0M147 112c7-3 14-3 21 0" fill="none" stroke="#71451f" stroke-width="4" stroke-linecap="round"/>`
+      : config.expression === "surprised"
+        ? `<path d="M87 108c7-6 16-6 23 0M146 108c7-6 16-6 23 0" fill="none" stroke="#71451f" stroke-width="4" stroke-linecap="round"/>`
+        : `<path d="M87 108l22 6M169 108l-22 6" fill="none" stroke="#71451f" stroke-width="4" stroke-linecap="round"/>`;
+    const eyes = config.expression === "calm"
+      ? `<path d="M91 128c7 4 15 4 22 0M143 128c7 4 15 4 22 0" fill="none" stroke="#31486f" stroke-width="4" stroke-linecap="round"/>`
+      : `<ellipse cx="103" cy="128" rx="10" ry="13" fill="#fff"/><ellipse cx="153" cy="128" rx="10" ry="13" fill="#fff"/><circle cx="105" cy="129" r="6" fill="#2d79bc"/><circle cx="151" cy="129" r="6" fill="#2d79bc"/><circle cx="106" cy="127" r="2.2" fill="#fff"/><circle cx="152" cy="127" r="2.2" fill="#fff"/>`;
+    const mouth = config.expression === "surprised"
+      ? `<ellipse cx="128" cy="162" rx="8" ry="11" fill="#7c332d"/><ellipse cx="128" cy="158" rx="5" ry="3" fill="#fff"/>`
+      : config.expression === "smile"
+        ? `<path d="M112 158c9 12 24 12 33 0" fill="#7c332d" stroke="#7c332d" stroke-width="3" stroke-linejoin="round"/><path d="M116 159c8 5 17 5 25 0" fill="#fff"/>`
+        : config.expression === "calm"
+          ? `<path d="M118 160c7 3 14 3 21 0" fill="none" stroke="#81453c" stroke-width="3.5" stroke-linecap="round"/>`
+          : `<path d="M114 157l29 2-8 12h-14z" fill="#7c332d" stroke="#5e2722" stroke-width="2" stroke-linejoin="round"/>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" data-antivergil-avatar="forest-hero"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${background}"/><stop offset="1" stop-color="${darkMode ? "#263c32" : `#${config.backgroundColor}`}" stop-opacity=".76"/></linearGradient><linearGradient id="tunic" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#38895a"/><stop offset="1" stop-color="#235f3d"/></linearGradient></defs><rect width="256" height="256" rx="52" fill="url(#bg)"/><circle cx="128" cy="124" r="98" fill="none" stroke="#ffffff" stroke-opacity=".24" stroke-width="2"/><path d="M34 256c6-49 35-79 94-79s88 30 94 79z" fill="url(#tunic)" stroke="#173f2a" stroke-width="4"/><path d="M93 180l35 28 35-28 12 12-47 37-47-37z" fill="#d7b35f" opacity=".92"/><path d="M69 120l-18-17 3 41 19 9zM187 120l18-17-3 41-19 9z" fill="${skin}" stroke="#8d5a3d" stroke-width="3" stroke-linejoin="round"/><path d="M76 105c-6 29 4 61 30 76 12 7 32 7 44 0 26-15 36-47 30-76-5-27-25-43-52-43s-47 16-52 43z" fill="${skin}"/><path d="M70 111c-9 31-2 63 28 77-24 1-43-17-44-41-1-15 5-29 16-36zM186 111c9 31 2 63-28 77 24 1 43-17 44-41 1-15-5-29-16-36z" fill="${hair}" stroke="#8b4d20" stroke-width="3"/><path d="M83 91c11-20 29-31 51-31 20 0 38 9 49 27-14 7-22 17-26 30-14-18-28-25-47-25-11 0-20 4-27 11-3-5-3-9 0-12z" fill="${hair}" stroke="#8b4d20" stroke-width="3"/><path d="M83 92c18-4 29 2 39 18-12 7-26 9-39 5zM122 108c19-18 40-12 55 1-9 13-23 20-40 18-10-1-17-7-15-19z" fill="${hair}"/>${hat}${eyebrows}${eyes}<path d="M128 137l-5 14h10z" fill="${skin}" opacity=".55"/>${mouth}<path d="M76 193c14 8 31 12 52 12s38-4 52-12" fill="none" stroke="#d7b35f" stroke-width="3" opacity=".72"/></svg>`;
+    return svg;
+  }
+
+  function forestHeroAvatarUrl(options = {}) {
+    const config = forestHeroAvatarOptions(options);
+    const svg = forestHeroAvatarSvg(config);
+    const encoded = typeof btoa === "function"
+      ? btoa(svg)
+      : Buffer.from(svg, "utf8").toString("base64");
+    const hash = new URLSearchParams({
+      hero: "forest",
+      hat: config.hat,
+      expression: config.expression,
+      hair: config.hairColor,
+      skin: config.skinColor,
+      bg: config.backgroundColor,
+      ax: String(config.avatarX),
+      ay: String(config.avatarY),
+    });
+    return `data:image/svg+xml;base64,${encoded}#${hash}`;
+  }
+
+  function parseForestHeroAvatar(value) {
+    if (!String(value || "").startsWith("data:image/svg+xml;base64,")) return null;
+    try {
+      const hash = new URL(value).hash.slice(1);
+      const params = new URLSearchParams(hash);
+      if (params.get("hero") !== "forest") return null;
+      return forestHeroAvatarOptions({
+        hat: params.get("hat"),
+        expression: params.get("expression"),
+        hairColor: params.get("hair"),
+        skinColor: params.get("skin"),
+        backgroundColor: params.get("bg"),
+        avatarX: params.get("ax"),
+        avatarY: params.get("ay"),
+      });
+    } catch {
+      return null;
+    }
+  }
 
   const COLUMBIA_SCHOOL_OPTIONS = {
     undergraduate: [
@@ -620,6 +719,11 @@
     SCHOOL_DEPTS,
     MIAMI_SCHOOL_DEPTS,
     GRADE_OPTIONS,
+    FOREST_HERO_OPTIONS,
+    FOREST_HERO_DEFAULT,
+    forestHeroAvatarUrl,
+    forestHeroAvatarOptions,
+    parseForestHeroAvatar,
     normalizeEmail,
     institutionForEmail,
     institutionLabel,

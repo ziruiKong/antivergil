@@ -50,7 +50,20 @@ function validSections(sections) {
 
 function safeAvatarUrl(value) {
   if (!value) return true;
-  if (typeof value !== "string" || value.length > 1200) return false;
+  if (typeof value !== "string") return false;
+  if (value.startsWith("data:image/svg+xml;base64,")) {
+    if (value.length > 24000) return false;
+    try {
+      const payload = value.slice("data:image/svg+xml;base64,".length).split("#", 1)[0];
+      if (!/^[a-z0-9+/]+={0,2}$/i.test(payload)) return false;
+      const svg = Buffer.from(payload, "base64").toString("utf8");
+      return svg.includes('data-antivergil-avatar="forest-hero"')
+        && !/<script|foreignObject|on[a-z]+\s*=|javascript:/i.test(svg);
+    } catch {
+      return false;
+    }
+  }
+  if (value.length > 1200) return false;
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") return false;

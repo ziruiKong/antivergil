@@ -177,6 +177,7 @@ Never reject a normal request with a generic "cannot understand" or "cannot proc
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
 When DeepSeek web tools are available, use them only when the user asks for external/current information or site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
 When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
+When LIVE WEB SEARCH RESULTS or LIVE WEBPAGE CONTENT are present, label them as external web information, cite each source title and clickable URL, and never present them as verified Antivergil catalog or Plaza records. If a page is marked unreadable, say that directly and do not invent details.
 For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags, or provider control tokens in the user-visible message.
 
 For any question about the user's calendar, read_calendar_events must be called before stating what events exist. For non-course calendar changes, use the registered create, update, or delete tool. For any course or recurring class meeting, use add_course_to_schedule or add_courses_to_schedule; the site will render the complete course calendar automatically. Never print the JSON envelope to the user.
@@ -202,6 +203,7 @@ Execution policy:
 - To reply, comment, or add an update under an existing Plaza discussion, use reply_to_plaza_post. Derive the numeric post ID from a #post-N link or Plaza URL already present in context. Never create a new post when the user asked for a reply.
 - For Plaza management requests, use read_plaza_post to identify the discussion and its exact reply IDs. Use delete_plaza_post or delete_plaza_reply only when the user explicitly asks to delete; never claim these tools are unavailable. Use vote_plaza_post for voting.
 - For requests about recent Plaza activity, a feed, trending discussions, or posts on a topic, use read_latest_plaza_posts and present the real post titles with their links.
+- For course reputation, student opinions, workload, instructor feedback, or “is this course good” questions, call search_plaza_history with the exact course code or title plus relevant keywords before answering. Treat reply excerpts as student opinions, distinguish them from official catalog facts, and cite the Plaza permalink. Do not claim there are no reviews until the Plaza history search returns no matches.
 - On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
 - Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.
 - Keep the final answer focused and normally under 180 words unless the user explicitly asks for a detailed report. Never reveal internal reasoning.
@@ -287,6 +289,133 @@ function userUrls(messages) {
       return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
     } catch { return false; }
   }).slice(0, 3);
+}
+
+function decodeHtml(value) {
+  return String(value || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#(?:0*39|x0*27);/gi, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function publicHttpUrl(value) {
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+    const host = url.hostname.toLowerCase();
+    if (host === "localhost" || host.endsWith(".local") || host === "0.0.0.0"
+      || /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host)
+      || /^169\.254\./.test(host) || /^172\.(?:1[6-9]|2\d|3[01])\./.test(host)
+      || host === "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80")) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+function searchNeeded(query) {
+  return /(联网|上网|网上搜|网页搜索|最新|实时|新闻|公告|官网|教师主页|教授主页|个人主页|外部资料|外部评价|课程评价|口碑|政策更新|search the web|web search|internet|online sources?|latest|current news|official (?:website|page)|faculty (?:page|homepage)|professor (?:page|homepage)|external reviews?|policy update)/i
+    .test(String(query || ""));
+}
+
+async function bingRssSearch(query) {
+  const url = `https://www.bing.com/search?format=rss&q=${encodeURIComponent(query)}`;
+  const response = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0 Antivergil-Search/1.0", Accept: "application/rss+xml,text/xml" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error(`Bing search returned HTTP ${response.status}.`);
+  const xml = (await response.text()).slice(0, 500000);
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, 6).map((match) => {
+    const item = match[1];
+    const title = decodeHtml(item.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "");
+    const link = decodeHtml(item.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || "");
+    const description = decodeHtml(item.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || "");
+    return { title, url: link, site_name: publicHttpUrl(link)?.hostname || "", summary: description, content: description };
+  }).filter((item) => item.title && publicHttpUrl(item.url));
+}
+
+async function duckDuckGoSearch(query) {
+  const response = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
+    headers: { "User-Agent": "Mozilla/5.0 Antivergil-Search/1.0" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error(`DuckDuckGo search returned HTTP ${response.status}.`);
+  const html = (await response.text()).slice(0, 700000);
+  const results = [];
+  const blocks = html.match(/<div[^>]+class="[^"]*result[^"]*"[\s\S]*?(?=<div[^>]+class="[^"]*result[^"]*"|$)/gi) || [];
+  for (const block of blocks) {
+    const anchor = block.match(/<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!anchor) continue;
+    let target = decodeHtml(anchor[1]);
+    try {
+      const parsed = new URL(target, "https://duckduckgo.com");
+      target = parsed.searchParams.get("uddg") || target;
+    } catch {}
+    const safe = publicHttpUrl(target);
+    if (!safe) continue;
+    const summary = decodeHtml(block.match(/<[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(?:a|div|span)>/i)?.[1] || "");
+    results.push({
+      title: decodeHtml(anchor[2]),
+      url: safe.href,
+      site_name: safe.hostname,
+      summary,
+      content: summary,
+    });
+    if (results.length === 6) break;
+  }
+  return results;
+}
+
+async function publicWebSearch(query) {
+  const searches = [bingRssSearch, duckDuckGoSearch];
+  for (const search of searches) {
+    try {
+      const results = await search(query);
+      if (results.length) return results;
+    } catch {}
+  }
+  return [];
+}
+
+async function publicFetchUrl(url) {
+  const safe = publicHttpUrl(url);
+  if (!safe) return { url: String(url), error: "This URL is not public or cannot be fetched safely." };
+  try {
+    const response = await fetch(safe, {
+      redirect: "follow",
+      headers: { "User-Agent": "Mozilla/5.0 Antivergil-Research/1.0", Accept: "text/html,text/plain" },
+      signal: AbortSignal.timeout(18000),
+    });
+    if (!response.ok) {
+      return { url: safe.href, error: `The page could not be read (HTTP ${response.status}).` };
+    }
+    const type = String(response.headers.get("content-type") || "").toLowerCase();
+    if (!type.includes("text/html") && !type.includes("text/plain") && !type.includes("application/xhtml")) {
+      return { url: safe.href, error: "The link does not point to readable webpage text." };
+    }
+    const raw = (await response.text()).slice(0, 500000);
+    const title = decodeHtml(raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
+    const content = decodeHtml(
+      raw
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+        .replace(/<footer[\s\S]*?<\/footer>/gi, " "),
+    ).slice(0, 18000);
+    return { url: safe.href, title, content };
+  } catch (error) {
+    return { url: safe.href, error: error?.name === "TimeoutError" ? "The page timed out." : "The page could not be read." };
+  }
 }
 
 async function deepSeekFetchUrl(apiKey, url) {
@@ -583,18 +712,28 @@ export default async function ai(request) {
     const maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : row.provider === "deepseek" ? 40960 : 4096;
     const apiKey = decryptSecret(row);
     let externalContext = "";
-    if (row.provider === "deepseek" && row.allowWebSearch !== false) {
+    if (row.allowWebSearch !== false) {
       const urls = userUrls(messages);
       if (urls.length) {
-        const pages = await Promise.all(urls.map((url) => deepSeekFetchUrl(apiKey, url)));
+        const pages = await Promise.all(urls.map(async (url) => {
+          const page = await publicFetchUrl(url);
+          if (page.error && row.provider === "deepseek") {
+            return deepSeekFetchUrl(apiKey, url).catch(() => page);
+          }
+          return page;
+        }));
         externalContext += webPageContext(pages);
       }
     }
-    if (row.provider === "deepseek" && row.allowWebSearch !== false && body?.useWebSearch === true) {
-      const query = lastUserQuery(messages);
+    const latestQuery = lastUserQuery(messages);
+    if (row.allowWebSearch !== false && (body?.useWebSearch === true || searchNeeded(latestQuery))) {
+      const query = latestQuery;
       if (query) {
-        const searchResults = await deepSeekWebSearch(apiKey, query);
-        externalContext = webSearchContext(searchResults);
+        let searchResults = await publicWebSearch(query);
+        if (!searchResults.length && row.provider === "deepseek") {
+          searchResults = await deepSeekWebSearch(apiKey, query).catch(() => []);
+        }
+        externalContext += webSearchContext(searchResults);
       }
     }
     const result = await callProvider(

@@ -174,6 +174,13 @@
       url.searchParams.set("plaza", "1");
       return request(body ? "PUT" : "GET", body, session(user), url);
     },
+    plazaSearch(user, { query = "", course = "" } = {}) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("plaza", "1");
+      if (query) url.searchParams.set("q", String(query).slice(0, 160));
+      if (course) url.searchParams.set("course", String(course).slice(0, 80));
+      return request("GET", undefined, session(user), url);
+    },
     rename(user, name) {
       const url = new URL(endpoint, location.href);
       url.searchParams.set("name", "1");

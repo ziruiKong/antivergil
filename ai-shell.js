@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.7.3";
+  const VERSION = "1.7.8";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -1188,6 +1188,63 @@
     return JSON.stringify({ query: String(query || ""), sort: sort === "hot" ? "hot" : "latest", posts });
   }
 
+  async function searchPlazaHistory({ query = "", course = "", limit = 12 } = {}) {
+    const cleanQuery = String(query || "").replace(/\s+/g, " ").trim().slice(0, 160);
+    const cleanCourse = String(course || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!cleanQuery && !cleanCourse) throw new Error("Provide a course or search phrase for Plaza history.");
+    const count = Math.max(1, Math.min(20, Number(limit) || 12));
+    let data;
+    if (window.AntivergilScheduleCloud?.plazaSearch) {
+      data = await window.AntivergilScheduleCloud.plazaSearch(user, { query: cleanQuery, course: cleanCourse });
+    } else {
+      data = await plazaSnapshot();
+      const needle = (cleanQuery || cleanCourse).toLowerCase();
+      const comments = Array.isArray(data?.comments) ? data.comments : [];
+      const matchingPostIds = new Set(comments
+        .filter((comment) => String(comment.body || "").toLowerCase().includes(needle))
+        .map((comment) => String(comment.postId)));
+      data.posts = (data?.posts || []).filter((post) =>
+        matchingPostIds.has(String(post.id))
+        || `${post.title} ${post.body} ${JSON.stringify(post.courses || post.course || "")}`.toLowerCase().includes(needle));
+    }
+    const comments = Array.isArray(data?.comments) ? data.comments : [];
+    const posts = (Array.isArray(data?.posts) ? data.posts : [])
+      .slice(0, count)
+      .map((post) => {
+        const replies = comments
+          .filter((comment) => String(comment.postId) === String(post.id))
+          .sort((left, right) => Date.parse(right.createdAt || 0) - Date.parse(left.createdAt || 0))
+          .slice(0, 8)
+          .map((comment) => ({
+            id: String(comment.id),
+            author: String(comment.name || "Student"),
+            body: String(comment.body || "").replace(/\s+/g, " ").trim().slice(0, 700),
+            createdAt: comment.createdAt || "",
+            url: `${location.origin}/plaza/#post-${post.id}`,
+          }));
+        return {
+          id: String(post.id),
+          title: String(post.title || ""),
+          body: String(post.body || "").replace(/\s+/g, " ").trim().slice(0, 1800),
+          courses: Array.isArray(post.courses) ? post.courses : post.course ? [post.course] : [],
+          tags: Array.isArray(post.tags) ? post.tags : [post.topic].filter(Boolean),
+          author: String(post.name || ""),
+          createdAt: post.createdAt || "",
+          score: Number(post.score) || 0,
+          replyCount: Number(post.commentCount) || replies.length,
+          replies,
+          url: `${location.origin}/plaza/#post-${post.id}`,
+        };
+      });
+    return JSON.stringify({
+      query: cleanQuery,
+      course: cleanCourse,
+      resultCount: posts.length,
+      posts,
+      source: "Verified Antivergil Plaza history",
+    });
+  }
+
   async function deletePlazaPost({ postId = "", postTitle = "" } = {}) {
     const targetId = await resolvePlazaPost({ postId, postTitle });
     const result = await window.AntivergilScheduleCloud.plaza(user, {
@@ -1293,6 +1350,18 @@
         },
       },
     }, readLatestPlazaPosts);
+
+    registerTool("search_plaza_history", {
+      description: "Search the complete Plaza post and reply history by course code, course title, instructor/topic phrase, or reputation keywords. Use this whenever the user asks how a course is perceived, for student reviews, workload comments, or prior discussions. Return the real matching posts, reply excerpts, and permalinks; never say Plaza has no data before calling this tool.",
+      input: {
+        type: "object",
+        properties: {
+          query: { type: "string", maxLength: 160 },
+          course: { type: "string", maxLength: 80 },
+          limit: { type: "number", minimum: 1, maximum: 20 },
+        },
+      },
+    }, searchPlazaHistory);
 
     registerTool("delete_plaza_post", {
       description: "Delete an existing Plaza discussion owned by the signed-in user. Use only after the user explicitly asks to delete it and the target has been identified.",
@@ -1659,11 +1728,11 @@
     const frame = { x: 0, y: 0, background: "" };
     try {
       const parsed = new URL(url);
-      const background = parsed.searchParams.get("backgroundColor");
+      const values = new URLSearchParams(parsed.hash.slice(1));
+      const background = parsed.searchParams.get("backgroundColor") || values.get("bg");
       frame.background = background === "transparent"
         ? "transparent"
         : /^[0-9a-f]{6}$/i.test(background || "") ? `#${background}` : "";
-      const values = new URLSearchParams(parsed.hash.slice(1));
       const clamp = (value) => Math.max(-30, Math.min(30, Math.round(Number(value) || 0)));
       frame.x = clamp(values.get("ax"));
       frame.y = clamp(values.get("ay"));
@@ -1723,6 +1792,7 @@
       <div class="av-ai-menu-popover" data-ai-menu-popover hidden>
         <button type="button" data-ai-new-chat>New chat</button>
         <button type="button" data-ai-history>Chat history</button>
+        <button type="button" data-ai-skills>Skills</button>
         <button type="button" data-ai-menu-settings>API settings</button>
       </div>
     </div>`;
@@ -2009,7 +2079,28 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       setMessageBody(body, displayContent);
       if (note) body.append(note);
     }
-    message.append(body);
+    const avatar = document.createElement("span");
+    avatar.className = "av-ai-message-avatar";
+    const snapshot = avatarSnapshot();
+    avatar.style.backgroundColor = snapshot.url && snapshot.frame.background && snapshot.frame.background !== "transparent"
+      ? snapshot.frame.background
+      : "#f2efe6";
+    if (snapshot.url) {
+      const image = document.createElement("img");
+      image.src = snapshot.url;
+      image.alt = "";
+      image.referrerPolicy = "no-referrer";
+      image.style.transform = `translate(${snapshot.frame.x}%, ${snapshot.frame.y}%)`;
+      image.onerror = () => {
+        image.remove();
+        avatar.textContent = snapshot.initials;
+      };
+      avatar.append(image);
+    } else {
+      avatar.textContent = snapshot.initials;
+    }
+    if (role === "user") message.append(body, avatar);
+    else message.append(avatar, body);
     transcript.append(message);
     scrollTranscript(role === "assistant" ? message : null);
     if (state.open) requestAnimationFrame(positionPanel);
@@ -2643,8 +2734,8 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           <span class="av-ai-field-label">Custom endpoint</span>
           <input name="endpoint" type="url" value="${escapeHtml(saved.endpoint)}" placeholder="https://your-provider.example/v1/chat/completions" autocomplete="off" spellcheck="false">
         </label>
-        <label class="av-ai-toggle-card is-wide" data-ai-web-search${saved.provider === "deepseek" ? "" : " hidden"}>
-          <span class="av-ai-toggle-copy"><b>Web search</b><small>Use cited web sources when site data is insufficient.</small></span>
+        <label class="av-ai-toggle-card is-wide" data-ai-web-search>
+          <span class="av-ai-toggle-copy"><b>Web research</b><small>Use cited public web sources when site data is insufficient or current information is requested.</small></span>
           <span class="av-ai-switch"><input name="allowWebSearch" type="checkbox"${saved.allowWebSearch !== false ? " checked" : ""}><i aria-hidden="true"></i></span>
         </label>
         <label class="av-ai-field is-wide">
@@ -2727,7 +2818,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       if (modelField && PROVIDERS[provider]) modelField.value = PROVIDERS[provider].models[0];
       if (list) list.innerHTML = modelOptions(provider);
       if (endpoint) endpoint.hidden = provider !== "custom";
-      if (webSearch) webSearch.hidden = provider !== "deepseek";
+      if (webSearch) webSearch.hidden = false;
     });
     transcript.querySelector("[data-ai-forget]")?.addEventListener("click", async () => {
       state.apiKey = "";
@@ -3251,6 +3342,9 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     if (toolName === "read_latest_plaza_posts" && Array.isArray(parsed?.posts)) {
       return `Loaded ${parsed.posts.length} ${parsed.sort === "hot" ? "hot" : "latest"} Plaza posts.`;
     }
+    if (toolName === "search_plaza_history" && Array.isArray(parsed?.posts)) {
+      return `Found ${parsed.posts.length} Plaza discussions with ${parsed.posts.reduce((count, post) => count + (post.replies?.length || 0), 0)} reply excerpts.`;
+    }
     if (toolName === "delete_plaza_post" && parsed?.deletedPostId) {
       return `Deleted Plaza post #${parsed.deletedPostId}.`;
     }
@@ -3294,6 +3388,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       reply_to_plaza_post: "Posting your Plaza reply…",
       read_plaza_post: "Reading the Plaza discussion…",
       read_latest_plaza_posts: "Reading the latest Plaza posts…",
+      search_plaza_history: "Searching Plaza post and reply history…",
       delete_plaza_post: "Deleting the Plaza discussion…",
       delete_plaza_reply: "Deleting the Plaza reply…",
       vote_plaza_post: "Updating your Plaza vote…",
@@ -3315,6 +3410,7 @@ Never reject a normal request with a generic "cannot understand" or "cannot proc
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
 When DeepSeek web tools are available, use them only when the user asks for external/current information or the site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
 When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
+When LIVE WEB SEARCH RESULTS or LIVE WEBPAGE CONTENT are present, label them as external web information, cite each source title and clickable URL, and never present them as verified Antivergil catalog or Plaza records. If a page is marked unreadable, say that directly and do not invent details.
 For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags, or provider control tokens in the user-visible message.
 
 For any question about the user's calendar, read_calendar_events must be called before you state what events exist. For non-course calendar changes, use the registered create, update, or delete tool. For any course or recurring class meeting, use add_course_to_schedule or add_courses_to_schedule; the site will render the complete course calendar automatically. Never print the JSON envelope to the user.
@@ -3340,6 +3436,7 @@ Execution policy:
 - To reply, comment, or add an update under an existing Plaza discussion, use reply_to_plaza_post. Derive the numeric post ID from a #post-N link or Plaza URL already present in context. Never create a new post when the user asked for a reply.
 - For Plaza management requests, use read_plaza_post to identify the discussion and its exact reply IDs. Use delete_plaza_post or delete_plaza_reply only when the user explicitly asks to delete; never claim these tools are unavailable. Use vote_plaza_post for voting.
 - For requests about recent Plaza activity, a feed, trending discussions, or posts on a topic, use read_latest_plaza_posts and present the real post titles with their links.
+- For course reputation, student opinions, workload, instructor feedback, or “is this course good” questions, call search_plaza_history with the exact course code or title plus relevant keywords before answering. Treat reply excerpts as student opinions, distinguish them from official catalog facts, and cite the Plaza permalink. Do not claim there are no reviews until the Plaza history search returns no matches.
 - On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
 - Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.
 - Keep the final answer focused and normally under 180 words unless the user explicitly asks for a detailed report. Never reveal internal reasoning.
@@ -3535,7 +3632,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
 
   function shouldUseWebSearch() {
     if (!state.settings.allowWebSearch) return false;
-    return /(联网|上网|网上搜|网页搜索|最新消息|实时信息|现在新闻|官网|外部来源|search the web|web search|internet|online sources?|latest news|current news|official website)/i
+    return /(联网|上网|网上搜|网页搜索|最新消息|实时信息|现在新闻|公告|教师主页|教授主页|个人主页|外部资料|外部评价|课程评价|教师评价|教授评价|政策更新|口碑|ratemyprofessor|search the web|web search|internet|online sources?|latest news|current news|official (?:website|page)|faculty (?:page|homepage)|professor (?:page|homepage)|external reviews?|policy update)/i
       .test(String(latestUserText()));
   }
 
@@ -3751,6 +3848,10 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   });
   host.querySelector("[data-ai-new-chat]").addEventListener("click", startNewChat);
   host.querySelector("[data-ai-history]").addEventListener("click", showChatHistory);
+  host.querySelector("[data-ai-skills]").addEventListener("click", () => {
+    hideMenu();
+    location.assign("/skills/");
+  });
   host.querySelector("[data-ai-menu-settings]").addEventListener("click", () => {
     hideMenu();
     state.pinned = true;

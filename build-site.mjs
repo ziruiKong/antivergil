@@ -10,6 +10,12 @@ const runtimeFiles = [
   "index.html",
   "home.html",
   "api-docs.html",
+  "academic.html",
+  "academic.css",
+  "academic.js",
+  "skills.html",
+  "skills.css",
+  "skills.js",
   "login.html",
   "styles.css",
   "app.js",
@@ -86,6 +92,8 @@ await writeRoute("about", "home.html");
 await writeRoute("login", "login.html");
 await writeRoute("onboarding", "profile.html");
 await writeRoute("api-docs", "api-docs.html");
+await writeRoute("academic", "academic.html");
+await writeRoute("skills", "skills.html");
 await Promise.all(appRoutes.map((route) => writeRoute(route, "index.html")));
 const coursePages = new Map();
 async function collectCoursePages(directory, files, school = "") {
@@ -121,4 +129,4 @@ for (const [slug, { code, term, school }] of coursePages) {
 }
 await writeFile(path.join(output, ".nojekyll"), "");
 
-console.log(`Built ${appRoutes.length + 6} routes in ${output}`);
+console.log(`Built ${appRoutes.length + 8} routes in ${output}`);

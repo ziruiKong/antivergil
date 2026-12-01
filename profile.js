@@ -352,6 +352,10 @@
               <img src="${esc(state.avatarUrl)}" alt="" referrerpolicy="no-referrer">
               <span>Custom avatar</span>
             </button>
+            <button type="button" class="avatar-choice avatar-choice-forest-hero${state.avatarUrl === store.forestHeroAvatarUrl(store.FOREST_HERO_DEFAULT) ? " is-selected" : ""}" data-onboarding-hero aria-label="Original forest hero avatar">
+              <img src="${esc(store.forestHeroAvatarUrl(store.FOREST_HERO_DEFAULT))}" alt="" loading="lazy" referrerpolicy="no-referrer">
+              <span class="avatar-choice-category">Forest hero</span>
+            </button>
             ${avatarChoices.map(([label, url]) => `<button type="button" class="avatar-choice${state.avatarUrl === url ? " is-selected" : ""}" data-onboarding-avatar="${esc(url)}" aria-label="${esc(label)} avatar" aria-pressed="${state.avatarUrl === url}"><img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="avatar-choice-category">${esc(label)}</span></button>`).join("")}
           </div>
         </div>`;
@@ -546,6 +550,13 @@
     if (event.target.closest("[data-shuffle-onboarding-avatar]")) {
       state.avatarUrl = generatedAvatar();
       state.avatarConfirmed = false;
+      render();
+      return;
+    }
+    if (event.target.closest("[data-onboarding-hero]")) {
+      state.avatarUrl = store.forestHeroAvatarUrl(store.FOREST_HERO_DEFAULT);
+      state.avatarConfirmed = true;
+      state.step = 6;
       render();
       return;
     }

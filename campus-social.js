@@ -13,7 +13,7 @@
       const parsed = new URL(url);
       const frame = new URLSearchParams(parsed.hash.slice(1));
       const clamp = (value) => Math.min(30, Math.max(-30, Math.round(Number(value) || 0)));
-      const background = parsed.searchParams.get("backgroundColor");
+      const background = parsed.searchParams.get("backgroundColor") || frame.get("bg");
       return [
         `--avatar-x:${clamp(frame.get("ax"))}%`,
         `--avatar-y:${clamp(frame.get("ay"))}%`,

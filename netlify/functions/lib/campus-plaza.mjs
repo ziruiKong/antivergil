@@ -56,6 +56,83 @@ function cleanCourses(value, legacyCourse = null) {
 export async function campusPlaza(request, send, sql, subject) {
   const isAdmin = adminSubjects.has(subject);
   if (request.method === "GET") {
+    const params = new URL(request.url).searchParams;
+    const query = cleanText(params.get("q"), 160);
+    const courseQuery = cleanText(params.get("course"), 80);
+    if (query || courseQuery) {
+      const pattern = `%${query}%`;
+      const coursePattern = `%${courseQuery || query}%`;
+      const posts = await sql`SELECT post.id::text AS id, post.topic, post.tags, post.title, post.body,
+          post.course,
+          CASE
+            WHEN post.courses IS NOT NULL
+              AND jsonb_typeof(post.courses) = 'array'
+              AND jsonb_array_length(post.courses) > 0 THEN post.courses
+            WHEN post.course IS NULL THEN '[]'::jsonb
+            WHEN jsonb_typeof(post.course) = 'array' THEN post.course
+            ELSE jsonb_build_array(post.course)
+          END AS courses,
+          post.created_at AS "createdAt",
+          author.invite_code AS code, author.display_name AS name, author.points,
+          profile.profile->>'avatarUrl' AS "avatarUrl",
+          profile.profile->>'major' AS major,
+          profile.profile->>'institution' AS institution,
+          COALESCE(votes.score, 0)::int AS score,
+          COALESCE(votes.mine, 0)::int AS "myVote",
+          (post.author = ${subject} OR ${isAdmin}) AS "canDelete",
+          (SELECT count(*)::int FROM campus_plaza_comments comment
+            WHERE comment.post_id = post.id) AS "commentCount"
+        FROM campus_plaza_posts post
+        JOIN campus_people author ON author.subject = post.author
+        LEFT JOIN campus_profiles profile ON profile.subject = post.author
+        LEFT JOIN LATERAL (
+          SELECT SUM(vote.value)::int AS score,
+            MAX(vote.value) FILTER (WHERE vote.subject = ${subject})::int AS mine
+          FROM campus_plaza_votes vote
+          WHERE vote.post_id = post.id
+        ) votes ON true
+        WHERE (
+          ${query} = ''
+          OR post.title ILIKE ${pattern}
+          OR post.body ILIKE ${pattern}
+          OR post.topic ILIKE ${pattern}
+          OR array_to_string(COALESCE(post.tags, ARRAY[]::text[]), ' ') ILIKE ${pattern}
+          OR post.course::text ILIKE ${pattern}
+          OR COALESCE(post.courses, '[]'::jsonb)::text ILIKE ${pattern}
+          OR EXISTS (
+            SELECT 1 FROM campus_plaza_comments reply
+            WHERE reply.post_id = post.id AND reply.body ILIKE ${pattern}
+          )
+        )
+        AND (
+          ${courseQuery} = ''
+          OR post.course::text ILIKE ${coursePattern}
+          OR COALESCE(post.courses, '[]'::jsonb)::text ILIKE ${coursePattern}
+          OR post.title ILIKE ${coursePattern}
+          OR post.body ILIKE ${coursePattern}
+        )
+        ORDER BY post.created_at DESC, post.id DESC
+        LIMIT 40`;
+      const postIdsJson = JSON.stringify(posts.map((post) => post.id));
+      const comments = posts.length
+        ? await sql`SELECT comment.id::text AS id, comment.post_id::text AS "postId",
+            comment.body, comment.created_at AS "createdAt",
+            author.invite_code AS code, author.display_name AS name, author.points,
+            profile.profile->>'avatarUrl' AS "avatarUrl",
+            profile.profile->>'major' AS major,
+            profile.profile->>'institution' AS institution,
+            (comment.author = ${subject} OR ${isAdmin}) AS "canDelete"
+          FROM campus_plaza_comments comment
+          JOIN campus_people author ON author.subject = comment.author
+          LEFT JOIN campus_profiles profile ON profile.subject = comment.author
+          WHERE comment.post_id IN (
+            SELECT value::bigint FROM jsonb_array_elements_text(${postIdsJson}::jsonb)
+          )
+          ORDER BY comment.created_at, comment.id
+          LIMIT 500`
+        : [];
+      return send({ posts, comments, topics: [], activity: [], query, course: courseQuery });
+    }
     const posts = await sql`SELECT post.id::text AS id, post.topic, post.tags, post.title, post.body,
         post.course,
         CASE

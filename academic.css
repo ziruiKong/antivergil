@@ -1,0 +1,98 @@
+html,
+body.academic-record-page {
+  min-height: 100%;
+  background: var(--sa-bg, #f2f1ea);
+}
+
+.academic-record-page {
+  margin: 0;
+  color: var(--sa-ink, #20221e);
+  font-family: var(--font, "Instrument Sans", system-ui, sans-serif);
+}
+
+.academic-record-shell {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 24px 0 60px;
+}
+
+.academic-record-nav {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) auto minmax(140px, 1fr);
+  align-items: center;
+  gap: 18px;
+  min-height: 52px;
+  border-bottom: 2px solid var(--sa-line, #262721);
+}
+
+.academic-record-nav a {
+  width: fit-content;
+  color: var(--sa-ink, #20221e);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.academic-record-nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.academic-record-nav strong {
+  font-size: 14px;
+  letter-spacing: -.02em;
+}
+
+.academic-record-nav > span:last-child {
+  justify-self: end;
+  color: var(--sa-ink-2, #6d7069);
+  font-size: 10px;
+}
+
+#academic-record-root {
+  margin-top: 18px;
+}
+
+#academic-record-root .my-academic-panel {
+  padding: 24px;
+  border-radius: 4px;
+  background: #eeeee8;
+}
+
+#academic-record-root .my-completed-course-list {
+  max-height: none;
+}
+
+.academic-record-toast {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: 28px;
+  padding: 9px 14px;
+  border: 1px solid #242520;
+  border-radius: 999px;
+  background: #242520;
+  color: #fff;
+  font-size: 11px;
+  transform: translateX(-50%);
+}
+
+.academic-record-toast[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .academic-record-shell {
+    width: min(100% - 18px, 1120px);
+    padding-top: 12px;
+  }
+  .academic-record-nav {
+    grid-template-columns: 1fr auto;
+  }
+  .academic-record-nav strong {
+    display: none;
+  }
+  #academic-record-root .my-academic-panel {
+    padding: 16px 12px;
+  }
+}
