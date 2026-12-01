@@ -18095,6 +18095,13 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
   font-size: 11px;
   letter-spacing: .035em;
 }
+.avatar-builder-colors-background {
+  gap: 12px;
+}
+.avatar-builder-colors-background > span {
+  font-size: 13px;
+  letter-spacing: .025em;
+}
 .avatar-builder-field select {
   width: 100%;
   height: 34px;
