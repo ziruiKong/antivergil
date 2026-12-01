@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.6.3";
+  const VERSION = "1.6.4";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -2671,20 +2671,37 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     const unfenced = raw
       .replace(/^```(?:json)?\s*/i, "")
       .replace(/\s*```$/, "")
-      .replace(/^<json>\s*/i, "")
-      .replace(/\s*<\/json>$/i, "")
+      .replace(/<\/?json>/gi, "")
       .replace(/<\s*\/?\s*\|+\s*DSML\s*\|+[^>]*>/gi, "")
       .trim();
+
+    function messageText(value) {
+      if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (!trimmed) return "";
+        if (/^[\[{]/.test(trimmed)) {
+          try { return messageText(JSON.parse(trimmed)); } catch {}
+        }
+        return trimmed;
+      }
+      if (Array.isArray(value)) {
+        return value.map((part) => messageText(part?.text ?? part?.content ?? part)).filter(Boolean).join("\n");
+      }
+      return "";
+    }
 
     function normalized(parsed) {
       if (typeof parsed === "string") {
         try { return normalized(JSON.parse(parsed)); } catch { return null; }
       }
-      if (!parsed || typeof parsed !== "object" || !("message" in parsed) && !("reply" in parsed)) return null;
-      const originalMessage = String(parsed.message || parsed.reply || "");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+      const originalMessage = messageText(
+        parsed.message ?? parsed.reply ?? parsed.answer ?? parsed.content ?? parsed.text ?? "",
+      );
+      if (!originalMessage && !Array.isArray(parsed.actions)) return null;
       const dsml = parseDsmlCalls(originalMessage);
       return {
-        message: dsml.message.trim() || ERROR_FALLBACK,
+        message: dsml.message.trim() || (parsed.actions?.length ? "Checking the site data…" : ERROR_FALLBACK),
         actions: [
           ...(Array.isArray(parsed.actions) ? parsed.actions : []),
           ...dsml.actions,
@@ -2693,12 +2710,31 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     }
 
     function parseLenient(candidate) {
-      try { return JSON.parse(candidate); } catch {}
+      let source = String(candidate || "").trim()
+        .replace(/^\uFEFF/, "")
+        .replace(/^json\s*/i, "")
+        .replace(/[“”]/g, '"');
+      try { return JSON.parse(source); } catch {}
       let repaired = "";
-      let inString = false;
+      let inDouble = false;
+      let inSingle = false;
       let escaped = false;
-      for (const character of candidate) {
-        if (inString) {
+      const stack = [];
+      for (let index = 0; index < source.length; index += 1) {
+        const character = source[index];
+        const next = source[index + 1];
+        if (!inDouble && !inSingle && character === "/" && next === "/") {
+          while (index < source.length && source[index] !== "\n") index += 1;
+          repaired += "\n";
+          continue;
+        }
+        if (!inDouble && !inSingle && character === "/" && next === "*") {
+          index += 2;
+          while (index < source.length && !(source[index] === "*" && source[index + 1] === "/")) index += 1;
+          index += 1;
+          continue;
+        }
+        if (inDouble) {
           if (escaped) {
             repaired += character;
             escaped = false;
@@ -2707,7 +2743,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
             escaped = true;
           } else if (character === '"') {
             repaired += character;
-            inString = false;
+            inDouble = false;
           } else if (character === "\n") {
             repaired += "\\n";
           } else if (character === "\r") {
@@ -2719,10 +2755,55 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           }
           continue;
         }
-        if (character === '"') inString = true;
+        if (inSingle) {
+          if (escaped) {
+            repaired += character === "'" ? "'" : character;
+            escaped = false;
+          } else if (character === "\\") {
+            repaired += character;
+            escaped = true;
+          } else if (character === "'") {
+            const following = source.slice(index + 1).match(/\S/)?.[0] || "";
+            if (!following || /[,:}\]]/.test(following)) {
+              repaired += '"';
+              inSingle = false;
+            } else {
+              repaired += "'";
+            }
+          } else if (character === '"') {
+            repaired += '\\"';
+          } else if (character === "\n") {
+            repaired += "\\n";
+          } else if (character !== "\r") {
+            repaired += character;
+          }
+          continue;
+        }
+        if (character === '"') {
+          inDouble = true;
+        } else if (character === "'") {
+          const before = repaired.trimEnd();
+          if (!before || /[{[:,]$/.test(before)) {
+            repaired += '"';
+            inSingle = true;
+            continue;
+          }
+        } else if (character === "{" || character === "[") {
+          stack.push(character);
+        } else if (character === "}") {
+          if (stack.at(-1) === "{") stack.pop();
+        } else if (character === "]") {
+          if (stack.at(-1) === "[") stack.pop();
+        }
         repaired += character;
       }
+      if (inDouble) repaired += '"';
       repaired = repaired.replace(/,\s*([}\]])/g, "$1");
+      while (stack.length) {
+        const opener = stack.pop();
+        repaired += opener === "{" ? "}" : "]";
+        repaired = repaired.replace(/,\s*([}\]])/g, "$1");
+      }
       try { return JSON.parse(repaired); } catch { return null; }
     }
 
@@ -2771,10 +2852,71 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       }
     }
 
+    function extractQuotedField(source, key) {
+      const pattern = new RegExp(`(?:["“]${key}["”]|'${key}'|\\b${key})\\s*:\\s*`, "i");
+      const match = pattern.exec(source);
+      if (!match) return "";
+      let index = match.index + match[0].length;
+      const quote = source[index];
+      if (quote !== '"' && quote !== "'" && quote !== "“" && quote !== "”") return "";
+      const close = quote === "“" || quote === "”" ? "”" : quote;
+      let escaped = false;
+      let value = "";
+      for (index += 1; index < source.length; index += 1) {
+        const character = source[index];
+        if (escaped) {
+          value += `\\${character}`;
+          escaped = false;
+        } else if (character === "\\") {
+          escaped = true;
+        } else if (character === close) {
+          const following = source.slice(index + 1).match(/\S/)?.[0] || "";
+          if (close !== "'" || !following || /[,:}\]]/.test(following)) break;
+          value += character;
+        } else {
+          value += character;
+        }
+      }
+      return value
+        .replace(/\\n/g, "\n")
+        .replace(/\\r/g, "")
+        .replace(/\\t/g, "\t")
+        .replace(/\\u([\da-f]{4})/gi, (_, code) => String.fromCharCode(Number.parseInt(code, 16)))
+        .replace(/\\(["'\\/])/g, "$1")
+        .trim();
+    }
+
+    const extractedMessage = extractQuotedField(unfenced, "message")
+      || extractQuotedField(unfenced, "reply")
+      || extractQuotedField(unfenced, "answer")
+      || extractQuotedField(unfenced, "content");
+    if (extractedMessage) {
+      return {
+        message: parseDsmlCalls(extractedMessage).message.trim(),
+        actions: [],
+      };
+    }
+
+    let readable = raw
+      .replace(/```(?:json|javascript|js)?\s*([\s\S]*?)```/gi, (_, body) =>
+        /^\s*[\[{]/.test(body) && /(?:"actions"|'actions')\s*:/.test(body) ? "" : body)
+      .replace(/<json>[\s\S]*?<\/json>/gi, "")
+      .replace(/^\s*["'](?:message|reply|answer)["']\s*:\s*/i, "")
+      .replace(/,\s*["']?actions["']?\s*:\s*\[[\s\S]*$/i, "")
+      .replace(/<\s*\/?\s*\|+\s*DSML\s*\|+[^>]*>/gi, "")
+      .trim();
+    readable = parseDsmlCalls(readable).message.trim();
+    if (readable && !/^(?:\{|\[)$/.test(readable) && !/^["']?actions["']?\s*:/.test(readable)) {
+      return { message: readable, actions: [] };
+    }
+
     const likelyJson = /^(?:\{|\[|"message"\s*:)/.test(unfenced) || /"actions"\s*:/.test(unfenced);
+    const chineseUser = /[\u3400-\u9fff]/.test(latestUserText() || "");
     return {
       message: likelyJson
-        ? "I couldn't format that response cleanly. The site did not execute any unverified action."
+        ? (chineseUser
+          ? "模型这次返回的内容不完整，本站没有执行任何未经验证的操作。请再发送一次；如果反复出现，可在 API 设置中切换到更稳定的模型。"
+          : "The provider returned an incomplete response. Nothing was changed; please retry once, or switch models in API settings if it repeats.")
         : unfenced,
       actions: [],
     };
@@ -3057,6 +3199,7 @@ ${AI_RULES}
 Guide the user, answer from the supplied page context, and operate the site through registered tools. Prefer doing the useful action when the user's intent is clear. Never invent course facts, enrollment numbers, user records, community messages, or unavailable actions.
 
 Answer in the user's language. Read pageEvidence as visible page data and use its concrete course names, figures, labels, and controls whenever they answer the question. Be concise but proactive: identify the likely goal, give the next useful step, and use a tool when an action directly satisfies the request. If pageEvidence is insufficient, say exactly what is missing instead of guessing.
+Never reject a normal request with a generic "cannot understand" or "cannot process" response. Restate the concrete goal in one short sentence and either take the smallest useful tool action, answer from available evidence, or ask one specific question about the single missing detail (for example the course, term, post, or date). Do not ask for details already present in the conversation or page context.
 
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
 When DeepSeek web tools are available, use them only when the user asks for external/current information or the site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.

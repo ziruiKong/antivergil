@@ -1842,6 +1842,55 @@ function eligibilityMetadata(section) {
   return index[section?.classId] || index[String(section?.callNumber || "")] || null;
 }
 
+function fullEligibilityDescription(section) {
+  const metadata = eligibilityMetadata(section);
+  return String(metadata?.description || section?.desc || "").trim();
+}
+
+function catalogSentenceContaining(source, pattern) {
+  const sentences = String(source || "").match(/[^.!?]+[.!?]*/g) || [];
+  return sentences.map((sentence) => sentence.trim()).find((sentence) => pattern.test(sentence)) || "";
+}
+
+function catalogPrerequisiteText(section) {
+  const description = fullEligibilityDescription(section);
+  const match = description.match(/\bPrerequisites?\s*:\s*/i);
+  if (!match) return { text: "", source: "missing" };
+  let value = description.slice(match.index + match[0].length).trim();
+  const protectedAbbreviations = [];
+  value = value.replace(/\b(?:M|B|Ph|Ed|Sc)\.(?=(?:A|S|D|Ed)\.)|\b(?:e\.g|i\.e|U\.S)\./gi, (abbreviation) => {
+    const token = `\u0000${protectedAbbreviations.length}\u0000`;
+    protectedAbbreviations.push([token, abbreviation]);
+    return token;
+  });
+  const sentenceEnd = value.search(/\.\s+(?=[A-Z])/);
+  if (sentenceEnd >= 0) value = value.slice(0, sentenceEnd + 1);
+  for (const [token, abbreviation] of protectedAbbreviations) value = value.replace(token, abbreviation);
+  return { text: value.trim(), source: "description" };
+}
+
+function catalogRestrictionEvidence(section) {
+  const metadata = eligibilityMetadata(section);
+  const description = fullEligibilityDescription(section);
+  const restrictionPattern = /\b(?:open\s+(?:only\s+)?to|open\s+only|only\s+open|restricted|reserved|priority|enrollment\s+(?:is\s+)?limited|limited\s+to|not\s+open|not\s+available|non-majors?|majors?|students?\s+only|permission|approval|application\s+(?:is\s+)?required|instructor\s+consent|consent)\b/i;
+  const evidence = [];
+  const seen = new Set();
+  const add = (label, value) => {
+    const text = String(value || "").trim();
+    const key = normalizedEligibilityText(text);
+    if (!text || seen.has(key)) return;
+    seen.add(key);
+    evidence.push({ label, text });
+  };
+  if (metadata?.note) add("Note", metadata.note);
+  if (metadata?.approvals) add("Approvals", metadata.approvals);
+  const sentences = description.match(/[^.!?]+[.!?]*/g) || [];
+  for (const sentence of sentences) {
+    if (restrictionPattern.test(sentence)) add("Catalog", sentence);
+  }
+  return evidence;
+}
+
 function normalizedEligibilityText(value) {
   return String(value || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
@@ -1895,10 +1944,13 @@ function academicRestrictionRules(section) {
 function approvalRequirementText(section) {
   const metadata = eligibilityMetadata(section);
   const official = String(metadata?.approvals || "").trim();
-  if (official && !/^none\.?$/i.test(official)) return official;
-  const source = metadata?.description || section?.desc || "";
-  const described = String(source).match(/[^.!?]*(?:application|permission|approval)[^.!?]*(?:required|must|reviewed|approved|permission|approval)[^.!?]*/i);
-  return described?.[0]?.trim() || "No special approval listed";
+  if (official && /^none\.?$/i.test(official)) return "No approval required according to this catalog export.";
+  if (official) return official;
+  const described = catalogSentenceContaining(
+    fullEligibilityDescription(section),
+    /\b(?:permission|approval|application\s+(?:is\s+)?required|instructor\s+consent|departmental\s+(?:permission|approval))\b/i,
+  );
+  return described || "No approval requirement is published in the current catalog export.";
 }
 
 function allowedMajorsInRestriction(rule) {
@@ -2694,10 +2746,21 @@ function openCourse(code, sectionId = "") {
   if (currentPath !== coursePath) history.replaceState(history.state, "", coursePath);
   const selectedCard = sectionToCard(selected);
   const body = $("#modal-body");
-  const prereqHTML = renderPrereqs(selected.prereqs);
-  const openToHTML = selected.openTo?.length ? selected.openTo.map((school) => esc(school)).join(", ") : "No school restriction listed";
+  const catalogPrerequisites = catalogPrerequisiteText(selected);
+  const structuredPrereqHTML = renderPrereqs(selected.prereqs);
+  const prereqHTML = structuredPrereqHTML || (catalogPrerequisites.text
+    ? `${esc(catalogPrerequisites.text)}<small>Extracted from the full Course Description because structured prerequisite entries were unavailable.</small>`
+    : "None listed in the current catalog data.");
   const eligibilityWarning = courseRegistrationWarning([selected]);
   const majorRestrictionRules = academicRestrictionRules(selected);
+  const restrictionEvidence = catalogRestrictionEvidence(selected);
+  const openToHTML = selected.openTo?.length
+    ? selected.openTo.map((school) => esc(school)).join(", ")
+    : majorRestrictionRules.length
+      ? majorRestrictionRules.map((rule) => esc(rule.target)).join("; ")
+      : restrictionEvidence.length
+        ? "See the published catalog restriction note below."
+        : "Not published in the current catalog export.";
   const majorRestrictionHTML = majorRestrictionRules.length
     ? majorRestrictionRules.map((rule) => {
       const label = rule.type === "exclude" ? "Excluded"
@@ -2707,7 +2770,15 @@ function openCourse(code, sectionId = "") {
       const target = rule.target.replace(/\bMA STATISTICS PROGRAM STUDENTS\b/i, "M.A. Statistics students");
       return `${label}: ${esc(target)}`;
     }).join("; ")
-    : "No major-specific restriction listed";
+    : restrictionEvidence.length
+      ? "See the published catalog restriction note below."
+      : "No major-specific restriction is published in the current catalog export.";
+  const restrictionNoteHTML = restrictionEvidence.length
+    ? `<details class="course-restriction-source">
+        <summary>Published catalog restriction note</summary>
+        <dl>${restrictionEvidence.map((entry) => `<dt>${esc(entry.label)}</dt><dd>${esc(entry.text)}</dd>`).join("")}</dl>
+      </details>`
+    : "";
   const approvalText = approvalRequirementText(selected);
   const description = (c.sections.find((s) => s.desc?.trim())?.desc || "")
     .trim().replace(/^Description\.\s*/i, "") || "No description available.";
@@ -2758,9 +2829,9 @@ function openCourse(code, sectionId = "") {
         </div>
         <section class="course-section-details" aria-label="Teaching sections">
           <div class="m-grid">
-            <div class="m-prereq-cell"><b>Prerequisites</b>${prereqHTML || "None listed"}</div>
+            <div class="m-prereq-cell"><b>Prerequisites</b>${prereqHTML}</div>
             <div class="m-prereq-cell"><b>School access (Open To)</b><span>${openToHTML}</span></div>
-            <div class="m-prereq-cell"><b>Major / program restrictions</b><span>${majorRestrictionHTML}</span>${eligibilityWarning ? `<span class="course-eligibility-note is-warning"><b aria-hidden="true">!</b>${esc(eligibilityWarning.message)}</span>` : ""}<small>Confirm current restrictions in Vergil.</small></div>
+            <div class="m-prereq-cell"><b>Major / program restrictions</b><span>${majorRestrictionHTML}</span>${eligibilityWarning ? `<span class="course-eligibility-note is-warning"><b aria-hidden="true">!</b>${esc(eligibilityWarning.message)}</span>` : ""}${restrictionNoteHTML}<small>Catalog exports can lag behind Vergil. Confirm the current rule before enrolling.</small></div>
             <div class="m-prereq-cell"><b>Approvals required</b><span>${esc(approvalText)}</span></div>
           </div>
           <h3 class="section-title m-folder-section-title">Section details</h3>

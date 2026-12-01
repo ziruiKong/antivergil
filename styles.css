@@ -16929,7 +16929,44 @@ body[data-view="community"] #view-community #community-chat-root .community-conv
   cursor: default;
 }
 
+.course-section-details .m-prereq-cell {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .m-folder .m-prereq-cell small {display:block;margin-top:6px;color:var(--muted);font-size:11px;line-height:1.4}
+.course-restriction-source {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #dedbd2;
+}
+.course-restriction-source summary {
+  width: fit-content;
+  color: #454940;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.course-restriction-source dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 9px 0 0;
+  color: #4e514b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.course-restriction-source dt {
+  color: #777a72;
+  font: 700 9px/1.5 var(--sa-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.course-restriction-source dd { margin: 0; }
 
 body.auth-authenticated[data-view="community"] #view-community .community-empty-state {
   gap: 9px;
@@ -19774,28 +19811,8 @@ body[data-view="community"] #view-community #community-chat-root .community-layo
   transition: background 140ms ease;
 }
 .plaza-post:hover { background: #fffffe; }
-.plaza-post.is-own {
-  background: #8f513b;
-  color: #fff8f2;
-}
-.plaza-post.is-own:hover {
-  background: #985740;
-}
-.plaza-post.is-own .plaza-post-author,
-.plaza-post.is-own .plaza-post-open,
-.plaza-post.is-own .plaza-post-open h2,
-.plaza-post.is-own .plaza-post-copy,
-.plaza-post.is-own .plaza-post-tail,
-.plaza-post.is-own .plaza-post-label-row .plaza-topic-chip {
-  color: #fff8f2;
-}
-.plaza-post.is-own .plaza-post-meta {
-  color: rgb(255 248 242 / 72%);
-}
-.plaza-post.is-own .plaza-post-menu-trigger,
-.plaza-post.is-own .plaza-expand-body {
-  color: rgb(255 248 242 / 82%);
-}
+.plaza-post.is-own,
+.plaza-post.is-own:hover { background: #fff; }
 .plaza-post.is-shared-target {
   box-shadow: 0 0 0 2px #56b4e9, 0 12px 34px rgb(22 24 20 / 13%);
 }
@@ -20018,16 +20035,6 @@ body[data-view="community"] #view-community #community-chat-root .community-layo
 .plaza-post-quick-actions button:hover {
   border-color: #73766e;
   color: #242520;
-}
-.plaza-post.is-own .plaza-post-quick-actions button {
-  border-color: rgb(255 248 242 / 48%);
-  color: #fff8f2;
-}
-.plaza-post.is-own .plaza-post-permalink { color: rgb(255 248 242 / 75%); }
-.plaza-post.is-own .plaza-post-permalink:hover { color: #fff8f2; }
-.plaza-post.is-own .plaza-post-quick-actions button:hover {
-  border-color: #fff8f2;
-  background: rgb(255 248 242 / 10%);
 }
 .plaza-post-copy p {
   margin: 0 0 6px;
