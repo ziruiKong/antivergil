@@ -37,10 +37,35 @@ function cleanCourse(value) {
   };
 }
 
+function cleanCourses(value, legacyCourse = null) {
+  const source = Array.isArray(value) ? [...value, legacyCourse] : [legacyCourse];
+  const unique = new Set();
+  const courses = [];
+  for (const item of source) {
+    const course = cleanCourse(item);
+    if (!course) continue;
+    const key = course.code.toUpperCase();
+    if (unique.has(key)) continue;
+    unique.add(key);
+    courses.push(course);
+    if (courses.length === 2) break;
+  }
+  return courses;
+}
+
 export async function campusPlaza(request, send, sql, subject) {
   const isAdmin = adminSubjects.has(subject);
   if (request.method === "GET") {
-    const posts = await sql`SELECT post.id::text AS id, post.topic, post.tags, post.title, post.body, post.course,
+    const posts = await sql`SELECT post.id::text AS id, post.topic, post.tags, post.title, post.body,
+        post.course,
+        CASE
+          WHEN post.courses IS NOT NULL
+            AND jsonb_typeof(post.courses) = 'array'
+            AND jsonb_array_length(post.courses) > 0 THEN post.courses
+          WHEN post.course IS NULL THEN '[]'::jsonb
+          WHEN jsonb_typeof(post.course) = 'array' THEN post.course
+          ELSE jsonb_build_array(post.course)
+        END AS courses,
         post.created_at AS "createdAt",
         author.invite_code AS code, author.display_name AS name, author.points,
         profile.profile->>'avatarUrl' AS "avatarUrl",
@@ -103,23 +128,25 @@ export async function campusPlaza(request, send, sql, subject) {
 
   if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
   if (Number(request.headers.get("content-length")) > 20000) return send({ error: "Post is too large." }, 413);
-  const { action, topic, tags, title, body, course, postId, commentId, value } = await request.json();
+  const { action, topic, tags, title, body, course, courses, postId, commentId, value } = await request.json();
 
   if (action === "post-create") {
     const cleanTagValues = cleanTags(tags, topic);
     const cleanTitle = cleanText(title, 140);
     const cleanBody = cleanText(body, 6000);
-    const cleanCourseValue = cleanCourse(course);
+    const cleanCourseValues = cleanCourses(courses, course);
+    const primaryCourse = cleanCourseValues[0] || null;
     if (!cleanTagValues.length) return send({ error: "Add at least one tag." }, 400);
     if (cleanTitle.length < 3) return send({ error: "Enter a title with at least 3 characters." }, 400);
     if (!cleanBody) return send({ error: "Write something in your post." }, 400);
     const tagsJson = JSON.stringify(cleanTagValues);
     const [saved] = await sql`WITH inserted AS (
-        INSERT INTO campus_plaza_posts (author, topic, tags, title, body, course)
+        INSERT INTO campus_plaza_posts (author, topic, tags, title, body, course, courses)
         VALUES (${subject}, ${cleanTagValues[0]},
           ARRAY(SELECT jsonb_array_elements_text(${tagsJson}::jsonb)), ${cleanTitle}, ${cleanBody},
-          ${cleanCourseValue ? JSON.stringify(cleanCourseValue) : null}::jsonb)
-        RETURNING id, author, topic, tags, title, body, course, created_at
+          ${primaryCourse ? JSON.stringify(primaryCourse) : null}::jsonb,
+          ${JSON.stringify(cleanCourseValues)}::jsonb)
+        RETURNING id, author, topic, tags, title, body, course, courses, created_at
       ), recorded AS (
         INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
         SELECT author, 1, 'plaza_post', md5('plaza-post:' || id::text)::uuid, 'Plaza discussion'
@@ -132,7 +159,7 @@ export async function campusPlaza(request, send, sql, subject) {
         RETURNING person.points
       )
       SELECT inserted.id::text AS id, inserted.topic, inserted.tags, inserted.title, inserted.body,
-        inserted.course, inserted.created_at AS "createdAt",
+        inserted.course, inserted.courses, inserted.created_at AS "createdAt",
         COALESCE((SELECT points FROM adjusted),
           (SELECT points FROM campus_people WHERE subject = ${subject}), 0) AS points,
         EXISTS(SELECT 1 FROM recorded) AS awarded

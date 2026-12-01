@@ -20654,19 +20654,28 @@ body[data-view="community"] #community-plaza-root .plaza-comment p {
 .plaza-course-selected {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 7px;
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
   margin-top: 5px;
+  padding: 0;
+  color: #4e514b;
+}
+.plaza-compose-course-chip {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  max-width: min(460px, 100%);
   padding: 6px 8px;
   border-radius: 6px;
   background: #edede8;
-  color: #4e514b;
 }
-.plaza-course-selected > span { font: 650 8px/1 var(--font); text-transform: uppercase; }
-.plaza-course-selected b { font: 700 10px/1 var(--font); }
-.plaza-course-selected em { overflow: hidden; font: 10px/1.2 var(--font); font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
-.plaza-course-selected button {
+.plaza-compose-course-chip > span { color: #757a71; font: 650 8px/1 var(--font); text-transform: uppercase; }
+.plaza-compose-course-chip b { font: 700 10px/1 var(--font); }
+.plaza-compose-course-chip em { overflow: hidden; font: 10px/1.2 var(--font); font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.plaza-compose-course-chip button {
   display: grid;
   flex: none;
   place-items: center;
@@ -20729,16 +20738,22 @@ body[data-view="community"] #community-plaza-root .plaza-comment p {
   gap: 7px;
   width: fit-content;
   max-width: 100%;
-  margin: 0 0 10px;
+  margin: 0;
   padding: 4px 8px;
   border: 1px solid #1b1b19;
   border-radius: 5px;
   background: transparent;
   color: #1b1b19;
 }
+.plaza-attached-courses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.plaza-attached-courses.is-detail { margin-top: 12px; }
 .plaza-attached-course b { color: #1b1b19; font: 700 9px/1 var(--font); }
 .plaza-attached-course em { overflow: hidden; color: #1b1b19; font: 10px/1.2 var(--font); font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
-.plaza-attached-course.is-detail { margin-top: 12px; }
 @media (max-width: 640px) {
   .plaza-create-dialog .plaza-compose-form { max-height: calc(100dvh - 24px); overflow-y: auto; }
   .plaza-compose-head { top: 14px; right: 12px; }
@@ -20749,6 +20764,8 @@ body[data-view="community"] #community-plaza-root .plaza-comment p {
   .plaza-compose-foot > div > span:first-child { display: none; }
   .plaza-course-results button { grid-template-columns: auto minmax(0, 1fr); }
   .plaza-course-results small { display: none; }
+  .plaza-compose-course-chip { grid-template-columns: auto minmax(0, 1fr) auto; width: 100%; }
+  .plaza-compose-course-chip > span { display: none; }
 }
 
 /* Compact post actions and shared message/plaza sidebar dimensions. */

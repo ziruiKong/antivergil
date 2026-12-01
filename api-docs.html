@@ -354,7 +354,7 @@ Content-Type: application/json
         id: "group-plaza",
         title: "Plaza",
         tools: [
-          ["publish_plaza_post", "publish_plaza_post({ title, body, tags, course? })", "Publish a public discussion with one to five tags after in-chat confirmation."],
+          ["publish_plaza_post", "publish_plaza_post({ title, body, tags, courses? })", "Publish a public discussion with one to five tags and up to two related courses after in-chat confirmation."],
           ["reply_to_plaza_post", "reply_to_plaza_post({ postId, body })", "Add a public reply under an existing Plaza discussion."],
           ["read_plaza_post", "read_plaza_post({ postId?, postTitle? })", "Read one discussion and its replies, including exact reply IDs."],
           ["read_latest_plaza_posts", "read_latest_plaza_posts({ query?, limit?, sort? })", "Read recent or trending Plaza posts with links, scores, tags, and reply counts."],

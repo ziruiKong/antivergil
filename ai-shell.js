@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.6.4";
+  const VERSION = "1.6.5";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -965,13 +965,34 @@
     }, async (input) => window.AntivergilSiteAI.removeCourse(input));
   }
 
-  async function publishPlazaPost({ title = "", body = "", tags = [], course = null } = {}) {
+  async function publishPlazaPost({ title = "", body = "", tags = [], course = null, courses = [] } = {}) {
     const safeTitle = String(title || "").trim().slice(0, 140);
     const safeBody = String(body || "").trim().slice(0, 6000);
     const safeTags = [...new Set((Array.isArray(tags) ? tags : [])
       .map((tag) => String(tag || "").replace(/^#+/, "").trim().slice(0, 40))
       .filter(Boolean))]
       .slice(0, 5);
+    const seenCourses = new Set();
+    const safeCourses = (Array.isArray(courses) ? [...courses, course] : [course])
+      .map((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+        const code = String(entry.code || "").trim().slice(0, 24);
+        if (!code) return null;
+        return {
+          code,
+          title: String(entry.title || "").trim().slice(0, 180),
+          instructor: String(entry.instructor || "").trim().slice(0, 120),
+          classId: String(entry.classId || "").trim().slice(0, 80),
+        };
+      })
+      .filter((entry) => {
+        if (!entry) return false;
+        const key = entry.code.toUpperCase();
+        if (seenCourses.has(key)) return false;
+        seenCourses.add(key);
+        return true;
+      })
+      .slice(0, 2);
     if (safeTitle.length < 3) throw new Error("A Plaza title with at least 3 characters is required.");
     if (!safeBody) throw new Error("A Plaza post body is required.");
     if (!safeTags.length) throw new Error("At least one Plaza tag is required.");
@@ -980,7 +1001,8 @@
       title: safeTitle,
       body: safeBody,
       tags: safeTags,
-      course,
+      course: safeCourses[0] || null,
+      courses: safeCourses,
     };
     if (user?.sub && window.AntivergilScheduleCloud?.plaza) {
       const result = await window.AntivergilScheduleCloud.plaza(user, payload);
@@ -1145,7 +1167,7 @@
 
   if (window.AntivergilPlaza?.publishPost || window.AntivergilScheduleCloud?.plaza) {
     registerTool("publish_plaza_post", {
-      description: "Publish a public Plaza discussion as the signed-in user. Use when the user explicitly asks to post, ask, announce, or share something in Plaza. Create a specific title, complete body, and 1-5 concise tags; never include private personal data.",
+      description: "Publish a public Plaza discussion as the signed-in user. Use when the user explicitly asks to post, ask, announce, or share something in Plaza. Create a specific title, complete body, and 1-5 concise tags. Attach at most two relevant catalog courses; never include private personal data.",
       input: {
         type: "object",
         properties: {
@@ -1157,13 +1179,20 @@
             maxItems: 5,
             items: { type: "string", maxLength: 40 },
           },
-          course: {
-            type: "object",
-            properties: {
-              code: { type: "string", maxLength: 24 },
-              title: { type: "string", maxLength: 180 },
-              instructor: { type: "string", maxLength: 120 },
-              classId: { type: "string", maxLength: 80 },
+          courses: {
+            type: "array",
+            minItems: 0,
+            maxItems: 2,
+            description: "Up to two relevant courses from the loaded Antivergil catalog. Omit when no course is relevant.",
+            items: {
+              type: "object",
+              properties: {
+                code: { type: "string", maxLength: 24 },
+                title: { type: "string", maxLength: 180 },
+                instructor: { type: "string", maxLength: 120 },
+                classId: { type: "string", maxLength: 80 },
+              },
+              required: ["code"],
             },
           },
         },
@@ -2941,6 +2970,11 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           ["Title", String(input.title || "").trim()],
           ["Post", String(input.body || "").trim().slice(0, 1600)],
           ["Tags", (Array.isArray(input.tags) ? input.tags : []).map((tag) => `#${String(tag || "").replace(/^#+/, "")}`).join(" ")],
+          ["Courses", [input.course, ...(Array.isArray(input.courses) ? input.courses : [])]
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((course) => `${course.code || ""}${course.title ? ` · ${course.title}` : ""}`)
+            .join(" · ") || "None"],
         ],
         approve: "Publish",
       };
@@ -3223,6 +3257,7 @@ Execution policy:
 - When the user wants to add one or more courses to their schedule or calendar, use add_course_to_schedule for one course or add_courses_to_schedule for multiple courses. Adding a course automatically renders every weekly meeting in the calendar. Never use create_calendar_event for a course, lecture, seminar, class section, or recurring semester meeting.
 - Course tool results include isFull and openSeats. When isFull is true, state that the section is full and discuss waitlist or alternatives; never describe it as having open seats.
 - For an explicit Plaza publishing request, compose the complete public post from supplied context and call publish_plaza_post. Choose 1-5 relevant tags when the user delegates tag selection. Do not claim Plaza publishing is unavailable or ask again for details already supplied.
+- A Plaza post may attach zero, one, or two relevant courses. Never request or submit more than two.
 - To reply, comment, or add an update under an existing Plaza discussion, use reply_to_plaza_post. Derive the numeric post ID from a #post-N link or Plaza URL already present in context. Never create a new post when the user asked for a reply.
 - For Plaza management requests, use read_plaza_post to identify the discussion and its exact reply IDs. Use delete_plaza_post or delete_plaza_reply only when the user explicitly asks to delete; never claim these tools are unavailable. Use vote_plaza_post for voting.
 - For requests about recent Plaza activity, a feed, trending discussions, or posts on a topic, use read_latest_plaza_posts and present the real post titles with their links.

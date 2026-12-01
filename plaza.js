@@ -152,12 +152,13 @@
   let selectedPostId = null;
   let toastTimer;
   let backendTopicCounts = [];
-  let composeCourse = null;
+  let composeCourses = [];
   let courseResults = [];
   let courseCatalogCache = null;
   let courseMenuIndex = 0;
   let composeTags = [];
   const maxTags = 5;
+  const maxCourses = 2;
   const expandedPostsKey = "antivergil-plaza-expanded-posts";
   const expandedBodiesKey = "antivergil-plaza-expanded-bodies";
   const lastPostKey = "antivergil-plaza-last-post";
@@ -200,6 +201,44 @@
         return true;
       })
       .slice(0, maxTags);
+  }
+
+  function normalizeCourse(course) {
+    if (!course || typeof course !== "object" || Array.isArray(course)) return null;
+    const code = String(course.code || "").trim().slice(0, 24);
+    if (!code) return null;
+    return {
+      code,
+      title: String(course.title || "").trim().slice(0, 180),
+      instructor: String(course.instructor || "").trim().slice(0, 120),
+      classId: String(course.classId || "").trim().slice(0, 80),
+      termLabel: String(course.termLabel || "").trim().slice(0, 40),
+    };
+  }
+
+  function postCourses(post) {
+    const values = Array.isArray(post?.courses) && post.courses.length
+      ? post.courses
+      : Array.isArray(post?.course)
+        ? post.course
+        : post?.course
+          ? [post.course]
+          : [];
+    const seen = new Set();
+    return values.map(normalizeCourse).filter((course) => {
+      if (!course) return false;
+      const key = course.code.toUpperCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, maxCourses);
+  }
+
+  function attachedCoursesMarkup(post, detail = false) {
+    const courses = Array.isArray(post) ? post.map(normalizeCourse).filter(Boolean).slice(0, maxCourses) : postCourses(post);
+    if (!courses.length) return "";
+    return `<div class="plaza-attached-courses${detail ? " is-detail" : ""}">${courses.map((course) =>
+      `<div class="plaza-attached-course"><b>${esc(course.code)}</b><em>${esc(course.title || "")}</em></div>`).join("")}</div>`;
   }
 
   function renderComposeTags() {
@@ -352,11 +391,16 @@
     const selected = host.querySelector("[data-plaza-course-selected]");
     const input = host.querySelector("[data-plaza-course-search]");
     if (!menu || !selected) return;
+    const atLimit = composeCourses.length >= maxCourses;
     const queryText = String(value || "").trim();
     courseResults = searchCourses(value);
     courseMenuIndex = Math.min(courseMenuIndex, Math.max(0, courseResults.length - 1));
-    menu.hidden = !queryText;
+    menu.hidden = atLimit || !queryText;
     if (input) {
+      input.disabled = atLimit;
+      input.placeholder = atLimit
+        ? "Two courses attached"
+        : "Search by code, course, or professor (up to 2)";
       input.setAttribute("aria-expanded", String(Boolean(courseResults.length)));
       input.setAttribute("aria-activedescendant", courseResults.length ? `plaza-course-option-${courseMenuIndex}` : "");
     }
@@ -364,21 +408,37 @@
       ? courseResults.map((course, index) =>
         `<button type="button" id="plaza-course-option-${index}" role="option" aria-selected="${index === courseMenuIndex}" class="${index === courseMenuIndex ? "is-active" : ""}" data-plaza-course-index="${index}"><b>${esc(course.code)}</b><span>${esc(course.title || "")}</span><small>${esc([course.instructor, course.termLabel].filter(Boolean).join(" · "))}</small></button>`).join("")
       : `<p class="plaza-course-empty">No matching courses. Try a course code, title, or professor.</p>`;
-    selected.hidden = !composeCourse;
-    selected.innerHTML = composeCourse
-      ? `<span>Course</span><b>${esc(composeCourse.code)}</b><em>${esc(composeCourse.title || "")}</em><button type="button" data-plaza-remove-course aria-label="Remove attached course">×</button>`
-      : "";
+    selected.hidden = !composeCourses.length;
+    selected.innerHTML = composeCourses.map((course, index) =>
+      `<span class="plaza-compose-course-chip"><span>${maxCourses > 1 ? `Course ${index + 1}` : "Course"}</span><b>${esc(course.code)}</b><em>${esc(course.title || "")}</em><button type="button" data-plaza-remove-course="${index}" aria-label="Remove ${esc(course.code)}">×</button></span>`).join("");
     menu.querySelectorAll("[data-plaza-course-index]").forEach((button) => {
       button.addEventListener("click", () => {
-        composeCourse = courseResults[Number(button.dataset.plazaCourseIndex)] || null;
+        const candidate = courseResults[Number(button.dataset.plazaCourseIndex)] || null;
+        if (!candidate) return;
+        if (composeCourses.some((course) => course.code.toUpperCase() === String(candidate.code || "").toUpperCase())) {
+          showComposeMessage(`${candidate.code} is already attached.`);
+          renderCoursePicker("");
+          return;
+        }
+        if (composeCourses.length >= maxCourses) {
+          showComposeMessage("You can attach up to two courses.");
+          renderCoursePicker("");
+          return;
+        }
+        const normalized = normalizeCourse(candidate);
+        if (normalized) composeCourses.push(normalized);
+        showComposeMessage("");
         const input = host.querySelector("[data-plaza-course-search]");
         if (input) input.value = "";
         renderCoursePicker("");
       });
     });
-    selected.querySelector("[data-plaza-remove-course]")?.addEventListener("click", () => {
-      composeCourse = null;
-      renderCoursePicker("");
+    selected.querySelectorAll("[data-plaza-remove-course]").forEach((button) => {
+      button.addEventListener("click", () => {
+        composeCourses.splice(Number(button.dataset.plazaRemoveCourse), 1);
+        showComposeMessage("");
+        renderCoursePicker("");
+      });
     });
   }
 
@@ -407,7 +467,19 @@
   }
 
   function selectCourse(index = courseMenuIndex) {
-    composeCourse = courseResults[index] || null;
+    const candidate = courseResults[index] || null;
+    if (!candidate) return;
+    if (composeCourses.some((course) => course.code.toUpperCase() === String(candidate.code || "").toUpperCase())) {
+      showComposeMessage(`${candidate.code} is already attached.`);
+      return;
+    }
+    if (composeCourses.length >= maxCourses) {
+      showComposeMessage("You can attach up to two courses.");
+      return;
+    }
+    const normalized = normalizeCourse(candidate);
+    if (normalized) composeCourses.push(normalized);
+    showComposeMessage("");
     const input = host.querySelector("[data-plaza-course-search]");
     if (input) input.value = "";
     courseMenuIndex = 0;
@@ -561,7 +633,7 @@
           </div>
           <p class="plaza-compose-message" data-plaza-compose-message role="alert" hidden></p>
           <div class="plaza-course-picker">
-            <label><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5 10 3l6 2.5v9L10 17l-6-2.5zM4 5.5 10 8m0 0 6-2.5M10 8v9"/></svg><input data-plaza-course-search type="search" role="combobox" aria-autocomplete="list" aria-controls="plaza-course-results" aria-expanded="false" autocomplete="off" placeholder="Search by code, course, or professor"></label>
+            <label><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5 10 3l6 2.5v9L10 17l-6-2.5zM4 5.5 10 8m0 0 6-2.5M10 8v9"/></svg><input data-plaza-course-search type="search" role="combobox" aria-autocomplete="list" aria-controls="plaza-course-results" aria-expanded="false" autocomplete="off" placeholder="Search by code, course, or professor (up to 2)"></label>
             <div class="plaza-course-results" id="plaza-course-results" data-plaza-course-results role="listbox" aria-label="Course suggestions" hidden></div>
             <div class="plaza-course-selected" data-plaza-course-selected hidden></div>
           </div>
@@ -627,7 +699,7 @@
           <button type="button" data-plaza-copy-post-link="${esc(post.id)}">Copy link</button>
           <button type="button" data-plaza-quote-post="${esc(post.id)}">Quote</button>
         </div>
-        ${post.course?.code ? `<div class="plaza-attached-course"><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
+        ${attachedCoursesMarkup(post)}
         <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div></div>
         <footer class="plaza-post-actions">
           <div class="plaza-votes" aria-label="Post score">
@@ -685,7 +757,7 @@
       <div class="plaza-detail-author">${avatar(post, "is-large")}<div><b>${esc(post.name)}</b><span>${esc(relativeTime(post.createdAt))}</span></div></div>
       <h2 id="plaza-post-title">${esc(post.title)}</h2>
       <div class="plaza-detail-copy">${postMarkdown(post.body)}</div>
-      ${post.course?.code ? `<div class="plaza-attached-course is-detail"><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
+      ${attachedCoursesMarkup(post, true)}
       <div class="plaza-detail-votes"><button type="button" data-plaza-vote="1" data-detail-vote class="${post.myVote === 1 ? "is-active" : ""}">↑ Upvote</button><b>${post.score}</b><button type="button" data-plaza-vote="-1" data-detail-vote class="${post.myVote === -1 ? "is-active" : ""}">↓</button></div>
       <section class="plaza-comments"><h3>${thread.length} ${thread.length === 1 ? "comment" : "comments"}</h3>
         ${thread.length ? thread.map((comment) => `<article class="plaza-comment">${avatar(comment)}<div><header><b>${esc(comment.name)}</b><time>${esc(relativeTime(comment.createdAt))}</time></header><div class="plaza-comment-copy">${postMarkdown(comment.body)}</div></div></article>`).join("") : '<p class="plaza-comment-empty">No comments yet. Add the first useful answer.</p>'}
@@ -701,7 +773,7 @@
     composeTags = [];
     renderComposeTags();
     showComposeMessage("");
-    composeCourse = null;
+    composeCourses = [];
     courseResults = [];
     renderCoursePicker("");
     const search = dialog.querySelector("[data-plaza-course-search]");
@@ -1129,19 +1201,21 @@
             tags: [...composeTags],
             title: data.get("title"),
             body: data.get("body"),
-            course: composeCourse,
+            course: composeCourses[0] || null,
+            courses: composeCourses,
           });
           if (previewMode) {
             previewPosts.unshift({
               id: `preview-${Date.now()}`, tags: [...composeTags], topic: composeTags[0], title: String(data.get("title")).trim(),
               body: String(data.get("body")).trim(), score: 1, myVote: 1, commentCount: 0,
               createdAt: new Date().toISOString(), code: "preview", name: user?.name || "Preview Student",
-              points: 0, avatarUrl: String(user?.avatarUrl || ""), course: composeCourse, canDelete: true,
+              points: 0, avatarUrl: String(user?.avatarUrl || ""), course: composeCourses[0] || null,
+              courses: [...composeCourses], canDelete: true,
             });
           }
           composeTags = [];
           renderComposeTags();
-          composeCourse = null;
+          composeCourses = [];
           renderCoursePicker("");
           createForm.closest("dialog").close();
           createForm.reset();
@@ -1206,13 +1280,24 @@
         await load(true);
       }
     },
-    async publishPost({ title = "", body = "", tags = [], course = null } = {}) {
+    async publishPost({ title = "", body = "", tags = [], course = null, courses = [] } = {}) {
       const cleanTitle = String(title || "").trim().slice(0, 140);
       const cleanBody = String(body || "").trim().slice(0, 6000);
       const cleanTags = [...new Set((Array.isArray(tags) ? tags : [])
         .map(cleanTag)
         .filter(Boolean))]
         .slice(0, maxTags);
+      const seenCourses = new Set();
+      const cleanCourses = (Array.isArray(courses) ? [...courses, course] : [course])
+        .map(normalizeCourse)
+        .filter((entry) => {
+          if (!entry) return false;
+          const key = entry.code.toUpperCase();
+          if (seenCourses.has(key)) return false;
+          seenCourses.add(key);
+          return true;
+        })
+        .slice(0, maxCourses);
       if (cleanTitle.length < 3) throw new Error("A Plaza title with at least 3 characters is required.");
       if (!cleanBody) throw new Error("A Plaza post body is required.");
       if (!cleanTags.length) throw new Error("Add at least one Plaza tag.");
@@ -1221,7 +1306,8 @@
         tags: cleanTags,
         title: cleanTitle,
         body: cleanBody,
-        course,
+        course: cleanCourses[0] || null,
+        courses: cleanCourses,
       });
       let post = result?.post || null;
       if (previewMode) {
@@ -1239,7 +1325,8 @@
           name: user?.name || "Preview Student",
           points: 0,
           avatarUrl: String(user?.avatarUrl || ""),
-          course,
+          course: cleanCourses[0] || null,
+          courses: cleanCourses,
           canDelete: true,
         };
         previewPosts.unshift(post);
