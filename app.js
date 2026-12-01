@@ -2016,7 +2016,6 @@ function cardHTML(course, opts = {}) {
   const enrolled = hasEnroll ? course.enrolledTotal : 0;
   const capacity = course.hasCapacity ? course.capacityTotal : null;
   const openSeats = capacity != null ? Math.max(0, capacity - enrolled) : null;
-  const isFull = capacity != null && capacity > 0 && enrolled >= capacity;
   const countTip = capacity != null ? `${enrolled} enrolled · ${capacity} seats total` : `${enrolled} enrolled`;
   const fillTip = pct != null ? `${pct}% of seats filled${openSeats != null ? ` · ${openSeats} open` : ""}` : "Capacity unknown";
   let dropTip = "No post-start enrollment data for this section.";
@@ -2063,10 +2062,7 @@ function cardHTML(course, opts = {}) {
       <span class="stamp-shape" aria-hidden="true"></span>
       ${registrationWarning ? `<span class="course-eligibility-warning" role="img" aria-label="${esc(registrationWarning.message)}" title="${esc(registrationWarning.message)}">!</span>` : ""}
       <div class="cc-main">
-        <div class="cc-headline">
-          <div class="cc-title" title="${esc(course.title)}" data-full-title="${esc(course.title)}">${esc(course.title)}</div>
-          ${isFull ? `<span class="course-full-badge" title="All ${capacity} seats are filled">FULL</span>` : ""}
-        </div>
+        <div class="cc-title" title="${esc(course.title)}" data-full-title="${esc(course.title)}">${esc(course.title)}</div>
         <div class="cc-code-row">
           <span class="cc-code-tags">
             <span class="cc-code">${esc(course.code)}</span>
