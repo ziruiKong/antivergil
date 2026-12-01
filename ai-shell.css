@@ -38,6 +38,13 @@
   touch-action: none;
 }
 
+.av-ai-shell.is-docked {
+  left: auto !important;
+  top: auto !important;
+  right: 22px !important;
+  bottom: 18px !important;
+}
+
 /* The selected profile avatar is the only persistent control. */
 .av-ai-launcher {
   position: relative;
@@ -223,7 +230,7 @@
 
 .av-ai-activity {
   order: 2;
-  align-self: flex-end;
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1062,6 +1069,11 @@ html[data-av-ai-theme="on"] .search-suggest {
   .av-ai-shell {
     right: 12px;
     bottom: 12px;
+  }
+
+  .av-ai-shell.is-docked {
+    right: 12px !important;
+    bottom: 12px !important;
   }
 
   .av-ai-panel {

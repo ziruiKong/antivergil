@@ -168,6 +168,7 @@
     usage: null,
     lastFocus: null,
     pinned: false,
+    docked: false,
   };
 
   const user = readCurrentUser();
@@ -1092,11 +1093,12 @@
             <button class="av-ai-text-button" type="button" data-ai-close aria-label="Close assistant">Close</button>
           </div>
         </header>
-        <div class="av-ai-activity" data-ai-activity hidden>
-          <i aria-hidden="true"></i>
-          <span data-ai-activity-copy></span>
+        <div class="av-ai-transcript" data-ai-transcript aria-live="polite">
+          <div class="av-ai-activity" data-ai-activity hidden>
+            <i aria-hidden="true"></i>
+            <span data-ai-activity-copy></span>
+          </div>
         </div>
-        <div class="av-ai-transcript" data-ai-transcript aria-live="polite"></div>
         <div class="av-ai-attachments" data-ai-attachments hidden></div>
         <form class="av-ai-composer" data-ai-form>
           <button class="av-ai-menu-button" type="button" data-ai-menu aria-label="Open AI tools" aria-expanded="false">⋯</button>
@@ -1203,7 +1205,9 @@
 
   function showActivity(message) {
     activityCopy.textContent = message;
+    transcript.append(activity);
     activity.hidden = false;
+    scrollTranscript(activity);
     positionPanel();
   }
 
@@ -1438,7 +1442,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   }
 
   function applyStoredConversation(messages) {
-    transcript.innerHTML = "";
+    clearTranscript();
     state.messages = [];
     if (!Array.isArray(messages)) return;
     state.messages = messages
@@ -1505,7 +1509,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     state.activeChatId = crypto.randomUUID();
     state.messages = [];
     currentSuggestionNode = null;
-    transcript.innerHTML = "";
+    clearTranscript();
     panel.classList.remove("is-history-only", "is-settings-only", "is-hover-only");
     addWelcome();
     persistConversation();
@@ -1518,7 +1522,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     state.setup = false;
     panel.classList.remove("is-hover-only", "is-settings-only");
     panel.classList.add("is-history-only");
-    transcript.innerHTML = "";
+    clearTranscript();
     const history = document.createElement("section");
     history.className = "av-ai-history";
     const head = document.createElement("header");
@@ -1580,7 +1584,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     if (chat) openChat(chat.id);
     else {
       panel.classList.remove("is-history-only");
-      transcript.innerHTML = "";
+      clearTranscript();
       addWelcome();
     }
   }
@@ -1622,11 +1626,12 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     refreshAvatar();
     hideNudge();
     hideMenu();
+    dockLauncher();
     if (state.setup) {
       state.setup = false;
-      transcript.innerHTML = "";
+      clearTranscript();
     }
-    if (!transcript.children.length) addWelcome();
+    if (!transcript.querySelector(".av-ai-message")) addWelcome();
     panel.hidden = false;
     panel.classList.remove("is-hover-only", "is-settings-only", "is-history-only");
     state.open = true;
@@ -1688,6 +1693,26 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     panel.style.right = "auto";
     panel.style.bottom = "";
     panel.style.setProperty("--av-ai-tail-right", `${width - tailX}px`);
+  }
+
+  function dockLauncher() {
+    state.docked = true;
+    shell.classList.add("is-docked");
+  }
+
+  function undockLauncher() {
+    if (!state.docked) return;
+    state.docked = false;
+    shell.classList.remove("is-docked");
+    restorePosition();
+  }
+
+  function clearTranscript() {
+    for (const child of [...transcript.children]) {
+      if (child !== activity) child.remove();
+    }
+    activity.hidden = true;
+    transcript.append(activity);
   }
 
   const PAGE_GUIDES = {
@@ -1884,6 +1909,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     state.pinned = false;
     launcher.setAttribute("aria-expanded", "false");
     hideMenu();
+    undockLauncher();
     input.blur();
   }
 
@@ -1928,10 +1954,11 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     panel.hidden = false;
     panel.classList.remove("is-hover-only", "is-history-only");
     panel.classList.add("is-settings-only");
+    dockLauncher();
     launcher.setAttribute("aria-expanded", "true");
-    transcript.innerHTML = "";
+    clearTranscript();
     const saved = state.settings;
-    transcript.innerHTML = `<form class="av-ai-setup" data-ai-setup>
+    transcript.insertAdjacentHTML("beforeend", `<form class="av-ai-setup" data-ai-setup>
       <div class="av-ai-setup-head">
         <div>
           <h2>Connect your model</h2>
@@ -1958,7 +1985,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         <button class="av-ai-forget" type="button" data-ai-forget${state.apiKey || state.hasServerKey ? "" : " hidden"}>Clear key</button>
         <button class="av-ai-primary" type="submit">Use this model</button>
       </div>
-    </form>`;
+    </form>`);
     requestAnimationFrame(positionPanel);
     transcript.querySelector("[data-ai-setup]").addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -2010,7 +2037,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       });
       state.setup = false;
       panel.classList.remove("is-settings-only");
-      transcript.innerHTML = "";
+      clearTranscript();
       addWelcome();
       addMessage("assistant", `Connected to ${PROVIDERS[state.settings.provider].label} with ${state.settings.model}.${state.hasServerKey ? " The key is saved encrypted in your AI profile." : " The key is encrypted for this tab only."}`);
       input.focus();
@@ -2052,7 +2079,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   function leaveSettings() {
     state.setup = false;
     panel.classList.remove("is-settings-only", "is-history-only");
-    transcript.innerHTML = "";
+    clearTranscript();
     addWelcome();
   }
 
