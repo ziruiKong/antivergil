@@ -544,7 +544,7 @@
     return parts.join(" ");
   }
 
-  function contextSnapshot({ includeText = true } = {}) {
+  function contextSnapshot({ includeText = true, includeSchedule = true } = {}) {
     const visible = [...document.querySelectorAll(".view")].find((section) => !section.hidden)
       || document.querySelector("main")
       || document.body;
@@ -564,6 +564,31 @@
           .join(" ")
       : "";
     const profile = window.AntivergilProfile?.read?.(user?.email);
+    let schedule = null;
+    if (includeSchedule) {
+      try {
+        schedule = window.AntivergilSiteAI?.readSchedule?.() || null;
+      } catch {}
+      if (!schedule) {
+        try {
+          const savedSchedules = window.AntivergilProfile?.readSchedules?.(user?.email) || {};
+          const activeTerm = String(document.querySelector("#term-menu-label")?.textContent || "").trim();
+          const term = savedSchedules[activeTerm]
+            ? activeTerm
+            : Object.keys(savedSchedules).slice(-1)[0] || activeTerm;
+          const sections = savedSchedules[term] || [];
+          schedule = {
+            term,
+            courses: sections.map((section) => ({
+              code: section.code,
+              title: section.title,
+              classId: section.classId,
+            })),
+            conflicts: [],
+          };
+        } catch {}
+      }
+    }
     return {
       path: location.pathname,
       title: document.title,
@@ -575,6 +600,7 @@
       headings,
       visibleLabels,
       pageEvidence,
+      schedule,
       profile: profile ? {
         institution: profile.institution,
         stage: profile.stage,
@@ -1393,6 +1419,14 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     });
   }
 
+  function scrollToLatestMessage() {
+    requestAnimationFrame(() => {
+      const messages = transcript.querySelectorAll(".av-ai-message");
+      const lastMessage = messages[messages.length - 1] || null;
+      scrollTranscript(lastMessage);
+    });
+  }
+
   function addMessage(role, content, { error = false, actionNote = "", welcome = false } = {}) {
     const displayContent = parseDsmlCalls(String(content || "")).message.trim();
     if (!displayContent && !actionNote) return null;
@@ -1651,9 +1685,14 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     hideNudge();
     hideMenu();
     dockLauncher();
+    const wasHistory = panel.classList.contains("is-history-only");
     if (state.setup) {
       state.setup = false;
       clearTranscript();
+    }
+    if (wasHistory) {
+      const active = state.chats.find((chat) => chat.id === state.activeChatId);
+      applyStoredConversation(active?.messages || []);
     }
     if (!transcript.querySelector(".av-ai-message")) addWelcome();
     panel.hidden = false;
@@ -1663,6 +1702,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     launcher.setAttribute("aria-expanded", "true");
     updateLocation();
     positionPanel();
+    scrollToLatestMessage();
     if (focus) input.focus();
   }
 
