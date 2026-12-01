@@ -3334,6 +3334,14 @@ body[data-view="map"] #view-map {
 body[data-view="community"] #view-community #community-chat-root .community-layout {
   position: relative;
 }
+body[data-view="community"] .community-app .community-mode-tabs {
+  transition: opacity 160ms ease, transform 180ms ease;
+}
+body[data-view="community"] .community-app.is-sidebar-collapsed .community-mode-tabs {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-100%);
+}
 body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle {
   position: absolute;
   z-index: 24;

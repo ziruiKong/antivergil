@@ -240,6 +240,7 @@
       <p id="campus-friend-status" class="campus-friend-status ${message ? "has-update" : ""}" role="status" aria-live="polite">${text(message)}</p>
       ${groupDialog}
       <div id="community-toast" class="community-toast" role="status" aria-live="polite" hidden></div>`;
+    panel.closest(".community-app")?.classList.toggle("is-sidebar-collapsed", sidebarCollapsed);
     const scroller = panel.querySelector(".community-messages");
     if (scroller) {
       stickToMessagesBottom = true;
@@ -989,6 +990,7 @@
       const layout = panel.querySelector(".community-layout");
       const toggle = panel.querySelector("[data-community-sidebar-toggle]");
       layout?.classList.toggle("is-sidebar-collapsed", sidebarCollapsed);
+      panel.closest(".community-app")?.classList.toggle("is-sidebar-collapsed", sidebarCollapsed);
       if (toggle) {
         toggle.setAttribute("aria-expanded", String(!sidebarCollapsed));
         toggle.setAttribute("aria-label", sidebarCollapsed ? "Show conversation sidebar" : "Hide conversation sidebar");
