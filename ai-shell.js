@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.5.1";
+  const VERSION = "1.5.2";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -376,6 +376,18 @@
     const usage = state.usage;
     if (!usage) return "";
     return `${Number(usage.totalTokens || 0).toLocaleString()} tokens · ${Number(usage.requests || 0)} requests`;
+  }
+
+  function recordLocalUsagePulse(tokens = 0) {
+    const date = new Date().toISOString().slice(0, 10);
+    const current = state.dailyUsage.find((entry) => String(entry.date) === date);
+    if (current) {
+      current.requests = (Number(current.requests) || 0) + 1;
+      current.tokens = (Number(current.tokens) || 0) + Math.max(0, Number(tokens) || 0);
+    } else {
+      state.dailyUsage.push({ date, requests: 1, tokens: Math.max(0, Number(tokens) || 0) });
+    }
+    renderProfileAiActivity();
   }
 
   function renderProfileAiActivity() {
@@ -3077,7 +3089,10 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         locale: navigator.language,
         useWebSearch: options.webSearch === true,
       });
-      if (result.usage?.recorded) state.usage = result.usage.recorded;
+      if (result.usage?.recorded) {
+        state.usage = result.usage.recorded;
+        recordLocalUsagePulse(result.usage.totalTokens);
+      }
       return String(result.text || "");
     }
     let response;
@@ -3585,6 +3600,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     open: (options) => openPanel(options),
     close: closePanel,
     ask: submitMessage,
+    renderUsageActivity: renderProfileAiActivity,
     applyTheme,
     resetTheme,
     presets: () => Object.keys(THEME_PRESETS),

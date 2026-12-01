@@ -7924,6 +7924,7 @@ function renderMyPage() {
       </header>
       ${profileSummary}
     </div>
+    <section class="profile-ai-activity" id="profile-ai-activity" aria-labelledby="profile-ai-activity-title" hidden></section>
     <div id="my-friends-mount"></div>
     <div class="my-grid">
       <section class="my-panel my-schedule-panel">
@@ -7968,6 +7969,7 @@ function renderMyPage() {
       </div>
       <button class="btn small ghost" type="button" data-my-signout>Sign out</button>
     </div>`;
+  requestAnimationFrame(() => window.AntivergilAI?.renderUsageActivity?.());
   const friendsMount = host.querySelector("#my-friends-mount");
   host.dataset.pointLevel = level.id;
   syncProfileRecord();
