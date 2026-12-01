@@ -10154,7 +10154,8 @@ body.intro-running .floating-cta {
 }
 
 /* Calendar focus mode, collapsible sidebar, and share/import code */
-body[data-view="calendar"] .topbar-search {
+body[data-view="calendar"] .topbar-search,
+body[data-view="map"] .topbar-search {
   display: none !important;
 }
 
@@ -16791,7 +16792,7 @@ body.auth-authenticated[data-view="me"] .profile-notice-content p { margin: 0 0 
 body.auth-authenticated[data-view="me"] .profile-notice-content p:last-child { margin-bottom: 0; }
 @media (max-width: 800px) { body.auth-authenticated[data-view="me"] .profile-notice { top: -4px; right: 14px; } body.auth-authenticated[data-view="me"] #my-page .my-hero { padding-top: 42px; } }
 body[data-view="enrollment"] .topbar-search { display: none !important; }
-body[data-view="enrollment"] .topbar-meta-row { border-bottom: 2px solid var(--sa-line); }
+body[data-view="enrollment"] .topbar-meta-row { border-bottom: 0; }
 body.auth-authenticated #view-me .my-scheduled-row { display: flex; align-items: stretch; min-width: 0; border: 1px solid var(--my-border); border-radius: 2px; background: var(--my-inset); }
 body.auth-authenticated #view-me .my-scheduled-row > [data-my-course] { flex: 1; min-width: 0; border: 0; background: transparent; }
 body.auth-authenticated #view-me .my-scheduled-row > .my-remove-course { display: grid; place-items: center; flex: none; width: 42px; min-height: 0; padding: 0; border: 0; background: transparent; color: #777870; font: 400 22px/1 system-ui, sans-serif; cursor: pointer; }
@@ -16804,7 +16805,28 @@ body.auth-authenticated[data-view="me"] .profile-notice summary:hover, body.auth
 body.auth-authenticated[data-view="me"] .profile-notice summary:focus-visible { outline: 2px solid #242424; outline-offset: 3px; }
 body.auth-authenticated[data-view="me"] .profile-notice-content { top: calc(100% + 14px); border-color: #cbc8bd; background: #f8f7f1; box-shadow: 0 12px 28px rgb(0 0 0 / 18%); }
 body[data-view="analysis"] .topbar-search { display: none !important; }
-body[data-view="analysis"] .topbar-meta-row { border-bottom: 2px solid var(--sa-line); }
+body[data-view="analysis"] .topbar-meta-row { border-bottom: 0; }
+body[data-view="analysis"] main {
+  padding: 10px 24px 24px;
+}
+body[data-view="analysis"] #view-analysis {
+  box-sizing: border-box;
+  min-height: calc(100vh - 118px);
+  padding: 18px 20px 22px;
+  border: 2px solid var(--sa-line);
+  border-radius: 12px;
+  background: var(--sa-bg);
+  box-shadow: 5px 5px 0 rgba(36, 36, 34, .08);
+}
+@media (max-width: 720px) {
+  body[data-view="analysis"] main {
+    padding: 8px 10px 16px;
+  }
+  body[data-view="analysis"] #view-analysis {
+    min-height: calc(100vh - 104px);
+    padding: 14px 12px 18px;
+  }
+}
 body.auth-authenticated #view-me .my-scheduled-row { box-sizing: border-box; width: 100%; overflow: hidden; }
 body.auth-authenticated #view-me .my-scheduled-row > [data-my-course] { box-sizing: border-box; width: auto; flex: 1 1 0; }
 body.auth-authenticated #view-me .my-scheduled-row > .my-remove-course { box-sizing: border-box; flex: 0 0 42px; width: 42px; }
@@ -18499,6 +18521,34 @@ body[data-view="community"] #view-community #community-chat-root .community-head
   display: grid;
   min-width: 0;
   gap: 3px;
+}
+body[data-view="community"] #view-community #community-chat-root .community-chat-head .community-group-manage {
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #898c84;
+  cursor: pointer;
+}
+body[data-view="community"] #view-community #community-chat-root .community-chat-head .community-group-manage:hover,
+body[data-view="community"] #view-community #community-chat-root .community-chat-head .community-group-manage:focus-visible {
+  background: #f2e7e5;
+  color: #a43d38;
+  outline: none;
+}
+body[data-view="community"] #view-community #community-chat-root .community-chat-head .community-group-manage:disabled {
+  opacity: .45;
+  cursor: wait;
+}
+body[data-view="community"] #view-community #community-chat-root .community-chat-head .community-group-manage svg {
+  width: 16px;
+  height: 16px;
 }
 body[data-view="community"] #view-community #community-chat-root .community-chat-person-avatar {
   flex: 0 0 34px;

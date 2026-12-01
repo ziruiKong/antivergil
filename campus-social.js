@@ -181,7 +181,7 @@
       ? groupMessages.filter((entry) => entry.groupId === selectedGroup.id)
       : messages;
     const chatHeader = showingGroup
-      ? `<header class="community-chat-head"><div class="community-chat-title">${groupAvatar(selectedGroup, "community-chat-person-avatar")}<div><b>${text(selectedGroup.name)}</b><span class="community-chat-level community-group-count">${text(selectedGroup.memberCount || selectedGroup.members?.length || 0)} members</span></div></div></header>`
+      ? `<header class="community-chat-head"><div class="community-chat-title">${groupAvatar(selectedGroup, "community-chat-person-avatar")}<div><b>${text(selectedGroup.name)}</b><span class="community-chat-level community-group-count">${text(selectedGroup.memberCount || selectedGroup.members?.length || 0)} members</span></div></div><button type="button" class="community-group-manage" data-group-manage="${selectedGroup.mine ? "delete" : "leave"}" data-group-id="${text(selectedGroup.id)}" aria-label="${selectedGroup.mine ? "Delete group" : "Leave group"}" title="${selectedGroup.mine ? "Delete group" : "Leave group"}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${selectedGroup.mine ? '<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>' : '<path d="M9 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9m5-8H3m3-3-3 3 3 3"/>'}</svg></button></header>`
       : showingFriend
         ? `<header class="community-chat-head"><div class="community-chat-title">${personAvatar(selected, "community-chat-person-avatar")}<div><b>${text(selected.name)}</b></div></div></header>`
         : "";
@@ -715,14 +715,22 @@
       const changed = !previous || JSON.stringify([
         previous.avatarUrl, previous.code, previous.shares, previous.messages,
         previous.friends.map(({code, name, avatarUrl, accepted, outgoing, unread}) => [code, name, avatarUrl, accepted, outgoing, unread]),
-        previous.groups.map(({id, name, memberCount, unread}) => [id, name, memberCount, unread]),
-        previous.groupMessages.map(({id, groupId, body, createdAt}) => [id, groupId, body, createdAt]),
+        previous.groups.map(({id, name, mine, memberCount, unread, members}) => [
+          id, name, mine, memberCount, unread,
+          (members || []).map(({code, name, role, avatarUrl}) => [code, name, role, avatarUrl]),
+        ]),
+        previous.groupMessages.map(({id, groupId, senderName, senderAvatarUrl, body, createdAt}) =>
+          [id, groupId, senderName, senderAvatarUrl, body, createdAt]),
         (previous.pins || []).map(({kind, targetId}) => [kind, targetId]),
       ]) !== JSON.stringify([
         response.avatarUrl, response.code, response.shares, response.messages,
         response.friends.map(({code, name, avatarUrl, accepted, outgoing, unread}) => [code, name, avatarUrl, accepted, outgoing, unread]),
-        response.groups.map(({id, name, memberCount, unread}) => [id, name, memberCount, unread]),
-        responseGroupMessages.map(({id, groupId, body, createdAt}) => [id, groupId, body, createdAt]),
+        response.groups.map(({id, name, mine, memberCount, unread, members}) => [
+          id, name, mine, memberCount, unread,
+          (members || []).map(({code, name, role, avatarUrl}) => [code, name, role, avatarUrl]),
+        ]),
+        responseGroupMessages.map(({id, groupId, senderName, senderAvatarUrl, body, createdAt}) =>
+          [id, groupId, senderName, senderAvatarUrl, body, createdAt]),
         (response.pins || []).map(({kind, targetId}) => [kind, targetId]),
       ]);
       social = { ...response, messages: visibleMessages, groupMessages: visibleGroupMessages };
@@ -977,6 +985,31 @@
       panel.querySelector(".community-group-dialog")?.close();
       return;
     }
+    const groupManage = event.target.closest("[data-group-manage]");
+    if (groupManage) {
+      const group = social?.groups?.find((entry) => entry.id === groupManage.dataset.groupId);
+      if (!group) return;
+      const deleting = groupManage.dataset.groupManage === "delete";
+      const prompt = deleting
+        ? `Delete “${group.name}” for everyone? Group messages and shared files will be permanently removed.`
+        : `Leave “${group.name}”? You will stop receiving its messages.`;
+      if (!window.confirm(prompt)) return;
+      groupManage.disabled = true;
+      call({ action: deleting ? "group-delete" : "group-leave", groupId: group.id }).then(async () => {
+        social.groups = social.groups.filter((entry) => entry.id !== group.id);
+        social.groupMessages = (social.groupMessages || []).filter((entry) => entry.groupId !== group.id);
+        social.pins = (social.pins || []).filter((pin) => !(pin.kind === "group" && pin.targetId === group.id));
+        activeGroup = null;
+        communityPane = "group";
+        renderFriends();
+        await refresh();
+        showCommunityToast(deleting ? "Group deleted." : "You left the group.");
+      }).catch((error) => {
+        groupManage.disabled = false;
+        showCommunityToast(error.message || "Could not update the group.", true);
+      });
+      return;
+    }
     if (event.target.closest("[data-open-announcement]")) {
       communityPane = "announcement";
       renderFriends();
@@ -992,6 +1025,7 @@
       activeGroup = groupConversation.dataset.openGroup;
       communityPane = "group";
       renderFriends();
+      refresh();
       return;
     }
     const button = event.target.closest("[data-friend-action]");
@@ -1002,6 +1036,7 @@
       activeGroup = null;
       communityPane = "chat";
       renderFriends();
+      refresh();
     } else if (action === "accept") {
       perform(action, code).then((accepted) => {
         if (!accepted) return;
@@ -1164,7 +1199,17 @@
   const markUserActivity = () => {
     lastUserActivityAt = Date.now();
   };
-  window.addEventListener("focus", markUserActivity);
+  const refreshVisibleSocial = () => {
+    const visible = !find("view-community")?.hidden
+      || !find("view-map")?.hidden
+      || !find("view-me")?.hidden;
+    if (visible && user?.sub && Date.now() - lastRefreshAt > 5000) refresh();
+  };
+  window.addEventListener("focus", () => {
+    markUserActivity();
+    refreshVisibleSocial();
+  });
+  window.addEventListener("pageshow", refreshVisibleSocial);
   document.addEventListener("pointerdown", markUserActivity, { passive: true });
   document.addEventListener("keydown", markUserActivity);
   document.addEventListener("scroll", markUserActivity, { passive: true, capture: true });
@@ -1172,7 +1217,7 @@
     if (document.hidden) stopSharing();
     else {
       markUserActivity();
-      if (!find("view-map")?.hidden || !find("view-community")?.hidden) refresh();
+      refreshVisibleSocial();
     }
   });
   setInterval(() => {

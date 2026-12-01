@@ -163,6 +163,38 @@ export async function campusSocial(request, send, sql, subject) {
     }
     return send({ ok: true });
   }
+  if (action === "group-delete" || action === "group-leave") {
+    const validGroupId = String(groupId || "");
+    if (!/^\d{1,19}$/.test(validGroupId)) return send({ error: "Invalid group." }, 400);
+    const [membership] = await sql`SELECT g.created_by AS owner, member.role
+      FROM campus_groups g
+      JOIN campus_group_members member
+        ON member.group_id = g.id AND member.subject = ${subject}
+      WHERE g.id = ${validGroupId}`;
+    if (!membership) return send({ error: "Group unavailable." }, 404);
+    if (action === "group-delete") {
+      if (membership.owner !== subject) {
+        return send({ error: "Only the group owner can delete this group." }, 403);
+      }
+      await sql`WITH deleted_group AS (
+        DELETE FROM campus_groups
+        WHERE id = ${validGroupId} AND created_by = ${subject}
+        RETURNING id
+      )
+      DELETE FROM campus_chat_pins
+      WHERE kind = 'group'
+        AND target_id IN (SELECT id::text FROM deleted_group)`;
+      return send({ ok: true, deleted: true });
+    }
+    if (membership.role === "owner") {
+      return send({ error: "Group owners can delete the group instead of leaving it." }, 403);
+    }
+    await sql`DELETE FROM campus_group_members
+      WHERE group_id = ${validGroupId} AND subject = ${subject}`;
+    await sql`DELETE FROM campus_chat_pins
+      WHERE subject = ${subject} AND kind = 'group' AND target_id = ${validGroupId}`;
+    return send({ ok: true, left: true });
+  }
   if (action === "group-create") {
     const groupName = typeof name === "string" ? name.trim().slice(0, 80) : "";
     const friendCodes = Array.isArray(members)
