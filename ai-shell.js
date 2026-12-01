@@ -1011,27 +1011,29 @@
 
   function stripDsmlMarkup(text) {
     let cleaned = String(text || "");
+    const bars = "(?:[|｜]\\s*)+";
     cleaned = cleaned.replace(
-      /<\s*\|+\s*DSML\s*\|+\s*(?:tool_)?calls>[\s\S]*?(?:<\s*\/\s*\|+\s*DSML\s*\|+\s*(?:tool_)?calls>|$)/gi,
+      new RegExp(`<\\s*${bars}DSML\\s*${bars}\\s*(?:tool_)?calls>[\\s\\S]*?(?:<\\s*\\/\\s*${bars}DSML\\s*${bars}\\s*(?:tool_)?calls>|$)`, "gi"),
       "",
     );
     cleaned = cleaned.replace(
-      /<\s*\|+\s*DSML\s*\|+[^>]*>[\s\S]*?<\s*\/\s*\|+\s*DSML\s*\|+[^>]*>/gi,
+      new RegExp(`<\\s*${bars}DSML\\s*${bars}[^>]*>[\\s\\S]*?<\\s*\\/\\s*${bars}DSML\\s*${bars}[^>]*>`, "gi"),
       "",
     );
-    cleaned = cleaned.replace(/<\s*\/?\s*\|+\s*DSML\s*\|+[^>]*>/gi, "");
+    cleaned = cleaned.replace(new RegExp(`<\\s*\\/?\\s*${bars}DSML\\s*${bars}[^>]*>`, "gi"), "");
     return cleaned.trim();
   }
 
   function parseDsmlCalls(text) {
     const source = String(text || "");
-    const marker = "<\\s*\\|+\\s*DSML\\s*\\|+";
+    const bars = "(?:[|｜]\\s*)+";
+    const marker = `<\\s*${bars}DSML\\s*${bars}`;
     const invokePattern = new RegExp(
-      `${marker}\\s*invoke\\s+name=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\s*\\/\\s*\\|+\\s*DSML\\s*\\|+\\s*invoke>`,
+      `${marker}\\s*invoke\\s+name=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\s*\\/\\s*${bars}DSML\\s*${bars}\\s*invoke>`,
       "gi",
     );
     const parameterPattern = new RegExp(
-      `${marker}\\s*parameter\\s+name=["']([^"']+)["']([^>]*)>([\\s\\S]*?)<\\s*\\/\\s*\\|+\\s*DSML\\s*\\|+\\s*parameter>`,
+      `${marker}\\s*parameter\\s+name=["']([^"']+)["']([^>]*)>([\\s\\S]*?)<\\s*\\/\\s*${bars}DSML\\s*${bars}\\s*parameter>`,
       "gi",
     );
     const actions = [];
@@ -1690,7 +1692,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     panel.classList.toggle("is-below", !useSide && launcherRect.top < Math.min(430, window.innerHeight * 0.54));
 
     if (useSide) {
-      const width = Math.min(700, Math.max(340, sideRight ? rightSpace : leftSpace));
+      const width = Math.min(640, Math.max(340, sideRight ? rightSpace : leftSpace));
       const height = panel.offsetHeight;
       const targetLeft = sideRight
         ? launcherRect.right + anchorGap
@@ -1704,7 +1706,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       return;
     }
 
-    const width = Math.min(720, window.innerWidth - 20);
+    const width = Math.min(640, window.innerWidth - 20);
     const preferredLeft = launcherRect.right - width;
     const visibleLeft = Math.max(margin, Math.min(window.innerWidth - width - margin, preferredLeft));
     const launcherCenter = launcherRect.left + launcherRect.width / 2;
