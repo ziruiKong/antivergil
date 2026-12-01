@@ -19753,19 +19753,23 @@ body[data-view="community"] #view-community #community-chat-root .community-layo
 .plaza-search input:focus { background: #fff; box-shadow: 0 0 0 1px #7d8077; }
 .plaza-feed-status:not(:empty) { padding: 22px; color: #72756d; font: 12px/1.4 var(--sa-font); }
 .plaza-posts {
-  display: grid;
-  gap: 12px;
+  column-count: 2;
+  column-gap: 16px;
   padding: 4px 0 16px;
   border-top: 0;
 }
 .plaza-post {
   display: block;
+  width: 100%;
   min-width: 0;
+  margin: 0 0 16px;
   padding: 22px 18px 20px;
   border: 0;
   border-radius: 8px;
   background: #fff;
   box-shadow: 0 9px 26px rgb(22 24 20 / 10%), 0 2px 6px rgb(22 24 20 / 5%);
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
   scroll-margin-block: 28px;
   transition: background 140ms ease;
 }
@@ -19933,7 +19937,7 @@ body[data-view="community"] #view-community #community-chat-root .community-layo
   text-align: left;
   cursor: pointer;
 }
-.plaza-post-open h2 { margin: 0; font: 610 25px/1.24 var(--font); letter-spacing: -.035em; }
+.plaza-post-open h2 { margin: 0; font: 610 21px/1.24 var(--font); letter-spacing: -.035em; }
 .plaza-post-copy {
   margin: 10px 0 13px;
   max-height: 5.4em;
@@ -20347,6 +20351,7 @@ body[data-view="community"] #community-plaza-root .plaza-comment p {
   .plaza-topics { display: flex; width: max-content; }
   .plaza-topics button { white-space: nowrap; }
   .plaza-feed { padding: 10px 10px 22px; }
+  .plaza-posts { column-count: 1; }
   .plaza-rail-tools {
     grid-template-columns: minmax(0, 1fr) auto;
     margin-bottom: 10px;

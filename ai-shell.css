@@ -338,6 +338,10 @@
   scrollbar-width: thin;
 }
 
+.av-ai-transcript > :not([hidden]) {
+  flex: 0 0 auto;
+}
+
 .av-ai-transcript,
 .av-ai-message-body pre,
 .av-ai-message-body table {
@@ -1312,9 +1316,10 @@
 
 .av-ai-confirmation {
   display: grid;
+  flex: 0 0 auto;
   grid-template-rows: auto minmax(0, 1fr) auto;
   margin: 10px 16px 14px 42px;
-  max-height: min(42vh, 360px);
+  max-height: min(58vh, 520px);
   border: 1.5px solid var(--av-ai-ink);
   border-radius: 14px 16px 12px 15px;
   background: var(--av-ai-paper-strong);
@@ -1385,7 +1390,7 @@
 }
 
 .av-ai-confirmation-block pre {
-  max-height: 180px;
+  max-height: 300px;
   margin: 0;
   padding: 10px 11px;
   overflow: auto;
