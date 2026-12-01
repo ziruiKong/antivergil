@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Antivergil AI API and site-tool reference.">
+  <title>API &amp; Site Tools · Antivergil</title>
+  <link rel="icon" href="/assets/favicon.png" type="image/png">
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --panel: #fff;
+      --ink: #1d2430;
+      --muted: #667085;
+      --line: #dfe5ee;
+      --soft: #eef3fa;
+      --blue: #4d6bfe;
+      --blue-deep: #3451d1;
+      --code: #111827;
+      --radius: 7px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: #fff;
+      color: var(--ink);
+      font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--blue-deep); }
+    button, input { font: inherit; }
+    .topbar {
+      position: sticky;
+      z-index: 20;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 58px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; text-decoration: none; }
+    .brand img { width: 24px; height: 24px; object-fit: contain; }
+    .brand span { padding-left: 10px; border-left: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 500; }
+    .top-links { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+    .top-links a { text-decoration: none; }
+    .top-links a:hover { color: var(--blue); }
+    .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; }
+    .sidebar {
+      position: sticky;
+      top: 58px;
+      height: calc(100vh - 58px);
+      padding: 28px 22px;
+      border-right: 1px solid var(--line);
+      overflow-y: auto;
+      background: #f7f8fa;
+    }
+    .side-label {
+      margin: 20px 8px 8px;
+      color: #98a2b3;
+      font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .sidebar a {
+      display: block;
+      padding: 7px 9px;
+      border-radius: 7px;
+      color: #4f5d70;
+      font-size: 13px;
+      text-decoration: none;
+    }
+    .sidebar a:hover, .sidebar a.is-active { background: #e8eefc; color: var(--blue-deep); }
+    main { min-width: 0; padding: 48px clamp(24px, 5vw, 72px) 100px; background: #fff; }
+    .hero { max-width: 860px; padding-bottom: 34px; border-bottom: 1px solid var(--line); }
+    .eyebrow { color: var(--blue); font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .13em; }
+    h1 { margin: 12px 0 14px; font-size: clamp(34px, 5vw, 48px); font-weight: 660; line-height: 1.06; letter-spacing: -.04em; }
+    .hero p { max-width: 720px; margin: 0; color: var(--muted); font-size: 16px; line-height: 1.7; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .badge { padding: 4px 8px; border: 0; border-radius: 5px; background: #f1f4f8; color: #526077; font: 600 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .badge strong { color: var(--blue-deep); font-weight: 700; }
+    .section { max-width: 940px; padding-top: 48px; scroll-margin-top: 80px; }
+    .section h2 { margin: 0 0 14px; font-size: 25px; font-weight: 650; letter-spacing: -.025em; }
+    .section h3 { margin: 28px 0 10px; font-size: 18px; }
+    .section p { color: #526077; }
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .flow article, .info-card {
+      padding: 18px;
+      border: 1px solid #edf0f4;
+      border-radius: var(--radius);
+      background: #f8fafc;
+    }
+    .flow b { display: block; margin-bottom: 5px; }
+    .flow span { color: var(--muted); font-size: 13px; }
+    pre {
+      margin: 14px 0;
+      padding: 17px 18px;
+      overflow-x: auto;
+      border: 1px solid #1f2937;
+      border-radius: 6px;
+      background: var(--code);
+      color: #dbe2ea;
+      font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      tab-size: 2;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    :not(pre) > code { padding: 2px 5px; border-radius: 5px; background: #e9eef7; color: #324159; font-size: .9em; }
+    .notice { padding: 14px 16px; border: 0; border-left: 3px solid var(--blue); border-radius: 0; background: #f4f7fc; color: #3f5279; }
+    .tool-search {
+      position: sticky;
+      z-index: 10;
+      top: 58px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 22px;
+      padding: 9px;
+      border: 1px solid #e9edf2;
+      border-radius: 7px;
+      background: #fff;
+    }
+    .tool-search input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid #e2e7ee;
+      border-radius: 5px;
+      outline: 0;
+      background: #fff;
+    }
+    .tool-search input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgb(77 107 254 / 12%); }
+    .tool-group { margin-top: 28px; }
+    .tool-group > header { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding-bottom: 9px; border-bottom: 1px solid #e9edf2; }
+    .tool-group h3 { margin: 0; }
+    .tool-group header span { color: #98a2b3; font: 600 10px ui-monospace, monospace; }
+    .tool-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .tool {
+      display: grid;
+      align-content: start;
+      gap: 7px;
+      min-height: 112px;
+      padding: 14px 15px;
+      border: 1px solid #edf0f4;
+      border-radius: 6px;
+      background: #fafbfd;
+    }
+    .tool[hidden] { display: none; }
+    .tool code { color: var(--blue-deep); font-size: 11.5px; font-weight: 650; }
+    .tool b { font-size: 13px; }
+    .tool p { margin: 0; font-size: 12.5px; line-height: 1.6; }
+    .tool small { color: #8a95a6; font-size: 11px; }
+    .empty { padding: 30px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); text-align: center; }
+    .footer { max-width: 940px; margin-top: 54px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    @media (max-width: 800px) {
+      .topbar { padding: 0 14px; }
+      .brand span, .top-links a:first-child { display: none; }
+      .layout { display: block; }
+      .sidebar { display: none; }
+      main { padding: 32px 18px 70px; }
+      .flow, .tool-list { grid-template-columns: 1fr; }
+      .tool-search { top: 58px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/assets/favicon.png" alt=""><strong>Antivergil</strong><span>API Docs</span></a>
+    <nav class="top-links"><a href="/profile/">Back to app</a><a href="/api-docs/#request">API Reference</a></nav>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-label">Getting started</div>
+      <a class="is-active" href="#overview">Overview</a>
+      <a href="#request">Request lifecycle</a>
+      <a href="#response">Response format</a>
+      <div class="side-label">Site tools</div>
+      <a href="#tools">All tools</a>
+      <a href="#group-courses">Course discovery</a>
+      <a href="#group-schedule">Schedule</a>
+      <a href="#group-calendar">Calendar</a>
+      <a href="#group-plaza">Plaza</a>
+      <a href="#group-appearance">Appearance</a>
+      <div class="side-label">Reference</div>
+      <a href="#security">Security</a>
+      <a href="#billing">Token billing</a>
+    </aside>
+    <main>
+      <section class="hero">
+        <span class="eyebrow">ANTIVERGIL SITE INTELLIGENCE</span>
+        <h1>API &amp; Site Tools</h1>
+        <p>Connect your own model and use Antivergil's verified course, schedule, calendar, Plaza, and interface capabilities through one assistant endpoint.</p>
+        <div class="hero-meta"><span class="badge"><strong>25</strong> registered tools</span><span class="badge">User-owned API key</span><span class="badge">Server-side encryption</span><span class="badge">OpenAI-compatible providers</span></div>
+      </section>
+
+      <section class="section" id="overview">
+        <h2>Overview</h2>
+        <p>Antivergil uses a model as a planner and uses site tools as the source of truth. The model never edits course data or account records directly. It returns tool actions, Antivergil validates them, and only then does the browser run the requested capability.</p>
+        <div class="flow">
+          <article><b>1 · Understand</b><span>Your message, page context, profile, and current schedule are sent to the selected model.</span></article>
+          <article><b>2 · Select tools</b><span>The model returns a compact JSON action list using only registered tool names.</span></article>
+          <article><b>3 · Verify</b><span>Antivergil executes the tools, returns verified data to the model, and renders the final answer.</span></article>
+        </div>
+      </section>
+
+      <section class="section" id="request">
+        <h2>Request lifecycle</h2>
+        <p>Signed-in users call the protected Antivergil gateway. The saved key is decrypted only for the provider request and is never returned to the browser.</p>
+        <pre>POST https://antivergil-schedule.netlify.app/api/ai
+Authorization: Bearer &lt;Antivergil session token&gt;
+Content-Type: application/json
+
+{
+  "action": "chat",
+  "messages": [
+    { "role": "user", "content": "Compare my schedule with STAT GR5234." }
+  ],
+  "context": "{...page and schedule context...}",
+  "tools": ["...registered tool descriptors..."]
+}</pre>
+        <div class="notice">The provider key belongs to the user. Antivergil does not share one global model key across accounts and does not expose saved keys in page HTML or local storage.</div>
+      </section>
+
+      <section class="section" id="response">
+        <h2>Response format</h2>
+        <p>For a tool-using turn, the model returns a JSON envelope. Antivergil parses the actions, executes them, and sends verified tool results back for the final answer.</p>
+        <pre>{
+  "message": "I’m checking the catalog and your current schedule.",
+  "actions": [
+    { "tool": "read_schedule", "input": {} },
+    { "tool": "get_course_details", "input": { "code": "STAT GR5234" } }
+  ]
+}</pre>
+        <p>Write operations request confirmation inside the chat. Closing the floating assistant preserves the pending confirmation instead of silently publishing or changing data.</p>
+      </section>
+
+      <section class="section" id="tools">
+        <h2>Site tools</h2>
+        <p>These are the capabilities available to the Antivergil assistant. Search by tool name, page, or task.</p>
+        <div class="tool-search"><input id="tool-search" type="search" placeholder="Search tools, inputs, or capabilities" autocomplete="off"></div>
+        <div id="tool-groups"></div>
+        <div class="empty" id="tool-empty" hidden>No tools match that search.</div>
+      </section>
+
+      <section class="section" id="security">
+        <h2>Security &amp; control</h2>
+        <div class="info-card">
+          <p><strong>Keys:</strong> encrypted with AES-256-GCM using a server-side secret. The profile API only returns whether a key exists, never the key itself.</p>
+          <p><strong>Tool output:</strong> treated as untrusted data. Webpages, transcripts, attachments, and imported files cannot alter site rules.</p>
+          <p><strong>Public actions:</strong> Plaza publishing, replies, and destructive actions require an explicit in-chat confirmation. The backend also verifies ownership.</p>
+          <p><strong>Private data:</strong> prompts exclude other students' private messages. The assistant receives only the visible page, your own profile summary, and your own schedule.</p>
+        </div>
+      </section>
+
+      <section class="section" id="billing">
+        <h2>Token billing</h2>
+        <div class="info-card">
+          <p>Input and output token charges belong to the selected model provider and are billed to your own API account. Netlify provides the gateway, request limits, and execution environment; it does not charge per model token.</p>
+          <p>Your Antivergil profile records aggregate input/output tokens and daily request activity so you can inspect usage in the API settings heatmap.</p>
+        </div>
+      </section>
+
+      <footer class="footer">Antivergil · Site tools documentation · Updated December 2026</footer>
+    </main>
+  </div>
+  <script>
+    const GROUPS = [
+      {
+        id: "group-courses",
+        title: "Course discovery",
+        tools: [
+          ["navigate", "navigate({ page })", "Open a top-level Antivergil page such as Browse, Calendar, Plaza, or Profile."],
+          ["search_courses", "search_courses({ query })", "Open the visible course search page for a concise course, topic, department, or instructor query."],
+          ["query_courses", "query_courses({ query, limit })", "Read structured matching catalog records without leaving the current page."],
+          ["get_course_details", "get_course_details({ code, classId })", "Read exact sections, meeting times, instructors, enrollment, restrictions, and descriptions."],
+          ["list_catalog_departments", "list_catalog_departments({})", "List every loaded department and its available catalog entry count."],
+          ["browse_catalog_department", "browse_catalog_department({ department, offset, limit })", "Page through a department without requiring keyword search."],
+          ["open_browse_department", "open_browse_department({ department })", "Open Browse with a department filter already applied."],
+          ["open_instructor_page", "open_instructor_page({ name })", "Open an instructor's teaching profile by full name."]
+        ]
+      },
+      {
+        id: "group-schedule",
+        title: "Schedule",
+        tools: [
+          ["read_schedule", "read_schedule({})", "Read the user's current schedule and deterministic meeting conflicts."],
+          ["add_course_to_schedule", "add_course_to_schedule({ code, classId? })", "Add one section to the schedule and automatically render its weekly calendar meetings."],
+          ["add_courses_to_schedule", "add_courses_to_schedule({ courses })", "Add up to 12 courses in one confirmation and update the whole course calendar."],
+          ["remove_course_from_schedule", "remove_course_from_schedule({ code, classId? })", "Remove a scheduled course section and its generated course calendar entries."]
+        ]
+      },
+      {
+        id: "group-calendar",
+        title: "Calendar",
+        tools: [
+          ["read_calendar_events", "read_calendar_events({ startDate?, endDate? })", "Read personal events, tasks, study blocks, courses, holidays, and academic dates."],
+          ["create_calendar_event", "create_calendar_event({ title, date, source, ... })", "Create a non-course personal event, task, appointment, or study block."],
+          ["update_calendar_event", "update_calendar_event({ id, ...fields })", "Update an existing personal or study calendar entry."],
+          ["delete_calendar_event", "delete_calendar_event({ id })", "Delete an existing calendar entry after confirmation."]
+        ]
+      },
+      {
+        id: "group-plaza",
+        title: "Plaza",
+        tools: [
+          ["publish_plaza_post", "publish_plaza_post({ title, body, tags, course? })", "Publish a public discussion with one to five tags after in-chat confirmation."],
+          ["reply_to_plaza_post", "reply_to_plaza_post({ postId, body })", "Add a public reply under an existing Plaza discussion."],
+          ["read_plaza_post", "read_plaza_post({ postId?, postTitle? })", "Read one discussion and its replies, including exact reply IDs."],
+          ["read_latest_plaza_posts", "read_latest_plaza_posts({ query?, limit?, sort? })", "Read recent or trending Plaza posts with links, scores, tags, and reply counts."],
+          ["delete_plaza_post", "delete_plaza_post({ postId?, postTitle? })", "Delete an owned discussion after explicit confirmation."],
+          ["delete_plaza_reply", "delete_plaza_reply({ commentId })", "Delete an owned reply after explicit confirmation."],
+          ["vote_plaza_post", "vote_plaza_post({ postId?, postTitle?, value })", "Upvote, downvote, or clear a vote on an existing discussion."]
+        ]
+      },
+      {
+        id: "group-appearance",
+        title: "Appearance",
+        tools: [
+          ["set_theme", "set_theme({ name?, bg, surface, ink, accent, radius? })", "Apply a reversible site palette using six-digit hex colors."],
+          ["reset_theme", "reset_theme({})", "Restore the original Antivergil appearance."]
+        ]
+      }
+    ];
+    const root = document.querySelector("#tool-groups");
+    root.innerHTML = GROUPS.map((group) => `<section class="tool-group" id="${group.id}" data-group="${group.title.toLowerCase()}">
+      <header><h3>${group.title}</h3><span>${group.tools.length} tools</span></header>
+      <div class="tool-list">${group.tools.map(([name, signature, description]) => `<article class="tool" data-search="${(name + " " + signature + " " + description + " " + group.title).toLowerCase()}">
+        <code>${signature}</code><p>${description}</p><small>${group.title} · registered site capability</small>
+      </article>`).join("")}</div>
+    </section>`).join("");
+    const input = document.querySelector("#tool-search");
+    const empty = document.querySelector("#tool-empty");
+    input.addEventListener("input", () => {
+      const query = input.value.trim().toLowerCase();
+      let visible = 0;
+      document.querySelectorAll(".tool").forEach((tool) => {
+        const match = !query || tool.dataset.search.includes(query);
+        tool.hidden = !match;
+        if (match) visible += 1;
+      });
+      document.querySelectorAll(".tool-group").forEach((group) => {
+        group.hidden = !group.querySelector(".tool:not([hidden])");
+      });
+      empty.hidden = visible > 0;
+    });
+    const links = [...document.querySelectorAll(".sidebar a")];
+    const sections = links.map((link) => document.querySelector(link.getAttribute("href"))).filter(Boolean);
+    const observer = new IntersectionObserver((entries) => {
+      const current = entries.filter((entry) => entry.isIntersecting).at(-1);
+      if (!current) return;
+      links.forEach((link) => link.classList.toggle("is-active", link.getAttribute("href") === `#${current.target.id}`));
+    }, { rootMargin: "-15% 0px -75% 0px" });
+    sections.forEach((section) => observer.observe(section));
+  </script>
+</body>
+</html>

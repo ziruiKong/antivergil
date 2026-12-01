@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.5.5";
+  const VERSION = "1.6.0";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -1443,6 +1443,37 @@
     return cleaned;
   }
 
+  function typeMessageBody(body, text, onComplete = () => {}) {
+    const source = String(text || "");
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (!source || reduceMotion) {
+      setMessageBody(body, source);
+      onComplete();
+      return;
+    }
+    const characters = Array.from(source);
+    const started = performance.now();
+    const duration = Math.min(1800, Math.max(520, characters.length * 1.8));
+    const tick = (now) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const visible = Math.max(1, Math.ceil(characters.length * progress));
+      setMessageBody(body, characters.slice(0, visible).join(""));
+      if (progress < 1) {
+        const cursor = document.createElement("span");
+        cursor.className = "av-ai-typing-cursor";
+        cursor.setAttribute("aria-hidden", "true");
+        body.append(cursor);
+        scrollTranscript(body.closest(".av-ai-message"));
+        requestAnimationFrame(tick);
+      } else {
+        setMessageBody(body, source);
+        onComplete();
+        scrollTranscript(body.closest(".av-ai-message"));
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+
   function decodeMarkupValue(value) {
     const textarea = document.createElement("textarea");
     textarea.innerHTML = String(value || "");
@@ -1859,19 +1890,23 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     });
   }
 
-  function addMessage(role, content, { error = false, actionNote = "", welcome = false } = {}) {
+  function addMessage(role, content, { error = false, actionNote = "", welcome = false, typewriter = false } = {}) {
     const displayContent = parseDsmlCalls(String(content || "")).message.trim();
     if (!displayContent && !actionNote) return null;
     const message = document.createElement("div");
     message.className = `av-ai-message ${role === "user" ? "is-user" : "is-assistant"}${error ? " is-error" : ""}${welcome ? " is-welcome" : ""}`;
     const body = document.createElement("div");
     body.className = "av-ai-message-body";
-    setMessageBody(body, displayContent);
-    if (actionNote) {
-      const note = document.createElement("span");
+    const note = actionNote ? document.createElement("span") : null;
+    if (note) {
       note.className = "av-ai-action-note";
       note.textContent = actionNote;
-      body.append(note);
+    }
+    if (typewriter && role === "assistant" && !error && !welcome) {
+      typeMessageBody(body, displayContent, () => { if (note) body.append(note); });
+    } else {
+      setMessageBody(body, displayContent);
+      if (note) body.append(note);
     }
     message.append(body);
     transcript.append(message);
@@ -2468,6 +2503,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           <div class="av-ai-setup-kicker"><span>MODEL GATEWAY</span><span class="av-ai-connection-state${isConnected ? " is-connected" : ""}">${isConnected ? "Connected" : "Setup needed"}</span></div>
           <h2>Connect your model</h2>
           <p>${escapeHtml(storageCopy)}</p>
+          <a class="av-ai-docs-link" href="/api-docs/" target="_blank" rel="noopener">API &amp; tools documentation ↗</a>
         </div>
       </header>
       <section class="profile-ai-activity is-settings-card" data-ai-usage-activity aria-label="API usage activity" hidden></section>
@@ -3370,7 +3406,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     updateSendState();
     try {
       const reply = await runAgent();
-      addMessage("assistant", reply.message, { actionNote: reply.actionNote });
+      addMessage("assistant", reply.message, { actionNote: reply.actionNote, typewriter: true });
       state.messages.push({ role: "assistant", content: reply.message });
       persistConversation();
     } catch (error) {

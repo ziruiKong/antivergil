@@ -612,7 +612,7 @@
     const bodyText = String(post.body || "");
     const bodyPreviewLimit = 220;
     const canExpandBody = bodyText.length > 140;
-    return `<article class="plaza-post" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}">
+    return `<article class="plaza-post${post.canDelete ? " is-own" : ""}" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}">
       <div class="plaza-post-main">
         <div class="plaza-post-meta">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span><div class="plaza-post-menu-wrap">
           <button type="button" class="plaza-post-menu-trigger" data-plaza-post-menu="${esc(post.id)}" aria-label="Post actions" aria-expanded="${postMenuOpen}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.35"/><circle cx="10" cy="10" r="1.35"/><circle cx="16" cy="10" r="1.35"/></svg></button>
@@ -621,6 +621,12 @@
         <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
         <div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyExpanded ? bodyText : bodyText.slice(0, bodyPreviewLimit))}${!bodyExpanded && canExpandBody ? "<p>…</p>" : ""}</div>
         ${canExpandBody ? `<button type="button" class="plaza-expand-body" data-plaza-expand-body="${esc(post.id)}" aria-expanded="${bodyExpanded}">${bodyExpanded ? "Show less" : "Read full post"}</button>` : ""}
+        <div class="plaza-post-quick-actions">
+          <a class="plaza-post-permalink" href="/plaza/#post-${esc(post.id)}" aria-label="Open permalink to post ${esc(post.id)}">#post-${esc(post.id)}</a>
+          <button type="button" data-plaza-copy-post="${esc(post.id)}">Copy</button>
+          <button type="button" data-plaza-copy-post-link="${esc(post.id)}">Copy link</button>
+          <button type="button" data-plaza-quote-post="${esc(post.id)}">Quote</button>
+        </div>
         ${post.course?.code ? `<div class="plaza-attached-course"><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
         <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div></div>
         <footer class="plaza-post-actions">
@@ -882,6 +888,23 @@
     }
   }
 
+  function quotePost(postId) {
+    const post = posts.find((item) => String(item.id) === String(postId));
+    if (!post) return;
+    expandedPosts.add(String(post.id));
+    persistExpandedPosts();
+    render();
+    requestAnimationFrame(() => {
+      const form = host.querySelector(`[data-plaza-inline-comment-form][data-post-id="${CSS.escape(String(post.id))}"]`);
+      const textarea = form?.querySelector("textarea");
+      if (!textarea) return;
+      textarea.value = `> ${String(post.title || "").trim()}\n\n`;
+      textarea.focus();
+      textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+      form.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }
+
   async function sharePost(post) {
     if (!post) return;
     const url = `${location.href.split("#")[0]}#post-${post.id}`;
@@ -929,6 +952,25 @@
         else expandedBodies.add(id);
         try { localStorage.setItem(expandedBodiesKey, JSON.stringify([...expandedBodies])); } catch {}
         render();
+        return;
+      }
+      const copyPost = event.target.closest("[data-plaza-copy-post]");
+      if (copyPost) {
+        const post = posts.find((item) => String(item.id) === String(copyPost.dataset.plazaCopyPost));
+        if (!post) return;
+        copyText(`${post.title}\n\n${post.body}\n\n${location.origin}/plaza/#post-${post.id}`, "Post copied.");
+        return;
+      }
+      const copyPostLink = event.target.closest("[data-plaza-copy-post-link]");
+      if (copyPostLink) {
+        const postId = copyPostLink.dataset.plazaCopyPostLink;
+        if (!posts.some((item) => String(item.id) === String(postId))) return;
+        copyText(`${location.origin}/plaza/#post-${postId}`, "Post link copied.");
+        return;
+      }
+      const quote = event.target.closest("[data-plaza-quote-post]");
+      if (quote) {
+        quotePost(quote.dataset.plazaQuotePost);
         return;
       }
       const close = event.target.closest("[data-plaza-close]");
