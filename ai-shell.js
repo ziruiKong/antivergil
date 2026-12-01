@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.6.1";
+  const VERSION = "1.6.2";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -1616,7 +1616,6 @@
         </div>
         <div class="av-ai-attachments" data-ai-attachments hidden></div>
         <form class="av-ai-composer" data-ai-form>
-          <button class="av-ai-menu-button" type="button" data-ai-menu aria-label="Open AI tools" aria-expanded="false">⋯</button>
           <button class="av-ai-attach" type="button" data-ai-attach aria-label="Attach a file">+</button>
           <input data-ai-file type="file" hidden multiple accept=".txt,.md,.csv,.json,.js,.ts,.jsx,.tsx,.html,.css,.xml,.yaml,.yml,.py,.java,.c,.cpp,.h,.sql,.log,image/png,image/jpeg,image/webp,image/gif">
           <input class="av-ai-input" data-ai-input type="text" maxlength="20000" autocomplete="off"
@@ -1625,11 +1624,6 @@
             <span>Send</span>
           </button>
         </form>
-        <div class="av-ai-menu-popover" data-ai-menu-popover hidden>
-          <button type="button" data-ai-new-chat>New chat</button>
-          <button type="button" data-ai-history>Chat history</button>
-          <button type="button" data-ai-menu-settings>API settings</button>
-        </div>
       </section>
       <button class="av-ai-launcher" data-ai-launcher type="button" aria-label="Open Antivergil assistant"
         aria-expanded="false" aria-controls="av-ai-panel">
@@ -1637,6 +1631,11 @@
         <span data-ai-initials aria-hidden="true"></span>
         <i class="av-ai-launcher-nib" aria-hidden="true"></i>
       </button>
+      <div class="av-ai-menu-popover" data-ai-menu-popover hidden>
+        <button type="button" data-ai-new-chat>New chat</button>
+        <button type="button" data-ai-history>Chat history</button>
+        <button type="button" data-ai-menu-settings>API settings</button>
+      </div>
     </div>`;
   document.body.append(host);
 
@@ -1653,7 +1652,6 @@
   const fileInput = host.querySelector("[data-ai-file]");
   const input = host.querySelector("[data-ai-input]");
   const send = host.querySelector(".av-ai-send");
-  const menuButton = host.querySelector("[data-ai-menu]");
   const menuPopover = host.querySelector("[data-ai-menu-popover]");
   const launcher = host.querySelector("[data-ai-launcher]");
   const head = host.querySelector(".av-ai-head");
@@ -2061,38 +2059,64 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     back.textContent = "Back to chat";
     back.addEventListener("click", openActiveChat);
     head.append(title, back);
+    const search = document.createElement("label");
+    search.className = "av-ai-history-search";
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.placeholder = "Search chats";
+    searchInput.autocomplete = "off";
+    searchInput.setAttribute("aria-label", "Search chat history");
+    search.append(searchInput);
     const list = document.createElement("div");
     list.className = "av-ai-history-list";
     const chats = state.chats.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    if (!chats.length) {
-      const empty = document.createElement("p");
-      empty.textContent = "No saved chats yet.";
-      list.append(empty);
-    }
-    for (const chat of chats) {
-      const row = document.createElement("div");
-      row.className = `av-ai-history-item${chat.id === state.activeChatId ? " is-active" : ""}`;
-      const open = document.createElement("button");
-      open.type = "button";
-      open.className = "av-ai-history-open";
-      const name = document.createElement("b");
-      name.textContent = chat.title || "New chat";
-      const meta = document.createElement("small");
-      meta.textContent = `${new Date(chat.updatedAt || chat.createdAt || Date.now()).toLocaleDateString()} · ${chat.messages?.length || 0} messages`;
-      open.append(name, meta);
-      open.addEventListener("click", () => openChat(chat.id));
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "av-ai-history-delete";
-      remove.textContent = "Delete";
-      remove.addEventListener("click", () => deleteChat(chat.id));
-      row.append(open, remove);
-      list.append(row);
-    }
-    history.append(head, list);
+    const renderHistory = () => {
+      const query = searchInput.value.trim().toLowerCase();
+      const filtered = chats.filter((chat) => {
+        if (!query) return true;
+        const content = (chat.messages || []).map((message) => {
+          if (typeof message.content === "string") return message.content;
+          return (Array.isArray(message.content) ? message.content : [])
+            .map((part) => part?.text || "")
+            .join(" ");
+        }).join(" ");
+        return `${chat.title || ""} ${content}`.toLowerCase().includes(query);
+      });
+      list.replaceChildren();
+      if (!filtered.length) {
+        const empty = document.createElement("p");
+        empty.textContent = chats.length ? "No matching chats." : "No saved chats yet.";
+        list.append(empty);
+        return;
+      }
+      for (const chat of filtered) {
+        const row = document.createElement("div");
+        row.className = `av-ai-history-item${chat.id === state.activeChatId ? " is-active" : ""}`;
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "av-ai-history-open";
+        const name = document.createElement("b");
+        name.textContent = chat.title || "New chat";
+        const meta = document.createElement("small");
+        meta.textContent = `${new Date(chat.updatedAt || chat.createdAt || Date.now()).toLocaleDateString()} · ${chat.messages?.length || 0} messages`;
+        open.append(name, meta);
+        open.addEventListener("click", () => openChat(chat.id));
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "av-ai-history-delete";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", () => deleteChat(chat.id));
+        row.append(open, remove);
+        list.append(row);
+      }
+    };
+    searchInput.addEventListener("input", renderHistory);
+    renderHistory();
+    history.append(head, search, list);
     transcript.append(history);
     hideMenu();
     positionPanel();
+    requestAnimationFrame(() => searchInput.focus());
   }
 
   function openChat(id) {
@@ -2452,13 +2476,11 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
 
   function hideMenu() {
     menuPopover.hidden = true;
-    menuButton?.setAttribute("aria-expanded", "false");
   }
 
-  function toggleMenu() {
-    const open = menuPopover.hidden;
-    menuPopover.hidden = !open;
-    menuButton?.setAttribute("aria-expanded", String(open));
+  function showAvatarMenu() {
+    if (!state.open || state.setup || dragState) return;
+    menuPopover.hidden = false;
   }
 
   function providerOptions(selected) {
@@ -3457,10 +3479,6 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     if (state.setup) leaveSettings();
     else showSettings();
   });
-  menuButton.addEventListener("click", (event) => {
-    event.stopPropagation();
-    toggleMenu();
-  });
   host.querySelector("[data-ai-new-chat]").addEventListener("click", startNewChat);
   host.querySelector("[data-ai-history]").addEventListener("click", showChatHistory);
   host.querySelector("[data-ai-menu-settings]").addEventListener("click", () => {
@@ -3551,6 +3569,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
 
   let hoverOpenTimer = 0;
   let hoverCloseTimer = 0;
+  let menuHoverTimer = 0;
   shell.addEventListener("pointerenter", () => {
     clearTimeout(hoverCloseTimer);
     clearTimeout(hoverOpenTimer);
@@ -3565,6 +3584,21 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     hoverCloseTimer = setTimeout(() => {
       if (!state.pinned && !panel.contains(document.activeElement)) closePanel();
     }, 420);
+  });
+  launcher.addEventListener("pointerenter", () => {
+    clearTimeout(menuHoverTimer);
+    if (state.open) showAvatarMenu();
+  });
+  launcher.addEventListener("pointerleave", () => {
+    clearTimeout(menuHoverTimer);
+    menuHoverTimer = setTimeout(() => {
+      if (!menuPopover.matches(":hover")) hideMenu();
+    }, 180);
+  });
+  menuPopover.addEventListener("pointerenter", () => clearTimeout(menuHoverTimer));
+  menuPopover.addEventListener("pointerleave", () => {
+    clearTimeout(menuHoverTimer);
+    menuHoverTimer = setTimeout(() => hideMenu(), 160);
   });
   panel.addEventListener("pointerenter", () => clearTimeout(hoverCloseTimer));
   panel.addEventListener("focusin", () => {
