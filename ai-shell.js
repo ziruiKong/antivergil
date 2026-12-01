@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.5.2";
+  const VERSION = "1.5.4";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -387,17 +387,14 @@
     } else {
       state.dailyUsage.push({ date, requests: 1, tokens: Math.max(0, Number(tokens) || 0) });
     }
-    renderProfileAiActivity();
+    renderUsageActivity();
   }
 
-  function renderProfileAiActivity() {
-    const host = document.querySelector("#profile-ai-activity");
-    if (!host || !["/profile", "/onboarding"].includes(location.pathname.replace(/\/+$/, ""))) {
-      if (host) host.hidden = true;
-      return;
-    }
+  function renderUsageActivity() {
+    const hosts = [...document.querySelectorAll("[data-ai-usage-activity]")];
+    if (!hosts.length) return;
     if (!user?.sub || !sessionToken()) {
-      host.hidden = true;
+      hosts.forEach((host) => { host.hidden = true; });
       return;
     }
     const usage = state.usage || {};
@@ -432,12 +429,11 @@
     const yearRequests = daily.reduce((sum, entry) => sum + (Number(entry.requests) || 0), 0);
     const yearTokens = daily.reduce((sum, entry) => sum + (Number(entry.tokens) || 0), 0);
     const allTimeRequests = Number(usage.requests || 0);
-    host.hidden = false;
-    host.innerHTML = `
+    const markup = `
       <header class="profile-ai-activity-head">
         <div>
           <span class="profile-ai-activity-kicker">AI ACTIVITY</span>
-          <h2 id="profile-ai-activity-title">${allTimeRequests.toLocaleString()} API requests all time</h2>
+          <h2>${allTimeRequests.toLocaleString()} API requests all time</h2>
         </div>
         <div class="profile-ai-activity-stats">
           <div><span>This year</span><b>${yearRequests.toLocaleString()}</b></div>
@@ -457,6 +453,10 @@
           : `Requests include chat, page guidance, suggestions, and safety checks. ${yearTokens.toLocaleString()} tokens tracked this year.`}</span>
         <span class="profile-ai-legend">Less ${[0, 1, 2, 3, 4].map((level) => `<i data-level="${level}"></i>`).join("")} More</span>
       </footer>`;
+    hosts.forEach((host) => {
+      host.hidden = false;
+      host.innerHTML = markup;
+    });
   }
 
   async function refreshAiProfile() {
@@ -465,11 +465,11 @@
       const result = await aiProfileRequest("GET");
       applyAiProfile(result.profile);
       state.dailyUsage = Array.isArray(result.dailyUsage) ? result.dailyUsage : [];
-      renderProfileAiActivity();
+      renderUsageActivity();
       return result.profile;
     } catch {
       state.dailyUsage = [];
-      renderProfileAiActivity();
+      renderUsageActivity();
       return null;
     }
   }
@@ -2459,9 +2459,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     launcher.setAttribute("aria-expanded", "true");
     clearTranscript();
     const saved = state.settings;
-    const providerLabel = PROVIDERS[saved.provider]?.label || "Provider";
     const isConnected = Boolean(state.hasServerKey || state.apiKey);
-    const compactUsage = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
     const storageCopy = sessionToken()
       ? "Encrypted in your AI profile and routed through the protected gateway. Usage is recorded automatically."
       : "Encrypted for this tab only. Sign in to save the key to your profile and record usage.";
@@ -2473,11 +2471,8 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           <p>${escapeHtml(storageCopy)}</p>
         </div>
       </header>
-      <div class="av-ai-usage" aria-label="Token usage">
-        <div><span>Tokens used</span><b>${compactUsage.format(Number(state.usage?.totalTokens) || 0)}</b></div>
-        <div><span>Requests</span><b>${Number(state.usage?.requests || 0).toLocaleString()}</b></div>
-        <div><span>Active provider</span><b>${escapeHtml(isConnected ? providerLabel : "Not connected")}</b></div>
-      </div>
+      <section class="profile-ai-activity is-settings-card" data-ai-usage-activity aria-label="API usage activity" hidden></section>
+      <div class="av-ai-config-heading"><span>MODEL CONNECTION</span><b>Provider and credentials</b></div>
       <div class="av-ai-field-grid">
         <label class="av-ai-field"><span class="av-ai-field-label">Provider</span><select name="provider">${providerOptions(saved.provider)}</select></label>
         <label class="av-ai-field"><span class="av-ai-field-label">Model</span><input name="model" list="av-ai-model-presets" value="${escapeHtml(saved.model)}" autocomplete="off" spellcheck="false"></label>
@@ -2504,6 +2499,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         <button class="av-ai-primary" type="submit">${isConnected ? "Save changes" : "Connect model"}</button>
       </div>
     </form>`);
+    renderUsageActivity();
     requestAnimationFrame(positionPanel);
     transcript.querySelector("[data-ai-setup]").addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -3436,7 +3432,10 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     showSettings();
   });
   document.addEventListener("click", (event) => {
-    if (!event.target.closest?.("#antivergil-ai")) hideMenu();
+    if (!event.target.closest?.("#antivergil-ai")) {
+      hideMenu();
+      if (state.open) closePanel();
+    }
   });
   host.querySelector("[data-ai-nudge-close]").addEventListener("click", hideNudge);
   nudgeCopy.addEventListener("click", () => {
@@ -3600,7 +3599,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     open: (options) => openPanel(options),
     close: closePanel,
     ask: submitMessage,
-    renderUsageActivity: renderProfileAiActivity,
+    renderUsageActivity,
     applyTheme,
     resetTheme,
     presets: () => Object.keys(THEME_PRESETS),

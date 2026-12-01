@@ -7864,32 +7864,24 @@ function renderMyPage() {
   const avatar = avatarUrl
     ? `<img src="${esc(avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
     : `<span>${esc(initialsOf(authUser))}</span>`;
-  const profileContent = profile
-    ? `<details class="my-profile-summary">
-        <summary>
-          <span class="my-profile-overline">Study profile</span>
-          <span class="my-profile-title">${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")} · ${esc(window.AntivergilProfile.majorLabel(profile))}</span>
-          <span class="my-profile-toggle">Details <span aria-hidden="true">＋</span></span>
-        </summary>
-        <div class="my-profile-expanded">
-          <div class="my-profile-copy">
-            <p><span>${esc(window.AntivergilProfile.schoolLabel(profile))}</span><i>·</i><span>${esc(profile.startYear)}–${esc(profile.graduationYear)}</span><i>·</i><span>${esc(window.AntivergilProfile.WORKLOAD_OPTIONS.find((item) => item.id === profile.workload)?.label || "Balanced")}</span></p>
-            <div class="my-profile-tags">${window.AntivergilProfile.interestLabels(profile).map((label) => `<span>${esc(label)}</span>`).join("")}</div>
+  const profileSummary = profile
+    ? `<section class="my-profile-section" aria-label="Study profile">
+        <details class="my-profile-summary">
+          <summary>
+            <span class="my-profile-overline">Study profile</span>
+            <span class="my-profile-title">${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")} · ${esc(window.AntivergilProfile.majorLabel(profile))}</span>
+            <span class="my-profile-toggle">Details <span aria-hidden="true">＋</span></span>
+          </summary>
+          <div class="my-profile-expanded">
+            <div class="my-profile-copy">
+              <p><span>${esc(window.AntivergilProfile.schoolLabel(profile))}</span><i>·</i><span>${esc(profile.startYear)}–${esc(profile.graduationYear)}</span><i>·</i><span>${esc(window.AntivergilProfile.WORKLOAD_OPTIONS.find((item) => item.id === profile.workload)?.label || "Balanced")}</span></p>
+              <div class="my-profile-tags">${window.AntivergilProfile.interestLabels(profile).map((label) => `<span>${esc(label)}</span>`).join("")}</div>
+            </div>
           </div>
-        </div>
-      </details>
-      <a class="my-edit-profile" href="/onboarding/?edit=1"><span>Edit profile</span></a>`
-    : `<div class="my-profile-empty"><b>Study profile</b><span>Add your program and interests to personalize Antivergil.</span><a href="/onboarding/?edit=1">Complete profile</a></div>`;
-  const profileSummary = `<section class="my-profile-section" aria-label="Profile and AI activity">
-      <div class="my-profile-tabs" role="tablist" aria-label="Profile card views">
-        <button type="button" role="tab" aria-selected="true" class="is-active" data-profile-card-tab="profile">Profile</button>
-        <button type="button" role="tab" aria-selected="false" data-profile-card-tab="activity">AI activity</button>
-      </div>
-      <div class="my-profile-card-panel" data-profile-card-panel="profile">${profileContent}</div>
-      <div class="my-profile-card-panel" data-profile-card-panel="activity" hidden>
-        <section class="profile-ai-activity is-profile-card" id="profile-ai-activity" aria-labelledby="profile-ai-activity-title" hidden></section>
-      </div>
-    </section>`;
+        </details>
+        <a class="my-edit-profile" href="/onboarding/?edit=1"><span>Edit profile</span></a>
+      </section>`
+    : "";
   host.innerHTML = `
     <details class="profile-notice">
       <summary aria-label="Read the user notice"><span>About this project</span></summary>
@@ -7972,21 +7964,6 @@ function renderMyPage() {
       </div>
       <button class="btn small ghost" type="button" data-my-signout>Sign out</button>
     </div>`;
-  requestAnimationFrame(() => window.AntivergilAI?.renderUsageActivity?.());
-  host.querySelectorAll("[data-profile-card-tab]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const selected = button.dataset.profileCardTab;
-      host.querySelectorAll("[data-profile-card-tab]").forEach((item) => {
-        const active = item === button;
-        item.classList.toggle("is-active", active);
-        item.setAttribute("aria-selected", String(active));
-      });
-      host.querySelectorAll("[data-profile-card-panel]").forEach((panel) => {
-        panel.hidden = panel.dataset.profileCardPanel !== selected;
-      });
-      if (selected === "activity") window.AntivergilAI?.renderUsageActivity?.();
-    });
-  });
   const friendsMount = host.querySelector("#my-friends-mount");
   host.dataset.pointLevel = level.id;
   syncProfileRecord();

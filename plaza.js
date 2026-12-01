@@ -610,8 +610,8 @@
     const threadExpanded = expandedPosts.has(String(post.id));
     const bodyExpanded = expandedBodies.has(String(post.id));
     const bodyText = String(post.body || "");
-    const bodyPreviewLimit = 420;
-    const canExpandBody = bodyText.length > bodyPreviewLimit;
+    const bodyPreviewLimit = 220;
+    const canExpandBody = bodyText.length > 140;
     return `<article class="plaza-post" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}">
       <div class="plaza-post-main">
         <div class="plaza-post-meta">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span><div class="plaza-post-menu-wrap">
@@ -621,7 +621,7 @@
         <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
         <div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyExpanded ? bodyText : bodyText.slice(0, bodyPreviewLimit))}${!bodyExpanded && canExpandBody ? "<p>…</p>" : ""}</div>
         ${canExpandBody ? `<button type="button" class="plaza-expand-body" data-plaza-expand-body="${esc(post.id)}" aria-expanded="${bodyExpanded}">${bodyExpanded ? "Show less" : "Read full post"}</button>` : ""}
-        ${post.course?.code ? `<div class="plaza-attached-course"><span>Course</span><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
+        ${post.course?.code ? `<div class="plaza-attached-course"><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
         <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div></div>
         <footer class="plaza-post-actions">
           <div class="plaza-votes" aria-label="Post score">
@@ -679,7 +679,7 @@
       <div class="plaza-detail-author">${avatar(post, "is-large")}<div><b>${esc(post.name)}</b><span>${esc(relativeTime(post.createdAt))}</span></div></div>
       <h2 id="plaza-post-title">${esc(post.title)}</h2>
       <div class="plaza-detail-copy">${postMarkdown(post.body)}</div>
-      ${post.course?.code ? `<div class="plaza-attached-course is-detail"><span>Course</span><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
+      ${post.course?.code ? `<div class="plaza-attached-course is-detail"><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
       <div class="plaza-detail-votes"><button type="button" data-plaza-vote="1" data-detail-vote class="${post.myVote === 1 ? "is-active" : ""}">↑ Upvote</button><b>${post.score}</b><button type="button" data-plaza-vote="-1" data-detail-vote class="${post.myVote === -1 ? "is-active" : ""}">↓</button></div>
       <section class="plaza-comments"><h3>${thread.length} ${thread.length === 1 ? "comment" : "comments"}</h3>
         ${thread.length ? thread.map((comment) => `<article class="plaza-comment">${avatar(comment)}<div><header><b>${esc(comment.name)}</b><time>${esc(relativeTime(comment.createdAt))}</time></header><div class="plaza-comment-copy">${postMarkdown(comment.body)}</div></div></article>`).join("") : '<p class="plaza-comment-empty">No comments yet. Add the first useful answer.</p>'}

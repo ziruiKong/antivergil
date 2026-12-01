@@ -19950,13 +19950,15 @@ body[data-view="community"] #view-community #community-chat-root .community-layo
   mask-image: none;
 }
 .plaza-expand-body {
-  margin: -5px 0 13px;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  margin: -3px 0 13px;
+  padding: 3px 0;
   border: 0;
   border-bottom: 1px solid currentColor;
   background: transparent;
   color: #4f625d;
-  font: 600 9px/1.6 var(--sa-font);
+  font: 650 9.5px/1.4 var(--sa-font);
   cursor: pointer;
 }
 .plaza-expand-body:hover {
@@ -20651,20 +20653,19 @@ body[data-view="community"] #community-plaza-root .plaza-comment p {
 .plaza-attached-course {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   width: fit-content;
   max-width: 100%;
   margin: 0 0 10px;
-  padding: 7px 10px;
-  border: 1.5px solid #1b1b19;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border: 1px solid #1b1b19;
+  border-radius: 5px;
   background: transparent;
   color: #1b1b19;
 }
-.plaza-attached-course > span { color: #1b1b19; font: 650 8px/1 var(--font); opacity: .62; text-transform: uppercase; }
-.plaza-attached-course b { color: #1b1b19; font: 700 10px/1 var(--font); }
-.plaza-attached-course em { overflow: hidden; color: #1b1b19; font: 11px/1.25 var(--font); font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
-.plaza-attached-course.is-detail { margin-top: 16px; }
+.plaza-attached-course b { color: #1b1b19; font: 700 9px/1 var(--font); }
+.plaza-attached-course em { overflow: hidden; color: #1b1b19; font: 10px/1.2 var(--font); font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.plaza-attached-course.is-detail { margin-top: 12px; }
 @media (max-width: 640px) {
   .plaza-create-dialog .plaza-compose-form { max-height: calc(100dvh - 24px); overflow-y: auto; }
   .plaza-compose-head { top: 14px; right: 12px; }
@@ -20981,97 +20982,6 @@ body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-t
 }
 body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-section > .my-edit-profile {
   justify-self: start;
-}
-
-.my-profile-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid #d9d8d0;
-  border-radius: 7px;
-  background: var(--my-inset, #f1f0eb);
-}
-
-.my-profile-tabs button {
-  min-height: 28px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: #676961;
-  font: 600 9px/1 var(--font);
-  cursor: pointer;
-}
-
-.my-profile-tabs button.is-active {
-  background: #fff;
-  color: #1d1d1b;
-  box-shadow: 0 1px 3px rgba(18, 18, 18, .1);
-}
-
-.my-profile-tabs button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.my-profile-card-panel {
-  display: grid;
-  min-width: 0;
-  gap: 14px;
-}
-
-.my-profile-card-panel[hidden] {
-  display: none !important;
-}
-
-.my-profile-empty {
-  display: grid;
-  gap: 6px;
-}
-
-.my-profile-empty b { font: 650 13px/1.2 var(--font); }
-.my-profile-empty span { color: #6c6e66; font: 11px/1.55 var(--font); }
-.my-profile-empty a { color: #384f42; font: 650 10px/1.4 var(--font); text-underline-offset: 2px; }
-
-body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card .profile-ai-activity-head {
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card h2 {
-  font-size: 16px;
-  line-height: 1.2;
-}
-
-body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card .profile-ai-activity-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  width: 100%;
-}
-
-body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card .profile-ai-activity-stats > div {
-  min-width: 0;
-  text-align: left;
-}
-
-body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card .profile-ai-activity-foot {
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
 }
 
 @media (max-width: 920px) {

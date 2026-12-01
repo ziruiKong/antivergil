@@ -1688,3 +1688,119 @@ html[data-av-ai-theme="on"] .search-suggest {
   .profile-ai-activity-stats { width: 100%; }
   .profile-ai-activity-stats > div { flex: 1; text-align: left; }
 }
+
+.av-ai-setup {
+  width: min(100%, 620px);
+}
+
+.av-ai-config-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 1px;
+  padding-top: 1px;
+  color: var(--av-ai-muted);
+}
+
+.av-ai-config-heading span {
+  font: 650 7.5px/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .12em;
+}
+
+.av-ai-config-heading b {
+  color: var(--av-ai-ink);
+  font-size: 10px;
+  font-weight: 620;
+}
+
+.profile-ai-activity.is-settings-card {
+  width: 100%;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid rgba(25, 25, 23, 0.14);
+  border-radius: 12px;
+  background: rgba(25, 25, 23, 0.022);
+  box-shadow: none;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-activity-head {
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.profile-ai-activity.is-settings-card h2 {
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-activity-kicker {
+  margin-bottom: 4px;
+  font-size: 7px;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-activity-stats {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 12px;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-activity-stats > div {
+  min-width: 64px;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-activity-stats b {
+  font-size: 11px;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-heatmap-shell {
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 6px;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-weekdays {
+  grid-template-rows: repeat(7, 9px);
+  gap: 2px;
+  padding-top: 18px;
+  font-size: 7px;
+  line-height: 9px;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-months {
+  grid-template-columns: repeat(var(--weeks), 9px);
+  column-gap: 2px;
+  height: 15px;
+  font-size: 7px;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-grid {
+  grid-template-columns: repeat(var(--weeks), 9px);
+  grid-template-rows: repeat(7, 9px);
+  gap: 2px;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-cell,
+.profile-ai-activity.is-settings-card .profile-ai-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.profile-ai-activity.is-settings-card .profile-ai-activity-foot {
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 7.5px;
+}
+
+@media (max-width: 640px) {
+  .profile-ai-activity.is-settings-card .profile-ai-activity-head,
+  .profile-ai-activity.is-settings-card .profile-ai-activity-foot {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .profile-ai-activity.is-settings-card .profile-ai-activity-stats {
+    width: 100%;
+  }
+}
