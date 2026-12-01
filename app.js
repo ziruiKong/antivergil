@@ -6879,10 +6879,12 @@ function renderRailBrand() {
     btn.setAttribute("aria-label", "Account");
     const chosenAvatar = currentProfile()?.avatarUrl || authUser.avatarUrl;
     const accountAvatar = allowedAvatar(chosenAvatar) ? chosenAvatar : authUser.picture;
+    btn.style.cssText = accountAvatar && accountAvatar !== authUser.picture ? avatarFrameStyle(accountAvatar) : "";
     btn.innerHTML = accountAvatar
       ? `<img src="${esc(accountAvatar)}" alt="" referrerpolicy="no-referrer" />`
       : `<span class="topbar-initials">${esc(initialsOf(authUser))}</span>`;
   } else {
+    btn.style.cssText = "";
     btn.classList.remove("is-user");
     btn.title = "Sign in";
     btn.setAttribute("aria-label", "Sign in");
@@ -7276,8 +7278,37 @@ const AVATAR_BUILDER_DEFAULT = {
   skinColor: "e8b894",
   backgroundColor: "e9e6dd",
   flip: "none",
+  avatarX: 0,
+  avatarY: 0,
 };
 let avatarBuilderState = null;
+
+function clampAvatarPosition(value) {
+  return Math.min(30, Math.max(-30, Math.round(Number(value) || 0)));
+}
+
+function avatarFrameState(avatarUrl) {
+  const state = { x: 0, y: 0, background: "" };
+  try {
+    const url = new URL(avatarUrl);
+    const background = url.searchParams.get("backgroundColor");
+    if (background === "transparent") state.background = "transparent";
+    else if (/^[0-9a-f]{6}$/i.test(background || "")) state.background = `#${background}`;
+    const frame = new URLSearchParams(url.hash.slice(1));
+    state.x = clampAvatarPosition(frame.get("ax"));
+    state.y = clampAvatarPosition(frame.get("ay"));
+  } catch {}
+  return state;
+}
+
+function avatarFrameStyle(avatarUrl) {
+  const frame = avatarFrameState(avatarUrl);
+  return [
+    `--avatar-x:${frame.x}%`,
+    `--avatar-y:${frame.y}%`,
+    frame.background ? `--avatar-background:${frame.background}` : "",
+  ].filter(Boolean).join(";");
+}
 
 function avatarBuilderUrl(state, size = 256) {
   const params = new URLSearchParams({
@@ -7302,7 +7333,13 @@ function avatarBuilderUrl(state, size = 256) {
       params.set(probability, "100");
     }
   }
-  return `https://api.dicebear.com/9.x/adventurer/png?${params}`;
+  const frame = new URLSearchParams();
+  const avatarX = clampAvatarPosition(state.avatarX);
+  const avatarY = clampAvatarPosition(state.avatarY);
+  if (avatarX) frame.set("ax", String(avatarX));
+  if (avatarY) frame.set("ay", String(avatarY));
+  const hash = frame.toString();
+  return `https://api.dicebear.com/9.x/adventurer/png?${params}${hash ? `#${hash}` : ""}`;
 }
 
 function isAllowedDiceBearAvatar(url) {
@@ -7444,29 +7481,34 @@ function renderMyPage() {
         <p>The “anti” in Antivergil is intended to suggest a contrast with the more formal experience of Vergil: a lighter, more relaxed way to explore course information. It is not intended to express opposition to the university. The name was also chosen with the logo and visual design in mind; if it causes any offense, we hope you will understand the intention behind it.</p>
       </div>
     </details>
-    <header class="my-hero">
-      <div class="my-identity">
-        <span class="my-avatar-wrap">
-          <button class="my-avatar" type="button" data-open-avatar-builder aria-label="Edit profile avatar" title="Edit profile avatar">${avatar}</button>
-        </span>
-        <div class="my-identity-copy">
-          <div class="my-name-row">
-            <h1>${esc(authUser.name || "Antivergil user")}</h1>
-            <span class="my-level-icon" data-profile-level title="Level ${level.level} · ${esc(level.label)}"><span>Lv.${level.level}</span></span>
+    <div class="my-overview-grid">
+      <header class="my-hero">
+        <div class="my-identity">
+          <span class="my-avatar-wrap">
+            <button class="my-avatar" type="button" data-open-avatar-builder aria-label="Edit profile avatar" title="Edit profile avatar"${avatarUrl ? ` style="${avatarFrameStyle(avatarUrl)}"` : ""}>${avatar}</button>
+          </span>
+          <div class="my-identity-copy">
+            <div class="my-name-row">
+              <h1>${esc(authUser.name || "Antivergil user")}</h1>
+              <button class="my-name-edit" type="button" data-edit-display-name aria-label="Change display name" title="Change display name">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 11.8-.5 1.7 1.7-.5 7.4-7.4-1.2-1.2L3 11.8Z"/><path d="m9.7 5.1 1.2 1.2"/></svg>
+              </button>
+              <span class="my-level-icon" data-profile-level title="Level ${level.level} · ${esc(level.label)}"><span>Lv.${level.level}</span></span>
+            </div>
+          </div>
+          <div class="my-identity-meta">
+            <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
+            <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
+              <button type="button" data-copy-profile-friend-code aria-label="Copy friend code"${friendCode ? "" : " disabled"}>
+                <code>${esc(friendCode || (friendCodePending ? "Loading…" : "Unavailable"))}</code>
+              </button>
+            </span>
+            <a class="my-points-badge" href="/points/" data-profile-points aria-label="View point activity"><span>Points</span><b>${points}</b></a>
           </div>
         </div>
-        <div class="my-identity-meta">
-          <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
-          <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
-            <button type="button" data-copy-profile-friend-code aria-label="Copy friend code"${friendCode ? "" : " disabled"}>
-              <code>${esc(friendCode || (friendCodePending ? "Loading…" : "Unavailable"))}</code>
-            </button>
-          </span>
-          <a class="my-points-badge" href="/points/" data-profile-points aria-label="View point activity"><span>Points</span><b>${points}</b></a>
-        </div>
-      </div>
-    </header>
-    ${profileSummary}
+      </header>
+      ${profileSummary}
+    </div>
     <div id="my-friends-mount"></div>
     <div class="my-grid">
       <section class="my-panel my-schedule-panel">
@@ -7515,6 +7557,7 @@ function renderMyPage() {
   host.dataset.pointLevel = level.id;
   syncProfileRecord();
   host.querySelector("[data-open-avatar-builder]")?.addEventListener("click", () => openAvatarBuilder());
+  host.querySelector("[data-edit-display-name]")?.addEventListener("click", openDisplayNameEditor);
   host.querySelector("[data-copy-profile-friend-code]")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const code = String(window.CampusSocial?.getFriendCode?.() || "");
@@ -7575,11 +7618,127 @@ function renderMyPage() {
   host.querySelector("[data-my-signout]")?.addEventListener("click", signOut);
 }
 
+function openDisplayNameEditor() {
+  if (!authUser) return;
+  const fallbackPoints = Math.max(0, Number(window.CampusSocial?.getPoints?.()) || 0);
+  const fallbackCount = Math.max(0, Number(window.CampusSocial?.getNameChangeCount?.()) || 0);
+  let currentName = String(authUser.name || "Student");
+  let points = fallbackPoints;
+  let nameChangeCount = fallbackCount;
+
+  $("#modal-body").innerHTML = `<section class="profile-name-editor" aria-labelledby="profile-name-editor-title">
+    <header>
+      <span>Account identity</span>
+      <h2 id="profile-name-editor-title">Change display name</h2>
+      <p>Your name appears on your profile, in Community, and on Plaza posts and replies.</p>
+    </header>
+    <form data-display-name-form>
+      <label class="profile-name-field">
+        <span>Display name</span>
+        <input name="displayName" type="text" maxlength="40" autocomplete="nickname" spellcheck="false" required value="${esc(currentName)}">
+        <small><span data-display-name-count>${Array.from(currentName).length}</span> / 40</small>
+      </label>
+      <div class="profile-name-rule" aria-live="polite">
+        <strong data-display-name-cost></strong>
+        <span data-display-name-balance></span>
+      </div>
+      <p class="profile-name-message" data-display-name-message role="status"></p>
+      <footer>
+        <button type="button" data-close-display-name>Cancel</button>
+        <button type="submit" class="is-primary" data-save-display-name>Save name</button>
+      </footer>
+    </form>
+  </section>`;
+  $("#modal").hidden = false;
+  document.body.style.overflow = "hidden";
+  document.documentElement.style.overflow = "hidden";
+
+  const form = $("[data-display-name-form]");
+  const input = form?.elements.displayName;
+  const message = $("[data-display-name-message]");
+  const save = $("[data-save-display-name]");
+  const countLabel = $("[data-display-name-count]");
+  let saving = false;
+
+  const setMessage = (text = "", tone = "") => {
+    if (!message) return;
+    message.textContent = text;
+    message.dataset.tone = tone;
+  };
+  const syncAvailability = () => {
+    const value = String(input?.value || "").normalize("NFKC").replace(/\s+/g, " ").trim();
+    const count = Array.from(String(input?.value || "")).length;
+    if (countLabel) countLabel.textContent = String(count);
+    const unchanged = value === currentName;
+    const insufficient = !unchanged && nameChangeCount > 0 && points < 50;
+    $("[data-display-name-cost]").textContent = nameChangeCount === 0 ? "First name change is free" : "This change costs 50 pt";
+    $("[data-display-name-balance]").textContent = `You have ${points} pt`;
+    if (save) save.disabled = saving || !value || unchanged || insufficient;
+    if (unchanged) setMessage("Enter a different name to continue.");
+    else if (insufficient) setMessage("Earn 50 pt before changing your name again.", "error");
+    else if (message?.dataset.tone === "error") setMessage();
+  };
+
+  input?.addEventListener("input", syncAvailability);
+  $("[data-close-display-name]")?.addEventListener("click", () => closeModal({ restoreCoursePath: false }));
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (saving || !save || save.disabled) return;
+    const requestedName = String(input.value).normalize("NFKC").replace(/\s+/g, " ").trim();
+    if (!requestedName) {
+      setMessage("Enter a display name.", "error");
+      input.focus();
+      return;
+    }
+    if (!window.AntivergilScheduleCloud?.enabled || !window.AntivergilScheduleCloud?.rename) {
+      setMessage("Name changes are unavailable while the account service is offline.", "error");
+      return;
+    }
+    saving = true;
+    save.disabled = true;
+    save.textContent = "Saving…";
+    setMessage();
+    try {
+      const result = await window.AntivergilScheduleCloud.rename(authUser, requestedName);
+      authUser = { ...authUser, name: result.name || requestedName };
+      saveAuthUser(authUser);
+      window.CampusSocial?.setAccount(authUser, state.term);
+      closeModal({ restoreCoursePath: false });
+      renderRailBrand();
+      renderMyPage();
+      toast(result.chargedPoints ? `Name changed. ${result.chargedPoints} pt used.` : "Name changed. Your first change was free.");
+    } catch (error) {
+      saving = false;
+      save.disabled = false;
+      save.textContent = "Save name";
+      if (Number(error.payload?.points) >= 0) points = Number(error.payload.points) || 0;
+      if (error.payload?.insufficientPoints) nameChangeCount = Math.max(1, nameChangeCount);
+      setMessage(error.message || "The name could not be changed.", "error");
+      syncAvailability();
+    }
+  });
+  syncAvailability();
+  input?.focus({ preventScroll: true });
+  input?.select();
+
+  if (window.AntivergilScheduleCloud?.enabled && window.AntivergilScheduleCloud?.nameAccount) {
+    window.AntivergilScheduleCloud.nameAccount(authUser).then((result) => {
+      if (!form?.isConnected || saving) return;
+      currentName = String(result.name || currentName);
+      points = Math.max(0, Number(result.points) || 0);
+      nameChangeCount = Math.max(0, Number(result.nameChangeCount) || 0);
+      if (input && input.value === String(authUser.name || "")) input.value = currentName;
+      syncAvailability();
+    }).catch(() => {});
+  }
+}
+
 function openAvatarPicker() {
   const profile = currentProfile();
   const candidate = String(profile?.avatarUrl || authUser?.avatarUrl || "");
   const selected = allowedAvatar(candidate) ? candidate : "";
   const fallbackLabel = authUser?.picture ? "Use account photo" : "Use initials";
+  const customAvatarUrl = avatarBuilderUrl(avatarBuilderStateFromUrl(selected));
   $("#modal-body").innerHTML = `<section class="avatar-picker" aria-labelledby="avatar-picker-title">
     <header>
       <span>Profile appearance</span>
@@ -7591,8 +7750,8 @@ function openAvatarPicker() {
         <span>${esc(initialsOf(authUser))}</span>
         <small>${fallbackLabel}</small>
       </button>
-      <button type="button" class="avatar-choice avatar-choice-custom" data-open-avatar-builder>
-        <img src="${esc(avatarBuilderUrl(avatarBuilderStateFromUrl(selected)))}" alt="" loading="lazy" referrerpolicy="no-referrer">
+      <button type="button" class="avatar-choice avatar-choice-custom" data-open-avatar-builder style="${avatarFrameStyle(customAvatarUrl)}">
+        <img src="${esc(customAvatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">
         <span>Custom avatar</span>
       </button>
       ${AVATAR_CHOICES.map((avatar) => `<button type="button" class="avatar-choice${selected === avatar.url ? " is-selected" : ""}" data-profile-avatar="${esc(avatar.url)}" aria-pressed="${selected === avatar.url}" aria-label="${esc(avatar.category)} avatar ${esc(avatar.id.split("-").at(-1))}">
@@ -7636,6 +7795,9 @@ function avatarBuilderStateFromUrl(url) {
       if (params.has(key)) state[key] = params.get(key);
     }
     state.flip = params.get("flip") === "true" ? "horizontal" : "none";
+    const frame = new URLSearchParams(new URL(url).hash.slice(1));
+    state.avatarX = clampAvatarPosition(frame.get("ax"));
+    state.avatarY = clampAvatarPosition(frame.get("ay"));
   } catch {}
   return state;
 }
@@ -7674,8 +7836,24 @@ function openAvatarBuilder(nextState = null) {
     <div class="avatar-builder-layout">
       <div class="avatar-builder-side">
         <div class="avatar-builder-preview">
-          <img data-avatar-builder-preview alt="Custom avatar preview">
+          <div class="avatar-builder-preview-frame" data-avatar-drag-frame tabindex="0" aria-label="Drag or use arrow keys to adjust the avatar position">
+            <img data-avatar-builder-preview alt="Custom avatar preview" draggable="false">
+            <span class="avatar-builder-drag-hint">Drag to adjust</span>
+          </div>
           <button type="button" data-avatar-random><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.75" y="1.75" width="12.5" height="12.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="5.25" cy="5.25" r=".9" fill="currentColor"/><circle cx="10.75" cy="5.25" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="5.25" cy="10.75" r=".9" fill="currentColor"/><circle cx="10.75" cy="10.75" r=".9" fill="currentColor"/></svg><span>Surprise me</span></button>
+        </div>
+        <div class="avatar-builder-position">
+          <header><span>Adjust position</span><button type="button" data-avatar-position-reset>Reset</button></header>
+          <label>
+            <span>Horizontal</span>
+            <output data-avatar-position-output="x">0%</output>
+            <input type="range" min="-30" max="30" step="1" value="0" data-avatar-position="avatarX" aria-label="Horizontal avatar position">
+          </label>
+          <label>
+            <span>Vertical</span>
+            <output data-avatar-position-output="y">0%</output>
+            <input type="range" min="-30" max="30" step="1" value="0" data-avatar-position="avatarY" aria-label="Vertical avatar position">
+          </label>
         </div>
         ${avatarBuilderSwatches("backgroundColor", "Background")}
       </div>
@@ -7760,6 +7938,59 @@ function openAvatarBuilder(nextState = null) {
     event.currentTarget.textContent = `Mirror ${avatarBuilderState.flip === "horizontal" ? "on" : "off"}`;
     updateAvatarBuilderPreview();
   });
+  document.querySelectorAll("[data-avatar-position]").forEach((input) => {
+    input.addEventListener("input", () => {
+      avatarBuilderState[input.dataset.avatarPosition] = clampAvatarPosition(input.value);
+      updateAvatarBuilderPreview();
+    });
+  });
+  $("[data-avatar-position-reset]")?.addEventListener("click", () => {
+    avatarBuilderState.avatarX = 0;
+    avatarBuilderState.avatarY = 0;
+    updateAvatarBuilderPreview();
+  });
+  const dragFrame = $("[data-avatar-drag-frame]");
+  if (dragFrame) {
+    let drag = null;
+    dragFrame.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        startX: avatarBuilderState.avatarX,
+        startY: avatarBuilderState.avatarY,
+      };
+      dragFrame.setPointerCapture(event.pointerId);
+      dragFrame.classList.add("is-dragging");
+      event.preventDefault();
+    });
+    dragFrame.addEventListener("pointermove", (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const rect = dragFrame.getBoundingClientRect();
+      avatarBuilderState.avatarX = clampAvatarPosition(drag.startX + ((event.clientX - drag.x) / Math.max(1, rect.width)) * 100);
+      avatarBuilderState.avatarY = clampAvatarPosition(drag.startY + ((event.clientY - drag.y) / Math.max(1, rect.height)) * 100);
+      updateAvatarBuilderPreview();
+    });
+    const endDrag = (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      drag = null;
+      dragFrame.classList.remove("is-dragging");
+      if (dragFrame.hasPointerCapture(event.pointerId)) dragFrame.releasePointerCapture(event.pointerId);
+    };
+    dragFrame.addEventListener("pointerup", endDrag);
+    dragFrame.addEventListener("pointercancel", endDrag);
+    dragFrame.addEventListener("keydown", (event) => {
+      const keyStep = event.shiftKey ? 5 : 1;
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      if (event.key === "ArrowLeft") avatarBuilderState.avatarX = clampAvatarPosition(avatarBuilderState.avatarX - keyStep);
+      if (event.key === "ArrowRight") avatarBuilderState.avatarX = clampAvatarPosition(avatarBuilderState.avatarX + keyStep);
+      if (event.key === "ArrowUp") avatarBuilderState.avatarY = clampAvatarPosition(avatarBuilderState.avatarY - keyStep);
+      if (event.key === "ArrowDown") avatarBuilderState.avatarY = clampAvatarPosition(avatarBuilderState.avatarY + keyStep);
+      event.preventDefault();
+      updateAvatarBuilderPreview();
+    });
+  }
   $("[data-avatar-random]")?.addEventListener("click", () => {
     const randomized = {};
     for (const [key, values] of Object.entries(AVATAR_BUILDER_OPTIONS)) {
@@ -7784,7 +8015,30 @@ function openAvatarBuilder(nextState = null) {
     try {
       const response = await fetch(avatarBuilderUrl(avatarBuilderState, 512));
       if (!response.ok) throw new Error("Avatar export failed.");
-      const objectUrl = URL.createObjectURL(await response.blob());
+      const sourceUrl = URL.createObjectURL(await response.blob());
+      const image = new Image();
+      image.src = sourceUrl;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Avatar export failed.");
+      context.fillStyle = avatarBuilderState.backgroundColor === "transparent"
+        ? "#e9e6dd"
+        : `#${avatarBuilderState.backgroundColor}`;
+      context.fillRect(0, 0, 512, 512);
+      context.drawImage(
+        image,
+        (clampAvatarPosition(avatarBuilderState.avatarX) / 100) * 512,
+        (clampAvatarPosition(avatarBuilderState.avatarY) / 100) * 512,
+        512,
+        512,
+      );
+      const objectUrl = await new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => blob ? resolve(URL.createObjectURL(blob)) : reject(new Error("Avatar export failed.")), "image/png");
+      });
+      URL.revokeObjectURL(sourceUrl);
       const link = document.createElement("a");
       link.href = objectUrl;
       link.download = `antivergil-avatar-${new Date().toISOString().slice(0, 10)}.png`;
@@ -7807,7 +8061,21 @@ function openAvatarBuilder(nextState = null) {
 function updateAvatarBuilderPreview() {
   const preview = $("[data-avatar-builder-preview]");
   if (!preview || !avatarBuilderState) return;
-  preview.src = avatarBuilderUrl(avatarBuilderState);
+  const avatarUrl = avatarBuilderUrl(avatarBuilderState);
+  preview.src = avatarUrl;
+  const frame = $("[data-avatar-drag-frame]");
+  if (frame) {
+    frame.style.cssText = avatarFrameStyle(avatarUrl);
+    frame.classList.toggle("has-transparent-background", avatarBuilderState.backgroundColor === "transparent");
+  }
+  document.querySelectorAll("[data-avatar-position]").forEach((input) => {
+    input.value = String(avatarBuilderState[input.dataset.avatarPosition] || 0);
+  });
+  document.querySelectorAll("[data-avatar-position-output]").forEach((output) => {
+    const key = output.dataset.avatarPositionOutput === "x" ? "avatarX" : "avatarY";
+    output.value = `${avatarBuilderState[key] || 0}%`;
+    output.textContent = `${avatarBuilderState[key] || 0}%`;
+  });
 }
 
 async function chooseProfileAvatar(avatarUrl) {

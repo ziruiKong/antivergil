@@ -3,9 +3,16 @@ import { randomBytes } from "node:crypto";
 const officialSubject = "official:antivergil";
 
 export async function registerCampusPerson(sql, subject, name) {
-  await sql`INSERT INTO campus_people (subject, invite_code, display_name)
+  const [person] = await sql`INSERT INTO campus_people (subject, invite_code, display_name)
     VALUES (${subject}, ${randomBytes(9).toString("base64url")}, ${String(name || "Student").slice(0, 100)})
-    ON CONFLICT (subject) DO UPDATE SET display_name = excluded.display_name`;
+    ON CONFLICT (subject) DO UPDATE
+      SET display_name = CASE
+        WHEN campus_people.display_name_change_count = 0 THEN excluded.display_name
+        ELSE campus_people.display_name
+      END
+    RETURNING display_name AS name, points,
+      display_name_change_count AS "nameChangeCount"`;
+  return person;
 }
 
 export async function campusSocial(request, send, sql, subject) {
@@ -26,7 +33,8 @@ export async function campusSocial(request, send, sql, subject) {
     return groupFile ? send(groupFile) : send({error:"File unavailable."},404);
   }
   if (request.method === "GET") {
-    const [person] = await sql`SELECT p.invite_code AS code, p.points,
+    const [person] = await sql`SELECT p.invite_code AS code, p.display_name AS name,
+        p.points, p.display_name_change_count AS "nameChangeCount",
         pr.profile->>'avatarUrl' AS "avatarUrl"
       FROM campus_people p
       LEFT JOIN campus_profiles pr ON pr.subject = p.subject
@@ -116,6 +124,8 @@ export async function campusSocial(request, send, sql, subject) {
       ORDER BY created_at`;
     return send({
       code: person.code,
+      name: person.name,
+      nameChangeCount: Number(person.nameChangeCount) || 0,
       avatarUrl: person.avatarUrl || "",
       friends: official ? [official, ...friends] : friends,
       shares,

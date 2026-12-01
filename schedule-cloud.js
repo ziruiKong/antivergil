@@ -25,6 +25,7 @@
     if (!response.ok) {
       const error = new Error(result.error || "Cloud schedule sync failed.");
       error.status = response.status;
+      error.payload = result;
       throw error;
     }
     return result;
@@ -172,6 +173,16 @@
       const url = new URL(endpoint, location.href);
       url.searchParams.set("plaza", "1");
       return request(body ? "PUT" : "GET", body, session(user), url);
+    },
+    rename(user, name) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("name", "1");
+      return request("PUT", { name }, session(user), url);
+    },
+    nameAccount(user) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("name", "1");
+      return request("GET", null, session(user), url);
     },
     async profile(user, profile) {
       const url = new URL(endpoint, location.href);

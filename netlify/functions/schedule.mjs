@@ -120,6 +120,13 @@ function cleanProfile(value) {
   };
 }
 
+function cleanDisplayName(value) {
+  if (typeof value !== "string") return "";
+  const name = value.normalize("NFKC").replace(/\s+/g, " ").trim();
+  if (!name || Array.from(name).length > 40 || /[\u0000-\u001f\u007f<>]/.test(name)) return "";
+  return name;
+}
+
 export default async function schedule(request) {
   const origin = request.headers.get("origin");
   const requestOrigin = new URL(request.url).origin;
@@ -146,6 +153,7 @@ export default async function schedule(request) {
     const reviews = params.has("reviews");
     const profileRequest = params.has("profile");
     const pointsRequest = params.has("points");
+    const nameRequest = params.has("name");
     if (!social && !alerts && !reviews && !profileRequest && !pointsRequest && request.method === "POST") {
       return send({ error: "Complete Google sign-in and email verification.", verificationRequired: true }, 401);
     }
@@ -165,6 +173,86 @@ export default async function schedule(request) {
     if (social) return await campusSocial(request, send, sql, id);
     if (alerts) return await courseAlerts(request, send, sql, id);
     if (reviews) return await courseComments(request, send, sql, id);
+    if (nameRequest) {
+      if (request.method === "GET") {
+        const [person] = await sql`SELECT display_name AS name, points,
+            display_name_change_count AS "nameChangeCount"
+          FROM campus_people WHERE subject = ${id}`;
+        if (!person) return send({ error: "Reconnect your account to edit your name." }, 401);
+        return send({
+          name: person.name,
+          points: Number(person.points) || 0,
+          nameChangeCount: Number(person.nameChangeCount) || 0,
+        });
+      }
+      if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
+      if (Number(request.headers.get("content-length")) > 1000) return send({ error: "Name request is too large." }, 413);
+      const body = await request.json();
+      const name = cleanDisplayName(body?.name);
+      if (!name) return send({ error: "Use a display name between 1 and 40 characters." }, 400);
+      const [result] = await sql`
+        WITH current AS (
+          SELECT display_name, points, display_name_change_count
+          FROM campus_people
+          WHERE subject = ${id}
+          FOR UPDATE
+        ),
+        updated AS (
+          UPDATE campus_people person
+          SET display_name = ${name},
+              points = person.points - CASE
+                WHEN current.display_name_change_count > 0 THEN 50
+                ELSE 0
+              END,
+              display_name_change_count = current.display_name_change_count + 1
+          FROM current
+          WHERE person.subject = ${id}
+            AND current.display_name <> ${name}
+            AND (current.display_name_change_count = 0 OR current.points >= 50)
+          RETURNING person.display_name AS name, person.points,
+            person.display_name_change_count AS "nameChangeCount",
+            current.display_name_change_count > 0 AS charged
+        ),
+        event AS (
+          INSERT INTO campus_point_events (subject, delta, reason)
+          SELECT ${id}, -50, 'Display name change'
+          FROM updated
+          WHERE charged
+          RETURNING delta
+        )
+        SELECT current.display_name AS "previousName",
+          current.points AS "previousPoints",
+          current.display_name_change_count AS "previousNameChangeCount",
+          updated.name,
+          updated.points,
+          updated."nameChangeCount",
+          COALESCE(updated.charged, false) AS charged
+        FROM current
+        LEFT JOIN updated ON true
+      `;
+      if (!result) return send({ error: "Reconnect your account to edit your name." }, 401);
+      if (!result.name) {
+        if (result.previousName === name) {
+          return send({
+            name: result.previousName,
+            points: Number(result.previousPoints) || 0,
+            nameChangeCount: Number(result.previousNameChangeCount) || 0,
+            unchanged: true,
+          });
+        }
+        return send({
+          error: "Changing your display name again costs 50 points.",
+          insufficientPoints: true,
+          points: Number(result.previousPoints) || 0,
+        }, 402);
+      }
+      return send({
+        name: result.name,
+        points: Number(result.points) || 0,
+        nameChangeCount: Number(result.nameChangeCount) || 0,
+        chargedPoints: result.charged ? 50 : 0,
+      });
+    }
     if (pointsRequest) {
       if (request.method !== "GET") return send({ error: "Method not allowed." }, 405);
       const [person] = await sql`SELECT points FROM campus_people WHERE subject = ${id}`;

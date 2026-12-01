@@ -85,12 +85,12 @@ export default async function emailAuth(request) {
 
     const [existing] = await sql`SELECT subject FROM course_alert_recipients WHERE email = ${email} ORDER BY subject LIMIT 1`;
     const accountSubject = existing?.subject || subject;
-    await registerCampusPerson(sql, accountSubject, name);
+    const person = await registerCampusPerson(sql, accountSubject, name);
     await sql`INSERT INTO course_alert_recipients (subject, email) VALUES (${accountSubject}, ${email}) ON CONFLICT (subject) DO UPDATE SET email = excluded.email`;
     const token = randomBytes(32).toString('base64url');
     await sql`INSERT INTO course_schedule_sessions (token_hash, google_subject, expires_at) VALUES (${digest(token)}, ${accountSubject}, now() + interval '30 days')`;
     const [savedProfile] = await sql`SELECT profile FROM campus_profiles WHERE subject = ${accountSubject}`;
-    return send({ token, user: { email, name, sub: accountSubject, picture, provider, profile: savedProfile?.profile || null } });
+    return send({ token, user: { email, name: person?.name || name, sub: accountSubject, picture, provider, profile: savedProfile?.profile || null } });
   } catch (error) {
     console.error('Email authentication failed', error.code || error.name);
     return send({ error: 'Email sign-in is unavailable. Please try again.' }, 503);

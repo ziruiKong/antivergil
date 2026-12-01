@@ -334,7 +334,19 @@
 
   function avatar(person, extra = "") {
     const avatarUrl = String(person?.avatarUrl || "");
-    return `<span class="plaza-avatar${extra ? ` ${extra}` : ""}">${avatarUrl
+    let frameStyle = "";
+    try {
+      const parsed = new URL(avatarUrl);
+      const frame = new URLSearchParams(parsed.hash.slice(1));
+      const clamp = (value) => Math.min(30, Math.max(-30, Math.round(Number(value) || 0)));
+      const background = parsed.searchParams.get("backgroundColor");
+      frameStyle = [
+        `--avatar-x:${clamp(frame.get("ax"))}%`,
+        `--avatar-y:${clamp(frame.get("ay"))}%`,
+        /^[0-9a-f]{6}$/i.test(background || "") ? `--avatar-background:#${background}` : "",
+      ].filter(Boolean).join(";");
+    } catch {}
+    return `<span class="plaza-avatar${extra ? ` ${extra}` : ""}"${frameStyle ? ` style="${frameStyle}"` : ""}>${avatarUrl
       ? `<img src="${esc(avatarUrl)}" alt="">`
       : esc(initials(person?.name))}</span>`;
   }

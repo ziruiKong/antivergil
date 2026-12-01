@@ -8,6 +8,19 @@
   const locationStatus = find("campus-location-status");
   const text = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+  const avatarFrameCss = (url) => {
+    try {
+      const parsed = new URL(url);
+      const frame = new URLSearchParams(parsed.hash.slice(1));
+      const clamp = (value) => Math.min(30, Math.max(-30, Math.round(Number(value) || 0)));
+      const background = parsed.searchParams.get("backgroundColor");
+      return [
+        `--avatar-x:${clamp(frame.get("ax"))}%`,
+        `--avatar-y:${clamp(frame.get("ay"))}%`,
+        /^[0-9a-f]{6}$/i.test(background || "") ? `--avatar-background:#${background}` : "",
+      ].filter(Boolean).join(";");
+    } catch { return ""; }
+  };
   const center = [40.8077, -73.9621];
   const pointLevels = [
     { level: 0, label: "Newcomer", min: 0 },
@@ -48,7 +61,7 @@
       return `<span class="${className} is-official" aria-hidden="true"><img src="/assets/favicon.png" alt=""></span>`;
     }
     const avatarUrl = String(person?.avatarUrl || "");
-    return `<span class="${className}" aria-hidden="true">${avatarUrl
+    return `<span class="${className}" aria-hidden="true"${avatarUrl ? ` style="${avatarFrameCss(avatarUrl)}"` : ""}>${avatarUrl
       ? `<img src="${text(avatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
       : text(personInitials(person))}</span>`;
   }
@@ -1242,6 +1255,9 @@
     },
     getPoints() {
       return Number(social?.points) || 0;
+    },
+    getNameChangeCount() {
+      return Math.max(0, Number(social?.nameChangeCount) || 0);
     },
     getAnnouncements() {
       return (social?.messages || []).filter((entry) => entry.official && entry.attachment?.kind === "ad");

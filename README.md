@@ -6,31 +6,42 @@
 
 - `/about/`：介绍页（旧 `/home/` 会自动跳转）
 - `/login/`：登录
-- `/profile/`：首次登录后的学习档案，也可从账户页重新编辑
+- `/profile/`：学习档案、课表、Plaza 活动、计划与评分
+- `/points/`：Plaza 积分与贡献记录
 - `/browse/`：课程目录
 - `/rankings/`：教师排行
 - `/enrollment/`：选课分析
 - `/planner/`：学业规划
 - `/calendar/`：日历
 - `/map/`：校园地图
+- `/community/`：Community 与 Plaza 的统一入口
+- `/plaza/`：校园讨论广场
+- `/plaza/tag/<tag>/`：标签分类讨论页，例如 `/plaza/tag/Advising/`
 - `/devlog/`：GitHub Pages 部署记录
 
 本地运行 `node serve.mjs` 后可以直接访问上述路径，旧 `.html` 和 `#/...` 链接会自动跳转到新地址。
 
-个人资料按 LionMail 地址保存在当前浏览器中。本科生只会看到 4000 级及以下课程，研究生只会看到 4000 级及以上课程；学院、专业、兴趣和课程强度偏好会参与 Browse 的默认推荐排序。
+个人资料与学习档案按 LionMail 地址关联。本科生只会看到 4000 级及以下课程，研究生只会看到 4000 级及以上课程；学院、专业、兴趣和课程强度偏好会参与 Browse 的默认推荐排序。
 
-一个零依赖的哥大选课网站，专注 GSAS、IEOR 与商学院课程：课程浏览、历史学期资料、课程推荐、学业规划与先修课建模、课表日历、校园地图。
+一个面向前端静态托管 + 轻量后端 API 的哥大校园站，专注 GSAS、IEOR 与商学院课程：课程浏览、历史学期资料、课程推荐、学业规划与先修课建模、课表日历、校园地图、Community 私信和 Plaza 讨论。
 
 ## 部署
 
-本仓库本身就是 GitHub Pages 的发布目录。推送到 `main` 后，`.github/workflows/pages.yml` 会部署整个站点；`CNAME` 将自定义域名固定为 `antivergil.cc`。每小时第 17 分钟由 `refresh-antivergil.yml` 刷新课程与选课数据，并在同一次任务中重新部署。
+站点采用前后端分离部署：
+
+- **GitHub Pages**：承载全部静态前端。推送到 `main` 后，`.github/workflows/pages.yml` 会运行 `node build-site.mjs` 并部署 `_site`；`CNAME` 将自定义域名固定为 `antivergil.cc`。
+- **Netlify**：只承载 Functions 与数据库 API，例如 `https://antivergil-schedule.netlify.app/api/schedule`。前端资源不经过 Netlify。
+- **纯前端改动**：提交信息以 `[skip netlify]` 开头，避免触发 Netlify；GitHub Pages 仍会正常部署。
+- **API 或数据库改动**：仅在修改 `netlify/`、`package.json`、`package-lock.json` 或 `netlify.toml` 时触发 Netlify 生产部署。
+
+每小时第 17 分钟由 `refresh-antivergil.yml` 刷新课程与选课数据，并在数据发生变化时重新部署 GitHub Pages。
 
 ## 快速开始
 
-需要 Node.js 18+（本机已装 Node 24）。
+需要 Node.js 18+。
 
 ```powershell
-cd columbia-planner
+cd antivergil
 node serve.mjs          # 默认 http://localhost:8000
 ```
 
@@ -53,6 +64,21 @@ node serve.mjs          # 默认 http://localhost:8000
 - 课表日历：日/周/月/议程视图、事件创建编辑、拖拽改期、每日/周/月视图、节假日、事件搜索、时间冲突检测、导出 `.ics`。
 - Google Calendar：通过 Google Identity Services 的 OAuth 令牌连接主日历，读取 Google 事件，并把本站新建或修改的事件同步到 Google Calendar。
 - 校园模型：基于 OpenStreetMap 道路/草坪和 NYC 建筑轮廓生成的正交轴测线稿；包含主校区完整建筑、两座校门、Low Library、Butler、St. Paul's、Alma Mater 等细化地标，并支持鼠标轨道旋转、Shift 拖拽平移和滚轮缩放。
+- Community：好友私信、群聊、好友申请、未读状态与最近会话排序；消息入口和 Plaza 共用一致侧栏，但保持独立页面路径。
+- Plaza：可按多个标签发布与筛选讨论，支持关联课程、全文课程联想、独立标签路由、内联回复、分享定位、复制、点赞和作者/管理员删除。
+- 个人主页：聚合课表、Plaza 发布与回复、计划课程和课程评分；课程行紧凑排列，长列表在模块内部滚动。
+- 账号身份：可修改 Community / Plaza 显示名；首次修改免费，之后每次修改消耗 50 积分，并通过服务端积分流水记录。
+- 自定义头像：可调整头像水平与垂直位置，支持拖拽、方向键和滑杆校正；位置会随头像保存，并用于个人页、Community、Plaza 与 PNG 导出。
+
+## Community / Plaza API
+
+Community 与 Plaza 的账号、好友、会话、帖子、回复和积分数据由 Netlify Functions 提供，数据库迁移位于 `netlify/database/migrations/`。前端生产 API 默认指向：
+
+```text
+https://antivergil-schedule.netlify.app/api/schedule
+```
+
+管理员身份默认包含 `official:antivergil`，可通过 `ANTIVERGIL_PLAZA_ADMINS` 增加其他管理员。修改 API、数据库迁移或 Functions 后必须完成 Netlify 生产部署；只改页面样式或交互时不需要。
 
 ## 爬虫 / 刷新数据
 
