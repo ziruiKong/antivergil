@@ -1099,7 +1099,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     lastPageInsightKey = key;
     const fallback = localPageGuide(context);
     showNudge(fallback);
-    if (!state.apiKey) return;
+    if (!state.apiKey && !state.hasServerKey) return;
 
     const cacheKey = `antivergil-ai-page-insight:${userScope}:${key}`;
     try {
@@ -1548,7 +1548,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     input.value = "";
 
     if (attachments.length) {
-      if (!state.apiKey) {
+      if (!state.apiKey && !state.hasServerKey) {
         showSettings("Connect a model before sending attachments.");
         return;
       }
@@ -1557,6 +1557,12 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       try {
         await moderateAttachments(attachments);
       } catch (error) {
+        if (Number(error?.status) === 409) {
+          showSettings("Save your provider API key before sending files.");
+          state.busy = false;
+          updateSendState();
+          return;
+        }
         addMessage("assistant",
           error?.code === "ATTACHMENT_BLOCKED"
             ? `Attachment blocked: ${error.message}`
@@ -1588,7 +1594,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       return;
     }
 
-    if (!state.apiKey) {
+    if (!state.apiKey && !state.hasServerKey && !sessionToken()) {
       showSettings("Connect a model to continue with this request.");
       const status = transcript.querySelector(".av-ai-status");
       if (status) status.textContent = "Try a built-in theme below, or connect your API key.";
@@ -1618,6 +1624,10 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       state.messages.push({ role: "assistant", content: reply.message });
       persistConversation();
     } catch (error) {
+      if (Number(error?.status) === 409) {
+        showSettings("Save your provider API key before chatting.");
+        return;
+      }
       const message = Number(error?.status) === 401
         ? "Your API key was rejected by the selected provider."
         : error?.name === "TimeoutError"
