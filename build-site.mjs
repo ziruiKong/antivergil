@@ -41,6 +41,7 @@ const appRoutes = [
   "points",
   "community",
   "plaza",
+  "plaza/tag",
   "search",
   "instructor",
   "department",

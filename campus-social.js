@@ -53,15 +53,18 @@
       : text(personInitials(person))}</span>`;
   }
 
+  function groupAvatarColor(value) {
+    const palette = ["#76675a", "#687866", "#6f7087", "#86676d", "#5f747b", "#83745f", "#74658a", "#786f5f"];
+    let hash = 0;
+    for (const character of String(value || "group")) hash = (hash * 31 + character.codePointAt(0)) >>> 0;
+    return palette[hash % palette.length];
+  }
+
   function groupAvatar(group, extraClass = "") {
-    const members = (group?.members || []).slice(0, 3);
     const className = `community-avatar is-group${extraClass ? ` ${extraClass}` : ""}`;
-    if (!members.length) {
-      return `<span class="${className}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-4 2.3-6 5.5-6s5 2 5.5 6"/><circle cx="17" cy="9" r="2.3"/><path d="M15.5 14.2c2.8-.5 4.5 1.1 5 4.1"/></svg></span>`;
-    }
-    return `<span class="${className}" aria-hidden="true">${members.map((member) => member.avatarUrl
-      ? `<img src="${text(member.avatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
-      : `<i>${text(personInitials(member))}</i>`).join("")}</span>`;
+    const name = String(group?.name || "Group").trim();
+    const initial = Array.from(name)[0]?.toUpperCase() || "G";
+    return `<span class="${className}" style="--group-avatar-color:${groupAvatarColor(group?.id || name)}" aria-hidden="true">${text(initial)}</span>`;
   }
 
   function groupMessageText(value, group) {
@@ -158,6 +161,8 @@
         : last?.body || "Start a conversation";
       return {
         order: 10 + index,
+        pinned: false,
+        lastMessageAt: last ? Date.parse(last.createdAt) || 0 : 0,
         markup: `<div class="community-chat-row"><button type="button" class="community-conversation ${showingFriend && friend.code === selected.code ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(friend.name.toLowerCase())}" data-friend-action="open" data-code="${text(friend.code)}">${personAvatar(friend)}<span class="community-conversation-copy"><span><b>${text(friend.name)}</b></span><small>${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button></div>`,
       };
     });
@@ -168,11 +173,16 @@
       const preview = last?.body || `${group.memberCount || group.members?.length || 0} members`;
       return {
         order: 100 + index,
+        pinned: false,
+        lastMessageAt: last ? Date.parse(last.createdAt) || 0 : 0,
         markup: `<div class="community-chat-row"><button type="button" class="community-conversation is-group ${showingGroup && group.id === selectedGroup.id ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(`${group.name} ${memberNames}`.toLowerCase())}" data-open-group="${text(group.id)}">${groupAvatar(group)}<span class="community-conversation-copy"><span><b>${text(group.name)}</b></span><small>${text(group.memberCount || group.members?.length || 0)} members · ${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button></div>`,
       };
     });
     const conversations = [announcementEntry, ...friendConversations, ...groupConversations]
-      .sort((left, right) => left.order - right.order)
+      .sort((left, right) =>
+        Number(Boolean(right.pinned)) - Number(Boolean(left.pinned))
+        || (right.lastMessageAt || 0) - (left.lastMessageAt || 0)
+        || left.order - right.order)
       .map((entry) => entry.markup)
       .join("");
     const normalComposer = `<form id="community-message-form" class="community-compose"><details class="attachment-menu"><summary aria-label="Add attachment">＋</summary><div><label>File or photo<input type="file" data-upload hidden></label><button type="button" data-share-term>Share schedule</button></div></details><label class="community-sr-only" for="community-message-input">Message</label><textarea id="community-message-input" name="body" maxlength="2000" required></textarea><button type="submit" aria-label="Send message" title="Send (Enter)"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form>`;

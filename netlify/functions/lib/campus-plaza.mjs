@@ -65,7 +65,10 @@ export async function campusPlaza(request, send, sql, subject) {
     const comments = await sql`SELECT comment.id::text AS id, comment.post_id::text AS "postId",
         comment.body, comment.created_at AS "createdAt",
         author.invite_code AS code, author.display_name AS name, author.points,
-        profile.profile->>'avatarUrl' AS "avatarUrl"
+        profile.profile->>'avatarUrl' AS "avatarUrl",
+        profile.profile->>'major' AS major,
+        profile.profile->>'institution' AS institution,
+        (comment.author = ${subject} OR ${isAdmin}) AS "canDelete"
       FROM campus_plaza_comments comment
       JOIN campus_people author ON author.subject = comment.author
       LEFT JOIN campus_profiles profile ON profile.subject = comment.author
@@ -86,7 +89,7 @@ export async function campusPlaza(request, send, sql, subject) {
 
   if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
   if (Number(request.headers.get("content-length")) > 20000) return send({ error: "Post is too large." }, 413);
-  const { action, topic, tags, title, body, course, postId, value } = await request.json();
+  const { action, topic, tags, title, body, course, postId, commentId, value } = await request.json();
 
   if (action === "post-create") {
     const cleanTagValues = cleanTags(tags, topic);
@@ -146,6 +149,18 @@ export async function campusPlaza(request, send, sql, subject) {
       return send({ error: "Only the author or an administrator can delete this post." }, 403);
     }
     await sql`DELETE FROM campus_plaza_posts WHERE id = ${validPostId}`;
+    return send({ ok: true, deleted: true });
+  }
+
+  if (action === "comment-delete") {
+    const validCommentId = String(commentId || "");
+    if (!/^\d{1,19}$/.test(validCommentId)) return send({ error: "Comment unavailable." }, 400);
+    const [comment] = await sql`SELECT author FROM campus_plaza_comments WHERE id = ${validCommentId}`;
+    if (!comment) return send({ error: "Comment unavailable." }, 404);
+    if (comment.author !== subject && !isAdmin) {
+      return send({ error: "Only the comment author or an administrator can delete this comment." }, 403);
+    }
+    await sql`DELETE FROM campus_plaza_comments WHERE id = ${validCommentId}`;
     return send({ ok: true, deleted: true });
   }
 

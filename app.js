@@ -804,7 +804,12 @@ function routeSlug(value) {
 }
 
 function authViewPath(id) {
-  if (id === "community") return communityMode === "plaza" ? VIEW_PATHS.plaza : VIEW_PATHS.community;
+  if (id === "community") {
+    if (communityMode !== "plaza") return VIEW_PATHS.community;
+    return communityTag
+      ? `${VIEW_PATHS.plaza}tag/?tag=${encodeURIComponent(communityTag)}`
+      : VIEW_PATHS.plaza;
+  }
   const base = VIEW_PATHS[id] || VIEW_PATHS.browse;
   if (id === "instructor") {
     const name = routeSlug(state.instructorName);
@@ -884,6 +889,7 @@ function pathViewEntry(pathname = location.pathname, search = location.search) {
       instructorName: null,
       departmentCode: null,
       communityMode: first === "plaza" ? "plaza" : "messages",
+      communityTag: first === "plaza" && segments[1]?.toLowerCase() === "tag" ? (params.get("tag") || "") : "",
     };
   }
   if (view === "search") {
@@ -933,7 +939,8 @@ function sameViewEntry(a, b) {
     && (a.instructor || "") === (b.instructor || "")
     && (a.instructorName || "") === (b.instructorName || "")
     && (a.departmentCode || "") === (b.departmentCode || "")
-    && (a.communityMode || "messages") === (b.communityMode || "messages");
+    && (a.communityMode || "messages") === (b.communityMode || "messages")
+    && (a.communityTag || "") === (b.communityTag || "");
 }
 
 function restoreViewEntry(entry) {
@@ -945,10 +952,14 @@ function restoreViewEntry(entry) {
   }
   if (entry.view === "instructor") state.instructorName = entry.instructorName || "";
   if (entry.view === "department") state.departmentCode = entry.departmentCode || "";
-  if (entry.view === "community") communityMode = entry.communityMode === "plaza" ? "plaza" : "messages";
+  if (entry.view === "community") {
+    communityMode = entry.communityMode === "plaza" ? "plaza" : "messages";
+    communityTag = communityMode === "plaza" ? entry.communityTag || "" : "";
+  }
 }
 
 let communityMode = "messages";
+let communityTag = "";
 
 function setCommunityMode(mode) {
   communityMode = mode === "plaza" ? "plaza" : "messages";
@@ -971,8 +982,12 @@ function setCommunityMode(mode) {
 
 function changeCommunityMode(mode) {
   const nextMode = mode === "plaza" ? "plaza" : "messages";
-  if (communityMode === nextMode) return;
+  if (communityMode === nextMode) {
+    if (nextMode === "plaza" && communityTag) openPlazaTopic("");
+    return;
+  }
   setCommunityMode(nextMode);
+  communityTag = "";
   document.title = nextMode === "plaza" ? "Antivergil · Plaza" : "Antivergil";
   const entry = {
     view: "community",
@@ -982,6 +997,7 @@ function changeCommunityMode(mode) {
     instructorName: null,
     departmentCode: null,
     communityMode: nextMode,
+    communityTag: "",
   };
   const current = viewStack[viewIndex];
   if (!sameViewEntry(current, entry)) {
@@ -1018,6 +1034,36 @@ function handleBrowserPopState(event) {
 }
 
 window.addEventListener("popstate", handleBrowserPopState);
+
+function openPlazaTopic(topic) {
+  const value = String(topic || "").trim();
+  communityMode = "plaza";
+  communityTag = value.toLowerCase() === "all" ? "" : value;
+  setCommunityMode("plaza");
+  document.title = communityTag ? `#${communityTag} · Antivergil Plaza` : "Antivergil · Plaza";
+  window.AntivergilPlaza?.setTopic(communityTag || "all");
+  const entry = {
+    view: "community",
+    q: null,
+    dept: null,
+    instructor: null,
+    instructorName: null,
+    departmentCode: null,
+    communityMode: "plaza",
+    communityTag,
+  };
+  const current = viewStack[viewIndex];
+  if (!sameViewEntry(current, entry)) {
+    viewStack.length = viewIndex + 1;
+    viewStack.push(entry);
+    viewIndex = viewStack.length - 1;
+  }
+  const currentState = history.state && typeof history.state === "object" ? history.state : {};
+  history.pushState({ ...currentState, appViewEntry: entry }, "", authViewPath("community"));
+  updateViewNav();
+}
+
+window.AntivergilCommunity = { openPlazaTopic };
 
 function updateViewNav() {
   const back = $("#nav-back");
@@ -1063,7 +1109,7 @@ function switchView(id, opts = {}) {
     ? communityMode === "plaza" ? "Plaza" : "Messages"
     : currentNav().find(([view]) => view === navId)?.[1] || "Menu";
   document.title = id === "community" && communityMode === "plaza"
-    ? "Antivergil · Plaza"
+    ? communityTag ? `#${communityTag} · Antivergil Plaza` : "Antivergil · Plaza"
     : state.school === "miami" ? "Antivergil · Miami Oxford" : "Antivergil";
   if (id !== "browse") setFilterPanelOpen(false);
   if (document.body.dataset.view === "map" && id !== "map") window.CampusSocial?.stop();
@@ -1082,6 +1128,7 @@ function switchView(id, opts = {}) {
       instructorName: id === "instructor" ? state.instructorName : null,
       departmentCode: id === "department" ? state.departmentCode : null,
       communityMode: id === "community" ? communityMode : null,
+      communityTag: id === "community" ? communityTag : null,
     };
     const cur = viewStack[viewIndex];
     if (!sameViewEntry(cur, historyEntry)) {
@@ -1114,6 +1161,7 @@ function switchView(id, opts = {}) {
   if (id === "community") {
     window.CampusSocial?.setAccount(authUser, state.term);
     setCommunityMode(communityMode);
+    window.AntivergilPlaza?.setTopic(communityMode === "plaza" ? communityTag || "all" : "all");
   }
   if (id === "analysis") renderAnalysis();
   if (id === "planner") renderPlanner();

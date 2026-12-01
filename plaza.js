@@ -52,7 +52,7 @@
   const previewComments = [
     { id: "pc-1", postId: "preview-1", code: "DEMOFRIEND03", name: "Ray", points: 8, avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=Ray&size=256", body: "The accelerated section moves faster, but the weekly problem sets are more consistent. If your seminar has a heavy reading load, the standard sequence is usually easier to schedule.", createdAt: new Date(Date.now() - 15 * 60000).toISOString() },
     { id: "pc-2", postId: "preview-1", code: "DEMOFRIEND04", name: "Maya Chen", points: 2, avatarUrl: "", body: "I would check whether recitation times overlap before deciding. That was the deciding factor for me.", createdAt: new Date(Date.now() - 9 * 60000).toISOString() },
-    { id: "pc-3", postId: "preview-1", code: "DEMOFRIEND01", name: "Preview Student", points: 4, avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=PreviewMe&size=256", body: "This is helpful — keep them coming.", createdAt: new Date(Date.now() - 4 * 60000).toISOString() },
+    { id: "pc-3", postId: "preview-1", code: "DEMOFRIEND01", name: "Preview Student", points: 4, avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=PreviewMe&size=256", body: "This is helpful — keep them coming.", createdAt: new Date(Date.now() - 4 * 60000).toISOString(), canDelete: true },
     { id: "pc-4", postId: "preview-2", code: "DEMOFRIEND02", name: "Jixuan Liu", points: 12, avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=Jixuan&size=256", body: "There is usually a student showcase in Lerner around 7. I can post the exact listing when I find it.", createdAt: new Date(Date.now() - 45 * 60000).toISOString() },
     { id: "pc-5", postId: "preview-2", code: "DEMOFRIEND04", name: "Maya Chen", points: 2, avatarUrl: "", body: "The film society also has a free screening on Friday.", createdAt: new Date(Date.now() - 30 * 60000).toISOString() },
     { id: "pc-6", postId: "preview-3", code: "DEMOFRIEND03", name: "Ray", points: 8, avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=Ray&size=256", body: "Email the director of undergraduate studies, then forward their approval to the registration help desk. It took two days for me.", createdAt: new Date(Date.now() - 3 * 3600000).toISOString() },
@@ -80,6 +80,18 @@
   let courseMenuIndex = 0;
   let composeTags = [];
   const maxTags = 5;
+  const expandedPostsKey = "antivergil-plaza-expanded-posts";
+  const lastPostKey = "antivergil-plaza-last-post";
+  const expandedPosts = new Set((() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(expandedPostsKey) || "[]");
+      return Array.isArray(stored) ? stored.map(String) : [];
+    } catch {
+      return [];
+    }
+  })());
+  let openPostMenuId = null;
+  let openCommentMenuId = null;
 
   function topicLabel(topic) {
     return legacyTopicLabels[topic] || String(topic || "Discussion");
@@ -340,10 +352,62 @@
   }
 
   function majorLabel(post) {
-    return window.AntivergilProfile?.majorLabel?.({
-      major: post?.major,
-      institution: post?.institution || "columbia",
-    }) || String(post?.major || "Undecided").replace(/[-_]/g, " ");
+    const abbreviations = {
+      "computer-science": "CS",
+      "data-science": "DS",
+      economics: "ECON",
+      "financial-engineering": "FE",
+      "operations-research": "OR",
+      mathematics: "MATH",
+      statistics: "STAT",
+      "ma-statistics": "MA STAT",
+      "statistics-phd": "PHD STAT",
+      business: "BUS",
+      finance: "FIN",
+      analytics: "BA",
+      qmss: "QMSS",
+      "political-science": "POLS",
+      "public-policy": "PP",
+      sociology: "SOCI",
+      psychology: "PSYC",
+      history: "HIST",
+      english: "ENGL",
+      "art-history": "AHIS",
+      "east-asian-studies": "EAS",
+      biology: "BIO",
+      chemistry: "CHEM",
+      physics: "PHYS",
+      "public-health": "PUBH",
+      journalism: "JOUR",
+      law: "LAW",
+      education: "EDUC",
+      other: "INTERDISC",
+      "miami-computer-science": "CS",
+      "miami-data-science": "DS",
+      "miami-cybersecurity": "CYB",
+      "miami-electrical-engineering": "ECE",
+      "miami-mechanical-engineering": "MME",
+      "miami-chemical-engineering": "CPB",
+      "miami-architecture": "ARC",
+      "miami-emerging-technology": "IMS",
+      "miami-accountancy": "ACC",
+      "miami-finance": "FIN",
+      "miami-marketing": "MKT",
+      "miami-management": "MGT",
+      "miami-business-analytics": "BAIS",
+      "miami-economics": "ECO",
+    };
+    const profilePost = post?.major
+      ? post
+      : posts.find((item) => item.code && item.code === post?.code) || post;
+    const majorKey = String(profilePost?.major || "").toLowerCase();
+    if (abbreviations[majorKey]) return abbreviations[majorKey];
+    const label = window.AntivergilProfile?.majorLabel?.({
+      major: profilePost?.major,
+      institution: profilePost?.institution || "columbia",
+    }) || String(profilePost?.major || "Undecided").replace(/[-_]/g, " ");
+    if (label.length <= 10) return label;
+    return label.split(/[\s/&]+/).filter(Boolean).map((word) => word[0]).join("").slice(0, 5).toUpperCase() || "UNDECIDED";
   }
 
   function postComments(postId) {
@@ -377,11 +441,12 @@
       <div class="plaza-layout">
         <aside class="plaza-rail">
           <div class="plaza-rail-tools">
-            <div class="plaza-search-row"><label class="plaza-search"><span class="plaza-sr-only">Search discussions</span><input type="search" data-plaza-search placeholder="Search discussions"></label><button type="button" class="plaza-new-post" data-plaza-create aria-label="New post" title="New post">+</button></div>
+            <div class="plaza-search-row"><label class="plaza-search"><span class="plaza-sr-only">Search discussions</span><input type="search" data-plaza-search placeholder="Search discussions"></label><button type="button" class="plaza-new-post" data-plaza-create aria-label="New post" title="New post"></button></div>
           </div>
           <nav class="plaza-topics" aria-label="Plaza topics">${topicsMarkup()}</nav>
         </aside>
         <main class="plaza-feed">
+          <section class="plaza-topic-summary" data-plaza-topic-summary hidden></section>
           <div class="plaza-feed-status" data-plaza-status aria-live="polite"></div>
           <div class="plaza-posts" data-plaza-list></div>
         </main>
@@ -407,35 +472,64 @@
         <footer class="plaza-compose-foot"><div><span>Clear questions get better answers.</span><span data-plaza-character-count>0 / 6,000</span></div><button type="submit">Publish</button></footer>
       </form>
     </dialog>
-    <dialog class="plaza-dialog plaza-post-dialog" aria-labelledby="plaza-post-title">
-      <div data-plaza-post-body></div>
-    </dialog>
     <div class="plaza-toast" data-plaza-toast role="status" aria-live="polite" hidden></div>`;
     host.dataset.ready = "true";
     bind();
     render();
   }
 
+  function commentMarkup(comment) {
+    const menuOpen = openCommentMenuId === String(comment.id);
+    return `<article class="plaza-inline-comment">
+      ${avatar(comment)}
+      <div class="plaza-inline-comment-body">
+        <header><b>${esc(comment.name)}</b><span class="plaza-major-chip" title="${esc(majorLabel(comment))}">${esc(majorLabel(comment))}</span><time>${esc(relativeTime(comment.createdAt))}</time><div class="plaza-comment-menu-wrap">
+          <button type="button" data-plaza-comment-menu="${esc(comment.id)}" aria-label="Comment actions" aria-expanded="${menuOpen}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.35"/><circle cx="10" cy="10" r="1.35"/><circle cx="16" cy="10" r="1.35"/></svg></button>
+          ${menuOpen ? `<div class="plaza-mini-menu" role="menu">${comment.canDelete ? `<button type="button" role="menuitem" data-plaza-comment-action="delete" data-comment-id="${esc(comment.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-comment-action="copy" data-comment-id="${esc(comment.id)}">Copy</button></div>` : ""}
+        </div></header>
+        <p>${esc(comment.body)}</p>
+      </div>
+    </article>`;
+  }
+
+  function inlineThreadMarkup(post) {
+    const thread = postComments(post.id);
+    return `<section class="plaza-inline-thread">
+      <div class="plaza-inline-comments">
+        ${thread.length ? thread.map(commentMarkup).join("") : '<p class="plaza-inline-empty">No replies yet. Add the first one.</p>'}
+      </div>
+      <form class="plaza-inline-reply" data-plaza-inline-comment-form data-post-id="${esc(post.id)}">
+        <textarea name="body" maxlength="2500" required placeholder="Write a reply…"></textarea>
+        <button type="submit" aria-label="Send reply" title="Send reply"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+      </form>
+    </section>`;
+  }
+
   function postMarkup(post) {
     const points = plazaPointBreakdown(post);
-    return `<article class="plaza-post" data-post-id="${esc(post.id)}">
+    const postMenuOpen = openPostMenuId === String(post.id);
+    const expanded = expandedPosts.has(String(post.id));
+    return `<article class="plaza-post" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}">
       <div class="plaza-post-main">
-        <div class="plaza-post-meta">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span><time>· ${esc(relativeTime(post.createdAt))}</time></div>
-        <button type="button" class="plaza-post-open" data-plaza-open-post="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
+        <div class="plaza-post-meta">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span><div class="plaza-post-menu-wrap">
+          <button type="button" class="plaza-post-menu-trigger" data-plaza-post-menu="${esc(post.id)}" aria-label="Post actions" aria-expanded="${postMenuOpen}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.35"/><circle cx="10" cy="10" r="1.35"/><circle cx="16" cy="10" r="1.35"/></svg></button>
+          ${postMenuOpen ? `<div class="plaza-mini-menu" role="menu">${post.canDelete ? `<button type="button" role="menuitem" data-plaza-post-action="delete" data-post-id="${esc(post.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-post-action="share" data-post-id="${esc(post.id)}">Share</button><button type="button" role="menuitem" data-plaza-post-action="copy" data-post-id="${esc(post.id)}">Copy</button></div>` : ""}
+        </div></div>
+        <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
         <p>${esc(String(post.body || "").slice(0, 300))}${String(post.body || "").length > 300 ? "…" : ""}</p>
         ${post.course?.code ? `<div class="plaza-attached-course"><span>Course</span><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
-        <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<span class="plaza-topic-chip">${esc(topicLabel(tag))}</span>`).join("")}</div></div>
+        <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div></div>
         <footer class="plaza-post-actions">
           <div class="plaza-votes" aria-label="Post score">
             <button type="button" data-plaza-vote="1" class="${post.myVote === 1 ? "is-active" : ""}" aria-label="Upvote" title="Upvote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg></button>
             <b>${Number(post.score) || 0}</b>
             <button type="button" data-plaza-vote="-1" class="${post.myVote === -1 ? "is-active" : ""}" aria-label="Downvote" title="Downvote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
           </div>
-          <button type="button" class="plaza-action-pill" data-plaza-open-post="${esc(post.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg><span>${post.commentCount || 0}</span></button>
-          <button type="button" class="plaza-action-pill" data-plaza-share="${esc(post.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3m0 0L6 7m4-4 4 4"/><path d="M4 11v5h12v-5"/></svg><span>Share</span></button>
-          <span class="plaza-point-info" tabindex="0" aria-label="${points.total} Plaza points">i<span role="tooltip">${points.total} pt · ${points.base} post + ${points.quality} quality + ${points.heat} discussion</span></span>
+          <button type="button" class="plaza-action-pill" data-plaza-toggle-thread="${esc(post.id)}" aria-expanded="${expanded}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg><span>${post.commentCount || 0}</span></button>
+          <span class="plaza-post-tail"><time>${esc(relativeTime(post.createdAt))}</time><span class="plaza-point-info" tabindex="0" aria-label="${points.total} Plaza points">i<span role="tooltip">${points.total} pt</span></span></span>
         </footer>
       </div>
+      ${expanded ? inlineThreadMarkup(post) : ""}
     </article>`;
   }
 
@@ -450,6 +544,14 @@
     });
     const topicNav = host.querySelector(".plaza-topics");
     if (topicNav) topicNav.innerHTML = topicsMarkup();
+    const topicSummary = host.querySelector("[data-plaza-topic-summary]");
+    const visible = visiblePosts();
+    if (topicSummary) {
+      topicSummary.hidden = activeTopic === "all";
+      topicSummary.innerHTML = activeTopic === "all"
+        ? ""
+        : `<span>Tag</span><h1>#${esc(topicLabel(activeTopic))}</h1><p>${visible.length} ${visible.length === 1 ? "discussion" : "discussions"}</p>`;
+    }
     const status = host.querySelector("[data-plaza-status]");
     const list = host.querySelector("[data-plaza-list]");
     if (loading) {
@@ -458,7 +560,6 @@
       return;
     }
     status.textContent = "";
-    const visible = visiblePosts();
     list.innerHTML = visible.length
       ? visible.map(postMarkup).join("")
       : `<section class="plaza-empty"><b>No discussions here yet.</b><p>Start the first conversation in this topic.</p><button type="button" data-plaza-create>Start a discussion</button></section>`;
@@ -550,6 +651,40 @@
     } finally {
       loading = false;
       render();
+      focusSharedPost();
+    }
+  }
+
+  function focusSharedPost() {
+    const match = location.hash.match(/^#post-(.+)$/);
+    const postId = match?.[1] || localStorage.getItem(lastPostKey) || "";
+    if (!postId) return;
+    if (!posts.some((post) => String(post.id) === postId)) return;
+    let needsRender = false;
+    if (!expandedPosts.has(postId)) {
+      expandedPosts.add(postId);
+      persistExpandedPosts();
+      needsRender = true;
+    }
+    if (!visiblePosts().some((post) => String(post.id) === postId) && activeTopic !== "all") {
+      activeTopic = "all";
+      needsRender = true;
+    }
+    if (needsRender) render();
+    requestAnimationFrame(() => {
+      const card = document.getElementById(`post-${postId}`);
+      if (!card) return;
+      card.scrollIntoView({ block: "center", behavior: "smooth" });
+      card.classList.add("is-shared-target");
+      setTimeout(() => card.classList.remove("is-shared-target"), 2200);
+    });
+  }
+
+  function persistExpandedPosts() {
+    try {
+      localStorage.setItem(expandedPostsKey, JSON.stringify([...expandedPosts]));
+    } catch {
+      // Local storage can be unavailable in restricted browsing contexts.
     }
   }
 
@@ -561,7 +696,6 @@
       post.score += next - post.myVote;
       post.myVote = next;
       render();
-      if (selectedPostId) renderPostDialog();
       return;
     }
     const post = posts.find((item) => String(item.id) === String(postId));
@@ -571,13 +705,11 @@
     post.score += next - post.myVote;
     post.myVote = next;
     render();
-    if (selectedPostId) renderPostDialog();
     try {
       await call({ action: "vote", postId, value: next });
     } catch (error) {
       Object.assign(post, previous);
       render();
-      if (selectedPostId) renderPostDialog();
       showToast(error.message || "Could not save vote.", true);
     }
   }
@@ -599,14 +731,86 @@
       posts = posts.filter((post) => String(post.id) !== String(postId));
       comments = comments.filter((comment) => String(comment.postId) !== String(postId));
       backendTopicCounts = [];
-      selectedPostId = null;
-      host.querySelector(".plaza-post-dialog")?.close();
+      expandedPosts.delete(String(postId));
+      openPostMenuId = null;
       render();
       if (!previewMode) await load(true);
       showToast("Discussion deleted.");
     } catch (error) {
       if (button) button.disabled = false;
       showToast(error.message || "Could not delete discussion.", true);
+    }
+  }
+
+  function toggleThread(postId) {
+    const key = String(postId);
+    const opening = !expandedPosts.has(key);
+    if (opening) expandedPosts.add(key);
+    else expandedPosts.delete(key);
+    persistExpandedPosts();
+    try {
+      if (opening) {
+        localStorage.setItem(lastPostKey, key);
+        history.replaceState(history.state, "", `#post-${key}`);
+      } else {
+        if (localStorage.getItem(lastPostKey) === key) localStorage.removeItem(lastPostKey);
+        if (location.hash === `#post-${key}`) history.replaceState(history.state, "", `${location.pathname}${location.search}`);
+      }
+    } catch {
+      // Keep the visual state even if browser history storage is unavailable.
+    }
+    openPostMenuId = null;
+    openCommentMenuId = null;
+    render();
+    if (expandedPosts.has(key)) {
+      requestAnimationFrame(() => {
+        host.querySelector(`[data-post-id="${CSS.escape(key)}"] .plaza-inline-thread`)?.scrollIntoView({ block: "nearest" });
+      });
+    }
+  }
+
+  async function copyText(value, message = "Copied.") {
+    try {
+      await navigator.clipboard.writeText(value);
+      showToast(message);
+    } catch {
+      showToast("Could not copy.", true);
+    }
+  }
+
+  async function sharePost(post) {
+    if (!post) return;
+    const url = `${location.href.split("#")[0]}#post-${post.id}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: post.title, url });
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    }
+    await copyText(url, "Discussion link copied.");
+  }
+
+  async function deleteComment(commentId) {
+    const comment = comments.find((item) => String(item.id) === String(commentId));
+    if (!comment || !window.confirm("Delete this reply? This cannot be undone.")) return;
+    try {
+      if (previewMode) {
+        const index = previewComments.findIndex((item) => String(item.id) === String(commentId));
+        if (index >= 0) previewComments.splice(index, 1);
+      } else {
+        await call({ action: "comment-delete", commentId });
+      }
+      comments = comments.filter((item) => String(item.id) !== String(commentId));
+      const post = posts.find((item) => String(item.id) === String(comment.postId));
+      if (post) post.commentCount = Math.max(0, Number(post.commentCount || 0) - 1);
+      openCommentMenuId = null;
+      render();
+      if (!previewMode) await load(true);
+      showToast("Reply deleted.");
+    } catch (error) {
+      showToast(error.message || "Could not delete reply.", true);
     }
   }
 
@@ -623,8 +827,12 @@
       if (removeTag) return;
       const topic = event.target.closest("[data-plaza-topic]");
       if (topic) {
-        activeTopic = topic.dataset.plazaTopic;
-        render();
+        openTopic(topic.dataset.plazaTopic);
+        return;
+      }
+      const topicLink = event.target.closest("[data-plaza-tag-link]");
+      if (topicLink) {
+        openTopic(topicLink.dataset.plazaTagLink);
         return;
       }
       const sort = event.target.closest("[data-plaza-sort]");
@@ -633,17 +841,46 @@
         render();
         return;
       }
-      const open = event.target.closest("[data-plaza-open-post]");
-      if (open) {
-        openPost(open.dataset.plazaOpenPost);
+      const postMenuButton = event.target.closest("[data-plaza-post-menu]");
+      if (postMenuButton) {
+        const id = String(postMenuButton.dataset.plazaPostMenu);
+        openPostMenuId = openPostMenuId === id ? null : id;
+        openCommentMenuId = null;
+        render();
         return;
       }
-      const share = event.target.closest("[data-plaza-share]");
-      if (share) {
-        const post = posts.find((item) => String(item.id) === String(share.dataset.plazaShare));
-        navigator.clipboard?.writeText(`${post?.title || "Antivergil Plaza"} — ${location.href.split("#")[0]}`)
-          .then(() => showToast("Discussion link copied."))
-          .catch(() => showToast("Could not copy the link.", true));
+      const commentMenuButton = event.target.closest("[data-plaza-comment-menu]");
+      if (commentMenuButton) {
+        const id = String(commentMenuButton.dataset.plazaCommentMenu);
+        openCommentMenuId = openCommentMenuId === id ? null : id;
+        openPostMenuId = null;
+        render();
+        return;
+      }
+      const postAction = event.target.closest("[data-plaza-post-action]");
+      if (postAction) {
+        const post = posts.find((item) => String(item.id) === String(postAction.dataset.postId));
+        const action = postAction.dataset.plazaPostAction;
+        openPostMenuId = null;
+        render();
+        if (action === "delete") deletePost(postAction.dataset.postId);
+        if (action === "share") sharePost(post);
+        if (action === "copy") copyText(`${location.href.split("#")[0]}#post-${postAction.dataset.postId}`, "Discussion link copied.");
+        return;
+      }
+      const commentAction = event.target.closest("[data-plaza-comment-action]");
+      if (commentAction) {
+        const comment = comments.find((item) => String(item.id) === String(commentAction.dataset.commentId));
+        const action = commentAction.dataset.plazaCommentAction;
+        openCommentMenuId = null;
+        render();
+        if (action === "delete") deleteComment(commentAction.dataset.commentId);
+        if (action === "copy" && comment) copyText(`${comment.name}: ${comment.body}\n${location.href.split("#")[0]}#post-${comment.postId}`, "Reply copied.");
+        return;
+      }
+      const threadToggle = event.target.closest("[data-plaza-toggle-thread]");
+      if (threadToggle) {
+        toggleThread(threadToggle.dataset.plazaToggleThread);
         return;
       }
       const voteButton = event.target.closest("[data-plaza-vote]");
@@ -653,9 +890,11 @@
         if (postId) vote(postId, Number(voteButton.dataset.plazaVote));
         return;
       }
-      const deleteButton = event.target.closest("[data-plaza-delete-post]");
-      if (deleteButton) {
-        deletePost(deleteButton.dataset.plazaDeletePost);
+      if (!event.target.closest(".plaza-post-menu-wrap, .plaza-comment-menu-wrap")
+        && (openPostMenuId || openCommentMenuId)) {
+        openPostMenuId = null;
+        openCommentMenuId = null;
+        render();
       }
     });
     host.addEventListener("input", (event) => {
@@ -720,7 +959,7 @@
     });
     host.addEventListener("submit", async (event) => {
       const createForm = event.target.closest("[data-plaza-create-form]");
-      const commentForm = event.target.closest("[data-plaza-comment-form]");
+      const commentForm = event.target.closest("[data-plaza-inline-comment-form]");
       if (!createForm && !commentForm) return;
       event.preventDefault();
       const button = event.target.querySelector('[type="submit"]');
@@ -756,25 +995,25 @@
           await load(true);
           if (result?.post) showToast("Discussion published.");
         } else {
+          const postId = commentForm.dataset.postId;
           const data = new FormData(commentForm);
           const result = await call({
             action: "comment-create",
-            postId: selectedPostId,
+            postId,
             body: data.get("body"),
           });
           if (previewMode) {
             previewComments.push({
-              id: `preview-comment-${Date.now()}`, postId: selectedPostId,
+              id: `preview-comment-${Date.now()}`, postId,
               code: "preview", name: user?.name || "Preview Student", points: 0,
               avatarUrl: String(user?.avatarUrl || ""), body: String(data.get("body")).trim(),
-              createdAt: new Date().toISOString(),
+              createdAt: new Date().toISOString(), canDelete: true,
             });
-            const post = previewPosts.find((item) => String(item.id) === String(selectedPostId));
+            const post = previewPosts.find((item) => String(item.id) === String(postId));
             if (post) post.commentCount += 1;
           }
           commentForm.reset();
           await load(true);
-          renderPostDialog();
           if (result?.comment) showToast("Comment posted.");
         }
       } catch (error) {
@@ -798,5 +1037,19 @@
       shell();
       load();
     },
+    setTopic(topic) {
+      activeTopic = cleanTag(topic) || "all";
+      if (host.dataset.ready === "true") render();
+    },
   };
+
+  function openTopic(topic) {
+    const next = cleanTag(topic);
+    if (window.AntivergilCommunity?.openPlazaTopic) {
+      window.AntivergilCommunity.openPlazaTopic(next);
+      return;
+    }
+    activeTopic = next || "all";
+    render();
+  }
 })();
