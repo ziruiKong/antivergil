@@ -1045,6 +1045,62 @@
         load();
       }
     },
+    async publishPost({ title = "", body = "", tags = [], course = null } = {}) {
+      const cleanTitle = String(title || "").trim().slice(0, 140);
+      const cleanBody = String(body || "").trim().slice(0, 6000);
+      const cleanTags = [...new Set((Array.isArray(tags) ? tags : [])
+        .map(cleanTag)
+        .filter(Boolean))]
+        .slice(0, maxTags);
+      if (cleanTitle.length < 3) throw new Error("A Plaza title with at least 3 characters is required.");
+      if (!cleanBody) throw new Error("A Plaza post body is required.");
+      if (!cleanTags.length) throw new Error("Add at least one Plaza tag.");
+      const result = await call({
+        action: "post-create",
+        tags: cleanTags,
+        title: cleanTitle,
+        body: cleanBody,
+        course,
+      });
+      let post = result?.post || null;
+      if (previewMode) {
+        post = {
+          id: `preview-${Date.now()}`,
+          tags: cleanTags,
+          topic: cleanTags[0],
+          title: cleanTitle,
+          body: cleanBody,
+          score: 1,
+          myVote: 1,
+          commentCount: 0,
+          createdAt: new Date().toISOString(),
+          code: "preview",
+          name: user?.name || "Preview Student",
+          points: 0,
+          avatarUrl: String(user?.avatarUrl || ""),
+          course,
+          canDelete: true,
+        };
+        previewPosts.unshift(post);
+      }
+      if (post?.id) {
+        const postKey = String(post.id);
+        expandedPosts.add(postKey);
+        persistExpandedPosts();
+        try {
+          localStorage.setItem(lastPostKey, postKey);
+          if (!host.hidden) history.replaceState(history.state, "", `#post-${postKey}`);
+        } catch {
+          // The post still exists even if local navigation state is unavailable.
+        }
+      }
+      loaded = false;
+      if (!host.hidden && host.dataset.ready === "true") await load(true);
+      return {
+        post,
+        url: post?.id ? `${location.origin}/plaza/#post-${post.id}` : `${location.origin}/plaza/`,
+      };
+    },
     show() {
       shell();
       load();

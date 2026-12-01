@@ -1,7 +1,7 @@
 (function () {
   if (window.AntivergilAI?.version) return;
 
-  const VERSION = "1.1.0";
+  const VERSION = "1.1.1";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -831,6 +831,66 @@
       },
       confirm: true,
     }, async (input) => window.AntivergilSiteAI.removeCourse(input));
+  }
+
+  async function publishPlazaPost({ title = "", body = "", tags = [], course = null } = {}) {
+    const safeTitle = String(title || "").trim().slice(0, 140);
+    const safeBody = String(body || "").trim().slice(0, 6000);
+    const safeTags = [...new Set((Array.isArray(tags) ? tags : [])
+      .map((tag) => String(tag || "").replace(/^#+/, "").trim().slice(0, 40))
+      .filter(Boolean))]
+      .slice(0, 5);
+    if (safeTitle.length < 3) throw new Error("A Plaza title with at least 3 characters is required.");
+    if (!safeBody) throw new Error("A Plaza post body is required.");
+    if (!safeTags.length) throw new Error("At least one Plaza tag is required.");
+    const payload = {
+      action: "post-create",
+      title: safeTitle,
+      body: safeBody,
+      tags: safeTags,
+      course,
+    };
+    if (window.AntivergilPlaza?.publishPost) {
+      return JSON.stringify(await window.AntivergilPlaza.publishPost(payload));
+    }
+    if (!user?.sub || !window.AntivergilScheduleCloud?.plaza) {
+      throw new Error("Sign in on Antivergil before publishing to Plaza.");
+    }
+    const result = await window.AntivergilScheduleCloud.plaza(user, payload);
+    return JSON.stringify({
+      ...result,
+      url: result?.post?.id ? `${location.origin}/plaza/#post-${result.post.id}` : `${location.origin}/plaza/`,
+    });
+  }
+
+  if (window.AntivergilPlaza?.publishPost || window.AntivergilScheduleCloud?.plaza) {
+    registerTool("publish_plaza_post", {
+      description: "Publish a public Plaza discussion as the signed-in user. Use when the user explicitly asks to post, ask, announce, or share something in Plaza. Create a specific title, complete body, and 1-5 concise tags; never include private personal data.",
+      input: {
+        type: "object",
+        properties: {
+          title: { type: "string", maxLength: 140 },
+          body: { type: "string", maxLength: 6000 },
+          tags: {
+            type: "array",
+            minItems: 1,
+            maxItems: 5,
+            items: { type: "string", maxLength: 40 },
+          },
+          course: {
+            type: "object",
+            properties: {
+              code: { type: "string", maxLength: 24 },
+              title: { type: "string", maxLength: 180 },
+              instructor: { type: "string", maxLength: 120 },
+              classId: { type: "string", maxLength: 80 },
+            },
+          },
+        },
+        required: ["title", "body", "tags"],
+      },
+      confirm: true,
+    }, publishPlazaPost);
   }
 
   function escapeHtml(value) {
@@ -2299,7 +2359,20 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         executions.push({ tool: action?.tool || "missing", error: message });
         continue;
       }
-      if (definition.confirm && !window.confirm(`Allow ${definition.name} to change your site data?`)) {
+      const confirmation = definition.name === "publish_plaza_post"
+        ? [
+            "Publish this post publicly in Plaza?",
+            "",
+            String(action.input?.title || "").trim(),
+            "",
+            String(action.input?.body || "").trim().slice(0, 1600),
+            "",
+            `Tags: ${(Array.isArray(action.input?.tags) ? action.input.tags : [])
+              .map((tag) => `#${String(tag || "").replace(/^#+/, "")}`)
+              .join(" ")}`,
+          ].join("\n")
+        : `Allow ${definition.name} to change your site data?`;
+      if (definition.confirm && !window.confirm(confirmation)) {
         const message = `Cancelled: ${definition.name}`;
         notes.push(message);
         executions.push({ tool: definition.name, error: message });
@@ -2335,6 +2408,9 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     if (toolName === "read_schedule" && parsed?.courses) {
       return `Read ${parsed.courses.length} scheduled courses and ${parsed.conflicts?.length || 0} conflicts.`;
     }
+    if (toolName === "publish_plaza_post" && parsed?.post?.title) {
+      return `Published “${String(parsed.post.title).slice(0, 100)}” in Plaza.`;
+    }
     if ((toolName === "query_courses" || toolName === "get_course_details") && Array.isArray(parsed)) {
       return `Loaded ${parsed.length} course sections.`;
     }
@@ -2358,6 +2434,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       read_calendar_events: "Reading your calendar…",
       add_course_to_schedule: "Updating your schedule…",
       remove_course_from_schedule: "Updating your schedule…",
+      publish_plaza_post: "Publishing your Plaza discussion…",
       navigate: "Opening the requested page…",
     }[toolName] || `Calling site capability: ${toolName}…`;
   }
@@ -2390,6 +2467,7 @@ When returning actions, do not claim they already succeeded. Say only that you a
 Execution policy:
 - Do not build a long internal plan before acting. Identify the minimum site data required and request that action immediately.
 - For course planning, use the supplied schedule and profile, then query or browse the loaded catalog. Treat the loaded term and a requested future term as separate; label verified source-term data and clearly mark recommendations for the target term.
+- For an explicit Plaza publishing request, compose the complete public post from supplied context and call publish_plaza_post. Choose 1-5 relevant tags when the user delegates tag selection. Do not claim Plaza publishing is unavailable or ask again for details already supplied.
 - On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
 - Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.
 - Keep the final answer focused and normally under 180 words unless the user explicitly asks for a detailed report. Never reveal internal reasoning.
