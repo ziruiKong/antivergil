@@ -1041,7 +1041,7 @@ function switchView(id, opts = {}) {
       syncGoogleCalendar();
     }
   }
-  if (["calendar", "map", "me", "community"].includes(id)) {
+  if (["calendar", "map", "me"].includes(id)) {
     showCloudScheduleStatus(cloudScheduleStatus);
     refreshCloudSchedule();
   }
@@ -8897,9 +8897,6 @@ async function init() {
   const queryStr = location.search.replace(/^\?/, "") || legacyQuery;
   restoreViewEntry(initialEntry);
   switchView(initialEntry.view, { replaceHistory: true });
-  // Render the requested view before network sync so Community never flashes
-  // the default Browse screen while the schedule service responds.
-  if (window.AntivergilScheduleCloud?.enabled) refreshCloudSchedule({ force: true });
   if (authUser) {
     try {
       const pendingCourse = JSON.parse(sessionStorage.getItem(PENDING_COURSE_KEY) || "null");

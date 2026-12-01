@@ -27,8 +27,9 @@
   const CHAT_REFRESH_MS = 60000;
   const IDLE_REFRESH_MS = 900000;
   const REFRESH_TICK_MS = 10000;
+  const USER_ACTIVITY_WINDOW_MS = 300000;
   const readRequests = new Set();
-  let watch, own, locationRefreshPending = false, sharing = false, locationWrites = Promise.resolve(), lastSent = 0, sentLocation = false, lastRefreshAt = 0;
+  let watch, own, locationRefreshPending = false, sharing = false, locationWrites = Promise.resolve(), lastSent = 0, sentLocation = false, lastRefreshAt = 0, lastUserActivityAt = Date.now();
 
   async function call(body) {
     return window.AntivergilScheduleCloud.social(user, body);
@@ -1160,9 +1161,19 @@
     else shareCurrent();
   });
   window.addEventListener("pagehide", stop);
+  const markUserActivity = () => {
+    lastUserActivityAt = Date.now();
+  };
+  window.addEventListener("focus", markUserActivity);
+  document.addEventListener("pointerdown", markUserActivity, { passive: true });
+  document.addEventListener("keydown", markUserActivity);
+  document.addEventListener("scroll", markUserActivity, { passive: true, capture: true });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopSharing();
-    else if (!find("view-map")?.hidden || !find("view-community")?.hidden) refresh();
+    else {
+      markUserActivity();
+      if (!find("view-map")?.hidden || !find("view-community")?.hidden) refresh();
+    }
   });
   setInterval(() => {
     if (document.hidden) return;
@@ -1171,10 +1182,11 @@
     const mapVisible = !find("view-map")?.hidden;
     const activeConversation = communityVisible
       && ((communityPane === "chat" && Boolean(activeFriend)) || (communityPane === "group" && Boolean(activeGroup)));
+    const userIsActive = Date.now() - lastUserActivityAt <= USER_ACTIVITY_WINDOW_MS;
     const refreshInterval = activeConversation || (mapVisible && sharing)
       ? CHAT_REFRESH_MS
       : IDLE_REFRESH_MS;
-    if ((communityVisible || mapVisible) && Date.now() - lastRefreshAt >= refreshInterval) refresh();
+    if (userIsActive && (communityVisible || mapVisible) && Date.now() - lastRefreshAt >= refreshInterval) refresh();
     if (!find("view-map")?.hidden) {
       shareCurrent();
       if (sharing && !locationRefreshPending && Date.now() - (own?.timestamp || 0) > 30000) {
