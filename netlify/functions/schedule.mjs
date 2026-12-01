@@ -95,7 +95,12 @@ function cleanProfile(value) {
   const avatarUrl = typeof value.avatarUrl === "string" && safeAvatarUrl(value.avatarUrl)
     ? value.avatarUrl
     : "";
-  if (!stage || !institution || !school || !major || !interests.length || !workload) return null;
+  const startYear = Number(value.startYear);
+  const graduationYear = Number(value.graduationYear);
+  if (!stage || !institution || !school || !major || !interests.length || !workload
+    || !Number.isInteger(startYear) || startYear < 2000 || startYear > 2100
+    || !Number.isInteger(graduationYear) || graduationYear < startYear || graduationYear > 2100
+    || !avatarUrl) return null;
   return {
     version: 1,
     avatarUrl,
@@ -105,6 +110,8 @@ function cleanProfile(value) {
     major,
     interests,
     workload,
+    startYear,
+    graduationYear,
     completedAt: typeof value.completedAt === "string" && !Number.isNaN(Date.parse(value.completedAt))
       ? new Date(value.completedAt).toISOString()
       : new Date().toISOString(),

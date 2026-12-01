@@ -320,6 +320,8 @@
   }
 
   function completeProfile(value) {
+    const startYear = Number(value?.startYear);
+    const graduationYear = Number(value?.graduationYear);
     return Boolean(value
       && value.version === 1
       && value.email
@@ -328,16 +330,28 @@
       && value.major
       && Array.isArray(value.interests)
       && value.interests.length > 0
-      && WORKLOAD_OPTIONS.some((item) => item.id === value.workload));
+      && WORKLOAD_OPTIONS.some((item) => item.id === value.workload)
+      && Number.isInteger(startYear)
+      && startYear >= 2000
+      && startYear <= 2100
+      && Number.isInteger(graduationYear)
+      && graduationYear >= startYear
+      && graduationYear <= 2100
+      && Boolean(value.avatarUrl));
   }
 
-  function read(email) {
+  function readDraft(email) {
     try {
       const value = JSON.parse(localStorage.getItem(storageKey(email)) || "null");
-      return completeProfile(value) ? value : null;
+      return value && typeof value === "object" ? value : null;
     } catch {
       return null;
     }
+  }
+
+  function read(email) {
+    const value = readDraft(email);
+    return completeProfile(value) ? value : null;
   }
 
   function rememberRemote(profile, email = "") {
@@ -369,6 +383,8 @@
       major: profile.major,
       interests: profile.interests,
       workload: profile.workload,
+      startYear: profile.startYear,
+      graduationYear: profile.graduationYear,
       completedAt: profile.completedAt,
     };
   }
@@ -500,6 +516,7 @@
     interestsFor,
     rememberRemote,
     cloudPayload,
+    readDraft,
     read,
     save,
     readSchedules,

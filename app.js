@@ -7053,20 +7053,11 @@ const AVATAR_CHOICES = [
   ["animal-01", "Animal", "photo-1517849845537-4d257902454a"],
   ["animal-02", "Animal", "photo-1574158622682-e40e69881006"],
   ["animal-03", "Animal", "photo-1518791841217-8f162f1e1131"],
-  ["object-01", "Object", "photo-1505740420928-5e560c06d30e"],
-  ["object-02", "Object", "photo-1526170375885-4d8ecf77b99f"],
-  ["object-03", "Object", "photo-1516979187457-637abb4f9353"],
 ].map(([id, category, photo]) => ({
   id,
   category,
   url: `https://images.unsplash.com/${photo}?w=256`,
 }));
-
-AVATAR_CHOICES.push(
-  { id: "anime-01", category: "Anime", url: "https://api.dicebear.com/9.x/adventurer/png?seed=Akira" },
-  { id: "anime-02", category: "Anime", url: "https://api.dicebear.com/9.x/adventurer/png?seed=Mika" },
-  { id: "anime-03", category: "Anime", url: "https://api.dicebear.com/9.x/adventurer/png?seed=Ren" },
-);
 const AVATAR_URLS = new Set(AVATAR_CHOICES.map((avatar) => avatar.url));
 const AVATAR_BUILDER_OPTIONS = {
   hairVariant: [
@@ -7265,7 +7256,7 @@ function renderMyPage() {
           </summary>
           <div class="my-profile-expanded">
             <div class="my-profile-copy">
-              <p><span>${esc(window.AntivergilProfile.schoolLabel(profile))}</span><i>·</i><span>${esc(window.AntivergilProfile.WORKLOAD_OPTIONS.find((item) => item.id === profile.workload)?.label || "Balanced")}</span></p>
+              <p><span>${esc(window.AntivergilProfile.schoolLabel(profile))}</span><i>·</i><span>${esc(profile.startYear)}–${esc(profile.graduationYear)}</span><i>·</i><span>${esc(window.AntivergilProfile.WORKLOAD_OPTIONS.find((item) => item.id === profile.workload)?.label || "Balanced")}</span></p>
               <div class="my-profile-tags">${window.AntivergilProfile.interestLabels(profile).map((label) => `<span>${esc(label)}</span>`).join("")}</div>
             </div>
           </div>
