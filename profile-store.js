@@ -385,6 +385,7 @@
       workload: profile.workload,
       startYear: profile.startYear,
       graduationYear: profile.graduationYear,
+      tourCompleted: Boolean(profile.tourCompleted),
       completedAt: profile.completedAt,
     };
   }

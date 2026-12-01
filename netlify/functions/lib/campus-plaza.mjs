@@ -84,7 +84,21 @@ export async function campusPlaza(request, send, sql, subject) {
       CROSS JOIN LATERAL unnest(COALESCE(post.tags, ARRAY[post.topic])) AS tag
       GROUP BY lower(tag)
       ORDER BY count DESC, lower(tag) ASC`;
-    return send({ posts, comments, topics });
+    const activity = await sql`SELECT 'post' AS kind, post.id::text AS id,
+        post.id::text AS "postId", post.title, post.body AS excerpt,
+        post.created_at AS "createdAt"
+      FROM campus_plaza_posts post
+      WHERE post.author = ${subject}
+      UNION ALL
+      SELECT 'reply' AS kind, comment.id::text AS id,
+        comment.post_id::text AS "postId", parent.title, comment.body AS excerpt,
+        comment.created_at AS "createdAt"
+      FROM campus_plaza_comments comment
+      JOIN campus_plaza_posts parent ON parent.id = comment.post_id
+      WHERE comment.author = ${subject}
+      ORDER BY "createdAt" DESC
+      LIMIT 20`;
+    return send({ posts, comments, topics, activity });
   }
 
   if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);

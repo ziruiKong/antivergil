@@ -113,6 +113,7 @@ function cleanProfile(value) {
     workload,
     startYear,
     graduationYear,
+    tourCompleted: Boolean(value.tourCompleted),
     completedAt: typeof value.completedAt === "string" && !Number.isNaN(Date.parse(value.completedAt))
       ? new Date(value.completedAt).toISOString()
       : new Date().toISOString(),

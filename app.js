@@ -7354,6 +7354,36 @@ function hydrateRemoteProfile() {
   remoteProfilesLoading.set(account, request);
 }
 
+let profilePlazaActivityRequest = 0;
+
+async function hydrateProfilePlazaActivity() {
+  const list = $("#plaza-activity-list");
+  if (!list) return;
+  const requestId = ++profilePlazaActivityRequest;
+  if (!authUser?.sub || !window.AntivergilScheduleCloud?.plaza) {
+    list.innerHTML = '<div class="my-panel-empty">Sign in to see your Plaza activity.</div>';
+    return;
+  }
+  list.innerHTML = '<div class="my-panel-empty">Loading Plaza activity…</div>';
+  try {
+    const result = await window.AntivergilScheduleCloud.plaza(authUser);
+    if (requestId !== profilePlazaActivityRequest) return;
+    const activity = (Array.isArray(result?.activity) ? result.activity : [])
+      .sort((left, right) => Date.parse(right.createdAt || 0) - Date.parse(left.createdAt || 0))
+      .slice(0, 8);
+    list.innerHTML = activity.length
+      ? activity.map((item) => `<a class="my-plaza-activity" href="/plaza/#post-${encodeURIComponent(item.postId)}">
+          <span class="my-plaza-kind">${item.kind === "post" ? "Posted" : "Replied"}</span>
+          <span class="my-plaza-copy"><b>${esc(item.title || "Plaza discussion")}</b><small>${esc(String(item.excerpt || "").slice(0, 150))}${String(item.excerpt || "").length > 150 ? "…" : ""}</small></span>
+          <time>${esc(item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "")}</time>
+        </a>`).join("")
+      : '<div class="my-panel-empty">No Plaza posts or replies yet.</div>';
+  } catch {
+    if (requestId !== profilePlazaActivityRequest) return;
+    list.innerHTML = '<div class="my-panel-empty">Plaza activity is unavailable right now.</div>';
+  }
+}
+
 function renderMyPage() {
   const host = $("#my-page");
   const friendsPanel = $("#campus-friends");
@@ -7437,10 +7467,13 @@ function renderMyPage() {
     <div class="my-grid">
       <section class="my-panel my-schedule-panel">
         <div class="my-panel-head"><h2>Scheduled courses</h2><span>${esc(termShort(state.term))}</span></div>
-        <div class="cloud-schedule-status" data-cloud-schedule-status hidden aria-live="polite"></div>
         ${state.schedule.length ? `<div class="my-course-list">${state.schedule.map((section, index) =>
           `<div class="my-scheduled-row"><button type="button" data-my-course="${esc(section.code)}"><b>${esc(section.code)}</b><span>${esc(section.title)}</span></button><button type="button" class="my-remove-course" data-my-remove="${index}" aria-label="Remove ${esc(section.code)} from schedule" title="Remove from schedule">×</button></div>`).join("")}</div>`
           : '<div class="dept-empty my-empty"><b>No scheduled courses.</b></div>'}
+      </section>
+      <section class="my-panel my-comments-panel">
+        <div class="my-panel-head"><h2>Plaza activity</h2><a href="/plaza/">Open Plaza</a></div>
+        <div id="plaza-activity-list" class="my-plaza-activity-list" aria-live="polite"></div>
       </section>
       <section class="my-panel my-plan-panel">
         <div class="my-panel-head"><h2>Plan</h2></div>
@@ -7491,6 +7524,7 @@ function renderMyPage() {
     }
   });
   if (friendsPanel && friendsMount) friendsMount.append(friendsPanel);
+  hydrateProfilePlazaActivity();
   if (friendsPanel && authUser && !authUser.sub && !String(authUser.email || "").endsWith(".local")) {
     let attempted = false;
     try { attempted = sessionStorage.getItem("antivergil-friends-google-onetap") === "1"; } catch {}

@@ -441,7 +441,7 @@
       <div class="plaza-layout">
         <aside class="plaza-rail">
           <div class="plaza-rail-tools">
-            <div class="plaza-search-row"><label class="plaza-search"><span class="plaza-sr-only">Search discussions</span><input type="search" data-plaza-search placeholder="Search discussions"></label><button type="button" class="plaza-new-post" data-plaza-create aria-label="New post" title="New post"></button></div>
+            <div class="plaza-search-row"><label class="plaza-search"><span class="plaza-sr-only">Search discussions</span><input type="search" data-plaza-search placeholder="Search discussions"></label><button type="button" class="plaza-new-post" data-plaza-create aria-label="New post" title="New post"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></div>
           </div>
           <nav class="plaza-topics" aria-label="Plaza topics">${topicsMarkup()}</nav>
         </aside>
@@ -550,7 +550,7 @@
       topicSummary.hidden = activeTopic === "all";
       topicSummary.innerHTML = activeTopic === "all"
         ? ""
-        : `<span>Tag</span><h1>#${esc(topicLabel(activeTopic))}</h1><p>${visible.length} ${visible.length === 1 ? "discussion" : "discussions"}</p>`;
+        : `<h1>#${esc(topicLabel(activeTopic))}</h1><p>${visible.length} ${visible.length === 1 ? "discussion" : "discussions"}</p>`;
     }
     const status = host.querySelector("[data-plaza-status]");
     const list = host.querySelector("[data-plaza-list]");

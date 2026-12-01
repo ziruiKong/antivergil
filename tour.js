@@ -81,6 +81,7 @@
       button.hidden = true;
       button.classList.remove("is-incomplete");
       button.setAttribute("aria-label","Open guide");
+      persistTourCompletion();
     }
     overlay.hidden=true; target=null; clearTimeout(locateTimer);
     document.removeEventListener("click",handle,true);
@@ -123,6 +124,57 @@
   button.type="button"; button.className="tour-restart"; button.innerHTML='<span>Guide</span><span class="tour-restart-alert" aria-hidden="true">!</span>';
   let completed = false;
   try { completed = localStorage.getItem(key) === "done"; } catch {}
+  if (!completed) {
+    try {
+      const user = JSON.parse(localStorage.getItem("cu-auth-user") || "null");
+      const profile = user?.email ? window.AntivergilProfile?.read(user.email) : null;
+      const completedAt = Date.parse(profile?.completedAt || 0);
+      if (profile?.tourCompleted || (!Object.hasOwn(profile || {}, "tourCompleted") && completedAt && completedAt < Date.parse("2026-12-01T00:00:00Z"))) {
+        localStorage.setItem(key, "done");
+        completed = true;
+      }
+    } catch {}
+  }
+  let cloudCheckComplete = false;
+  function cachedUser() {
+    try { return JSON.parse(localStorage.getItem("cu-auth-user") || "null"); } catch { return null; }
+  }
+  function applyCompletion(value) {
+    completed = Boolean(value);
+    try { if (completed) localStorage.setItem(key, "done"); } catch {}
+    button.hidden = completed;
+    button.classList.toggle("is-incomplete", !completed);
+    button.setAttribute("aria-label", completed ? "Open guide" : "Guide incomplete");
+  }
+  function persistTourCompletion() {
+    const user = cachedUser();
+    const profile = user?.email ? window.AntivergilProfile?.read(user.email) : null;
+    const cloud = window.AntivergilScheduleCloud;
+    if (!user || !profile || !cloud?.profile) return;
+    const next = window.AntivergilProfile.save({ ...profile, tourCompleted: true });
+    cloud.profile(user, window.AntivergilProfile.cloudPayload(next)).catch(() => {});
+  }
+  async function syncCloudCompletion() {
+    const user = cachedUser();
+    const cloud = window.AntivergilScheduleCloud;
+    if (!user?.sub || !cloud?.profile) {
+      cloudCheckComplete = true;
+      return;
+    }
+    try {
+      const result = await cloud.profile(user);
+      if (result?.profile) window.AntivergilProfile?.rememberRemote?.(result.profile, user.email);
+      if (result?.profile?.tourCompleted) {
+        applyCompletion(true);
+      } else if (completed) {
+        persistTourCompletion();
+      }
+    } catch {
+      // Offline or an expired session falls back to the local guide state.
+    } finally {
+      cloudCheckComplete = true;
+    }
+  }
   button.hidden = completed;
   button.classList.toggle("is-incomplete", !completed);
   button.setAttribute("aria-label", completed ? "Open guide" : "Guide incomplete");
@@ -130,5 +182,7 @@
   document.querySelector(".topbar-actions")?.append(button);
   window.addEventListener("resize",layout);
   window.addEventListener("scroll",layout,true);
-  try { if(!localStorage.getItem(key)) setTimeout(start,800); } catch { setTimeout(start,800); }
+  syncCloudCompletion().finally(() => {
+    if (!completed && cloudCheckComplete) setTimeout(start, 800);
+  });
 })();
