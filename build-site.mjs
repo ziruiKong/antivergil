@@ -26,6 +26,8 @@ const runtimeFiles = [
   "profile.js",
   "campus-model.js",
   "campus-social.js",
+  "ai-shell.css",
+  "ai-shell.js",
 ];
 
 const appRoutes = [
