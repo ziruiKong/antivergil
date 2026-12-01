@@ -945,6 +945,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     transcript.append(message);
     scrollTranscript();
     if (state.open) requestAnimationFrame(positionPanel);
+    return message;
   }
 
   function conversationStorageKey() {
@@ -968,6 +969,8 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   }
 
   function restoreConversation() {
+    transcript.innerHTML = "";
+    state.messages = [];
     try {
       const saved = JSON.parse(sessionStorage.getItem(conversationStorageKey()) || "[]");
       if (!Array.isArray(saved)) return;
@@ -976,6 +979,21 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
         .slice(-HISTORY_LIMIT);
       for (const message of state.messages) addMessage(message.role, String(message.content));
     } catch {}
+  }
+
+  async function restoreEncryptedTabKey() {
+    const storedKey = await restoreSessionApiKey();
+    if (!storedKey) return "";
+    state.apiKey = storedKey;
+    if (state.setup) {
+      const keyField = transcript.querySelector("input[name=apiKey]");
+      const status = transcript.querySelector(".av-ai-status");
+      const forget = transcript.querySelector("[data-ai-forget]");
+      if (keyField) keyField.placeholder = "Key is encrypted for this tab — paste a new key to replace it";
+      if (status) status.textContent = "Encrypted key restored for this tab.";
+      if (forget) forget.hidden = false;
+    }
+    return storedKey;
   }
 
   function addWelcome() {
@@ -1134,6 +1152,115 @@ Do not expose private messages. Use only information present in the context.`,
   function schedulePageInsight(delay = 900) {
     clearTimeout(pageInsightTimer);
     pageInsightTimer = setTimeout(refreshPageInsight, delay);
+  }
+
+  const recentActionSuggestions = new Map();
+  let actionSuggestionTimer = 0;
+  let currentSuggestionNode = null;
+
+  function localActionSuggestion(action) {
+    const section = action.path.split("/").filter(Boolean)[0] || "page";
+    const label = action.label ? `“${action.label}”` : "this change";
+    const guidance = {
+      browse: `I can compare the courses affected by ${label}, including timing, prerequisites, and enrollment pressure.`,
+      enrollment: `I can explain what ${label} means for demand and whether a class is filling unusually quickly.`,
+      rankings: `I can put ${label} in context and show which factors matter for your goals.`,
+      planner: `I can check ${label} against prerequisites, workload, and likely schedule conflicts.`,
+      calendar: `I can turn ${label} into a conflict check and suggest the cleanest weekly arrangement.`,
+      map: `I can connect ${label} to nearby buildings, routes, and schedule timing.`,
+      community: `I can help you navigate ${label} without exposing private conversation content.`,
+      plaza: `I can help you interpret ${label} and find related discussions.`,
+      profile: `I can reinterpret ${label} into better course and planning defaults.`,
+      onboarding: `I can explain how ${label} changes your recommendations before you continue.`,
+    };
+    return guidance[section] || `I can use ${label} to recommend the next useful step on this page.`;
+  }
+
+  function surfaceActionSuggestion(text) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 260);
+    if (!clean) return;
+    if (!state.open) {
+      showNudge(clean);
+      return;
+    }
+    if (currentSuggestionNode?.isConnected) {
+      currentSuggestionNode.querySelector(".av-ai-message-body").textContent = clean;
+      scrollTranscript();
+      return;
+    }
+    currentSuggestionNode = addMessage("assistant", clean);
+    currentSuggestionNode.classList.add("is-suggestion");
+  }
+
+  async function generateActionSuggestion(action, signature) {
+    const context = contextSnapshot();
+    context.latestAction = action;
+    const cacheKey = `antivergil-ai-action:${userScope}:${state.settings.provider}:${state.settings.model}:${signature}`;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+      if (cached?.text && Date.now() - cached.at < 10 * 60 * 1000) {
+        surfaceActionSuggestion(cached.text);
+        return;
+      }
+    } catch {}
+    if (!state.apiKey && !state.hasServerKey && !sessionToken()) return;
+    try {
+      const language = String(navigator.language || "").toLowerCase().startsWith("zh") ? "Chinese" : "English";
+      const text = await requestChat(
+        `${AI_RULES}
+You are Antivergil's real-time action-aware guide.
+React to the user's latest interaction using only the supplied page context.
+Return one concise, specific suggestion in ${language}, at most 28 words. Do not greet and do not repeat the action label mechanically.
+Prefer a concrete next step that saves time or prevents a mistake. Never expose private messages.`,
+        [{ role: "user", content: JSON.stringify(context) }],
+        130,
+        "suggest",
+        context,
+      );
+      const clean = String(text || "").replace(/^["“]|["”]$/g, "").replace(/\s+/g, " ").trim().slice(0, 260);
+      if (!clean || lastActionSignature !== signature) return;
+      surfaceActionSuggestion(clean);
+      try { sessionStorage.setItem(cacheKey, JSON.stringify({ text: clean, at: Date.now() })); } catch {}
+    } catch {}
+  }
+
+  let lastActionSignature = "";
+  let lastActionAt = 0;
+
+  function scheduleActionSuggestion(event) {
+    if (event?.target?.closest?.("#antivergil-ai")) return;
+    const control = event?.target?.closest?.(
+      "button, a[href], [role='button'], [role='tab'], select, input, textarea, [data-course-code]",
+    );
+    if (!control || control.disabled) return;
+    const now = Date.now();
+    if (now - lastActionAt < 1600) return;
+    const label = String(
+      control.getAttribute("aria-label")
+      || control.getAttribute("title")
+      || control.textContent
+      || control.getAttribute("placeholder")
+      || control.getAttribute("name")
+      || "",
+    ).replace(/\s+/g, " ").trim().slice(0, 90);
+    const action = {
+      type: event.type,
+      label,
+      path: location.pathname,
+      section: document.body?.dataset?.view || "",
+      term: String(document.querySelector("#term-menu-label")?.textContent || "").trim(),
+    };
+    const signature = `${location.pathname}|${event.type}|${label}`;
+    const previous = recentActionSuggestions.get(signature) || 0;
+    if (now - previous < 45000) return;
+    recentActionSuggestions.set(signature, now);
+    lastActionAt = now;
+    lastActionSignature = signature;
+    clearTimeout(actionSuggestionTimer);
+    actionSuggestionTimer = setTimeout(() => {
+      if (lastActionSignature === signature) surfaceActionSuggestion(localActionSuggestion(action));
+    }, 120);
+    setTimeout(() => generateActionSuggestion(action, signature), 700);
   }
 
   function closePanel() {
@@ -1545,6 +1672,8 @@ Use no actions for a normal answer. Use only registered tools and valid argument
 
     openPanel();
     transcript.querySelector(".av-ai-message.is-welcome")?.remove();
+    transcript.querySelector(".av-ai-message.is-suggestion")?.remove();
+    currentSuggestionNode = null;
     input.value = "";
 
     if (attachments.length) {
@@ -1588,6 +1717,16 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         addMessage("assistant", localTheme.preset === "original"
           ? "I restored the original look."
           : `I changed the site to ${THEME_PRESETS[localTheme.preset].label.toLowerCase()}.`);
+        state.messages.push(
+          { role: "user", content: clean },
+          {
+            role: "assistant",
+            content: localTheme.preset === "original"
+              ? "I restored the original look."
+              : `I changed the site to ${THEME_PRESETS[localTheme.preset].label.toLowerCase()}.`,
+          },
+        );
+        persistConversation();
       } catch (error) {
         addMessage("assistant", error.message, { error: true });
       }
@@ -1776,6 +1915,8 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       if (state.lastFocus instanceof HTMLElement) state.lastFocus.focus({ preventScroll: true });
     }
   });
+  document.addEventListener("click", scheduleActionSuggestion, true);
+  document.addEventListener("change", scheduleActionSuggestion, true);
 
   window.addEventListener("popstate", () => {
     updateLocation();
@@ -1787,9 +1928,12 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     positionPanel();
   });
   window.addEventListener("pagehide", () => {
+    persistConversation();
     state.apiKey = "";
   });
   window.addEventListener("pageshow", () => {
+    restoreConversation();
+    restoreEncryptedTabKey();
     restoreTheme();
     updateLocation();
     refreshAiProfile();
@@ -1812,17 +1956,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   updateSendState();
   refreshAiProfile();
   schedulePageInsight(1200);
-  restoreSessionApiKey().then((storedKey) => {
-    if (!storedKey) return;
-    state.apiKey = storedKey;
-    if (!state.setup) return;
-    const keyField = transcript.querySelector("input[name=apiKey]");
-    const status = transcript.querySelector(".av-ai-status");
-    const forget = transcript.querySelector("[data-ai-forget]");
-    if (keyField) keyField.placeholder = "Key is encrypted for this tab — paste a new key to replace it";
-    if (status) status.textContent = "Encrypted key restored after refresh.";
-    if (forget) forget.hidden = false;
-  });
+  restoreEncryptedTabKey();
 
   window.AntivergilAI = {
     version: VERSION,

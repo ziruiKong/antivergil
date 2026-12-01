@@ -25,6 +25,10 @@
   box-sizing: border-box;
 }
 
+#antivergil-ai [hidden] {
+  display: none !important;
+}
+
 .av-ai-shell {
   position: absolute;
   right: 22px;
@@ -344,6 +348,12 @@
   border-color: rgba(167, 65, 54, 0.4);
   background: #fbf0ed;
   color: #8b2d25;
+}
+
+.av-ai-message.is-suggestion .av-ai-message-body {
+  border-style: dashed;
+  background: rgba(246, 242, 230, 0.98);
+  color: #4f4b42;
 }
 
 .av-ai-action-note {

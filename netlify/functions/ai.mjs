@@ -158,6 +158,14 @@ Return exactly one concise sentence in ${language}, at most 24 words.
 Name the page accurately from the supplied context, offer one specific useful action, and do not greet.
 Never expose private messages. Use only information present in the context.`;
   }
+  if (action === "suggest") {
+    const language = String(locale || "").toLowerCase().startsWith("zh") ? "Chinese" : "English";
+    return `${AI_RULES}
+You are Antivergil's real-time action-aware guide.
+React to the latest interaction using only the supplied page context.
+Return one concise, specific suggestion in ${language}, at most 28 words. Do not greet and do not repeat the action mechanically.
+Prefer a concrete next step that saves time or prevents a mistake. Never expose private messages.`;
+  }
   return `${AI_RULES}
 You are Antivergil's global site intelligence. Answer in the user's language.
 Guide the user, use supplied page evidence when relevant, and operate the site only through the registered tools.
@@ -407,7 +415,7 @@ export default async function ai(request) {
     if (request.method !== "POST") return send({ error: "Method not allowed." }, 405);
     if (Number(request.headers.get("content-length")) > 6_800_000) return send({ error: "AI request is too large." }, 413);
     const body = await request.json();
-    const action = ["chat", "page", "moderate"].includes(body?.action) ? body.action : "chat";
+    const action = ["chat", "page", "suggest", "moderate"].includes(body?.action) ? body.action : "chat";
     const messages = cleanMessages(body?.messages);
     if (!messages.length || messages.at(-1)?.role !== "user") {
       return send({ error: "A user message is required." }, 400);
@@ -418,7 +426,7 @@ export default async function ai(request) {
         request_count AS "requestCount"
       FROM campus_ai_profiles WHERE subject = ${subject}`;
     if (!row?.encryptedApiKey) return send({ error: "Save your API key in AI settings first.", hasKey: false }, 409);
-    const maxTokens = action === "page" ? 90 : action === "moderate" ? 320 : 900;
+    const maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : 900;
     const result = await callProvider(
       row.provider,
       row.model,
