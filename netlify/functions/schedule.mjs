@@ -3,6 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { OAuth2Client } from "google-auth-library";
 
 import { campusSocial, registerCampusPerson } from "./lib/campus-social.mjs";
+import { campusPlaza } from "./lib/campus-plaza.mjs";
 
 import { courseAlerts, isMailDeliveryConfigured } from "./lib/course-alerts.mjs";
 
@@ -122,7 +123,7 @@ export default async function schedule(request) {
   const origin = request.headers.get("origin");
   const requestOrigin = new URL(request.url).origin;
   const allowedOrigin = origin && [requestOrigin, "https://antivergil.cc"].includes(origin);
-  const headers = { "Cache-Control": "no-store", Vary: "Origin", "X-Antivergil-Calendar-Sync": "1", "X-Antivergil-Friends": "1", "X-Antivergil-Enrollment-Alerts": "1", "X-Antivergil-Community": "2" };
+  const headers = { "Cache-Control": "no-store", Vary: "Origin", "X-Antivergil-Calendar-Sync": "1", "X-Antivergil-Friends": "1", "X-Antivergil-Enrollment-Alerts": "1", "X-Antivergil-Community": "2", "X-Antivergil-Plaza": "1" };
   if (allowedOrigin) {
     headers["Access-Control-Allow-Origin"] = origin;
     headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type";
@@ -139,6 +140,7 @@ export default async function schedule(request) {
     const { sql } = getDatabase();
     const params = new URL(request.url).searchParams;
     const social = params.has("social");
+    const plaza = params.has("plaza");
     const alerts = params.has("alerts");
     const reviews = params.has("reviews");
     const profileRequest = params.has("profile");
@@ -158,6 +160,7 @@ export default async function schedule(request) {
       WHERE token_hash = ${tokenHash} AND expires_at > now()`;
     if (!session) return send({ error: "Your cloud session expired. Sign in again." }, 401);
     const id = session.google_subject;
+    if (plaza) return await campusPlaza(request, send, sql, id);
     if (social) return await campusSocial(request, send, sql, id);
     if (alerts) return await courseAlerts(request, send, sql, id);
     if (reviews) return await courseComments(request, send, sql, id);

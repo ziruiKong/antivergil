@@ -1,0 +1,153 @@
+function cleanText(value, maxLength) {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+const adminSubjects = new Set([
+  "official:antivergil",
+  ...String(process.env.ANTIVERGIL_PLAZA_ADMINS || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
+]);
+
+function cleanTags(value, legacyTopic = "") {
+  const source = Array.isArray(value) ? value : [legacyTopic];
+  const unique = new Set();
+  const tags = [];
+  for (const item of source) {
+    const tag = cleanText(item, 40).replace(/^#+/, "").trim();
+    const key = tag.toLowerCase();
+    if (!tag || unique.has(key)) continue;
+    unique.add(key);
+    tags.push(tag);
+    if (tags.length === 5) break;
+  }
+  return tags;
+}
+
+function cleanCourse(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const code = cleanText(value.code, 24);
+  if (!code) return null;
+  return {
+    code,
+    title: cleanText(value.title, 180),
+    instructor: cleanText(value.instructor, 120),
+    classId: cleanText(value.classId, 80),
+  };
+}
+
+export async function campusPlaza(request, send, sql, subject) {
+  const isAdmin = adminSubjects.has(subject);
+  if (request.method === "GET") {
+    const posts = await sql`SELECT post.id::text AS id, post.topic, post.tags, post.title, post.body, post.course,
+        post.created_at AS "createdAt",
+        author.invite_code AS code, author.display_name AS name, author.points,
+        profile.profile->>'avatarUrl' AS "avatarUrl",
+        profile.profile->>'major' AS major,
+        profile.profile->>'institution' AS institution,
+        COALESCE(votes.score, 0)::int AS score,
+        COALESCE(votes.mine, 0)::int AS "myVote",
+        (post.author = ${subject} OR ${isAdmin}) AS "canDelete",
+        (SELECT count(*)::int FROM campus_plaza_comments comment
+          WHERE comment.post_id = post.id) AS "commentCount"
+      FROM campus_plaza_posts post
+      JOIN campus_people author ON author.subject = post.author
+      LEFT JOIN campus_profiles profile ON profile.subject = post.author
+      LEFT JOIN LATERAL (
+        SELECT SUM(vote.value)::int AS score,
+          MAX(vote.value) FILTER (WHERE vote.subject = ${subject})::int AS mine
+        FROM campus_plaza_votes vote
+        WHERE vote.post_id = post.id
+      ) votes ON true
+      ORDER BY post.created_at DESC, post.id DESC
+      LIMIT 100`;
+    const comments = await sql`SELECT comment.id::text AS id, comment.post_id::text AS "postId",
+        comment.body, comment.created_at AS "createdAt",
+        author.invite_code AS code, author.display_name AS name, author.points,
+        profile.profile->>'avatarUrl' AS "avatarUrl"
+      FROM campus_plaza_comments comment
+      JOIN campus_people author ON author.subject = comment.author
+      LEFT JOIN campus_profiles profile ON profile.subject = comment.author
+      WHERE comment.post_id IN (
+        SELECT recent.id FROM campus_plaza_posts recent
+        ORDER BY recent.created_at DESC, recent.id DESC
+        LIMIT 100
+      )
+      ORDER BY comment.created_at, comment.id
+      LIMIT 1000`;
+    const topics = await sql`SELECT min(tag) AS topic, count(*)::int AS count
+      FROM campus_plaza_posts post
+      CROSS JOIN LATERAL unnest(COALESCE(post.tags, ARRAY[post.topic])) AS tag
+      GROUP BY lower(tag)
+      ORDER BY count DESC, lower(tag) ASC`;
+    return send({ posts, comments, topics });
+  }
+
+  if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
+  if (Number(request.headers.get("content-length")) > 20000) return send({ error: "Post is too large." }, 413);
+  const { action, topic, tags, title, body, course, postId, value } = await request.json();
+
+  if (action === "post-create") {
+    const cleanTagValues = cleanTags(tags, topic);
+    const cleanTitle = cleanText(title, 140);
+    const cleanBody = cleanText(body, 6000);
+    const cleanCourseValue = cleanCourse(course);
+    if (!cleanTagValues.length) return send({ error: "Add at least one tag." }, 400);
+    if (cleanTitle.length < 3) return send({ error: "Enter a title with at least 3 characters." }, 400);
+    if (!cleanBody) return send({ error: "Write something in your post." }, 400);
+    const tagsJson = JSON.stringify(cleanTagValues);
+    const [post] = await sql`INSERT INTO campus_plaza_posts (author, topic, tags, title, body, course)
+      VALUES (${subject}, ${cleanTagValues[0]},
+        ARRAY(SELECT jsonb_array_elements_text(${tagsJson}::jsonb)), ${cleanTitle}, ${cleanBody},
+        ${cleanCourseValue ? JSON.stringify(cleanCourseValue) : null}::jsonb)
+      RETURNING id::text AS id, topic, tags, title, body, course, created_at AS "createdAt"`;
+    return send({ post });
+  }
+
+  if (action === "comment-create") {
+    const validPostId = String(postId || "");
+    const cleanBody = cleanText(body, 2500);
+    if (!/^\d{1,19}$/.test(validPostId)) return send({ error: "Post unavailable." }, 400);
+    if (!cleanBody) return send({ error: "Write a comment first." }, 400);
+    const [comment] = await sql`INSERT INTO campus_plaza_comments (post_id, author, body)
+      SELECT post.id, ${subject}, ${cleanBody}
+      FROM campus_plaza_posts post WHERE post.id = ${validPostId}
+      RETURNING id::text AS id, post_id::text AS "postId", body, created_at AS "createdAt"`;
+    if (!comment) return send({ error: "Post unavailable." }, 404);
+    return send({ comment });
+  }
+
+  if (action === "vote") {
+    const validPostId = String(postId || "");
+    const cleanValue = Number(value);
+    if (!/^\d{1,19}$/.test(validPostId) || ![-1, 0, 1].includes(cleanValue)) {
+      return send({ error: "Invalid vote." }, 400);
+    }
+    const [post] = await sql`SELECT id FROM campus_plaza_posts WHERE id = ${validPostId}`;
+    if (!post) return send({ error: "Post unavailable." }, 404);
+    if (cleanValue === 0) {
+      await sql`DELETE FROM campus_plaza_votes WHERE post_id = ${validPostId} AND subject = ${subject}`;
+    } else {
+      await sql`INSERT INTO campus_plaza_votes (post_id, subject, value)
+        VALUES (${validPostId}, ${subject}, ${cleanValue})
+        ON CONFLICT (post_id, subject)
+        DO UPDATE SET value = excluded.value, updated_at = now()`;
+    }
+    return send({ ok: true, value: cleanValue });
+  }
+
+  if (action === "post-delete") {
+    const validPostId = String(postId || "");
+    if (!/^\d{1,19}$/.test(validPostId)) return send({ error: "Post unavailable." }, 400);
+    const [post] = await sql`SELECT author FROM campus_plaza_posts WHERE id = ${validPostId}`;
+    if (!post) return send({ error: "Post unavailable." }, 404);
+    if (post.author !== subject && !isAdmin) {
+      return send({ error: "Only the author or an administrator can delete this post." }, 403);
+    }
+    await sql`DELETE FROM campus_plaza_posts WHERE id = ${validPostId}`;
+    return send({ ok: true, deleted: true });
+  }
+
+  return send({ error: "Unknown action." }, 400);
+}

@@ -1,0 +1,802 @@
+(function () {
+  const host = document.querySelector("#community-plaza-root");
+  if (!host) return;
+  const legacyTopicLabels = {
+    campus: "Campus life",
+    courses: "Courses",
+    advising: "Advising",
+    events: "Events",
+    study: "Study groups",
+    housing: "Housing",
+    random: "Random",
+  };
+  const previewMode = ["localhost", "127.0.0.1"].includes(location.hostname)
+    && new URLSearchParams(location.search).get("preview") === "plaza";
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+  const previewPosts = [
+    {
+      id: "preview-1", topic: "courses", title: "Which intro CS sequence is less brutal with a heavy humanities load?",
+      body: "I am deciding between the standard intro sequence and the accelerated one. I want to keep time for a seminar and a language class. Has anyone compared the weekly workload?",
+      score: 38, myVote: 0, commentCount: 3, createdAt: new Date(Date.now() - 22 * 60000).toISOString(),
+      code: "DEMOFRIEND02", name: "Jixuan Liu", points: 12,
+      major: "computer-science", institution: "columbia",
+      avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=Jixuan&size=256",
+    },
+    {
+      id: "preview-2", topic: "events", title: "Anything worth going to this Friday on campus?",
+      body: "Preferably something low-key with food, music, or a student showcase. Drop recommendations and approximate times.",
+      score: 21, myVote: 1, commentCount: 2, createdAt: new Date(Date.now() - 2.2 * 3600000).toISOString(),
+      code: "DEMOFRIEND03", name: "Ray", points: 8,
+      major: "data-science", institution: "columbia",
+      avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=Ray&size=256",
+    },
+    {
+      id: "preview-3", topic: "advising", title: "Has anyone successfully petitioned a prerequisite override?",
+      body: "The department page says instructor permission, but the registration system still blocks enrollment. Looking for the actual workflow and who to email.",
+      score: 17, myVote: 0, commentCount: 1, createdAt: new Date(Date.now() - 5 * 3600000).toISOString(),
+      code: "DEMOFRIEND01", name: "Preview Student", points: 4,
+      major: "statistics", institution: "columbia",
+      canDelete: true,
+      avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=PreviewMe&size=256",
+    },
+    {
+      id: "preview-4", topic: "study", title: "Quiet study room recommendations near Butler that are open late",
+      body: "Butler gets packed after 8. I am looking for a room where talking is discouraged but I can still use a laptop keyboard.",
+      score: 12, myVote: 0, commentCount: 0, createdAt: new Date(Date.now() - 8 * 3600000).toISOString(),
+      code: "DEMOFRIEND04", name: "Maya Chen", points: 2,
+      major: "economics", institution: "columbia",
+      avatarUrl: "",
+    },
+  ];
+  const previewComments = [
+    { id: "pc-1", postId: "preview-1", code: "DEMOFRIEND03", name: "Ray", points: 8, avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=Ray&size=256", body: "The accelerated section moves faster, but the weekly problem sets are more consistent. If your seminar has a heavy reading load, the standard sequence is usually easier to schedule.", createdAt: new Date(Date.now() - 15 * 60000).toISOString() },
+    { id: "pc-2", postId: "preview-1", code: "DEMOFRIEND04", name: "Maya Chen", points: 2, avatarUrl: "", body: "I would check whether recitation times overlap before deciding. That was the deciding factor for me.", createdAt: new Date(Date.now() - 9 * 60000).toISOString() },
+    { id: "pc-3", postId: "preview-1", code: "DEMOFRIEND01", name: "Preview Student", points: 4, avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=PreviewMe&size=256", body: "This is helpful — keep them coming.", createdAt: new Date(Date.now() - 4 * 60000).toISOString() },
+    { id: "pc-4", postId: "preview-2", code: "DEMOFRIEND02", name: "Jixuan Liu", points: 12, avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=Jixuan&size=256", body: "There is usually a student showcase in Lerner around 7. I can post the exact listing when I find it.", createdAt: new Date(Date.now() - 45 * 60000).toISOString() },
+    { id: "pc-5", postId: "preview-2", code: "DEMOFRIEND04", name: "Maya Chen", points: 2, avatarUrl: "", body: "The film society also has a free screening on Friday.", createdAt: new Date(Date.now() - 30 * 60000).toISOString() },
+    { id: "pc-6", postId: "preview-3", code: "DEMOFRIEND03", name: "Ray", points: 8, avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=Ray&size=256", body: "Email the director of undergraduate studies, then forward their approval to the registration help desk. It took two days for me.", createdAt: new Date(Date.now() - 3 * 3600000).toISOString() },
+  ];
+  const previewCourses = [
+    { code: "COMS W1004", title: "Introduction to Computer Science", instructor: "Staff", classId: "preview-coms-w1004" },
+    { code: "STAT GU4001", title: "Introduction to Probability and Statistics", instructor: "Staff", classId: "preview-stat-gu4001" },
+    { code: "ECON UN1105", title: "Principles of Economics", instructor: "Staff", classId: "preview-econ-un1105" },
+    { code: "PSYC UN1001", title: "The Science of Psychology", instructor: "Staff", classId: "preview-psyc-un1001" },
+  ];
+  let user = null;
+  let posts = [];
+  let comments = [];
+  let loading = false;
+  let loaded = false;
+  let activeTopic = "all";
+  let activeSort = "hot";
+  let query = "";
+  let selectedPostId = null;
+  let toastTimer;
+  let backendTopicCounts = [];
+  let composeCourse = null;
+  let courseResults = [];
+  let courseCatalogCache = null;
+  let courseMenuIndex = 0;
+  let composeTags = [];
+  const maxTags = 5;
+
+  function topicLabel(topic) {
+    return legacyTopicLabels[topic] || String(topic || "Discussion");
+  }
+
+  function cleanTag(value) {
+    return String(value || "").replace(/^#+/, "").trim().slice(0, 40);
+  }
+
+  function postTags(post) {
+    const values = Array.isArray(post?.tags) && post.tags.length ? post.tags : [post?.topic];
+    const unique = new Set();
+    return values
+      .map(cleanTag)
+      .filter((tag) => {
+        const key = tag.toLowerCase();
+        if (!tag || unique.has(key)) return false;
+        unique.add(key);
+        return true;
+      })
+      .slice(0, maxTags);
+  }
+
+  function renderComposeTags() {
+    const list = host.querySelector("[data-plaza-tag-list]");
+    const input = host.querySelector("[data-plaza-tag-input]");
+    if (!list) return;
+    list.innerHTML = composeTags.map((tag) =>
+      `<span class="plaza-compose-tag-chip">#${esc(tag)}<button type="button" data-plaza-remove-tag="${esc(tag)}" aria-label="Remove ${esc(tag)} tag">×</button></span>`).join("");
+    list.querySelectorAll("[data-plaza-remove-tag]").forEach((button) => {
+      button.addEventListener("click", () => {
+        composeTags = composeTags.filter((tag) => tag !== button.dataset.plazaRemoveTag);
+        renderComposeTags();
+        host.querySelector("[data-plaza-tag-input]")?.focus();
+      });
+    });
+    if (input) {
+      input.disabled = composeTags.length >= maxTags;
+      input.placeholder = composeTags.length >= maxTags ? "Up to 5 tags" : "Add a tag";
+    }
+    if (composeTags.length) showComposeMessage("");
+  }
+
+  function showComposeMessage(message) {
+    const status = host.querySelector("[data-plaza-compose-message]");
+    if (!status) return;
+    status.textContent = message || "";
+    status.hidden = !message;
+  }
+
+  function addComposeTag(value) {
+    const tag = cleanTag(value);
+    if (!tag) return false;
+    if (composeTags.length >= maxTags) {
+      showComposeMessage("You can add up to 5 tags.");
+      return false;
+    }
+    if (composeTags.some((item) => item.toLowerCase() === tag.toLowerCase())) return false;
+    composeTags.push(tag);
+    renderComposeTags();
+    return true;
+  }
+
+  function commitComposeTag() {
+    const input = host.querySelector("[data-plaza-tag-input]");
+    if (!input) return;
+    if (addComposeTag(input.value)) input.value = "";
+  }
+
+  function topicCounts() {
+    if (backendTopicCounts.length) return backendTopicCounts;
+    const counts = new Map();
+    for (const post of posts) {
+      for (const tag of postTags(post)) {
+        const key = tag.toLowerCase();
+        const current = counts.get(key);
+        counts.set(key, { topic: current?.topic || tag, count: (current?.count || 0) + 1 });
+      }
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count || topicLabel(a.topic).localeCompare(topicLabel(b.topic)));
+  }
+
+  function topicsMarkup() {
+    return `<button type="button" data-plaza-topic="all" class="${activeTopic === "all" ? "is-active" : ""}"><span>All posts</span><em>${posts.length}</em></button>${topicCounts().map(({ topic, count }) =>
+      `<button type="button" data-plaza-topic="${esc(topic)}" class="${activeTopic === topic ? "is-active" : ""}"><span>${esc(topicLabel(topic))}</span><em>${count}</em></button>`).join("")}`;
+  }
+
+  function courseCatalog() {
+    if (courseCatalogCache) return courseCatalogCache;
+    const sources = [
+      { rows: window.COURSES_2027_SPRING, term: "Spring 2027" },
+      { rows: window.COURSES_2026_FALL, term: "Fall 2026" },
+      { rows: window.COURSES_2026_SPRING, term: "Spring 2026" },
+      { rows: previewCourses, term: "Course catalog" },
+    ];
+    const unique = new Map();
+    for (const source of sources) {
+      for (const course of Array.isArray(source.rows) ? source.rows : []) {
+        if (!course?.code) continue;
+        const key = [
+          String(course.code || "").trim().toUpperCase(),
+          String(course.title || "").trim().toUpperCase(),
+          String(course.instructor || "").trim().toUpperCase(),
+          source.term,
+        ].join(":");
+        if (!unique.has(key)) unique.set(key, { ...course, termLabel: source.term });
+      }
+    }
+    courseCatalogCache = [...unique.values()];
+    return courseCatalogCache;
+  }
+
+  function normalizedCourseText(value) {
+    return String(value || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "");
+  }
+
+  function fuzzyScore(value, query) {
+    const source = normalizedCourseText(value);
+    const needle = normalizedCourseText(query);
+    if (!source || !needle) return 0;
+    let cursor = 0;
+    for (const character of source) {
+      if (character === needle[cursor]) cursor += 1;
+      if (cursor === needle.length) return 120 - Math.max(0, source.length - needle.length);
+    }
+    return 0;
+  }
+
+  function searchCourses(value) {
+    const query = String(value || "").trim();
+    if (!query) return [];
+    const queryKey = normalizedCourseText(query);
+    const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return courseCatalog().map((course) => {
+      const code = String(course.code || "");
+      const codeKey = normalizedCourseText(code);
+      const title = String(course.title || "");
+      const instructor = String(course.instructor || "");
+      const titleWords = title.toLowerCase().match(/[a-z0-9]+/g) || [];
+      const titleInitials = titleWords.map((word) => word[0]).join("");
+      const adjacentInitials = titleWords.slice(0, -1).map((word, index) => `${word[0]}${titleWords[index + 1][0]}`);
+      const titleTokenMatches = (token) =>
+        titleWords.some((word) => word.startsWith(token))
+        || (token.length >= 3 && titleWords.some((word) => word.includes(token)))
+        || (token.length >= 2 && (titleInitials.includes(token) || adjacentInitials.some((initials) => initials.includes(token))));
+      const tokenMatches = (token) =>
+        code.toLowerCase().includes(token)
+        || instructor.toLowerCase().includes(token)
+        || titleTokenMatches(token);
+      let score = 0;
+      if (codeKey === queryKey) score += 1200;
+      else if (codeKey.startsWith(queryKey)) score += 800;
+      else if (codeKey.includes(queryKey)) score += 600;
+      if (title.toLowerCase().startsWith(query.toLowerCase())) score += 420;
+      else if (title.toLowerCase().includes(query.toLowerCase())) score += 280;
+      if (instructor.toLowerCase().includes(query.toLowerCase())) score += 220;
+      const matchedTokens = tokens.filter(tokenMatches).length;
+      score += matchedTokens * 130;
+      score += tokens.filter(titleTokenMatches).length * 60;
+      if (tokens.length && matchedTokens !== tokens.length) score -= 180;
+      score += Math.max(fuzzyScore(code, query), fuzzyScore(title, query));
+      return { course, score };
+    }).filter(({ score }) => score > 100)
+      .sort((a, b) => b.score - a.score || String(a.course.code).localeCompare(String(b.course.code)))
+      .slice(0, 10)
+      .map(({ course }) => course);
+  }
+
+  function renderCoursePicker(value = "") {
+    const menu = host.querySelector("[data-plaza-course-results]");
+    const selected = host.querySelector("[data-plaza-course-selected]");
+    const input = host.querySelector("[data-plaza-course-search]");
+    if (!menu || !selected) return;
+    const queryText = String(value || "").trim();
+    courseResults = searchCourses(value);
+    courseMenuIndex = Math.min(courseMenuIndex, Math.max(0, courseResults.length - 1));
+    menu.hidden = !queryText;
+    if (input) {
+      input.setAttribute("aria-expanded", String(Boolean(courseResults.length)));
+      input.setAttribute("aria-activedescendant", courseResults.length ? `plaza-course-option-${courseMenuIndex}` : "");
+    }
+    menu.innerHTML = courseResults.length
+      ? courseResults.map((course, index) =>
+        `<button type="button" id="plaza-course-option-${index}" role="option" aria-selected="${index === courseMenuIndex}" class="${index === courseMenuIndex ? "is-active" : ""}" data-plaza-course-index="${index}"><b>${esc(course.code)}</b><span>${esc(course.title || "")}</span><small>${esc([course.instructor, course.termLabel].filter(Boolean).join(" · "))}</small></button>`).join("")
+      : `<p class="plaza-course-empty">No matching courses. Try a course code, title, or professor.</p>`;
+    selected.hidden = !composeCourse;
+    selected.innerHTML = composeCourse
+      ? `<span>Course</span><b>${esc(composeCourse.code)}</b><em>${esc(composeCourse.title || "")}</em><button type="button" data-plaza-remove-course aria-label="Remove attached course">×</button>`
+      : "";
+    menu.querySelectorAll("[data-plaza-course-index]").forEach((button) => {
+      button.addEventListener("click", () => {
+        composeCourse = courseResults[Number(button.dataset.plazaCourseIndex)] || null;
+        const input = host.querySelector("[data-plaza-course-search]");
+        if (input) input.value = "";
+        renderCoursePicker("");
+      });
+    });
+    selected.querySelector("[data-plaza-remove-course]")?.addEventListener("click", () => {
+      composeCourse = null;
+      renderCoursePicker("");
+    });
+  }
+
+  function moveCourseSelection(delta) {
+    if (!courseResults.length) return;
+    courseMenuIndex = (courseMenuIndex + delta + courseResults.length) % courseResults.length;
+    const menu = host.querySelector("[data-plaza-course-results]");
+    const input = host.querySelector("[data-plaza-course-search]");
+    menu.querySelectorAll("[data-plaza-course-index]").forEach((button, index) => {
+      const active = index === courseMenuIndex;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+    input?.setAttribute("aria-activedescendant", `plaza-course-option-${courseMenuIndex}`);
+    menu.querySelectorAll("[data-plaza-course-index]")[courseMenuIndex]?.scrollIntoView({ block: "nearest" });
+  }
+
+  function closeCourseResults() {
+    const menu = host.querySelector("[data-plaza-course-results]");
+    const input = host.querySelector("[data-plaza-course-search]");
+    if (menu) menu.hidden = true;
+    if (input) {
+      input.setAttribute("aria-expanded", "false");
+      input.setAttribute("aria-activedescendant", "");
+    }
+  }
+
+  function selectCourse(index = courseMenuIndex) {
+    composeCourse = courseResults[index] || null;
+    const input = host.querySelector("[data-plaza-course-search]");
+    if (input) input.value = "";
+    courseMenuIndex = 0;
+    renderCoursePicker("");
+  }
+
+  function initials(name = "") {
+    const parts = String(name).replace(/@.*/, "").trim().split(/[\s._-]+/).filter(Boolean);
+    return (parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : String(name).slice(0, 2)).toUpperCase() || "U";
+  }
+
+  function avatar(person, extra = "") {
+    const avatarUrl = String(person?.avatarUrl || "");
+    return `<span class="plaza-avatar${extra ? ` ${extra}` : ""}">${avatarUrl
+      ? `<img src="${esc(avatarUrl)}" alt="">`
+      : esc(initials(person?.name))}</span>`;
+  }
+
+  function relativeTime(value) {
+    const time = Date.parse(value || 0);
+    const seconds = Math.max(0, Math.round((Date.now() - time) / 1000));
+    if (seconds < 60) return "just now";
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.round(hours / 24);
+    return `${days}d ago`;
+  }
+
+  function majorLabel(post) {
+    return window.AntivergilProfile?.majorLabel?.({
+      major: post?.major,
+      institution: post?.institution || "columbia",
+    }) || String(post?.major || "Undecided").replace(/[-_]/g, " ");
+  }
+
+  function postComments(postId) {
+    return comments.filter((comment) => String(comment.postId) === String(postId));
+  }
+
+  function plazaPointBreakdown(post) {
+    const base = 2;
+    const quality = Math.min(40, Math.floor(Math.max(0, Number(post?.score) || 0) / 5));
+    const heat = Math.min(20, Math.max(0, Number(post?.commentCount) || 0));
+    return { base, quality, heat, total: base + quality + heat };
+  }
+
+  function visiblePosts() {
+    const normalized = query.toLowerCase();
+    const list = posts.filter((post) =>
+      (activeTopic === "all" || postTags(post).some((tag) => tag.toLowerCase() === activeTopic.toLowerCase()))
+      && (!normalized || `${post.title} ${post.body} ${post.name} ${postTags(post).join(" ")}`.toLowerCase().includes(normalized)));
+    if (activeSort === "top") return list.sort((a, b) => b.score - a.score);
+    if (activeSort === "new") return list.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    return list.sort((a, b) => {
+      const ageA = Math.max(0.25, (Date.now() - Date.parse(a.createdAt)) / 3600000);
+      const ageB = Math.max(0.25, (Date.now() - Date.parse(b.createdAt)) / 3600000);
+      return (b.score + b.commentCount * 2) / ageB ** 0.72 - (a.score + a.commentCount * 2) / ageA ** 0.72;
+    });
+  }
+
+  function shell() {
+    if (host.dataset.ready === "true") return;
+    host.innerHTML = `<div class="plaza-shell">
+      <div class="plaza-layout">
+        <aside class="plaza-rail">
+          <div class="plaza-rail-tools">
+            <div class="plaza-search-row"><label class="plaza-search"><span class="plaza-sr-only">Search discussions</span><input type="search" data-plaza-search placeholder="Search discussions"></label><button type="button" class="plaza-new-post" data-plaza-create aria-label="New post" title="New post">+</button></div>
+          </div>
+          <nav class="plaza-topics" aria-label="Plaza topics">${topicsMarkup()}</nav>
+        </aside>
+        <main class="plaza-feed">
+          <div class="plaza-feed-status" data-plaza-status aria-live="polite"></div>
+          <div class="plaza-posts" data-plaza-list></div>
+        </main>
+      </div>
+    </div>
+    <dialog class="plaza-dialog plaza-create-dialog" aria-label="Start a discussion">
+      <form class="plaza-compose-form" data-plaza-create-form>
+        <header class="plaza-compose-head"><button type="button" data-plaza-close aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button></header>
+        <div class="plaza-compose-body">
+          <div class="plaza-compose-tags">
+            <div class="plaza-compose-tag-list" data-plaza-tag-list></div>
+            <label class="plaza-compose-tag"><span>#</span><input data-plaza-tag-input maxlength="40" autocomplete="off" placeholder="Add a tag"></label>
+          </div>
+          <p class="plaza-compose-message" data-plaza-compose-message role="alert" hidden></p>
+          <div class="plaza-course-picker">
+            <label><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5 10 3l6 2.5v9L10 17l-6-2.5zM4 5.5 10 8m0 0 6-2.5M10 8v9"/></svg><input data-plaza-course-search type="search" role="combobox" aria-autocomplete="list" aria-controls="plaza-course-results" aria-expanded="false" autocomplete="off" placeholder="Search by code, course, or professor"></label>
+            <div class="plaza-course-results" id="plaza-course-results" data-plaza-course-results role="listbox" aria-label="Course suggestions" hidden></div>
+            <div class="plaza-course-selected" data-plaza-course-selected hidden></div>
+          </div>
+          <input class="plaza-compose-title" name="title" maxlength="140" required placeholder="Write a clear title">
+          <textarea class="plaza-compose-details" name="body" maxlength="6000" required placeholder="Add the context, options, and details people need to respond well."></textarea>
+        </div>
+        <footer class="plaza-compose-foot"><div><span>Clear questions get better answers.</span><span data-plaza-character-count>0 / 6,000</span></div><button type="submit">Publish</button></footer>
+      </form>
+    </dialog>
+    <dialog class="plaza-dialog plaza-post-dialog" aria-labelledby="plaza-post-title">
+      <div data-plaza-post-body></div>
+    </dialog>
+    <div class="plaza-toast" data-plaza-toast role="status" aria-live="polite" hidden></div>`;
+    host.dataset.ready = "true";
+    bind();
+    render();
+  }
+
+  function postMarkup(post) {
+    const points = plazaPointBreakdown(post);
+    return `<article class="plaza-post" data-post-id="${esc(post.id)}">
+      <div class="plaza-post-main">
+        <div class="plaza-post-meta">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span><time>· ${esc(relativeTime(post.createdAt))}</time></div>
+        <button type="button" class="plaza-post-open" data-plaza-open-post="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
+        <p>${esc(String(post.body || "").slice(0, 300))}${String(post.body || "").length > 300 ? "…" : ""}</p>
+        ${post.course?.code ? `<div class="plaza-attached-course"><span>Course</span><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
+        <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<span class="plaza-topic-chip">${esc(topicLabel(tag))}</span>`).join("")}</div></div>
+        <footer class="plaza-post-actions">
+          <div class="plaza-votes" aria-label="Post score">
+            <button type="button" data-plaza-vote="1" class="${post.myVote === 1 ? "is-active" : ""}" aria-label="Upvote" title="Upvote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg></button>
+            <b>${Number(post.score) || 0}</b>
+            <button type="button" data-plaza-vote="-1" class="${post.myVote === -1 ? "is-active" : ""}" aria-label="Downvote" title="Downvote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
+          </div>
+          <button type="button" class="plaza-action-pill" data-plaza-open-post="${esc(post.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg><span>${post.commentCount || 0}</span></button>
+          <button type="button" class="plaza-action-pill" data-plaza-share="${esc(post.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3m0 0L6 7m4-4 4 4"/><path d="M4 11v5h12v-5"/></svg><span>Share</span></button>
+          <span class="plaza-point-info" tabindex="0" aria-label="${points.total} Plaza points">i<span role="tooltip">${points.total} pt · ${points.base} post + ${points.quality} quality + ${points.heat} discussion</span></span>
+        </footer>
+      </div>
+    </article>`;
+  }
+
+  function render() {
+    shell();
+    host.querySelectorAll("[data-plaza-topic]").forEach((button) =>
+      button.classList.toggle("is-active", button.dataset.plazaTopic === activeTopic));
+    host.querySelectorAll("[data-plaza-sort]").forEach((button) => {
+      const active = button.dataset.plazaSort === activeSort;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+    const topicNav = host.querySelector(".plaza-topics");
+    if (topicNav) topicNav.innerHTML = topicsMarkup();
+    const status = host.querySelector("[data-plaza-status]");
+    const list = host.querySelector("[data-plaza-list]");
+    if (loading) {
+      status.textContent = "Loading discussions…";
+      list.innerHTML = `<div class="plaza-loading"><i></i><i></i><i></i></div>`;
+      return;
+    }
+    status.textContent = "";
+    const visible = visiblePosts();
+    list.innerHTML = visible.length
+      ? visible.map(postMarkup).join("")
+      : `<section class="plaza-empty"><b>No discussions here yet.</b><p>Start the first conversation in this topic.</p><button type="button" data-plaza-create>Start a discussion</button></section>`;
+  }
+
+  function renderPostDialog() {
+    const post = posts.find((item) => String(item.id) === String(selectedPostId));
+    if (!post) return;
+    const thread = postComments(post.id);
+    const target = host.querySelector("[data-plaza-post-body]");
+    target.innerHTML = `<article class="plaza-detail">
+      <header class="plaza-detail-head"><button type="button" data-plaza-close aria-label="Close">←</button><span>${esc(postTags(post).map(topicLabel).join(" · "))}</span>${post.canDelete ? `<button type="button" class="plaza-delete-post" data-plaza-delete-post="${esc(post.id)}" aria-label="Delete this discussion" title="Delete discussion"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2m2 0-.7 10H6.7L6 6m3 3v4m2-4v4"/></svg></button>` : ""}</header>
+      <div class="plaza-detail-author">${avatar(post, "is-large")}<div><b>${esc(post.name)}</b><span>${esc(relativeTime(post.createdAt))}</span></div></div>
+      <h2 id="plaza-post-title">${esc(post.title)}</h2>
+      <div class="plaza-detail-copy">${esc(post.body)}</div>
+      ${post.course?.code ? `<div class="plaza-attached-course is-detail"><span>Course</span><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
+      <div class="plaza-detail-votes"><button type="button" data-plaza-vote="1" data-detail-vote class="${post.myVote === 1 ? "is-active" : ""}">↑ Upvote</button><b>${post.score}</b><button type="button" data-plaza-vote="-1" data-detail-vote class="${post.myVote === -1 ? "is-active" : ""}">↓</button></div>
+      <section class="plaza-comments"><h3>${thread.length} ${thread.length === 1 ? "comment" : "comments"}</h3>
+        ${thread.length ? thread.map((comment) => `<article class="plaza-comment">${avatar(comment)}<div><header><b>${esc(comment.name)}</b><time>${esc(relativeTime(comment.createdAt))}</time></header><p>${esc(comment.body)}</p></div></article>`).join("") : '<p class="plaza-comment-empty">No comments yet. Add the first useful answer.</p>'}
+      </section>
+      <form class="plaza-comment-form" data-plaza-comment-form><textarea name="body" maxlength="2500" required placeholder="Add a helpful reply…"></textarea><button type="submit">Reply</button></form>
+    </article>`;
+    const dialog = host.querySelector(".plaza-post-dialog");
+    if (!dialog.open) dialog.showModal?.() || (dialog.open = true);
+  }
+
+  function openCreate() {
+    const dialog = host.querySelector(".plaza-create-dialog");
+    composeTags = [];
+    renderComposeTags();
+    showComposeMessage("");
+    composeCourse = null;
+    courseResults = [];
+    renderCoursePicker("");
+    const search = dialog.querySelector("[data-plaza-course-search]");
+    if (search) search.value = "";
+    dialog.showModal?.() || (dialog.open = true);
+    dialog.querySelector('input[name="title"]')?.focus();
+  }
+
+  function openPost(id) {
+    selectedPostId = String(id);
+    renderPostDialog();
+  }
+
+  function showToast(message, error = false) {
+    const toast = host.querySelector("[data-plaza-toast]");
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.textContent = message;
+    toast.hidden = false;
+    toast.classList.toggle("is-error", error);
+    requestAnimationFrame(() => toast.classList.add("is-visible"));
+    toastTimer = setTimeout(() => {
+      toast.classList.remove("is-visible");
+      setTimeout(() => { toast.hidden = true; }, 180);
+    }, 2800);
+  }
+
+  async function call(body) {
+    if (previewMode) return previewCall(body);
+    if (!user?.sub) throw new Error("Sign in to use Plaza.");
+    if (!window.AntivergilScheduleCloud?.plaza) throw new Error("Plaza is temporarily unavailable.");
+    return window.AntivergilScheduleCloud.plaza(user, body);
+  }
+
+  async function previewCall(body) {
+    if (["post-create", "comment-create", "vote"].includes(body?.action)) {
+      return { ok: true };
+    }
+    return { posts: structuredClone(previewPosts), comments: structuredClone(previewComments) };
+  }
+
+  async function load(force = false) {
+    if (loading || (loaded && !force)) return;
+    loading = true;
+    render();
+    try {
+      const result = await call();
+      posts = Array.isArray(result.posts) ? result.posts : [];
+      comments = Array.isArray(result.comments) ? result.comments : [];
+      backendTopicCounts = Array.isArray(result.topics) ? result.topics : [];
+      loaded = true;
+    } catch (error) {
+      posts = [];
+      comments = [];
+      loaded = false;
+      showToast(error.message || "Could not load Plaza.", true);
+    } finally {
+      loading = false;
+      render();
+    }
+  }
+
+  async function vote(postId, value) {
+    if (previewMode) {
+      const post = posts.find((item) => String(item.id) === String(postId));
+      if (!post) return;
+      const next = post.myVote === value ? 0 : value;
+      post.score += next - post.myVote;
+      post.myVote = next;
+      render();
+      if (selectedPostId) renderPostDialog();
+      return;
+    }
+    const post = posts.find((item) => String(item.id) === String(postId));
+    if (!post) return;
+    const previous = { score: post.score, myVote: post.myVote };
+    const next = post.myVote === value ? 0 : value;
+    post.score += next - post.myVote;
+    post.myVote = next;
+    render();
+    if (selectedPostId) renderPostDialog();
+    try {
+      await call({ action: "vote", postId, value: next });
+    } catch (error) {
+      Object.assign(post, previous);
+      render();
+      if (selectedPostId) renderPostDialog();
+      showToast(error.message || "Could not save vote.", true);
+    }
+  }
+
+  async function deletePost(postId) {
+    if (!window.confirm("Delete this discussion? This cannot be undone.")) return;
+    const button = host.querySelector(`[data-plaza-delete-post="${CSS.escape(String(postId))}"]`);
+    if (button) button.disabled = true;
+    try {
+      if (previewMode) {
+        const index = previewPosts.findIndex((post) => String(post.id) === String(postId));
+        if (index >= 0) previewPosts.splice(index, 1);
+        for (let item = previewComments.length - 1; item >= 0; item -= 1) {
+          if (String(previewComments[item].postId) === String(postId)) previewComments.splice(item, 1);
+        }
+      } else {
+        await call({ action: "post-delete", postId });
+      }
+      posts = posts.filter((post) => String(post.id) !== String(postId));
+      comments = comments.filter((comment) => String(comment.postId) !== String(postId));
+      backendTopicCounts = [];
+      selectedPostId = null;
+      host.querySelector(".plaza-post-dialog")?.close();
+      render();
+      if (!previewMode) await load(true);
+      showToast("Discussion deleted.");
+    } catch (error) {
+      if (button) button.disabled = false;
+      showToast(error.message || "Could not delete discussion.", true);
+    }
+  }
+
+  function bind() {
+    host.addEventListener("click", (event) => {
+      const create = event.target.closest("[data-plaza-create]");
+      if (create) return openCreate();
+      const close = event.target.closest("[data-plaza-close]");
+      if (close) {
+        close.closest("dialog")?.close();
+        return;
+      }
+      const removeTag = event.target.closest("[data-plaza-remove-tag]");
+      if (removeTag) return;
+      const topic = event.target.closest("[data-plaza-topic]");
+      if (topic) {
+        activeTopic = topic.dataset.plazaTopic;
+        render();
+        return;
+      }
+      const sort = event.target.closest("[data-plaza-sort]");
+      if (sort) {
+        activeSort = sort.dataset.plazaSort;
+        render();
+        return;
+      }
+      const open = event.target.closest("[data-plaza-open-post]");
+      if (open) {
+        openPost(open.dataset.plazaOpenPost);
+        return;
+      }
+      const share = event.target.closest("[data-plaza-share]");
+      if (share) {
+        const post = posts.find((item) => String(item.id) === String(share.dataset.plazaShare));
+        navigator.clipboard?.writeText(`${post?.title || "Antivergil Plaza"} — ${location.href.split("#")[0]}`)
+          .then(() => showToast("Discussion link copied."))
+          .catch(() => showToast("Could not copy the link.", true));
+        return;
+      }
+      const voteButton = event.target.closest("[data-plaza-vote]");
+      if (voteButton) {
+        const article = voteButton.closest("[data-post-id]");
+        const postId = article?.dataset.postId || selectedPostId;
+        if (postId) vote(postId, Number(voteButton.dataset.plazaVote));
+        return;
+      }
+      const deleteButton = event.target.closest("[data-plaza-delete-post]");
+      if (deleteButton) {
+        deletePost(deleteButton.dataset.plazaDeletePost);
+      }
+    });
+    host.addEventListener("input", (event) => {
+      if (event.target.matches("[data-plaza-tag-input]") && event.target.value.includes(",")) {
+        const values = event.target.value.split(",");
+        event.target.value = "";
+        values.forEach(addComposeTag);
+        return;
+      }
+      if (event.target.matches("[data-plaza-course-search]")) {
+        courseMenuIndex = 0;
+        renderCoursePicker(event.target.value);
+        return;
+      }
+      if (event.target.matches("[data-plaza-search]")) {
+        query = event.target.value.trim();
+        render();
+      }
+    });
+    host.addEventListener("keydown", (event) => {
+      if (event.target.matches("[data-plaza-tag-input]") && !event.isComposing) {
+        if (event.key === "Enter" || event.key === ",") {
+          event.preventDefault();
+          commitComposeTag();
+          return;
+        }
+        if (event.key === "Backspace" && !event.target.value && composeTags.length) {
+          composeTags.pop();
+          renderComposeTags();
+          host.querySelector("[data-plaza-tag-input]")?.focus();
+          return;
+        }
+      }
+      if (!event.target.matches("[data-plaza-course-search]") || event.isComposing) return;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!courseResults.length) renderCoursePicker(event.target.value);
+        const menu = host.querySelector("[data-plaza-course-results]");
+        if (menu && courseResults.length) {
+          menu.hidden = false;
+          event.target.setAttribute("aria-expanded", "true");
+        }
+        moveCourseSelection(event.key === "ArrowDown" ? 1 : -1);
+        return;
+      }
+      if (event.key === "Enter" && courseResults.length) {
+        event.preventDefault();
+        event.stopPropagation();
+        selectCourse();
+        return;
+      }
+      if (event.key === "Escape" && courseResults.length) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeCourseResults();
+      }
+    });
+    host.addEventListener("input", (event) => {
+      if (!event.target.matches('.plaza-compose-details')) return;
+      const count = host.querySelector("[data-plaza-character-count]");
+      if (count) count.textContent = `${event.target.value.length.toLocaleString()} / 6,000`;
+    });
+    host.addEventListener("submit", async (event) => {
+      const createForm = event.target.closest("[data-plaza-create-form]");
+      const commentForm = event.target.closest("[data-plaza-comment-form]");
+      if (!createForm && !commentForm) return;
+      event.preventDefault();
+      const button = event.target.querySelector('[type="submit"]');
+      button.disabled = true;
+      try {
+        if (createForm) {
+          commitComposeTag();
+          if (!composeTags.length) throw new Error("Add at least one tag.");
+          const data = new FormData(createForm);
+          const result = await call({
+            action: "post-create",
+            tags: [...composeTags],
+            title: data.get("title"),
+            body: data.get("body"),
+            course: composeCourse,
+          });
+          if (previewMode) {
+            previewPosts.unshift({
+              id: `preview-${Date.now()}`, tags: [...composeTags], topic: composeTags[0], title: String(data.get("title")).trim(),
+              body: String(data.get("body")).trim(), score: 1, myVote: 1, commentCount: 0,
+              createdAt: new Date().toISOString(), code: "preview", name: user?.name || "Preview Student",
+              points: 0, avatarUrl: String(user?.avatarUrl || ""), course: composeCourse, canDelete: true,
+            });
+          }
+          composeTags = [];
+          renderComposeTags();
+          composeCourse = null;
+          renderCoursePicker("");
+          createForm.closest("dialog").close();
+          createForm.reset();
+          const count = host.querySelector("[data-plaza-character-count]");
+          if (count) count.textContent = "0 / 6,000";
+          await load(true);
+          if (result?.post) showToast("Discussion published.");
+        } else {
+          const data = new FormData(commentForm);
+          const result = await call({
+            action: "comment-create",
+            postId: selectedPostId,
+            body: data.get("body"),
+          });
+          if (previewMode) {
+            previewComments.push({
+              id: `preview-comment-${Date.now()}`, postId: selectedPostId,
+              code: "preview", name: user?.name || "Preview Student", points: 0,
+              avatarUrl: String(user?.avatarUrl || ""), body: String(data.get("body")).trim(),
+              createdAt: new Date().toISOString(),
+            });
+            const post = previewPosts.find((item) => String(item.id) === String(selectedPostId));
+            if (post) post.commentCount += 1;
+          }
+          commentForm.reset();
+          await load(true);
+          renderPostDialog();
+          if (result?.comment) showToast("Comment posted.");
+        }
+      } catch (error) {
+        if (createForm) showComposeMessage(error.message || "Could not publish.");
+        else showToast(error.message || "Could not publish.", true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  window.AntivergilPlaza = {
+    setAccount(account) {
+      user = account || null;
+      if (!host.hidden) {
+        shell();
+        load();
+      }
+    },
+    show() {
+      shell();
+      load();
+    },
+  };
+})();

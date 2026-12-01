@@ -48,7 +48,7 @@
   <title>Antivergil</title>
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-  <link rel="stylesheet" href="styles.css?v=chat-messages-3" />
+  <link rel="stylesheet" href="styles.css?v=plaza-mvp-31" />
 </head>
 <body>
   <svg class="ink-filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -141,7 +141,14 @@
 
     <!-- Community messages -->
     <section class="view" id="view-community" hidden>
-      <section id="community-chat-root" class="campus-friends" aria-label="Community messages"></section>
+      <div class="community-app">
+        <nav class="community-mode-tabs" aria-label="Community sections">
+          <button type="button" data-community-mode="messages" class="is-active" aria-selected="true">Messages</button>
+          <button type="button" data-community-mode="plaza" aria-selected="false">Plaza</button>
+        </nav>
+        <section id="community-chat-root" class="campus-friends" aria-label="Community messages"></section>
+        <section id="community-plaza-root" aria-label="Community plaza" hidden></section>
+      </div>
     </section>
 
     <!-- Points activity -->
@@ -408,10 +415,11 @@
   <script src="data/maps-config.js"></script>
   <script src="data/auth-config.js?v=20261126-privacy-1"></script>
 <script src="profile-store.js?v=years-avatar-2"></script>
-  <script src="schedule-cloud.js?v=workspace-avatar-sync-1"></script>
+  <script src="schedule-cloud.js?v=plaza-mvp-1"></script>
+  <script src="plaza.js?v=plaza-mvp-31"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
-<script src="campus-social.js?v=chat-messages-3"></script>
-  <script src="app.js?v=chat-avatar-2"></script>
+<script src="campus-social.js?v=plaza-mvp-31"></script>
+  <script src="app.js?v=plaza-mvp-31"></script>
   <script src="tour.js?v=14" defer></script>
 </body>
 </html>

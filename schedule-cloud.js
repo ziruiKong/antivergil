@@ -168,6 +168,11 @@
       url.searchParams.set("social", "1");
       return request(body ? "PUT" : "GET", body, session(user), url);
     },
+    plaza(user, body) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("plaza", "1");
+      return request(body ? "PUT" : "GET", body, session(user), url);
+    },
     async profile(user, profile) {
       const url = new URL(endpoint, location.href);
       url.searchParams.set("profile", "1");

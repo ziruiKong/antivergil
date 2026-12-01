@@ -64,10 +64,6 @@
       : `<i>${text(personInitials(member))}</i>`).join("")}</span>`;
   }
 
-  function pinChatButton(kind, targetId, label, pinned) {
-    return `<button type="button" class="community-pin-chat${pinned ? " is-pinned" : ""}" data-pin-chat data-pin-kind="${kind}" data-pin-id="${text(targetId)}" aria-label="${pinned ? "Unpin" : "Pin"} ${text(label)}" title="${pinned ? "Unpin" : "Pin"} ${text(label)}" aria-pressed="${pinned}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3 6 0-1 5 3 3v2H7v-2l3-3-1-5ZM12 13v8"/></svg></button>`;
-  }
-
   function groupMessageText(value, group) {
     let html = text(value);
     const names = [...new Set((group?.members || []).map((member) => String(member.name || "")).filter(Boolean))]
@@ -120,7 +116,6 @@
     const outgoing = visibleFriends.filter((friend) => !friend.accepted && friend.outgoing);
     const accepted = visibleFriends.filter((friend) => friend.accepted);
     const groups = social?.groups || [];
-    const pinnedChats = new Set((social?.pins || []).map((pin) => `${pin.kind}:${pin.targetId}`));
     if (communityPane === "chat" && !accepted.some((friend) => friend.code === activeFriend)) {
       activeFriend = accepted[0]?.code;
     }
@@ -143,12 +138,12 @@
     const requestRows = [
       ...incoming.map((friend) => `<div class="community-request-row is-incoming" data-name="${text(`${friend.name} ${friend.code}`.toLowerCase())}" role="group" aria-label="Friend request from ${text(friend.name)}">
         ${personAvatar(friend)}
-        <span class="community-request-copy"><span><b>${text(friend.name)}</b><em>Lv. ${pointLevel(friend.points).level}</em></span></span>
+        <span class="community-request-copy"><span><b>${text(friend.name)}</b></span></span>
         <span class="community-request-actions"><button type="button" data-friend-action="accept" data-code="${text(friend.code)}" aria-label="Accept friend request" title="Accept"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.3 8.2 3 3 6.4-6.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="is-quiet" data-friend-action="remove" data-code="${text(friend.code)}" aria-label="Decline friend request" title="Decline"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></span>
       </div>`),
       ...outgoing.map((friend) => `<div class="community-request-row is-outgoing" data-name="${text(`${friend.name} ${friend.code}`.toLowerCase())}" role="group" aria-label="Friend request sent to ${text(friend.name)}">
         ${personAvatar(friend)}
-        <span class="community-request-copy"><span><b>${text(friend.name)}</b><em>Lv. ${pointLevel(friend.points).level}</em></span></span>
+        <span class="community-request-copy"><span><b>${text(friend.name)}</b></span></span>
         <span class="community-request-actions"><button type="button" class="is-quiet" data-friend-action="remove" data-code="${text(friend.code)}" aria-label="Cancel friend request" title="Cancel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></span>
       </div>`),
     ].join("");
@@ -158,30 +153,26 @@
     const friendConversations = accepted.map((friend, index) => {
       const last = (social?.messages || []).filter((entry) => entry.code === friend.code && !entry.official).at(-1);
       const unread = Math.max(0, Number(friend.unread) || 0);
-      const pinned = pinnedChats.has(`friend:${friend.code}`);
       const preview = last?.attachment?.kind === "schedule"
         ? `${scheduleTermLabel(last.attachment.term)} schedule · ${last.attachment.sections?.length || 0} courses`
         : last?.body || "Start a conversation";
       return {
         order: 10 + index,
-        pinned,
-        markup: `<div class="community-chat-row${pinned ? " is-pinned" : ""}"><button type="button" class="community-conversation ${showingFriend && friend.code === selected.code ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(friend.name.toLowerCase())}" data-friend-action="open" data-code="${text(friend.code)}">${personAvatar(friend)}<span class="community-conversation-copy"><span><b>${text(friend.name)}</b><em>Lv. ${pointLevel(friend.points).level}</em></span><small>${text(pointLevel(friend.points).label)} · ${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button>${pinChatButton("friend", friend.code, friend.name, pinned)}</div>`,
+        markup: `<div class="community-chat-row"><button type="button" class="community-conversation ${showingFriend && friend.code === selected.code ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(friend.name.toLowerCase())}" data-friend-action="open" data-code="${text(friend.code)}">${personAvatar(friend)}<span class="community-conversation-copy"><span><b>${text(friend.name)}</b></span><small>${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button></div>`,
       };
     });
     const groupConversations = groups.map((group, index) => {
       const last = groupMessages.filter((entry) => entry.groupId === group.id).at(-1);
       const unread = Math.max(0, Number(group.unread) || 0);
-      const pinned = pinnedChats.has(`group:${group.id}`);
       const memberNames = (group.members || []).map((member) => member.name).join(" ");
       const preview = last?.body || `${group.memberCount || group.members?.length || 0} members`;
       return {
         order: 100 + index,
-        pinned,
-        markup: `<div class="community-chat-row${pinned ? " is-pinned" : ""}"><button type="button" class="community-conversation is-group ${showingGroup && group.id === selectedGroup.id ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(`${group.name} ${memberNames}`.toLowerCase())}" data-open-group="${text(group.id)}">${groupAvatar(group)}<span class="community-conversation-copy"><span><b>${text(group.name)}</b></span><small>${text(group.memberCount || group.members?.length || 0)} members · ${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button>${pinChatButton("group", group.id, group.name, pinned)}</div>`,
+        markup: `<div class="community-chat-row"><button type="button" class="community-conversation is-group ${showingGroup && group.id === selectedGroup.id ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(`${group.name} ${memberNames}`.toLowerCase())}" data-open-group="${text(group.id)}">${groupAvatar(group)}<span class="community-conversation-copy"><span><b>${text(group.name)}</b></span><small>${text(group.memberCount || group.members?.length || 0)} members · ${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button></div>`,
       };
     });
     const conversations = [announcementEntry, ...friendConversations, ...groupConversations]
-      .sort((left, right) => Number(right.pinned) - Number(left.pinned) || left.order - right.order)
+      .sort((left, right) => left.order - right.order)
       .map((entry) => entry.markup)
       .join("");
     const normalComposer = `<form id="community-message-form" class="community-compose"><details class="attachment-menu"><summary aria-label="Add attachment">＋</summary><div><label>File or photo<input type="file" data-upload hidden></label><button type="button" data-share-term>Share schedule</button></div></details><label class="community-sr-only" for="community-message-input">Message</label><textarea id="community-message-input" name="body" maxlength="2000" required></textarea><button type="submit" aria-label="Send message" title="Send (Enter)"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form>`;
@@ -191,8 +182,12 @@
     const activeMessages = showingGroup
       ? groupMessages.filter((entry) => entry.groupId === selectedGroup.id)
       : messages;
+    const groupMembers = showingGroup
+      ? (selectedGroup.members || []).map((member) =>
+        `<span class="community-chat-member" title="${text(member.name)}">${personAvatar(member, "community-chat-member-avatar")}</span>`).join("")
+      : "";
     const chatHeader = showingGroup
-      ? `<header class="community-chat-head"><div class="community-chat-title">${groupAvatar(selectedGroup, "community-chat-person-avatar")}<div><b>${text(selectedGroup.name)}</b><span class="community-chat-level community-group-count">${text(selectedGroup.memberCount || selectedGroup.members?.length || 0)} members</span></div></div><button type="button" class="community-group-manage" data-group-manage="${selectedGroup.mine ? "delete" : "leave"}" data-group-id="${text(selectedGroup.id)}" aria-label="${selectedGroup.mine ? "Delete group" : "Leave group"}" title="${selectedGroup.mine ? "Delete group" : "Leave group"}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${selectedGroup.mine ? '<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>' : '<path d="M9 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9m5-8H3m3-3-3 3 3 3"/>'}</svg></button></header>`
+      ? `<header class="community-chat-head"><div class="community-chat-title"><div><b>${text(selectedGroup.name)}</b><span class="community-chat-level community-group-count">${text(selectedGroup.memberCount || selectedGroup.members?.length || 0)} members</span></div></div><div class="community-chat-members" aria-label="Group members">${groupMembers}</div><button type="button" class="community-group-manage" data-group-manage="${selectedGroup.mine ? "delete" : "leave"}" data-group-id="${text(selectedGroup.id)}" aria-label="${selectedGroup.mine ? "Delete group" : "Leave group"}" title="${selectedGroup.mine ? "Delete group" : "Leave group"}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${selectedGroup.mine ? '<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>' : '<path d="M9 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9m5-8H3m3-3-3 3 3 3"/>'}</svg></button></header>`
       : showingFriend
         ? `<header class="community-chat-head"><div class="community-chat-title">${personAvatar(selected, "community-chat-person-avatar")}<div><b>${text(selected.name)}</b></div></div></header>`
         : "";
@@ -580,25 +575,6 @@
     hideMentionMenu();
   }
 
-  async function toggleChatPin(button) {
-    const kind = button.dataset.pinKind;
-    const targetId = button.dataset.pinId;
-    const pinned = button.getAttribute("aria-pressed") === "true";
-    const key = `${kind}:${targetId}`;
-    const previousPins = social?.pins || [];
-    social.pins = pinned
-      ? previousPins.filter((pin) => `${pin.kind}:${pin.targetId}` !== key)
-      : [...previousPins, { kind, targetId }];
-    renderFriends();
-    try {
-      await call({ action: pinned ? "unpin" : "pin", pinKind: kind, targetId });
-    } catch (error) {
-      if (social) social.pins = previousPins;
-      renderFriends();
-      showCommunityToast(error.message || "Could not update pinned chats.", true);
-    }
-  }
-
   panel?.addEventListener("change", event => {
     if (!event.target.matches("[data-upload]")) return;
     const file = event.target.files[0];
@@ -974,11 +950,6 @@
     });
   });
   panel?.addEventListener("click", (event) => {
-    const pinToggle = event.target.closest("[data-pin-chat]");
-    if (pinToggle) {
-      toggleChatPin(pinToggle);
-      return;
-    }
     const mentionOption = event.target.closest("[data-mention-name]");
     if (mentionOption) {
       chooseMention(mentionOption.dataset.mentionName || "");
@@ -1234,7 +1205,7 @@
   setInterval(() => {
     if (document.hidden) return;
     renderPoints();
-    const communityVisible = !find("view-community")?.hidden;
+    const communityVisible = !find("view-community")?.hidden && !find("community-chat-root")?.hidden;
     const mapVisible = !find("view-map")?.hidden;
     const activeConversation = communityVisible
       && ((communityPane === "chat" && Boolean(activeFriend)) || (communityPane === "group" && Boolean(activeGroup)));
@@ -1296,7 +1267,7 @@
       }
       if (panel) panel.hidden = !user;
       if (changed) renderFriends();
-      const socialSurfaceVisible = !find("view-community")?.hidden
+      const socialSurfaceVisible = (!find("view-community")?.hidden && !find("community-chat-root")?.hidden)
         || !find("view-map")?.hidden
         || !find("view-me")?.hidden;
       if (user?.sub && socialSurfaceVisible) refresh();
