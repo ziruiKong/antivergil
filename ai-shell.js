@@ -1,7 +1,7 @@
 (function () {
   if (window.AntivergilAI?.version) return;
 
-  const VERSION = "1.4.0";
+  const VERSION = "1.4.1";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -2908,6 +2908,7 @@ Execution policy:
 - Do not build a long internal plan before acting. Identify the minimum site data required and request that action immediately.
 - For course planning, use the supplied schedule and profile, then query or browse the loaded catalog. Treat the loaded term and a requested future term as separate; label verified source-term data and clearly mark recommendations for the target term.
 - When the user wants to add one or more courses to their schedule or calendar, use add_course_to_schedule for one course or add_courses_to_schedule for multiple courses. Adding a course automatically renders every weekly meeting in the calendar. Never use create_calendar_event for a course, lecture, seminar, class section, or recurring semester meeting.
+- Course tool results include isFull and openSeats. When isFull is true, state that the section is full and discuss waitlist or alternatives; never describe it as having open seats.
 - For an explicit Plaza publishing request, compose the complete public post from supplied context and call publish_plaza_post. Choose 1-5 relevant tags when the user delegates tag selection. Do not claim Plaza publishing is unavailable or ask again for details already supplied.
 - To reply, comment, or add an update under an existing Plaza discussion, use reply_to_plaza_post. Derive the numeric post ID from a #post-N link or Plaza URL already present in context. Never create a new post when the user asked for a reply.
 - For Plaza management requests, use read_plaza_post to identify the discussion and its exact reply IDs. Use delete_plaza_post or delete_plaza_reply only when the user explicitly asks to delete; never claim these tools are unavailable. Use vote_plaza_post for voting.

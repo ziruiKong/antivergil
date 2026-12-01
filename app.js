@@ -2016,6 +2016,7 @@ function cardHTML(course, opts = {}) {
   const enrolled = hasEnroll ? course.enrolledTotal : 0;
   const capacity = course.hasCapacity ? course.capacityTotal : null;
   const openSeats = capacity != null ? Math.max(0, capacity - enrolled) : null;
+  const isFull = capacity != null && capacity > 0 && enrolled >= capacity;
   const countTip = capacity != null ? `${enrolled} enrolled · ${capacity} seats total` : `${enrolled} enrolled`;
   const fillTip = pct != null ? `${pct}% of seats filled${openSeats != null ? ` · ${openSeats} open` : ""}` : "Capacity unknown";
   let dropTip = "No post-start enrollment data for this section.";
@@ -2060,6 +2061,7 @@ function cardHTML(course, opts = {}) {
   return `
     <div class="course-card" data-code="${esc(course.code)}" data-section="${esc(one.classId || "")}">
       <span class="stamp-shape" aria-hidden="true"></span>
+      ${isFull ? `<span class="course-full-badge" title="All ${capacity} seats are filled">FULL</span>` : ""}
       ${registrationWarning ? `<span class="course-eligibility-warning" role="img" aria-label="${esc(registrationWarning.message)}" title="${esc(registrationWarning.message)}">!</span>` : ""}
       <div class="cc-main">
         <div class="cc-title" title="${esc(course.title)}" data-full-title="${esc(course.title)}">${esc(course.title)}</div>
@@ -6105,6 +6107,9 @@ window.AntivergilCalendarAI = {
 };
 
 function aiCourseSummary(course) {
+  const enrolled = course.enrolled == null ? null : Number(course.enrolled);
+  const capacity = course.capacity == null ? null : Number(course.capacity);
+  const hasSeatData = Number.isFinite(enrolled) && Number.isFinite(capacity) && capacity > 0;
   return {
     code: course.code,
     title: course.title,
@@ -6118,8 +6123,10 @@ function aiCourseSummary(course) {
     end: course.endLabel || course.end,
     location: course.location || "",
     campus: course.campus || "",
-    enrolled: course.enrolled ?? null,
-    capacity: course.capacity ?? null,
+    enrolled: Number.isFinite(enrolled) ? enrolled : null,
+    capacity: Number.isFinite(capacity) ? capacity : null,
+    openSeats: hasSeatData ? Math.max(0, capacity - enrolled) : null,
+    isFull: hasSeatData ? enrolled >= capacity : null,
     prerequisites: Array.isArray(course.prereqs) ? course.prereqs.slice(0, 20) : [],
     openTo: Array.isArray(course.openTo) ? course.openTo.slice(0, 10) : [],
     description: String(course.desc || "").slice(0, 600),
@@ -6128,6 +6135,9 @@ function aiCourseSummary(course) {
 }
 
 function aiCourseBrowseSummary(course) {
+  const enrolled = course.enrolled == null ? null : Number(course.enrolled);
+  const capacity = course.capacity == null ? null : Number(course.capacity);
+  const hasSeatData = Number.isFinite(enrolled) && Number.isFinite(capacity) && capacity > 0;
   return {
     code: course.code,
     title: course.title,
@@ -6139,8 +6149,10 @@ function aiCourseBrowseSummary(course) {
     start: course.startLabel || course.start,
     end: course.endLabel || course.end,
     location: course.location || "",
-    enrolled: course.enrolled ?? null,
-    capacity: course.capacity ?? null,
+    enrolled: Number.isFinite(enrolled) ? enrolled : null,
+    capacity: Number.isFinite(capacity) ? capacity : null,
+    openSeats: hasSeatData ? Math.max(0, capacity - enrolled) : null,
+    isFull: hasSeatData ? enrolled >= capacity : null,
   };
 }
 
