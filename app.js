@@ -5872,6 +5872,65 @@ function showCalendarEventById(id) {
   else openCalendarReadonlyEvent(event);
 }
 
+async function aiCreateCalendarEvent(input = {}) {
+  const title = String(input.title || "").normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 80);
+  const date = String(input.date || "").trim();
+  const source = input.source === "tasks" || input.source === "task"
+    ? "tasks"
+    : input.source === "study" ? "study" : "personal";
+  const allDay = input.allDay === true;
+  if (!title) throw new Error("A calendar title is required.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || calendarDateKey(calendarFromKey(date)) !== date) {
+    throw new Error("Use a valid date in YYYY-MM-DD format.");
+  }
+  const start = allDay ? null : calendarTimeFromInput(input.start);
+  const end = allDay ? null : calendarTimeFromInput(input.end);
+  if (!allDay && (start == null || end == null || start < 0 || end > 1440 || end <= start)) {
+    throw new Error("Use valid start and end times with end after start.");
+  }
+  let payload = {
+    id: calendarUid(source),
+    title,
+    source,
+    date,
+    start,
+    end,
+    allDay,
+    location: String(input.location || "").trim().slice(0, 90),
+    notes: String(input.notes || "").trim().slice(0, 500),
+    googleEventId: null,
+  };
+  if (state.googleCalendarConnected && googleCalendarTokenValid()) {
+    try {
+      payload = await pushCalendarEventToGoogle(payload);
+    } catch (error) {
+      state.googleCalendarError = error.message;
+    }
+  }
+  state.calendarEvents.push(payload);
+  if (!saveCalendarEvents()) throw new Error("The calendar could not be saved.");
+  renderCalendar();
+  toast("Event added to your calendar.");
+  return `Created “${title}” on ${date}${allDay ? " (all day)" : ` from ${input.start} to ${input.end}`}.`;
+}
+
+function aiReadCalendarEvents() {
+  initializeCalendarState();
+  return state.calendarEvents
+    .slice()
+    .sort((a, b) => `${a.date}${calendarTimeInput(a.start ?? 0)}`.localeCompare(`${b.date}${calendarTimeInput(b.start ?? 0)}`))
+    .slice(0, 100)
+    .map(({ title, source, date, start, end, allDay, location, notes }) => ({
+      title, source, date, start, end, allDay, location, notes,
+    }));
+}
+
+window.AntivergilCalendarAI = {
+  createEvent: aiCreateCalendarEvent,
+  listEvents: aiReadCalendarEvents,
+  openComposer: openCalendarComposer,
+};
+
 const shareSeasons = { A: "Spring", B: "Summer", C: "Fall" };
 
 function makeScheduleShareCode() {

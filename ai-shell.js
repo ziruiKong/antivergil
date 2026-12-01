@@ -558,6 +558,8 @@
     return {
       path: location.pathname,
       title: document.title,
+      now: new Date().toISOString(),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       search: new URLSearchParams(location.search).get("q") || "",
       term: String(document.querySelector("#term-menu-label")?.textContent || "").trim(),
       visibleSection: visible.id || "",
@@ -638,6 +640,32 @@
     resetTheme({ announce: false });
     return "Restored the original theme.";
   });
+
+  if (window.AntivergilCalendarAI?.createEvent) {
+    registerTool("create_calendar_event", {
+      description: "Create a personal calendar event, task, or study block for the signed-in user. Ask for missing date or times instead of guessing.",
+      input: {
+        type: "object",
+        properties: {
+          title: { type: "string", maxLength: 80 },
+          date: { type: "string", description: "Calendar date in YYYY-MM-DD format" },
+          start: { type: "string", description: "24-hour start time HH:MM unless allDay is true" },
+          end: { type: "string", description: "24-hour end time HH:MM unless allDay is true" },
+          source: { type: "string", enum: ["personal", "tasks", "study"] },
+          allDay: { type: "boolean" },
+          location: { type: "string", maxLength: 90 },
+          notes: { type: "string", maxLength: 500 },
+        },
+        required: ["title", "date", "source"],
+      },
+      confirm: true,
+    }, async (input) => window.AntivergilCalendarAI.createEvent(input));
+
+    registerTool("read_calendar_events", {
+      description: "Read up to 100 saved personal, task, and study calendar entries for the signed-in user.",
+      input: { type: "object", properties: {} },
+    }, async () => JSON.stringify(window.AntivergilCalendarAI.listEvents()));
+  }
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
