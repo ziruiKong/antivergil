@@ -6254,6 +6254,13 @@ function aiRemoveCourse({ code = "", classId = "" } = {}) {
   return JSON.stringify({ removed: aiCourseSummary(target) });
 }
 
+function aiOpenInstructorPage(name) {
+  const instructor = String(name || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!instructor) throw new Error("An instructor name is required.");
+  openInstructor(instructor);
+  return `Opened the instructor page for ${instructor}.`;
+}
+
 window.AntivergilSiteAI = {
   searchCatalog: aiSearchCatalog,
   listDepartments: aiListCatalogDepartments,
@@ -6263,6 +6270,7 @@ window.AntivergilSiteAI = {
   readSchedule: aiReadSchedule,
   addCourse: aiAddCourse,
   removeCourse: aiRemoveCourse,
+  openInstructorPage: aiOpenInstructorPage,
 };
 
 const shareSeasons = { A: "Spring", B: "Summer", C: "Fall" };

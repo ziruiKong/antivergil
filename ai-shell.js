@@ -142,6 +142,7 @@
     home: "/about/",
     browse: "/browse/",
     rankings: "/rankings/",
+    instructor: "/instructor/",
     enrollment: "/enrollment/",
     planner: "/planner/",
     calendar: "/calendar/",
@@ -740,6 +741,17 @@
         required: ["department"],
       },
     }, async (input) => window.AntivergilSiteAI.openBrowseDepartment(input));
+
+    registerTool("open_instructor_page", {
+      description: "Open an instructor's Antivergil teaching profile by full name.",
+      input: {
+        type: "object",
+        properties: {
+          name: { type: "string", maxLength: 120 },
+        },
+        required: ["name"],
+      },
+    }, async ({ name }) => window.AntivergilSiteAI.openInstructorPage(name));
 
     registerTool("query_courses", {
       description: "Search the loaded Antivergil course catalog by course code, title, department, or instructor and return structured course/section data.",
@@ -2278,6 +2290,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       list_catalog_departments: "Scanning the loaded course catalog…",
       browse_catalog_department: "Reading department courses…",
       open_browse_department: "Opening the Browse catalog…",
+      open_instructor_page: "Opening the instructor profile…",
       query_courses: "Reading matching catalog entries…",
       get_course_details: "Checking catalog sections…",
       read_schedule: "Reading your current schedule…",
