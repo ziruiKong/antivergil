@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.7.8";
+  const VERSION = "1.7.9";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -410,21 +410,28 @@
     const cursor = new Date(start);
     let column = 0;
     let lastMonth = -1;
+    let dayIndex = 0;
     while (cursor <= end) {
       const key = cursor.toISOString().slice(0, 10);
       const entry = byDate.get(key);
       const requests = Number(entry?.requests) || 0;
       const tokens = Number(entry?.tokens) || 0;
-      const level = requests === 0 ? 0 : requests === 1 ? 1 : requests <= 3 ? 2 : requests <= 6 ? 3 : 4;
+      const activityScore = requests + Math.min(12, tokens / 10000);
+      const level = activityScore === 0 ? 0 : activityScore <= 1 ? 1 : activityScore <= 3 ? 2 : activityScore <= 8 ? 3 : 4;
       const row = cursor.getUTCDay() + 1;
       if (lastMonth !== cursor.getUTCMonth()) {
         monthLabels.push({ column, label: cursor.toLocaleString("en-US", { month: "short", timeZone: "UTC" }) });
         lastMonth = cursor.getUTCMonth();
       }
-      cells.push(`<span class="profile-ai-cell" data-level="${level}" style="grid-row:${row}" tabindex="0" aria-label="${escapeHtml(cursor.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }))}: ${requests} requests, ${tokens.toLocaleString()} tokens" title="${escapeHtml(cursor.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }))} · ${requests} requests · ${tokens.toLocaleString()} tokens"></span>`);
+      const dateLabel = cursor.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+      cells.push(`<span class="profile-ai-cell" data-level="${level}" data-date="${escapeHtml(dateLabel)}" data-requests="${requests}" data-tokens="${tokens}" data-index="${dayIndex}" data-column="${column}" style="grid-row:${row}" tabindex="-1" role="button" aria-label="${escapeHtml(dateLabel)}: ${requests} requests, ${tokens.toLocaleString()} tokens"></span>`);
       cursor.setUTCDate(cursor.getUTCDate() + 1);
+      dayIndex += 1;
       if (cursor.getUTCDay() === 0) column += 1;
     }
+    if (cells.length) cells[cells.length - 1] = cells[cells.length - 1].replace('tabindex="-1"', 'tabindex="0"');
+    const spacedMonths = monthLabels.filter((item, index) =>
+      index === 0 || item.column - monthLabels[index - 1].column >= 4);
     const weekCount = Math.max(1, Math.ceil(cells.length / 7));
     const yearRequests = daily.reduce((sum, entry) => sum + (Number(entry.requests) || 0), 0);
     const yearTokens = daily.reduce((sum, entry) => sum + (Number(entry.tokens) || 0), 0);
@@ -443,20 +450,57 @@
       <div class="profile-ai-heatmap-shell">
         <div class="profile-ai-weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
         <div class="profile-ai-heatmap-scroll">
-          <div class="profile-ai-months" style="--weeks:${weekCount}">${monthLabels.map((item) => `<span style="grid-column:${item.column + 1}">${item.label}</span>`).join("")}</div>
-          <div class="profile-ai-grid" style="--weeks:${weekCount}" role="img" aria-label="Daily AI API requests over the last year">${cells.join("")}</div>
+          <div class="profile-ai-months" style="--weeks:${weekCount}">${spacedMonths.map((item) => `<span style="grid-column:${item.column + 1}">${item.label}</span>`).join("")}</div>
+          <div class="profile-ai-grid" style="--weeks:${weekCount}" role="group" aria-label="Daily AI requests and token usage over the last year">${cells.join("")}</div>
+          <div class="profile-ai-selection" data-ai-heatmap-selection aria-live="polite">
+            <span>Hover, tap, or use the arrow keys to inspect a day.</span>
+          </div>
         </div>
       </div>
       <footer class="profile-ai-activity-foot">
         <span>${yearRequests === 0 && allTimeRequests > 0
           ? "Daily history starts with this update; earlier requests remain in the all-time totals."
-          : `Requests include chat, page guidance, suggestions, and safety checks. ${yearTokens.toLocaleString()} tokens tracked this year.`}</span>
+          : `${yearRequests.toLocaleString()} requests and ${yearTokens.toLocaleString()} tokens tracked in the last year.`}</span>
         <span class="profile-ai-legend">Less ${[0, 1, 2, 3, 4].map((level) => `<i data-level="${level}"></i>`).join("")} More</span>
       </footer>`;
     hosts.forEach((host) => {
       host.hidden = false;
       host.innerHTML = markup;
+      bindUsageHeatmap(host);
     });
+  }
+
+  function bindUsageHeatmap(host) {
+    const grid = host.querySelector(".profile-ai-grid");
+    const selection = host.querySelector("[data-ai-heatmap-selection]");
+    if (!grid || !selection) return;
+    const cells = [...grid.querySelectorAll(".profile-ai-cell")];
+    let activeIndex = cells.findIndex((cell) => cell.tabIndex === 0);
+    if (activeIndex < 0) activeIndex = cells.length - 1;
+    const selectCell = (index, focus = false) => {
+      const cell = cells[index];
+      if (!cell) return;
+      cells.forEach((item) => item.classList.toggle("is-active", item === cell));
+      cells.forEach((item) => { item.tabIndex = item === cell ? 0 : -1; });
+      cell.classList.add("is-active");
+      const requests = Number(cell.dataset.requests) || 0;
+      const tokens = Number(cell.dataset.tokens) || 0;
+      selection.innerHTML = `<b>${escapeHtml(cell.dataset.date || "")}</b><span>${requests} ${requests === 1 ? "request" : "requests"}</span><span>${tokens.toLocaleString()} tokens</span>`;
+      activeIndex = index;
+      if (focus) cell.focus({ preventScroll: true });
+    };
+    cells.forEach((cell, index) => {
+      cell.addEventListener("mouseenter", () => selectCell(index));
+      cell.addEventListener("focus", () => selectCell(index));
+      cell.addEventListener("click", () => selectCell(index, true));
+    });
+    grid.addEventListener("keydown", (event) => {
+      const offsets = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7, Home: -activeIndex, End: cells.length - 1 - activeIndex };
+      if (!Object.hasOwn(offsets, event.key)) return;
+      event.preventDefault();
+      selectCell(Math.max(0, Math.min(cells.length - 1, activeIndex + offsets[event.key])), true);
+    });
+    if (cells[activeIndex]) selectCell(activeIndex);
   }
 
   async function refreshAiProfile() {
@@ -1724,7 +1768,8 @@
     const initials = name.includes("@")
       ? name.slice(0, 2).toUpperCase()
       : name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-    const url = String(profile?.avatarUrl || user?.avatarUrl || user?.picture || "");
+    const candidate = String(profile?.avatarUrl || user?.avatarUrl || user?.picture || "");
+    const url = candidate.startsWith("data:image/svg+xml;base64,") ? "" : candidate;
     const frame = { x: 0, y: 0, background: "" };
     try {
       const parsed = new URL(url);
@@ -1762,10 +1807,6 @@
             <button class="av-ai-text-button" type="button" data-ai-close aria-label="Close assistant">Close</button>
           </div>
         </header>
-        <div class="av-ai-panel-avatar" aria-hidden="true">
-          <img data-ai-panel-avatar alt="" draggable="false" hidden>
-          <span data-ai-panel-initials>AI</span>
-        </div>
         <div class="av-ai-transcript" data-ai-transcript aria-live="polite">
           <div class="av-ai-activity" data-ai-activity hidden>
             <i aria-hidden="true"></i>
@@ -1816,38 +1857,28 @@
   const head = host.querySelector(".av-ai-head");
   const avatarImage = host.querySelector("[data-ai-avatar]");
   const avatarInitials = host.querySelector("[data-ai-initials]");
-  const panelAvatar = host.querySelector(".av-ai-panel-avatar");
-  const panelAvatarImage = host.querySelector("[data-ai-panel-avatar]");
-  const panelAvatarInitials = host.querySelector("[data-ai-panel-initials]");
 
   function refreshAvatar() {
     const avatar = avatarSnapshot();
-    for (const [image, initialsNode] of [
-      [avatarImage, avatarInitials],
-      [panelAvatarImage, panelAvatarInitials],
-    ]) {
-      if (!image || !initialsNode) continue;
-      image.hidden = !avatar.url;
-      image.onerror = () => {
-        image.hidden = true;
-        initialsNode.hidden = false;
-      };
-      if (avatar.url) {
-        image.src = avatar.url;
-        image.referrerPolicy = "no-referrer";
-        image.style.transform = `translate(${avatar.frame.x}%, ${avatar.frame.y}%)`;
-        image.style.backgroundColor = "transparent";
-      } else {
-        image.removeAttribute("style");
-      }
-      initialsNode.textContent = avatar.initials;
-      initialsNode.hidden = Boolean(avatar.url);
+    avatarImage.hidden = !avatar.url;
+    avatarImage.onerror = () => {
+      avatarImage.hidden = true;
+      avatarInitials.hidden = false;
+    };
+    if (avatar.url) {
+      avatarImage.src = avatar.url;
+      avatarImage.referrerPolicy = "no-referrer";
+      avatarImage.style.transform = `translate(${avatar.frame.x}%, ${avatar.frame.y}%)`;
+      avatarImage.style.backgroundColor = "transparent";
+    } else {
+      avatarImage.removeAttribute("style");
     }
+    avatarInitials.textContent = avatar.initials;
+    avatarInitials.hidden = Boolean(avatar.url);
     const avatarBackground = avatar.url && avatar.frame.background && avatar.frame.background !== "transparent"
       ? avatar.frame.background
       : "#f2efe6";
     launcher.style.backgroundColor = avatarBackground;
-    if (panelAvatar) panelAvatar.style.backgroundColor = avatarBackground;
   }
 
   function positionStorageKey() {
@@ -2079,28 +2110,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       setMessageBody(body, displayContent);
       if (note) body.append(note);
     }
-    const avatar = document.createElement("span");
-    avatar.className = "av-ai-message-avatar";
-    const snapshot = avatarSnapshot();
-    avatar.style.backgroundColor = snapshot.url && snapshot.frame.background && snapshot.frame.background !== "transparent"
-      ? snapshot.frame.background
-      : "#f2efe6";
-    if (snapshot.url) {
-      const image = document.createElement("img");
-      image.src = snapshot.url;
-      image.alt = "";
-      image.referrerPolicy = "no-referrer";
-      image.style.transform = `translate(${snapshot.frame.x}%, ${snapshot.frame.y}%)`;
-      image.onerror = () => {
-        image.remove();
-        avatar.textContent = snapshot.initials;
-      };
-      avatar.append(image);
-    } else {
-      avatar.textContent = snapshot.initials;
-    }
-    if (role === "user") message.append(body, avatar);
-    else message.append(avatar, body);
+    message.append(body);
     transcript.append(message);
     scrollTranscript(role === "assistant" ? message : null);
     if (state.open) requestAnimationFrame(positionPanel);

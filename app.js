@@ -8019,9 +8019,6 @@ const AVATAR_BUILDER_DEFAULT = {
   skinColor: "e8b894",
   backgroundColor: "e9e6dd",
   flip: "none",
-  heroMode: false,
-  hat: "leafcap",
-  expression: "determined",
   avatarX: 0,
   avatarY: 0,
 };
@@ -8055,9 +8052,6 @@ function avatarFrameStyle(avatarUrl) {
 }
 
 function avatarBuilderUrl(state, size = 256) {
-  if (state.heroMode) {
-    return window.AntivergilProfile?.forestHeroAvatarUrl?.(state) || "";
-  }
   const params = new URLSearchParams({
     seed: "antivergil-avatar",
     size: String(size),
@@ -8089,19 +8083,6 @@ function avatarBuilderUrl(state, size = 256) {
   return `https://api.dicebear.com/9.x/adventurer/png?${params}${hash ? `#${hash}` : ""}`;
 }
 
-function isAllowedForestHeroAvatar(url) {
-  const value = String(url || "");
-  if (!value.startsWith("data:image/svg+xml;base64,") || value.length > 24000) return false;
-  try {
-    const payload = value.slice("data:image/svg+xml;base64,".length).split("#", 1)[0];
-    const svg = atob(payload);
-    return svg.includes('data-antivergil-avatar="forest-hero"')
-      && !/<script|foreignObject|on[a-z]+\s*=|javascript:/i.test(svg);
-  } catch {
-    return false;
-  }
-}
-
 function isAllowedDiceBearAvatar(url) {
   try {
     const parsed = new URL(url);
@@ -8122,7 +8103,21 @@ function isAllowedDiceBearAvatar(url) {
 
 function allowedAvatar(url) {
   const value = String(url || "");
-  return AVATAR_URLS.has(value) || isAllowedDiceBearAvatar(value) || isAllowedForestHeroAvatar(value);
+  return AVATAR_URLS.has(value) || isAllowedDiceBearAvatar(value);
+}
+
+function replaceRetiredForestAvatar() {
+  const profile = authUser?.email ? window.AntivergilProfile?.read?.(authUser.email) : null;
+  if (!profile?.avatarUrl || !window.AntivergilProfile?.parseForestHeroAvatar?.(profile.avatarUrl)) return false;
+  const avatarUrl = avatarBuilderUrl(AVATAR_BUILDER_DEFAULT);
+  const saved = window.AntivergilProfile?.save?.({ ...profile, avatarUrl });
+  if (!saved) return false;
+  authUser = { ...authUser, avatarUrl };
+  saveAuthUser(authUser);
+  if (window.AntivergilScheduleCloud?.enabled && window.AntivergilScheduleCloud?.profileAvatar) {
+    window.AntivergilScheduleCloud.profileAvatar(authUser, avatarUrl).catch(() => {});
+  }
+  return true;
 }
 
 const remoteProfilesLoading = new Map();
@@ -8725,9 +8720,6 @@ function openAvatarPicker() {
   const selected = allowedAvatar(candidate) ? candidate : "";
   const fallbackLabel = authUser?.picture ? "Use account photo" : "Use initials";
   const customAvatarUrl = avatarBuilderUrl(avatarBuilderStateFromUrl(selected));
-  const forestHeroUrl = window.AntivergilProfile?.forestHeroAvatarUrl?.(
-    window.AntivergilProfile?.FOREST_HERO_DEFAULT,
-  ) || "";
   $("#modal-body").innerHTML = `<section class="avatar-picker" aria-labelledby="avatar-picker-title">
     <header>
       <span>Profile appearance</span>
@@ -8743,10 +8735,6 @@ function openAvatarPicker() {
         <img src="${esc(customAvatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">
         <span>Custom avatar</span>
       </button>
-      ${forestHeroUrl ? `<button type="button" class="avatar-choice avatar-choice-forest-hero${selected.startsWith("data:image/svg+xml;base64,") ? " is-selected" : ""}" data-open-forest-hero aria-label="Customize the original forest hero avatar">
-        <img src="${esc(forestHeroUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">
-        <span>Forest hero</span>
-      </button>` : ""}
       ${AVATAR_CHOICES.map((avatar) => `<button type="button" class="avatar-choice${selected === avatar.url ? " is-selected" : ""}" data-profile-avatar="${esc(avatar.url)}" aria-pressed="${selected === avatar.url}" aria-label="${esc(avatar.category)} avatar ${esc(avatar.id.split("-").at(-1))}">
         <img src="${esc(avatar.url)}" alt="" loading="lazy" referrerpolicy="no-referrer">
         <span class="avatar-choice-category">${esc(avatar.category)}</span>
@@ -8760,10 +8748,6 @@ function openAvatarPicker() {
     button.addEventListener("click", () => chooseProfileAvatar(button.dataset.profileAvatar || ""));
   });
   $(".avatar-choice-custom[data-open-avatar-builder]")?.addEventListener("click", () => openAvatarBuilder());
-  $("[data-open-forest-hero]")?.addEventListener("click", () => openAvatarBuilder({
-    ...window.AntivergilProfile?.FOREST_HERO_DEFAULT,
-    heroMode: true,
-  }));
   $("[data-close-avatar-picker]")?.addEventListener("click", () => closeModal());
   $(".avatar-picker .avatar-choice.is-selected")?.focus({ preventScroll: true });
 }
@@ -8778,8 +8762,6 @@ function avatarOptionLabel(key, value) {
 
 function avatarBuilderStateFromUrl(url) {
   const state = { ...AVATAR_BUILDER_DEFAULT };
-  const hero = window.AntivergilProfile?.parseForestHeroAvatar?.(url);
-  if (hero) return { ...state, ...hero, heroMode: true };
   if (!isAllowedDiceBearAvatar(url)) return state;
   try {
     const params = new URL(url).searchParams;
@@ -8824,82 +8806,28 @@ function avatarBuilderSwatches(key, label) {
   </div>`;
 }
 
-function forestHeroOptionLabel(value) {
-  return ({
-    leafcap: "Leaf hood",
-    hood: "Round hood",
-    none: "No hat",
-    determined: "Determined",
-    smile: "Adventurous smile",
-    surprised: "Surprised",
-    calm: "Calm",
-  })[value] || value;
-}
-
-function avatarHeroSelect(key, label, options) {
-  return `<div class="avatar-builder-field avatar-builder-picker-field">
-    <span>${label}</span>
-    <details class="avatar-builder-picker" data-avatar-picker="${key}">
-      <summary aria-label="${label}: ${esc(forestHeroOptionLabel(avatarBuilderState[key]))}"><span data-avatar-picker-label>${esc(forestHeroOptionLabel(avatarBuilderState[key]))}</span><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-      <div class="avatar-picker-menu" role="listbox" aria-label="${label}">
-        ${options.map((value) => `<button type="button" role="option" class="${avatarBuilderState[key] === value ? "active" : ""}" data-avatar-option-key="${key}" data-avatar-option-value="${value}" aria-selected="${avatarBuilderState[key] === value}">${esc(forestHeroOptionLabel(value))}</button>`).join("")}
-      </div>
-    </details>
-  </div>`;
-}
-
-function avatarHeroSwatches(key, label, options) {
-  return `<div class="avatar-builder-field avatar-builder-colors"><span>${label}</span>
-    <div class="avatar-builder-swatches">
-      ${options.map((value) => `<button type="button" class="avatar-color-swatch${avatarBuilderState[key] === value ? " is-selected" : ""}" data-avatar-color-key="${key}" data-avatar-color="${value}" style="--swatch:#${value}" aria-label="${esc(label)} ${value}" aria-pressed="${avatarBuilderState[key] === value}"></button>`).join("")}
-    </div>
-    <label class="avatar-custom-color" style="--custom-color:#${esc(avatarBuilderState[key])}" title="Custom ${esc(label.toLowerCase())}" aria-label="Custom ${esc(label.toLowerCase())}"><input type="color" data-avatar-color-input="${key}" value="#${esc(avatarBuilderState[key])}" aria-label="Custom ${esc(label.toLowerCase())}"></label>
-  </div>`;
-}
-
 function openAvatarBuilder(nextState = null) {
   avatarBuilderState = nextState
     ? { ...AVATAR_BUILDER_DEFAULT, ...nextState }
     : avatarBuilderStateFromUrl(String(currentProfile()?.avatarUrl || authUser?.avatarUrl || ""));
-  const heroOptions = window.AntivergilProfile?.FOREST_HERO_OPTIONS || {
-    hat: ["leafcap", "hood", "none"],
-    expression: ["determined", "smile", "surprised", "calm"],
-    hairColor: ["d79535", "b96f2d", "e0ad4f", "8c4c24"],
-    skinColor: ["f4c7a1", "e7b187", "cc9166", "a96943"],
-    backgroundColor: ["dfe9dc", "dce8e3", "e8dec8", "d9e2ee", "1d2a25"],
-  };
-  const builderControls = avatarBuilderState.heroMode
-    ? `<div class="avatar-builder-row">
-        <button type="button" class="avatar-mode-switch" data-avatar-hero-mode="standard">Use illustrated portrait</button>
-      </div>
-      <div class="avatar-builder-row">
-        ${avatarHeroSelect("hat", "Hat", heroOptions.hat)}
-        ${avatarHeroSelect("expression", "Expression", heroOptions.expression)}
-      </div>
-      ${avatarHeroSwatches("hairColor", "Hair color", heroOptions.hairColor)}
-      ${avatarHeroSwatches("skinColor", "Skin color", heroOptions.skinColor)}
-      ${avatarHeroSwatches("backgroundColor", "Background", heroOptions.backgroundColor)}`
-    : `<div class="avatar-builder-row">
-        <button type="button" class="avatar-mode-switch is-hero" data-avatar-hero-mode="forest">✦ Forest hero · green hood, pointed ears, custom expression</button>
-      </div>
-      <div class="avatar-builder-row">
-        ${avatarBuilderSelect("hairVariant", "Hair")}
-        ${avatarBuilderSelect("eyesVariant", "Eyes")}
-      </div>
-      <div class="avatar-builder-row">
-        ${avatarBuilderSelect("eyebrowsVariant", "Eyebrows")}
-        ${avatarBuilderSelect("mouthVariant", "Mouth")}
-      </div>
-      <div class="avatar-builder-row">
-        ${avatarBuilderSelect("glassesVariant", "Glasses")}
-        ${avatarBuilderSelect("earringsVariant", "Earrings")}
-      </div>
-      <div class="avatar-builder-row">
-        ${avatarBuilderSelect("detailsVariant", "Face detail")}
-        <button type="button" class="avatar-flip-button" data-avatar-flip aria-pressed="${avatarBuilderState.flip === "horizontal"}">Mirror ${avatarBuilderState.flip === "horizontal" ? "on" : "off"}</button>
-      </div>
-      ${avatarBuilderSwatches("hairColor", "Hair color")}
-      ${avatarBuilderSwatches("skinColor", "Skin color")}`;
+  const builderControls = `<div class="avatar-builder-row">
+      ${avatarBuilderSelect("hairVariant", "Hair")}
+      ${avatarBuilderSelect("eyesVariant", "Eyes")}
+    </div>
+    <div class="avatar-builder-row">
+      ${avatarBuilderSelect("eyebrowsVariant", "Eyebrows")}
+      ${avatarBuilderSelect("mouthVariant", "Mouth")}
+    </div>
+    <div class="avatar-builder-row">
+      ${avatarBuilderSelect("glassesVariant", "Glasses")}
+      ${avatarBuilderSelect("earringsVariant", "Earrings")}
+    </div>
+    <div class="avatar-builder-row">
+      ${avatarBuilderSelect("detailsVariant", "Face detail")}
+      <button type="button" class="avatar-flip-button" data-avatar-flip aria-pressed="${avatarBuilderState.flip === "horizontal"}">Mirror ${avatarBuilderState.flip === "horizontal" ? "on" : "off"}</button>
+    </div>
+    ${avatarBuilderSwatches("hairColor", "Hair color")}
+    ${avatarBuilderSwatches("skinColor", "Skin color")}`;
   $("#modal-body").innerHTML = `<section class="avatar-builder" aria-label="Custom avatar editor">
     <header>
       <button type="button" class="avatar-builder-back" data-avatar-builder-back><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="10" y="1" width="5" height="5" rx="1"/><rect x="1" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/></svg><span>Gallery</span></button>
@@ -8926,9 +8854,7 @@ function openAvatarBuilder(nextState = null) {
             <input type="range" min="-30" max="30" step="1" value="0" data-avatar-position="avatarY" aria-label="Vertical avatar position">
           </label>
         </div>
-        ${avatarBuilderState.heroMode
-          ? avatarHeroSwatches("backgroundColor", "Background", heroOptions.backgroundColor)
-          : avatarBuilderSwatches("backgroundColor", "Background")}
+        ${avatarBuilderSwatches("backgroundColor", "Background")}
       </div>
       <div class="avatar-builder-controls">
         ${builderControls}
@@ -8986,18 +8912,6 @@ function openAvatarBuilder(nextState = null) {
         swatch.setAttribute("aria-pressed", "false");
       });
       updateAvatarBuilderPreview();
-    });
-  });
-  document.querySelectorAll("[data-avatar-hero-mode]").forEach((button) => {
-    button.addEventListener("click", () => {
-      if (button.dataset.avatarHeroMode === "forest") {
-        openAvatarBuilder({
-          ...window.AntivergilProfile?.FOREST_HERO_DEFAULT,
-          heroMode: true,
-        });
-      } else {
-        openAvatarBuilder({ ...AVATAR_BUILDER_DEFAULT, heroMode: false });
-      }
     });
   });
   $("[data-avatar-flip]")?.addEventListener("click", (event) => {
@@ -9061,13 +8975,9 @@ function openAvatarBuilder(nextState = null) {
   }
   $("[data-avatar-random]")?.addEventListener("click", () => {
     const randomized = {};
-    const optionGroups = avatarBuilderState.heroMode
-      ? window.AntivergilProfile?.FOREST_HERO_OPTIONS || {}
-      : AVATAR_BUILDER_OPTIONS;
-    for (const [key, values] of Object.entries(optionGroups)) {
+    for (const [key, values] of Object.entries(AVATAR_BUILDER_OPTIONS)) {
       randomized[key] = values[Math.floor(Math.random() * values.length)];
     }
-    randomized.heroMode = avatarBuilderState.heroMode;
     randomized.flip = Math.random() > 0.5 ? "horizontal" : "none";
     openAvatarBuilder(randomized);
   });
@@ -10386,6 +10296,7 @@ async function init() {
     location.replace("/onboarding/");
     return;
   }
+  replaceRetiredForestAvatar();
   if (studentSchool() === "columbia") loadCustomTerms();
   await activateSchool(studentSchool(), { initial: true });
   restoreAcademicRecord();

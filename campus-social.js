@@ -60,7 +60,9 @@
     if (person?.official || person?.code === "ANTIVERGIL01") {
       return `<span class="${className} is-official" aria-hidden="true"><i class="community-avatar-fallback">A</i><img src="/assets/favicon.png" alt=""></span>`;
     }
-    const avatarUrl = String(person?.avatarUrl || "");
+    const avatarUrl = String(person?.avatarUrl || "").startsWith("data:image/svg+xml;base64,")
+      ? ""
+      : String(person?.avatarUrl || "");
     return `<span class="${className}" aria-hidden="true"${avatarUrl ? ` style="${avatarFrameCss(avatarUrl)}"` : ""}><i class="community-avatar-fallback">${text(personInitials(person))}</i>${avatarUrl
       ? `<img src="${text(avatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
       : ""}</span>`;
