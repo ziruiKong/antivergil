@@ -7289,15 +7289,15 @@ function renderMyPage() {
             <span class="my-level-icon" data-profile-level title="Level ${level.level} · ${esc(level.label)}"><span>Lv.${level.level}</span></span>
           </div>
         </div>
-          <div class="my-identity-meta">
-            <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
-            <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
-              <button type="button" data-copy-profile-friend-code aria-label="Copy friend code"${friendCode ? "" : " disabled"}>
-                <code>${esc(friendCode || (friendCodePending ? "Loading…" : "Unavailable"))}</code>
-              </button>
-            </span>
-            <a class="my-points-badge" href="/points/" data-profile-points aria-label="View point activity"><span>Points</span><b>${points}</b></a>
-          </div>
+        <div class="my-identity-meta">
+          <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
+          <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
+            <button type="button" data-copy-profile-friend-code aria-label="Copy friend code"${friendCode ? "" : " disabled"}>
+              <code>${esc(friendCode || (friendCodePending ? "Loading…" : "Unavailable"))}</code>
+            </button>
+          </span>
+          <a class="my-points-badge" href="/points/" data-profile-points aria-label="View point activity"><span>Points</span><b>${points}</b></a>
+        </div>
       </div>
     </header>
     ${profileSummary}
@@ -7505,7 +7505,7 @@ function openAvatarBuilder(nextState = null) {
       <div class="avatar-builder-side">
         <div class="avatar-builder-preview">
           <img data-avatar-builder-preview alt="Custom avatar preview">
-          <button type="button" data-avatar-random>Surprise me</button>
+          <button type="button" data-avatar-random><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.75" y="1.75" width="12.5" height="12.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="5.25" cy="5.25" r=".9" fill="currentColor"/><circle cx="10.75" cy="5.25" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="5.25" cy="10.75" r=".9" fill="currentColor"/><circle cx="10.75" cy="10.75" r=".9" fill="currentColor"/></svg><span>Surprise me</span></button>
         </div>
         ${avatarBuilderSwatches("backgroundColor", "Background")}
       </div>

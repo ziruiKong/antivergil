@@ -18073,6 +18073,15 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
   font: 600 10px/1.2 var(--font);
   cursor: pointer;
 }
+.avatar-builder-preview button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.avatar-builder-preview button svg {
+  flex: none;
+}
 .avatar-builder-preview button:hover,
 .avatar-flip-button:hover { border-color: #9fa098; }
 .avatar-builder-controls {
