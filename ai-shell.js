@@ -40,7 +40,7 @@
       label: "DeepSeek",
       endpoint: "https://api.deepseek.com/chat/completions",
       kind: "openai",
-      models: ["deepseek-chat", "deepseek-reasoner"],
+      models: ["deepseek-flash", "deepseek-v4-pro"],
     },
     openrouter: {
       label: "OpenRouter",
@@ -287,9 +287,11 @@
   function loadSettings() {
     const saved = readJson(SETTINGS_KEY, {}) || {};
     const provider = Object.hasOwn(PROVIDERS, saved.provider) ? saved.provider : "openai";
+    const legacyDeepSeek = provider === "deepseek"
+      && ["deepseek-chat", "deepseek-reasoner", "deepseek-v4-flash-vision-exp"].includes(saved.model);
     return {
       provider,
-      model: String(saved.model || PROVIDERS[provider].models[0]).slice(0, 120),
+      model: String(legacyDeepSeek ? "deepseek-flash" : saved.model || PROVIDERS[provider].models[0]).slice(0, 120),
       endpoint: String(saved.endpoint || "").slice(0, 500),
     };
   }
@@ -343,7 +345,11 @@
   function applyAiProfile(profile) {
     if (!profile) return;
     if (Object.hasOwn(PROVIDERS, profile.provider)) state.settings.provider = profile.provider;
-    if (profile.model) state.settings.model = String(profile.model).slice(0, 120);
+    if (profile.model) {
+      const legacyDeepSeek = state.settings.provider === "deepseek"
+        && ["deepseek-chat", "deepseek-reasoner", "deepseek-v4-flash-vision-exp"].includes(profile.model);
+      state.settings.model = legacyDeepSeek ? "deepseek-flash" : String(profile.model).slice(0, 120);
+    }
     state.settings.endpoint = String(profile.customEndpoint || "").slice(0, 500);
     state.hasServerKey = Boolean(profile.hasKey);
     state.usage = profile.usage || null;
