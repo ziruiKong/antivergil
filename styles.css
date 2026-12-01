@@ -18258,16 +18258,6 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
   background: var(--custom-color);
   content: "";
 }
-.avatar-custom-color > span {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font: 700 14px/1 var(--font);
-  text-shadow: 0 1px 3px rgb(0 0 0 / 70%);
-  pointer-events: none;
-}
 .avatar-custom-color.is-active {
   border-style: solid;
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--sa-ink);

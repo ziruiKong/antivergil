@@ -7489,7 +7489,7 @@ function avatarBuilderSwatches(key, label) {
     <div class="avatar-builder-swatches">
       ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<button type="button" class="avatar-color-swatch${avatarBuilderState[key] === value ? " is-selected" : ""}" data-avatar-color-key="${key}" data-avatar-color="${value}" style="${value === "transparent" ? "--swatch:repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 50% / 10px 10px" : `--swatch:#${value}`}" aria-label="${esc(label)} ${value}" aria-pressed="${avatarBuilderState[key] === value}">${value === "transparent" ? "×" : ""}</button>`).join("")}
     </div>
-    <label class="avatar-custom-color${AVATAR_BUILDER_OPTIONS[key].includes(avatarBuilderState[key]) ? "" : " is-active"}" style="--custom-color:#${esc(customColor)}" title="Custom ${esc(label.toLowerCase())}" aria-label="Custom ${esc(label.toLowerCase())}"><input type="color" data-avatar-color-input="${key}" value="#${esc(customColor)}" aria-label="Custom ${esc(label.toLowerCase())}"><span aria-hidden="true">+</span></label>
+    <label class="avatar-custom-color${AVATAR_BUILDER_OPTIONS[key].includes(avatarBuilderState[key]) ? "" : " is-active"}" style="--custom-color:#${esc(customColor)}" title="Custom ${esc(label.toLowerCase())}" aria-label="Custom ${esc(label.toLowerCase())}"><input type="color" data-avatar-color-input="${key}" value="#${esc(customColor)}" aria-label="Custom ${esc(label.toLowerCase())}"></label>
   </div>`;
 }
 
