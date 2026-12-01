@@ -2061,10 +2061,12 @@ function cardHTML(course, opts = {}) {
   return `
     <div class="course-card" data-code="${esc(course.code)}" data-section="${esc(one.classId || "")}">
       <span class="stamp-shape" aria-hidden="true"></span>
-      ${isFull ? `<span class="course-full-badge" title="All ${capacity} seats are filled">FULL</span>` : ""}
       ${registrationWarning ? `<span class="course-eligibility-warning" role="img" aria-label="${esc(registrationWarning.message)}" title="${esc(registrationWarning.message)}">!</span>` : ""}
       <div class="cc-main">
-        <div class="cc-title" title="${esc(course.title)}" data-full-title="${esc(course.title)}">${esc(course.title)}</div>
+        <div class="cc-headline">
+          <div class="cc-title" title="${esc(course.title)}" data-full-title="${esc(course.title)}">${esc(course.title)}</div>
+          ${isFull ? `<span class="course-full-badge" title="All ${capacity} seats are filled">FULL</span>` : ""}
+        </div>
         <div class="cc-code-row">
           <span class="cc-code-tags">
             <span class="cc-code">${esc(course.code)}</span>
@@ -8558,6 +8560,8 @@ function pointEventLabel(reason) {
   return ({
     file_upload: "Course PDF uploaded",
     same_day_file_delete: "Same-day file removal",
+    plaza_post: "Published a Plaza discussion",
+    plaza_reply: "Replied on Plaza",
   })[reason] || "Point adjustment";
 }
 
@@ -8595,7 +8599,7 @@ function pointsPageMarkup({ total = 0, events = [], leaderboard = [], error = ""
   return `<section class="points-workspace">
     <header class="points-hero">
       <a class="points-back" href="/profile/">Profile</a>
-      <div class="points-heading"><h1>Points</h1><p>Earn one point for each course PDF you share. One point unlocks downloads, and downloading never spends points.</p></div>
+      <div class="points-heading"><h1>Points</h1><p>Earn one point for each useful course PDF or Plaza contribution. One point unlocks downloads, and downloading never spends points.</p></div>
       <div class="points-total" aria-label="${total} points"><b>${total}</b><span>Current balance</span><em>Lv. ${level.level} · ${esc(level.label)}</em></div>
     </header>
     <div class="points-summary">
@@ -8610,7 +8614,7 @@ function pointsPageMarkup({ total = 0, events = [], leaderboard = [], error = ""
           ? `<div class="points-empty"><b>Point history could not be loaded.</b><span>${esc(error)}</span><button type="button" data-points-retry>Try again</button></div>`
           : rows
             ? `<ol class="point-events">${rows}</ol>`
-            : '<div class="points-empty"><b>No point activity yet.</b><span>Upload a course PDF to earn your first point.</span></div>'}
+            : '<div class="points-empty"><b>No point activity yet.</b><span>Upload a course PDF or contribute to Plaza to earn your first point.</span></div>'}
       </section>
       <aside class="points-leaderboard" aria-labelledby="points-leaderboard-title">
         <header><h2 id="points-leaderboard-title">Contribution leaderboard</h2></header>

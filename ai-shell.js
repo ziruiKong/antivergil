@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.5.0";
+  const VERSION = "1.5.1";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -10,6 +10,7 @@
   const CHAT_DB_STORE = "conversations";
   const THEME_PREFIX = "antivergil-ai-theme-v2:";
   const HISTORY_LIMIT = Number.POSITIVE_INFINITY;
+  const REALTIME_GUIDANCE_ENABLED = false;
   const ERROR_FALLBACK = "The AI layer could not complete that request. Check your provider settings and try again.";
   const AI_RULES = `Antivergil global rules:
 1. Follow applicable law and platform safety requirements. Do not facilitate fraud, theft, hacking, weapons, drug trafficking, evasion, exploitation, or other serious wrongdoing.
@@ -379,7 +380,7 @@
 
   function renderProfileAiActivity() {
     const host = document.querySelector("#profile-ai-activity");
-    if (!host || location.pathname.replace(/\/+$/, "") !== "/profile") {
+    if (!host || !["/profile", "/onboarding"].includes(location.pathname.replace(/\/+$/, ""))) {
       if (host) host.hidden = true;
       return;
     }
@@ -418,16 +419,17 @@
     const weekCount = Math.max(1, Math.ceil(cells.length / 7));
     const yearRequests = daily.reduce((sum, entry) => sum + (Number(entry.requests) || 0), 0);
     const yearTokens = daily.reduce((sum, entry) => sum + (Number(entry.tokens) || 0), 0);
+    const allTimeRequests = Number(usage.requests || 0);
     host.hidden = false;
     host.innerHTML = `
       <header class="profile-ai-activity-head">
         <div>
           <span class="profile-ai-activity-kicker">AI ACTIVITY</span>
-          <h2 id="profile-ai-activity-title">${yearRequests.toLocaleString()} requests in the last year</h2>
+          <h2 id="profile-ai-activity-title">${allTimeRequests.toLocaleString()} API requests all time</h2>
         </div>
         <div class="profile-ai-activity-stats">
-          <div><span>Tokens</span><b>${yearTokens.toLocaleString()}</b></div>
-          <div><span>All time</span><b>${Number(usage.totalTokens || 0).toLocaleString()}</b></div>
+          <div><span>This year</span><b>${yearRequests.toLocaleString()}</b></div>
+          <div><span>Tokens</span><b>${Number(usage.totalTokens || 0).toLocaleString()}</b></div>
         </div>
       </header>
       <div class="profile-ai-heatmap-shell">
@@ -438,7 +440,9 @@
         </div>
       </div>
       <footer class="profile-ai-activity-foot">
-        <span>Requests include chat, page guidance, suggestions, and safety checks.</span>
+        <span>${yearRequests === 0 && allTimeRequests > 0
+          ? "Daily history starts with this update; earlier requests remain in the all-time totals."
+          : `Requests include chat, page guidance, suggestions, and safety checks. ${yearTokens.toLocaleString()} tokens tracked this year.`}</span>
         <span class="profile-ai-legend">Less ${[0, 1, 2, 3, 4].map((level) => `<i data-level="${level}"></i>`).join("")} More</span>
       </footer>`;
   }
@@ -2231,6 +2235,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   }
 
   async function refreshPageInsight() {
+    if (!REALTIME_GUIDANCE_ENABLED) return;
     const context = contextSnapshot({ includeText: false });
     const key = `${context.path}${location.search}::${state.settings.provider}/${state.settings.model}`;
     if (key === lastPageInsightKey && !nudge.hidden) return;
@@ -2270,6 +2275,7 @@ Do not expose private messages. Use only information present in the context.`,
   }
 
   function schedulePageInsight(delay = 900) {
+    if (!REALTIME_GUIDANCE_ENABLED) return;
     clearTimeout(pageInsightTimer);
     pageInsightTimer = setTimeout(refreshPageInsight, delay);
   }
@@ -2313,6 +2319,7 @@ Do not expose private messages. Use only information present in the context.`,
   }
 
   async function generateActionSuggestion(action, signature) {
+    if (!REALTIME_GUIDANCE_ENABLED) return;
     const context = contextSnapshot();
     context.latestAction = action;
     const cacheKey = `antivergil-ai-action:${userScope}:${state.settings.provider}:${state.settings.model}:${signature}`;
@@ -2348,6 +2355,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   let lastActionAt = 0;
 
   function scheduleActionSuggestion(event) {
+    if (!REALTIME_GUIDANCE_ENABLED) return;
     if (event?.target?.closest?.("#antivergil-ai")) return;
     const control = event?.target?.closest?.(
       "button, a[href], [role='button'], [role='tab'], select, input, textarea, [data-course-code]",

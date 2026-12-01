@@ -159,10 +159,19 @@
   let composeTags = [];
   const maxTags = 5;
   const expandedPostsKey = "antivergil-plaza-expanded-posts";
+  const expandedBodiesKey = "antivergil-plaza-expanded-bodies";
   const lastPostKey = "antivergil-plaza-last-post";
   const expandedPosts = new Set((() => {
     try {
       const stored = JSON.parse(localStorage.getItem(expandedPostsKey) || "[]");
+      return Array.isArray(stored) ? stored.map(String) : [];
+    } catch {
+      return [];
+    }
+  })());
+  const expandedBodies = new Set((() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(expandedBodiesKey) || "[]");
       return Array.isArray(stored) ? stored.map(String) : [];
     } catch {
       return [];
@@ -598,7 +607,11 @@
   function postMarkup(post) {
     const points = plazaPointBreakdown(post);
     const postMenuOpen = openPostMenuId === String(post.id);
-    const expanded = expandedPosts.has(String(post.id));
+    const threadExpanded = expandedPosts.has(String(post.id));
+    const bodyExpanded = expandedBodies.has(String(post.id));
+    const bodyText = String(post.body || "");
+    const bodyPreviewLimit = 420;
+    const canExpandBody = bodyText.length > bodyPreviewLimit;
     return `<article class="plaza-post" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}">
       <div class="plaza-post-main">
         <div class="plaza-post-meta">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span><div class="plaza-post-menu-wrap">
@@ -606,7 +619,8 @@
           ${postMenuOpen ? `<div class="plaza-mini-menu" role="menu">${post.canDelete ? `<button type="button" role="menuitem" data-plaza-post-action="delete" data-post-id="${esc(post.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-post-action="share" data-post-id="${esc(post.id)}">Share</button><button type="button" role="menuitem" data-plaza-post-action="copy" data-post-id="${esc(post.id)}">Copy</button></div>` : ""}
         </div></div>
         <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
-        <div class="plaza-post-copy">${postMarkdown(String(post.body || "").slice(0, 900))}${String(post.body || "").length > 900 ? "<p>…</p>" : ""}</div>
+        <div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyExpanded ? bodyText : bodyText.slice(0, bodyPreviewLimit))}${!bodyExpanded && canExpandBody ? "<p>…</p>" : ""}</div>
+        ${canExpandBody ? `<button type="button" class="plaza-expand-body" data-plaza-expand-body="${esc(post.id)}" aria-expanded="${bodyExpanded}">${bodyExpanded ? "Show less" : "Read full post"}</button>` : ""}
         ${post.course?.code ? `<div class="plaza-attached-course"><span>Course</span><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
         <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div></div>
         <footer class="plaza-post-actions">
@@ -615,11 +629,11 @@
             <b>${Number(post.score) || 0}</b>
             <button type="button" data-plaza-vote="-1" class="${post.myVote === -1 ? "is-active" : ""}" aria-label="Downvote" title="Downvote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
           </div>
-          <button type="button" class="plaza-action-pill" data-plaza-toggle-thread="${esc(post.id)}" aria-expanded="${expanded}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg><span>${post.commentCount || 0}</span></button>
+          <button type="button" class="plaza-action-pill" data-plaza-toggle-thread="${esc(post.id)}" aria-expanded="${threadExpanded}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg><span>${post.commentCount || 0}</span></button>
           <span class="plaza-post-tail"><time>${esc(relativeTime(post.createdAt))}</time><span class="plaza-point-info" tabindex="0" aria-label="${points.total} Plaza points">i<span role="tooltip">${points.total} pt</span></span></span>
         </footer>
       </div>
-      ${expanded ? inlineThreadMarkup(post) : ""}
+      ${threadExpanded ? inlineThreadMarkup(post) : ""}
     </article>`;
   }
 
@@ -908,6 +922,15 @@
     host.addEventListener("click", (event) => {
       const create = event.target.closest("[data-plaza-create]");
       if (create) return openCreate();
+      const expandBody = event.target.closest("[data-plaza-expand-body]");
+      if (expandBody) {
+        const id = String(expandBody.dataset.plazaExpandBody || "");
+        if (expandedBodies.has(id)) expandedBodies.delete(id);
+        else expandedBodies.add(id);
+        try { localStorage.setItem(expandedBodiesKey, JSON.stringify([...expandedBodies])); } catch {}
+        render();
+        return;
+      }
       const close = event.target.closest("[data-plaza-close]");
       if (close) {
         close.closest("dialog")?.close();
@@ -1083,7 +1106,12 @@
           const count = host.querySelector("[data-plaza-character-count]");
           if (count) count.textContent = "0 / 6,000";
           await load(true);
-          if (result?.post) showToast("Discussion published.");
+          if (result?.post) {
+            showToast(result?.awarded ? "Discussion published. +1 point." : "Discussion published.");
+            if (Number.isFinite(Number(result?.points))) {
+              window.dispatchEvent(new CustomEvent("antivergil-points-updated", { detail: { points: Number(result.points) } }));
+            }
+          }
         } else {
           const postId = commentForm.dataset.postId;
           const data = new FormData(commentForm);
@@ -1104,7 +1132,12 @@
           }
           commentForm.reset();
           await load(true);
-          if (result?.comment) showToast("Comment posted.");
+          if (result?.comment) {
+            showToast(result?.awarded ? "Reply posted. +1 point." : "Reply posted.");
+            if (Number.isFinite(Number(result?.points))) {
+              window.dispatchEvent(new CustomEvent("antivergil-points-updated", { detail: { points: Number(result.points) } }));
+            }
+          }
         }
       } catch (error) {
         if (createForm) showComposeMessage(error.message || "Could not publish.");

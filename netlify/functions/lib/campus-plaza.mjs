@@ -114,12 +114,31 @@ export async function campusPlaza(request, send, sql, subject) {
     if (cleanTitle.length < 3) return send({ error: "Enter a title with at least 3 characters." }, 400);
     if (!cleanBody) return send({ error: "Write something in your post." }, 400);
     const tagsJson = JSON.stringify(cleanTagValues);
-    const [post] = await sql`INSERT INTO campus_plaza_posts (author, topic, tags, title, body, course)
-      VALUES (${subject}, ${cleanTagValues[0]},
-        ARRAY(SELECT jsonb_array_elements_text(${tagsJson}::jsonb)), ${cleanTitle}, ${cleanBody},
-        ${cleanCourseValue ? JSON.stringify(cleanCourseValue) : null}::jsonb)
-      RETURNING id::text AS id, topic, tags, title, body, course, created_at AS "createdAt"`;
-    return send({ post });
+    const [saved] = await sql`WITH inserted AS (
+        INSERT INTO campus_plaza_posts (author, topic, tags, title, body, course)
+        VALUES (${subject}, ${cleanTagValues[0]},
+          ARRAY(SELECT jsonb_array_elements_text(${tagsJson}::jsonb)), ${cleanTitle}, ${cleanBody},
+          ${cleanCourseValue ? JSON.stringify(cleanCourseValue) : null}::jsonb)
+        RETURNING id, author, topic, tags, title, body, course, created_at
+      ), recorded AS (
+        INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
+        SELECT author, 1, 'plaza_post', md5('plaza-post:' || id::text)::uuid, 'Plaza discussion'
+        FROM inserted
+        ON CONFLICT DO NOTHING
+        RETURNING subject
+      ), adjusted AS (
+        UPDATE campus_people person SET points = person.points + 1
+        FROM recorded WHERE person.subject = recorded.subject
+        RETURNING person.points
+      )
+      SELECT inserted.id::text AS id, inserted.topic, inserted.tags, inserted.title, inserted.body,
+        inserted.course, inserted.created_at AS "createdAt",
+        COALESCE((SELECT points FROM adjusted),
+          (SELECT points FROM campus_people WHERE subject = ${subject}), 0) AS points,
+        EXISTS(SELECT 1 FROM recorded) AS awarded
+      FROM inserted`;
+    const { points, awarded, ...post } = saved;
+    return send({ post, points: Number(points) || 0, awarded: Boolean(awarded) });
   }
 
   if (action === "comment-create") {
@@ -127,12 +146,31 @@ export async function campusPlaza(request, send, sql, subject) {
     const cleanBody = cleanText(body, 2500);
     if (!/^\d{1,19}$/.test(validPostId)) return send({ error: "Post unavailable." }, 400);
     if (!cleanBody) return send({ error: "Write a comment first." }, 400);
-    const [comment] = await sql`INSERT INTO campus_plaza_comments (post_id, author, body)
-      SELECT post.id, ${subject}, ${cleanBody}
-      FROM campus_plaza_posts post WHERE post.id = ${validPostId}
-      RETURNING id::text AS id, post_id::text AS "postId", body, created_at AS "createdAt"`;
-    if (!comment) return send({ error: "Post unavailable." }, 404);
-    return send({ comment });
+    const [saved] = await sql`WITH inserted AS (
+        INSERT INTO campus_plaza_comments (post_id, author, body)
+        SELECT post.id, ${subject}, ${cleanBody}
+        FROM campus_plaza_posts post WHERE post.id = ${validPostId}
+        RETURNING id, post_id, author, body, created_at
+      ), recorded AS (
+        INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
+        SELECT author, 1, 'plaza_reply', md5('plaza-reply:' || id::text)::uuid, 'Plaza reply'
+        FROM inserted
+        ON CONFLICT DO NOTHING
+        RETURNING subject
+      ), adjusted AS (
+        UPDATE campus_people person SET points = person.points + 1
+        FROM recorded WHERE person.subject = recorded.subject
+        RETURNING person.points
+      )
+      SELECT inserted.id::text AS id, inserted.post_id::text AS "postId", inserted.body,
+        inserted.created_at AS "createdAt",
+        COALESCE((SELECT points FROM adjusted),
+          (SELECT points FROM campus_people WHERE subject = ${subject}), 0) AS points,
+        EXISTS(SELECT 1 FROM recorded) AS awarded
+      FROM inserted`;
+    if (!saved) return send({ error: "Post unavailable." }, 404);
+    const { points, awarded, ...comment } = saved;
+    return send({ comment, points: Number(points) || 0, awarded: Boolean(awarded) });
   }
 
   if (action === "vote") {
