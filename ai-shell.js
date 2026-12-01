@@ -1,7 +1,7 @@
 (function () {
   if (window.AntivergilAI?.version) return;
 
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -2387,6 +2387,13 @@ ${JSON.stringify(toolDescriptors())}
 You may work in multiple steps. When you need catalog, schedule, calendar, or page data, return actions instead of guessing. The site will execute them and send verified tool results back to you for a later step. Continue until you can answer, for at most four site steps.
 When returning actions, do not claim they already succeeded. Say only that you are checking or updating until verified tool results arrive.
 
+Execution policy:
+- Do not build a long internal plan before acting. Identify the minimum site data required and request that action immediately.
+- For course planning, use the supplied schedule and profile, then query or browse the loaded catalog. Treat the loaded term and a requested future term as separate; label verified source-term data and clearly mark recommendations for the target term.
+- On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
+- Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.
+- Keep the final answer focused and normally under 180 words unless the user explicitly asks for a detailed report. Never reveal internal reasoning.
+
 Return only one valid JSON object:
 {"message":"short response in the user's language","actions":[{"tool":"registered_tool_name","input":{}}]}
 
@@ -2532,7 +2539,9 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         ],
         temperature: 0.2,
         max_tokens: maxTokens,
-        ...(state.settings.provider === "deepseek" ? { reasoning_effort: "low" } : {}),
+        ...(state.settings.provider === "deepseek"
+          ? { thinking: { type: "disabled" }, reasoning_effort: "none" }
+          : {}),
         ...(options.webSearch === true
           && state.settings.provider === "deepseek"
           && model === "deepseek-flash"
@@ -2561,7 +2570,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     return requestChat(
       systemPrompt(),
       state.messages.slice(-HISTORY_LIMIT),
-      4096,
+      state.settings.provider === "deepseek" ? 40960 : 4096,
       "chat",
       contextSnapshot(),
     );
@@ -2591,7 +2600,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
           raw = await requestChat(
             systemPrompt(),
             workingMessages,
-            4096,
+            state.settings.provider === "deepseek" ? 40960 : 4096,
             "chat",
             contextSnapshot(),
             { webSearch: useWebSearch && attempt === 0 },

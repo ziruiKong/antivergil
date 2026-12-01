@@ -188,6 +188,13 @@ ${JSON.stringify(tools)}
 You may work in multiple steps. When you need catalog, schedule, calendar, or page data, return actions instead of guessing. The site will execute them and send verified tool results back to you for a later step. Continue until you can answer, for at most four site steps.
 When returning actions, do not claim they already succeeded. Say only that you are checking or updating until verified tool results arrive.
 
+Execution policy:
+- Do not build a long internal plan before acting. Identify the minimum site data required and request that action immediately.
+- For course planning, use the supplied schedule and profile, then query or browse the loaded catalog. Treat the loaded term and a requested future term as separate; label verified source-term data and clearly mark recommendations for the target term.
+- On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
+- Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.
+- Keep the final answer focused and normally under 180 words unless the user explicitly asks for a detailed report. Never reveal internal reasoning.
+
 Return only one JSON object:
 {"message":"short response","actions":[{"tool":"registered_tool_name","input":{}}]}`;
 }
@@ -399,7 +406,9 @@ async function callProvider(providerId, model, endpoint, apiKey, system, message
       ],
       temperature: 0.2,
       max_tokens: maxTokens,
-      ...(providerId === "deepseek" ? { reasoning_effort: "low" } : {}),
+      ...(providerId === "deepseek"
+        ? { thinking: { type: "disabled" }, reasoning_effort: "none" }
+        : {}),
       ...(providerId === "deepseek" && model === "deepseek-flash" && allowWebSearch
         ? {
             tools: [
@@ -552,7 +561,7 @@ export default async function ai(request) {
         request_count AS "requestCount", allow_web_search AS "allowWebSearch"
       FROM campus_ai_profiles WHERE subject = ${subject}`;
     if (!row?.encryptedApiKey) return send({ error: "Save your API key in AI settings first.", hasKey: false }, 409);
-    const maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : 4096;
+    const maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : row.provider === "deepseek" ? 40960 : 4096;
     const apiKey = decryptSecret(row);
     let externalContext = "";
     if (row.provider === "deepseek" && row.allowWebSearch !== false) {
