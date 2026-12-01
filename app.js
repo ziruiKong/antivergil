@@ -1621,16 +1621,127 @@ function sortCourses(list) {
   return list.sort((a, b) => a.deptCode.localeCompare(b.deptCode) || a.code.localeCompare(b.code));
 }
 
+const COURSE_SEARCH_CONCEPTS = [
+  {
+    triggers: ["hci", "human computer interaction", "human-computer interaction", "ux", "user experience", "usability", "interaction design"],
+    expansions: ["human computer interaction", "interaction", "interface", "usability", "user experience", "ux", "prototyp", "design"],
+  },
+  {
+    triggers: ["ai", "artificial intelligence", "machine learning", "ml", "deep learning"],
+    expansions: ["artificial intelligence", "machine learning", "deep learning", "neural", "model", "intelligent"],
+  },
+  {
+    triggers: ["cs", "computer science", "computing", "software engineering"],
+    expansions: ["computer science", "computing", "software", "programming", "algorithm", "systems"],
+  },
+  {
+    triggers: ["cognitive science", "cogs", "cognition"],
+    expansions: ["cognitive", "cognition", "psychology", "behavior", "neuroscience", "language"],
+  },
+  {
+    triggers: ["data", "data science", "analytics", "statistics"],
+    expansions: ["data", "analytics", "statistics", "statistical", "quantitative", "modeling"],
+  },
+  {
+    triggers: ["finance", "financial", "fintech"],
+    expansions: ["finance", "financial", "market", "investment", "valuation", "risk"],
+  },
+  {
+    triggers: ["design", "prototype", "prototyping"],
+    expansions: ["design", "prototyp", "studio", "visual", "product", "interface"],
+  },
+  {
+    triggers: ["policy", "public policy"],
+    expansions: ["policy", "governance", "public affairs", "regulation"],
+  },
+  {
+    triggers: ["climate", "environment", "sustainability"],
+    expansions: ["climate", "environment", "sustainability", "energy", "ecology"],
+  },
+];
+
+function courseSearchText(value) {
+  return String(value || "").normalize("NFKD").toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim();
+}
+
+function courseSearchDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    let previous = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const old = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+      previous = old;
+    }
+  }
+  return row[b.length];
+}
+
+function fuzzyWordMatch(term, haystack) {
+  if (!term || !haystack) return false;
+  if (haystack.includes(term) || term.includes(haystack)) return true;
+  if (term.length < 4) return false;
+  return haystack.split(/\s+/).some((word) =>
+    word.length >= 4 && (word.startsWith(term.slice(0, 4)) || courseSearchDistance(word, term) <= 1));
+}
+
+function expandedCourseSearch(query) {
+  const normalized = courseSearchText(query);
+  const terms = new Set(normalized.split(/\s+/).filter(Boolean));
+  for (const concept of COURSE_SEARCH_CONCEPTS) {
+    if (concept.triggers.some((trigger) => normalized === trigger || normalized.includes(trigger))) {
+      concept.expansions.forEach((term) => terms.add(courseSearchText(term)));
+    }
+  }
+  return [...terms];
+}
+
+function scoreFuzzyCourse(record, terms, phrase) {
+  const title = courseSearchText(record.title);
+  const code = courseSearchText(record.code);
+  const instructor = courseSearchText(record.instructor || record.section?.instructor || "");
+  const department = courseSearchText(`${record.dept || ""} ${record.deptCode || ""}`);
+  const description = courseSearchText(record.desc || record.section?.desc || "");
+  let score = 0;
+  if (phrase && title.includes(phrase)) score += 120;
+  if (phrase && code.includes(phrase)) score += 140;
+  if (phrase && description.includes(phrase)) score += 45;
+  for (const term of terms) {
+    if (title.includes(term)) score += 38;
+    if (code.includes(term)) score += 34;
+    if (department.includes(term)) score += 22;
+    if (instructor.includes(term)) score += 16;
+    if (description.includes(term)) score += 13;
+    else if (fuzzyWordMatch(term, title)) score += 18;
+    else if (fuzzyWordMatch(term, description)) score += 7;
+  }
+  return score;
+}
+
+function fuzzyCourseRanking(records, query, limit = Infinity) {
+  const phrase = courseSearchText(query);
+  if (!phrase) return records.slice(0, limit);
+  const terms = expandedCourseSearch(query);
+  return records
+    .map((record) => ({ record, score: scoreFuzzyCourse(record, terms, phrase) }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || a.record.code.localeCompare(b.record.code))
+    .slice(0, limit)
+    .map((item) => item.record);
+}
+
 function searchCourses(q) {
-  q = q.trim().toLowerCase();
   const list = getSections();
-  return q ? list.filter((c) => c.hay.includes(q)) : list;
+  return q.trim() ? fuzzyCourseRanking(list, q) : list;
 }
 
 function searchCoursesByFields({ course = "", department = "all", instructor = "" }) {
   const courseNeedle = normalizeSearchText(course);
   const instructorNeedle = normalizeSearchText(instructor);
-  return getSections().filter((item) => {
+  const candidates = getSections().filter((item) => {
     if (department !== "all" && item.deptCode !== department) return false;
     const courseHay = normalizeSearchText([
       item.code,
@@ -1639,10 +1750,10 @@ function searchCoursesByFields({ course = "", department = "all", instructor = "
       item.section.callNumber,
     ].join(" "));
     const instructorHay = normalizeSearchText(item.section.instructor || "");
-    if (courseNeedle && !courseNeedle.split(" ").every((token) => courseHay.includes(token))) return false;
     if (instructorNeedle && !instructorNeedle.split(" ").every((token) => instructorHay.includes(token))) return false;
     return true;
   });
+  return courseNeedle ? fuzzyCourseRanking(candidates, courseNeedle) : candidates;
 }
 
 function titleCaseLabel(value) {
@@ -5914,19 +6025,81 @@ async function aiCreateCalendarEvent(input = {}) {
   return `Created “${title}” on ${date}${allDay ? " (all day)" : ` from ${input.start} to ${input.end}`}.`;
 }
 
-function aiReadCalendarEvents() {
+function aiReadCalendarEvents({ startDate = "", endDate = "" } = {}) {
   initializeCalendarState();
-  return state.calendarEvents
-    .slice()
-    .sort((a, b) => `${a.date}${calendarTimeInput(a.start ?? 0)}`.localeCompare(`${b.date}${calendarTimeInput(b.start ?? 0)}`))
-    .slice(0, 100)
-    .map(({ title, source, date, start, end, allDay, location, notes }) => ({
-      title, source, date, start, end, allDay, location, notes,
-    }));
+  const today = calendarDateKey(new Date());
+  const startKey = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate : today;
+  const fallbackEnd = calendarDateKey(calendarAddDays(calendarFromKey(startKey), 180));
+  const endKey = /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? endDate : fallbackEnd;
+  return {
+    range: { startDate: startKey, endDate: endKey },
+    events: calendarAllEventsInRange(calendarFromKey(startKey), calendarAddDays(calendarFromKey(endKey), 1))
+      .slice(0, 150)
+      .map(({ id, kind, title, source, date, start, end, allDay, location, notes }) => ({
+        id, kind, title, source, date, start, end, allDay, location,
+        notes: String(notes || "").slice(0, 160),
+      })),
+  };
+}
+
+async function aiUpdateCalendarEvent(input = {}) {
+  initializeCalendarState();
+  const id = String(input.id || "").trim();
+  const index = state.calendarEvents.findIndex((event) => event.id === id);
+  if (index < 0) throw new Error("That calendar event was not found.");
+  const original = state.calendarEvents[index];
+  const allDay = typeof input.allDay === "boolean" ? input.allDay : original.allDay;
+  const date = String(input.date || original.date).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || calendarDateKey(calendarFromKey(date)) !== date) {
+    throw new Error("Use a valid date in YYYY-MM-DD format.");
+  }
+  const start = allDay ? null : calendarTimeFromInput(input.start ?? calendarTimeInput(original.start ?? 540));
+  const end = allDay ? null : calendarTimeFromInput(input.end ?? calendarTimeInput(original.end ?? 600));
+  if (!allDay && (start == null || end == null || end <= start)) {
+    throw new Error("Use valid start and end times with end after start.");
+  }
+  let payload = {
+    ...original,
+    title: String(input.title || original.title).trim().slice(0, 80),
+    source: ["study", "tasks", "personal"].includes(input.source) ? input.source : original.source,
+    date,
+    start,
+    end,
+    allDay,
+    location: typeof input.location === "string" ? input.location.trim().slice(0, 90) : original.location,
+    notes: typeof input.notes === "string" ? input.notes.trim().slice(0, 500) : original.notes,
+  };
+  if (state.googleCalendarConnected && googleCalendarTokenValid()) {
+    try { payload = await pushCalendarEventToGoogle(payload); }
+    catch (error) { state.googleCalendarError = error.message; }
+  }
+  state.calendarEvents[index] = payload;
+  if (!saveCalendarEvents()) throw new Error("The calendar could not be saved.");
+  renderCalendar();
+  toast("Calendar event updated.");
+  return `Updated “${payload.title}”.`;
+}
+
+async function aiDeleteCalendarEvent({ id = "" } = {}) {
+  initializeCalendarState();
+  const eventId = String(id || "").trim();
+  const index = state.calendarEvents.findIndex((event) => event.id === eventId);
+  if (index < 0) throw new Error("That calendar event was not found.");
+  const [removed] = state.calendarEvents.splice(index, 1);
+  if (removed.googleEventId && googleCalendarTokenValid()) {
+    try { await deleteGoogleCalendarEvent(removed); }
+    catch (error) { state.googleCalendarError = error.message; }
+  }
+  if (!saveCalendarEvents()) throw new Error("The calendar could not be saved.");
+  renderCalendar();
+  toast("Calendar event deleted.");
+  return `Deleted “${removed.title}” on ${removed.date}.`;
 }
 
 window.AntivergilCalendarAI = {
   createEvent: aiCreateCalendarEvent,
+  updateEvent: aiUpdateCalendarEvent,
+  deleteEvent: aiDeleteCalendarEvent,
   listEvents: aiReadCalendarEvents,
   openComposer: openCalendarComposer,
 };

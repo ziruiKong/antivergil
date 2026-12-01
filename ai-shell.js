@@ -6,8 +6,9 @@
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
   const KEY_DB_STORE = "device-keys";
+  const CHAT_DB_STORE = "conversations";
   const THEME_PREFIX = "antivergil-ai-theme-v2:";
-  const HISTORY_LIMIT = 12;
+  const HISTORY_LIMIT = Number.POSITIVE_INFINITY;
   const ERROR_FALLBACK = "The AI layer could not complete that request. Check your provider settings and try again.";
   const AI_RULES = `Antivergil global rules:
 1. Follow applicable law and platform safety requirements. Do not facilitate fraud, theft, hacking, weapons, drug trafficking, evasion, exploitation, or other serious wrongdoing.
@@ -206,10 +207,13 @@
 
   function openKeyDatabase() {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open(KEY_DB_NAME, 1);
+      const request = indexedDB.open(KEY_DB_NAME, 2);
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains(KEY_DB_STORE)) {
           request.result.createObjectStore(KEY_DB_STORE);
+        }
+        if (!request.result.objectStoreNames.contains(CHAT_DB_STORE)) {
+          request.result.createObjectStore(CHAT_DB_STORE);
         }
       };
       request.onsuccess = () => resolve(request.result);
@@ -522,17 +526,15 @@
     ].join(",");
     const walker = document.createTreeWalker(visible, NodeFilter.SHOW_TEXT);
     const parts = [];
-    let total = 0;
-    while (walker.nextNode() && total < 14000) {
+    while (walker.nextNode()) {
       const node = walker.currentNode;
       const parent = node.parentElement;
       if (!parent || parent.closest(excluded)) continue;
       const text = String(node.nodeValue || "").replace(/\s+/g, " ").trim();
       if (!text) continue;
       parts.push(text);
-      total += text.length + 1;
     }
-    return parts.join(" ").slice(0, 14000);
+    return parts.join(" ");
   }
 
   function contextSnapshot({ includeText = true } = {}) {
@@ -553,7 +555,6 @@
           .filter(Boolean)
           .map((node) => visiblePageEvidence(node))
           .join(" ")
-          .slice(0, 16000)
       : "";
     const profile = window.AntivergilProfile?.read?.(user?.email);
     return {
@@ -663,9 +664,45 @@
     }, async (input) => window.AntivergilCalendarAI.createEvent(input));
 
     registerTool("read_calendar_events", {
-      description: "Read up to 100 saved personal, task, and study calendar entries for the signed-in user.",
-      input: { type: "object", properties: {} },
-    }, async () => JSON.stringify(window.AntivergilCalendarAI.listEvents()));
+      description: "Read the signed-in user's rendered calendar, including personal events, tasks, study blocks, courses, holidays, academic dates, and connected calendar entries. Defaults to the next 180 days.",
+      input: {
+        type: "object",
+        properties: {
+          startDate: { type: "string", description: "Inclusive start date in YYYY-MM-DD format" },
+          endDate: { type: "string", description: "Inclusive end date in YYYY-MM-DD format" },
+        },
+      },
+    }, async (input) => JSON.stringify(window.AntivergilCalendarAI.listEvents(input)));
+
+    registerTool("update_calendar_event", {
+      description: "Update an existing saved calendar event by its exact event ID returned from read_calendar_events.",
+      input: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          title: { type: "string", maxLength: 80 },
+          date: { type: "string" },
+          start: { type: "string" },
+          end: { type: "string" },
+          source: { type: "string", enum: ["personal", "tasks", "study"] },
+          allDay: { type: "boolean" },
+          location: { type: "string", maxLength: 90 },
+          notes: { type: "string", maxLength: 500 },
+        },
+        required: ["id"],
+      },
+      confirm: true,
+    }, async (input) => window.AntivergilCalendarAI.updateEvent(input));
+
+    registerTool("delete_calendar_event", {
+      description: "Delete one saved calendar event by its exact event ID returned from read_calendar_events.",
+      input: {
+        type: "object",
+        properties: { id: { type: "string" } },
+        required: ["id"],
+      },
+      confirm: true,
+    }, async (input) => window.AntivergilCalendarAI.deleteEvent(input));
   }
 
   if (window.AntivergilSiteAI?.searchCatalog) {
@@ -1013,7 +1050,7 @@
         <form class="av-ai-composer" data-ai-form>
           <button class="av-ai-attach" type="button" data-ai-attach aria-label="Attach a file">+</button>
           <input data-ai-file type="file" hidden multiple accept=".txt,.md,.csv,.json,.js,.ts,.jsx,.tsx,.html,.css,.xml,.yaml,.yml,.py,.java,.c,.cpp,.h,.sql,.log,image/png,image/jpeg,image/webp,image/gif">
-          <input class="av-ai-input" data-ai-input type="text" maxlength="1600" autocomplete="off"
+          <input class="av-ai-input" data-ai-input type="text" maxlength="20000" autocomplete="off"
             placeholder="Write what you need…" aria-label="Ask Antivergil" />
           <button class="av-ai-send" type="submit" aria-label="Send">
             <span>Send</span>
@@ -1287,32 +1324,57 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   }
 
   function persistConversation() {
-    try {
-      const recent = state.messages.slice(-HISTORY_LIMIT).map((message) => ({
+    const messages = state.messages.map((message) => ({
         role: message.role,
         content: typeof message.content === "string"
-          ? message.content.slice(0, 4000)
+          ? message.content
           : (message.content || [])
               .filter((part) => part?.type === "text")
               .map((part) => String(part.text || ""))
-              .join(" ")
-              .slice(0, 4000),
+              .join(" "),
       }));
-      sessionStorage.setItem(conversationStorageKey(), JSON.stringify(recent));
+    const record = { userScope, messages, updatedAt: Date.now() };
+    try {
+      sessionStorage.setItem(conversationStorageKey(), JSON.stringify(messages));
     } catch {}
+    if (window.indexedDB) {
+      openKeyDatabase().then((database) => new Promise((resolve, reject) => {
+        const transaction = database.transaction(CHAT_DB_STORE, "readwrite");
+        transaction.objectStore(CHAT_DB_STORE).put(record, userScope);
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      })).catch(() => {});
+    }
+  }
+
+  function applyStoredConversation(messages) {
+    transcript.innerHTML = "";
+    state.messages = [];
+    if (!Array.isArray(messages)) return;
+    state.messages = messages
+      .filter((message) => message && ["user", "assistant"].includes(message.role) && message.content)
+      .slice(-HISTORY_LIMIT);
+    for (const message of state.messages) addMessage(message.role, String(message.content));
   }
 
   function restoreConversation() {
-    transcript.innerHTML = "";
-    state.messages = [];
+    let sessionMessages = [];
     try {
       const saved = JSON.parse(sessionStorage.getItem(conversationStorageKey()) || "[]");
-      if (!Array.isArray(saved)) return;
-      state.messages = saved
-        .filter((message) => message && ["user", "assistant"].includes(message.role) && message.content)
-        .slice(-HISTORY_LIMIT);
-      for (const message of state.messages) addMessage(message.role, String(message.content));
+      if (Array.isArray(saved)) sessionMessages = saved;
     } catch {}
+    if (sessionMessages.length) applyStoredConversation(sessionMessages);
+    if (!window.indexedDB) return;
+    openKeyDatabase().then((database) => new Promise((resolve, reject) => {
+      const transaction = database.transaction(CHAT_DB_STORE, "readonly");
+      const read = transaction.objectStore(CHAT_DB_STORE).get(userScope);
+      read.onsuccess = () => resolve(read.result || null);
+      read.onerror = () => reject(read.error);
+    })).then((record) => {
+      if (!record?.messages?.length) return;
+      if (record.messages.length <= state.messages.length && state.messages.length > 0) return;
+      applyStoredConversation(record.messages);
+    }).catch(() => {});
   }
 
   async function restoreEncryptedTabKey() {
@@ -1382,7 +1444,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     panel.classList.toggle("is-below", !useSide && launcherRect.top < Math.min(430, window.innerHeight * 0.54));
 
     if (useSide) {
-      const width = Math.min(520, Math.max(340, sideRight ? rightSpace : leftSpace));
+      const width = Math.min(700, Math.max(340, sideRight ? rightSpace : leftSpace));
       const height = panel.offsetHeight;
       const targetLeft = sideRight
         ? launcherRect.right + anchorGap
@@ -1396,7 +1458,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       return;
     }
 
-    const width = Math.min(560, window.innerWidth - 20);
+    const width = Math.min(720, window.innerWidth - 20);
     const preferredLeft = launcherRect.right - width;
     const visibleLeft = Math.max(margin, Math.min(window.innerWidth - width - margin, preferredLeft));
     const launcherCenter = launcherRect.left + launcherRect.width / 2;
@@ -1758,29 +1820,110 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   function parseModelReply(text) {
     const raw = String(text || "").trim();
     if (!raw) return { message: ERROR_FALLBACK, actions: [] };
-    const unfenced = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-    try {
-      const parsed = JSON.parse(unfenced);
-      if (parsed && typeof parsed === "object") {
-        return {
-          message: String(parsed.message || parsed.reply || "").trim() || ERROR_FALLBACK,
-          actions: Array.isArray(parsed.actions) ? parsed.actions.slice(0, 5) : [],
-        };
+    const unfenced = raw
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "")
+      .replace(/^<json>\s*/i, "")
+      .replace(/\s*<\/json>$/i, "")
+      .trim();
+
+    function normalized(parsed) {
+      if (typeof parsed === "string") {
+        try { return normalized(JSON.parse(parsed)); } catch { return null; }
       }
-    } catch {
-      const start = unfenced.indexOf("{");
-      const end = unfenced.lastIndexOf("}");
-      if (start >= 0 && end > start) {
-        try {
-          const parsed = JSON.parse(unfenced.slice(start, end + 1));
-          return {
-            message: String(parsed.message || parsed.reply || "").trim() || ERROR_FALLBACK,
-            actions: Array.isArray(parsed.actions) ? parsed.actions.slice(0, 5) : [],
-          };
-        } catch {}
+      if (!parsed || typeof parsed !== "object" || !("message" in parsed) && !("reply" in parsed)) return null;
+      return {
+        message: String(parsed.message || parsed.reply || "").trim() || ERROR_FALLBACK,
+        actions: Array.isArray(parsed.actions) ? parsed.actions.slice(0, 5) : [],
+      };
+    }
+
+    function parseLenient(candidate) {
+      try { return JSON.parse(candidate); } catch {}
+      let repaired = "";
+      let inString = false;
+      let escaped = false;
+      for (const character of candidate) {
+        if (inString) {
+          if (escaped) {
+            repaired += character;
+            escaped = false;
+          } else if (character === "\\") {
+            repaired += character;
+            escaped = true;
+          } else if (character === '"') {
+            repaired += character;
+            inString = false;
+          } else if (character === "\n") {
+            repaired += "\\n";
+          } else if (character === "\r") {
+            /* Drop raw carriage returns inside JSON strings. */
+          } else if (character === "\t") {
+            repaired += "\\t";
+          } else {
+            repaired += character;
+          }
+          continue;
+        }
+        if (character === '"') inString = true;
+        repaired += character;
+      }
+      repaired = repaired.replace(/,\s*([}\]])/g, "$1");
+      try { return JSON.parse(repaired); } catch { return null; }
+    }
+
+    const candidates = [
+      unfenced,
+      /^\s*"message"\s*:/.test(unfenced) ? `{${unfenced}}` : "",
+    ].filter(Boolean);
+    for (const candidate of candidates) {
+      const reply = normalized(parseLenient(candidate));
+      if (reply) return reply;
+    }
+
+    const extracts = [];
+    const fencedBlock = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fencedBlock) extracts.push(fencedBlock[1]);
+    const firstBrace = unfenced.indexOf("{");
+    if (firstBrace >= 0) extracts.push(unfenced.slice(firstBrace));
+    for (const source of extracts) {
+      for (let start = 0; start < source.length; start += 1) {
+        if (source[start] !== "{") continue;
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
+        for (let index = start; index < source.length; index += 1) {
+          const character = source[index];
+          if (inString) {
+            if (escaped) escaped = false;
+            else if (character === "\\") escaped = true;
+            else if (character === '"') inString = false;
+            continue;
+          }
+          if (character === '"') inString = true;
+          else if (character === "{") depth += 1;
+          else if (character === "}") {
+            depth -= 1;
+            if (depth === 0) {
+              try {
+                const reply = normalized(parseLenient(source.slice(start, index + 1)));
+                if (reply) return reply;
+              } catch {}
+              start = index;
+              break;
+            }
+          }
+        }
       }
     }
-    return { message: unfenced, actions: [] };
+
+    const likelyJson = /^(?:\{|\[|"message"\s*:)/.test(unfenced) || /"actions"\s*:/.test(unfenced);
+    return {
+      message: likelyJson
+        ? "I couldn't format that response cleanly. The site did not execute any unverified action."
+        : unfenced,
+      actions: [],
+    };
   }
 
   async function runActions(actions) {
@@ -1804,7 +1947,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       try {
         showActivity(activityLabel(definition.name));
         const result = await definition.handler(action.input || {});
-        const resultText = String(result || definition.name).slice(0, 24000);
+        const resultText = String(result || definition.name);
         notes.push(resultText.slice(0, 180));
         executions.push({ tool: definition.name, input: action.input || {}, result: resultText });
       } catch (error) {
@@ -1843,6 +1986,8 @@ Answer in the user's language. Read pageEvidence as visible page data and use it
 
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
 
+For any question about the user's calendar, read_calendar_events must be called before you state what events exist. For calendar changes, use the registered create, update, or delete tool and only claim success after its verified result. Never print the JSON envelope to the user.
+
 Current page context:
 ${JSON.stringify(contextSnapshot())}
 
@@ -1850,6 +1995,7 @@ Available tools:
 ${JSON.stringify(toolDescriptors())}
 
 You may work in multiple steps. When you need catalog, schedule, calendar, or page data, return actions instead of guessing. The site will execute them and send verified tool results back to you for a later step. Continue until you can answer, for at most four site steps.
+When returning actions, do not claim they already succeeded. Say only that you are checking or updating until verified tool results arrive.
 
 Return only one valid JSON object:
 {"message":"short response in the user's language","actions":[{"tool":"registered_tool_name","input":{}}]}
@@ -2065,7 +2211,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
 
   async function submitMessage(text) {
     if (state.busy) return;
-    const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 1600);
+    const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 20000);
     const attachments = [...state.attachments];
     if (!clean && !attachments.length) return;
 

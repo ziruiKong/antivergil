@@ -114,18 +114,18 @@ function cleanMessages(value) {
   return value.slice(-12).map((message) => {
     if (!message || !["user", "assistant"].includes(message.role)) return null;
     if (typeof message.content === "string") {
-      const text = message.content.trim().slice(0, 12000);
+      const text = message.content.trim();
       return text ? { role: message.role, content: text } : null;
     }
     if (!Array.isArray(message.content)) return null;
-    const content = message.content.slice(0, 8).map((part) => {
+    const content = message.content.map((part) => {
       if (part?.type === "image") {
         const data = String(part.data || "");
         const mimeType = String(part.mimeType || "");
         if (!/^image\/(?:png|jpeg|webp|gif)$/.test(mimeType) || data.length > 1_600_000) return null;
         return { type: "image", mimeType, data };
       }
-      const text = String(part?.text || "").slice(0, 30000);
+      const text = String(part?.text || "");
       return text ? { type: "text", text } : null;
     }).filter(Boolean);
     return content.length ? { role: message.role, content } : null;
@@ -174,6 +174,8 @@ Be concise and proactive: identify the likely goal, give the next useful step, a
 Never invent course data or claim an action succeeded. If evidence is insufficient, state exactly what is missing.
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
 
+For any question about the user's calendar, read_calendar_events must be called before stating what events exist. For calendar changes, use the registered create, update, or delete tool and only claim success after its verified result. Never print the JSON envelope to the user.
+
 Page context:
 ${context}
 
@@ -181,6 +183,7 @@ Available tools:
 ${JSON.stringify(tools)}
 
 You may work in multiple steps. When you need catalog, schedule, calendar, or page data, return actions instead of guessing. The site will execute them and send verified tool results back to you for a later step. Continue until you can answer, for at most four site steps.
+When returning actions, do not claim they already succeeded. Say only that you are checking or updating until verified tool results arrive.
 
 Return only one JSON object:
 {"message":"short response","actions":[{"tool":"registered_tool_name","input":{}}]}`;
@@ -436,7 +439,7 @@ export default async function ai(request) {
       row.model,
       row.customEndpoint,
       decryptSecret(row),
-      systemFor(action, String(body?.context || "{}").slice(0, 26000), cleanTools(body?.tools), body?.locale),
+      systemFor(action, String(body?.context || "{}"), cleanTools(body?.tools), body?.locale),
       messages,
       maxTokens,
     );
