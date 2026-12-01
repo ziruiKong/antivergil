@@ -20982,6 +20982,98 @@ body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-t
 body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-section > .my-edit-profile {
   justify-self: start;
 }
+
+.my-profile-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #d9d8d0;
+  border-radius: 7px;
+  background: var(--my-inset, #f1f0eb);
+}
+
+.my-profile-tabs button {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #676961;
+  font: 600 9px/1 var(--font);
+  cursor: pointer;
+}
+
+.my-profile-tabs button.is-active {
+  background: #fff;
+  color: #1d1d1b;
+  box-shadow: 0 1px 3px rgba(18, 18, 18, .1);
+}
+
+.my-profile-tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.my-profile-card-panel {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.my-profile-card-panel[hidden] {
+  display: none !important;
+}
+
+.my-profile-empty {
+  display: grid;
+  gap: 6px;
+}
+
+.my-profile-empty b { font: 650 13px/1.2 var(--font); }
+.my-profile-empty span { color: #6c6e66; font: 11px/1.55 var(--font); }
+.my-profile-empty a { color: #384f42; font: 650 10px/1.4 var(--font); text-underline-offset: 2px; }
+
+body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card .profile-ai-activity-head {
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card h2 {
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card .profile-ai-activity-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card .profile-ai-activity-stats > div {
+  min-width: 0;
+  text-align: left;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .profile-ai-activity.is-profile-card .profile-ai-activity-foot {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 @media (max-width: 920px) {
   body.auth-authenticated[data-view="me"] #my-page .my-overview-grid {
     grid-template-columns: minmax(0, 1fr);
