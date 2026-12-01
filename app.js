@@ -5931,6 +5931,99 @@ window.AntivergilCalendarAI = {
   openComposer: openCalendarComposer,
 };
 
+function aiCourseSummary(course) {
+  return {
+    code: course.code,
+    title: course.title,
+    classId: course.classId,
+    section: course.type || "",
+    instructor: course.instructor || "",
+    department: course.deptCode || "",
+    points: course.points ?? null,
+    days: Array.isArray(course.days) ? course.days.slice() : [],
+    start: course.startLabel || course.start,
+    end: course.endLabel || course.end,
+    location: course.location || "",
+    campus: course.campus || "",
+    enrolled: course.enrolled ?? null,
+    capacity: course.capacity ?? null,
+    prerequisites: Array.isArray(course.prereqs) ? course.prereqs.slice(0, 20) : [],
+    openTo: Array.isArray(course.openTo) ? course.openTo.slice(0, 10) : [],
+    description: String(course.desc || "").slice(0, 600),
+    catalogLink: course.link || "",
+  };
+}
+
+function aiSearchCatalog({ query = "", limit = 10 } = {}) {
+  const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+  const max = Math.max(1, Math.min(20, Number(limit) || 10));
+  return state.courses
+    .filter((course) => profileAllowsCourse(course.code))
+    .filter((course) => {
+      if (!words.length) return true;
+      const haystack = `${course.code} ${course.title} ${course.instructor} ${course.dept} ${course.desc}`.toLowerCase();
+      return words.every((word) => haystack.includes(word));
+    })
+    .slice(0, max)
+    .map(aiCourseSummary);
+}
+
+function aiGetCourseDetails({ code = "", classId = "" } = {}) {
+  const normalized = normCode(code);
+  if (!normalized && !classId) throw new Error("Provide a course code or class ID.");
+  const matches = state.courses.filter((course) =>
+    (classId && course.classId === classId)
+    || (normalized && normCode(course.code) === normalized));
+  if (!matches.length) throw new Error("That course was not found in the loaded catalog.");
+  return matches.map(aiCourseSummary);
+}
+
+function aiReadSchedule() {
+  return {
+    term: state.term,
+    courses: state.schedule.map((course) => ({
+      code: course.code,
+      title: course.title,
+      classId: course.classId,
+      instructor: course.instructor || "",
+      days: Array.isArray(course.days) ? course.days.slice() : [],
+      start: course.startLabel || course.start,
+      end: course.endLabel || course.end,
+      location: course.location || "",
+    })),
+    conflicts: conflicts().map(([a, b]) => ({ a: a.code, b: b.code })),
+  };
+}
+
+function aiAddCourse({ code, classId = "" } = {}) {
+  const before = new Set(state.schedule.map((course) => course.classId));
+  addSectionsToSchedule(code, classId);
+  const added = state.schedule.filter((course) => !before.has(course.classId));
+  if (!added.length) {
+    const existing = state.schedule.find((course) => normCode(course.code) === normCode(code));
+    if (existing) return JSON.stringify({ alreadyScheduled: true, course: aiCourseSummary(existing) });
+    throw new Error("The course could not be added.");
+  }
+  return JSON.stringify({ alreadyScheduled: false, courses: added.map(aiCourseSummary) });
+}
+
+function aiRemoveCourse({ code = "", classId = "" } = {}) {
+  const target = state.schedule.find((course) =>
+    (classId && course.classId === classId)
+    || (!classId && normCode(course.code) === normCode(code)));
+  if (!target) throw new Error("That course is not in the current schedule.");
+  removeFromSchedule(target.classId);
+  return JSON.stringify({ removed: aiCourseSummary(target) });
+}
+
+window.AntivergilSiteAI = {
+  searchCatalog: aiSearchCatalog,
+  getCourseDetails: aiGetCourseDetails,
+  readSchedule: aiReadSchedule,
+  addCourse: aiAddCourse,
+  removeCourse: aiRemoveCourse,
+};
+
 const shareSeasons = { A: "Spring", B: "Summer", C: "Fall" };
 
 function makeScheduleShareCode() {
