@@ -7476,7 +7476,8 @@ function renderMyPage() {
           : '<div class="dept-empty my-empty"><b>No scheduled courses.</b></div>'}
       </section>
       <section class="my-panel my-comments-panel">
-        <div class="my-panel-head"><h2>Plaza activity</h2><a href="/plaza/">Open Plaza</a></div>
+        <div class="my-panel-head"><h2>Plaza activity</h2></div>
+        <a class="my-comments-open" href="/plaza/">Open Plaza</a>
         <div id="plaza-activity-list" class="my-plaza-activity-list" aria-live="polite"></div>
       </section>
       <section class="my-panel my-plan-panel">

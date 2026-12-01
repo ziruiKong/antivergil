@@ -3185,6 +3185,7 @@ body.auth-authenticated[data-view="me"] #my-page .my-comments-panel {
   flex-direction: column;
   grid-column: 1;
   grid-row: 2;
+  padding-top: 34px !important;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel .my-panel-head,
 body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-panel-head {
@@ -3291,6 +3292,22 @@ body.auth-authenticated[data-view="me"] #my-page .my-scheduled-row > .my-remove-
     grid-column: 1;
     grid-row: auto;
   }
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-friend-code {
+  min-height: 26px;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-friend-code button {
+  display: flex;
+  min-height: 18px;
+  align-items: center;
+  justify-content: center;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-friend-code code {
+  font: 650 10.5px/1 var(--font);
+  letter-spacing: .03em;
 }
 
 /* Compact profile courses and the user's Plaza activity. */
@@ -14073,6 +14090,7 @@ button.map-course-row:is(:hover,:focus-visible,[aria-pressed="true"]) { backgrou
 #campus-friend-status:empty { display: none; }
 #campus-share-location[hidden] { display: none !important; }
 body[data-view="community"] #campus-share-location { display: none !important; }
+#campus-share-location { display: none !important; }
 #campus-street-map { position: absolute; inset: 0; z-index: 2; background: #eae9e2; }
 #campus-street-map[hidden], .campus-live-controls [hidden] { display: none; }
 .campus-live-controls {
@@ -19397,6 +19415,16 @@ body[data-view="map"] .campus-model-shell {
 body[data-view="analysis"] #view-analysis {
   padding: 18px 20px 22px;
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+body[data-view="analysis"] #view-analysis::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+body[data-view="map"] .main-wrap > main {
+  padding-bottom: 10px;
 }
 body[data-view="analysis"] .data-as-of {
   display: none;
@@ -20842,6 +20870,24 @@ body[data-view="community"] #view-community #community-chat-root .community-requ
 }
 
 /* Final profile layout: compact course rows and Plaza activity. */
+body.auth-authenticated[data-view="me"] #my-page .my-grid {
+  gap: 18px;
+  margin-top: 20px;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-panel {
+  position: relative;
+  overflow: visible;
+  border: 2px solid var(--sa-ink);
+  border-radius: 8px;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel,
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel {
+  margin-left: 30px;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-plan-panel,
+body.auth-authenticated[data-view="me"] #my-page .my-ratings-panel {
+  margin-right: 30px;
+}
 body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel {
   grid-column: 1;
   grid-row: 1;
@@ -20853,13 +20899,62 @@ body.auth-authenticated[data-view="me"] #my-page .my-comments-panel {
   grid-column: 1;
   grid-row: 2;
 }
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: -32px;
+  display: grid;
+  place-items: center;
+  margin: 0 !important;
+  padding: 5px 4px !important;
+  border: 2px solid var(--sa-ink);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  background: var(--my-card);
+  transform: translateY(-50%);
+}
+body.auth-authenticated[data-view="me"] #my-page .my-plan-panel .my-panel-head,
+body.auth-authenticated[data-view="me"] #my-page .my-ratings-panel .my-panel-head {
+  right: -32px;
+  left: auto;
+  border-right: 2px solid var(--sa-ink);
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head h2 {
+  margin: 0;
+  color: #333730;
+  font: 650 12px/1.15 var(--font);
+  letter-spacing: -.01em;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head > span,
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head > a {
+  display: none;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-comments-open {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  color: #3e668f;
+  font: 600 10px/1.2 var(--font);
+  text-decoration: none;
+}
 body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel .my-panel-head,
 body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-panel-head {
   flex: none;
-  margin-bottom: 8px;
-  padding-bottom: 8px;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel .my-course-list { gap: 4px; }
+body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel .my-course-list {
+  grid-auto-rows: minmax(34px, auto);
+  align-content: start;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-scheduled-row {
+  min-height: 34px;
+}
 body.auth-authenticated[data-view="me"] #my-page .my-scheduled-row > [data-my-course] {
   display: grid;
   min-height: 34px;
@@ -20950,4 +21045,27 @@ body.auth-authenticated[data-view="me"] #my-page .my-scheduled-row > .my-remove-
     grid-column: 1;
     grid-row: auto;
   }
+  body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel,
+  body.auth-authenticated[data-view="me"] #my-page .my-comments-panel {
+    margin-left: 24px;
+  }
+  body.auth-authenticated[data-view="me"] #my-page .my-plan-panel,
+  body.auth-authenticated[data-view="me"] #my-page .my-ratings-panel {
+    margin-right: 24px;
+  }
+}
+body.auth-authenticated[data-view="me"] #my-page .my-friend-code {
+  min-height: 26px;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-friend-code button {
+  display: flex;
+  min-height: 18px;
+  align-items: center;
+  justify-content: center;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-friend-code code {
+  font: 650 10.5px/1 var(--font);
+  letter-spacing: .03em;
 }
