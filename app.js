@@ -8856,6 +8856,11 @@ function startIntro() {
 }
 
 async function init() {
+  if (authUser?.email && !window.AntivergilProfile?.read(authUser.email)) {
+    try { sessionStorage.setItem("antivergil-next", `${location.pathname}${location.search}`); } catch {}
+    location.replace("/onboarding/");
+    return;
+  }
   if (studentSchool() === "columbia") loadCustomTerms();
   await activateSchool(studentSchool(), { initial: true });
   window.CampusSocial?.setAccount(authUser, state.term);

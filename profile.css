@@ -876,7 +876,7 @@ body[data-institution="miami"] .profile-step-body {
 
 .profile-avatar-builder-preview > img {
   display: block;
-  width: 100%;
+  width: 88%;
   aspect-ratio: 1;
   margin-inline: auto;
   background: #e4e2da;
