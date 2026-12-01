@@ -7154,10 +7154,10 @@ const AVATAR_BUILDER_DEFAULT = {
 };
 let avatarBuilderState = null;
 
-function avatarBuilderUrl(state) {
+function avatarBuilderUrl(state, size = 256) {
   const params = new URLSearchParams({
     seed: "antivergil-avatar",
-    size: "256",
+    size: String(size),
     hair: state.hairVariant,
     hairColor: state.hairColor,
     skinColor: state.skinColor,
@@ -7203,6 +7203,25 @@ function allowedAvatar(url) {
   return AVATAR_URLS.has(value) || isAllowedDiceBearAvatar(value);
 }
 
+const remoteProfilesLoading = new Map();
+
+function hydrateRemoteProfile() {
+  if (!authUser?.sub || !window.AntivergilScheduleCloud?.profile) return;
+  if (remoteProfilesLoading.has(authUser.sub)) return;
+  const account = authUser.sub;
+  const request = window.AntivergilScheduleCloud.profile(authUser)
+    .then((result) => {
+      if (authUser?.sub !== account || !result?.profile) return false;
+      const restored = window.AntivergilProfile?.rememberRemote?.(result.profile, authUser.email);
+      if (restored) renderRailBrand();
+      if (restored && document.body.dataset.view === "me") renderMyPage();
+      return Boolean(restored);
+    })
+    .catch(() => false)
+    .finally(() => remoteProfilesLoading.delete(account));
+  remoteProfilesLoading.set(account, request);
+}
+
 function renderMyPage() {
   const host = $("#my-page");
   const friendsPanel = $("#campus-friends");
@@ -7211,6 +7230,7 @@ function renderMyPage() {
     redirectToLogin("/account/");
     return;
   }
+  hydrateRemoteProfile();
   window.CampusSocial?.setAccount(authUser, state.term);
   const ratings = Object.entries(readCourseRatings())
     .map(([code, value]) => ({ code, value: Number(value?.value) || 0 }))
@@ -7264,7 +7284,10 @@ function renderMyPage() {
           <button class="my-avatar" type="button" data-open-avatar-builder aria-label="Edit profile avatar" title="Edit profile avatar">${avatar}</button>
         </span>
         <div class="my-identity-copy">
-          <h1>${esc(authUser.name || "Antivergil user")}</h1>
+          <div class="my-name-row">
+            <h1>${esc(authUser.name || "Antivergil user")}</h1>
+            <span class="my-level-icon" data-profile-level title="Level ${level.level} · ${esc(level.label)}"><span>Lv.${level.level}</span></span>
+          </div>
           <div class="my-identity-meta">
             <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
             <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
@@ -7273,7 +7296,6 @@ function renderMyPage() {
               </button>
             </span>
             <a class="my-points-badge" href="/points/" data-profile-points aria-label="View point activity"><span>Points</span><b>${points}</b></a>
-            <span class="my-level-badge" data-profile-level><span>Level ${level.level}</span><b>${level.label}</b></span>
           </div>
         </div>
       </div>
@@ -7449,17 +7471,24 @@ function avatarBuilderStateFromUrl(url) {
 }
 
 function avatarBuilderSelect(key, label) {
-  return `<label class="avatar-builder-field"><span>${label}</span><select data-avatar-select="${key}">
-    ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<option value="${value}"${avatarBuilderState[key] === value ? " selected" : ""}>${esc(avatarOptionLabel(key, value))}</option>`).join("")}
-  </select></label>`;
+  return `<div class="avatar-builder-field avatar-builder-picker-field">
+    <span>${label}</span>
+    <details class="avatar-builder-picker" data-avatar-picker="${key}">
+      <summary aria-label="${label}: ${esc(avatarOptionLabel(key, avatarBuilderState[key]))}"><span data-avatar-picker-label>${esc(avatarOptionLabel(key, avatarBuilderState[key]))}</span><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="avatar-picker-menu" role="listbox" aria-label="${label}">
+        ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<button type="button" role="option" class="${avatarBuilderState[key] === value ? "active" : ""}" data-avatar-option-key="${key}" data-avatar-option-value="${value}" aria-selected="${avatarBuilderState[key] === value}">${esc(avatarOptionLabel(key, value))}</button>`).join("")}
+      </div>
+    </details>
+  </div>`;
 }
 
 function avatarBuilderSwatches(key, label) {
+  const customColor = avatarBuilderState[key] === "transparent" ? "f2efe6" : avatarBuilderState[key];
   return `<div class="avatar-builder-field avatar-builder-colors"><span>${label}</span>
     <div class="avatar-builder-swatches">
       ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<button type="button" class="avatar-color-swatch${avatarBuilderState[key] === value ? " is-selected" : ""}" data-avatar-color-key="${key}" data-avatar-color="${value}" style="${value === "transparent" ? "--swatch:repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 50% / 10px 10px" : `--swatch:#${value}`}" aria-label="${esc(label)} ${value}" aria-pressed="${avatarBuilderState[key] === value}">${value === "transparent" ? "×" : ""}</button>`).join("")}
     </div>
-    ${key === "backgroundColor" ? "" : `<label class="avatar-custom-color${AVATAR_BUILDER_OPTIONS[key].includes(avatarBuilderState[key]) ? "" : " is-active"}" title="Custom ${esc(label.toLowerCase())}" aria-label="Custom ${esc(label.toLowerCase())}"><input type="color" data-avatar-color-input="${key}" value="#${esc(avatarBuilderState[key])}" aria-label="Custom ${esc(label.toLowerCase())}"></label>`}
+    <label class="avatar-custom-color${AVATAR_BUILDER_OPTIONS[key].includes(avatarBuilderState[key]) ? "" : " is-active"}" style="--custom-color:#${esc(customColor)}" title="Custom ${esc(label.toLowerCase())}" aria-label="Custom ${esc(label.toLowerCase())}"><input type="color" data-avatar-color-input="${key}" value="#${esc(customColor)}" aria-label="Custom ${esc(label.toLowerCase())}"><span aria-hidden="true">+</span></label>
   </div>`;
 }
 
@@ -7472,9 +7501,12 @@ function openAvatarBuilder(nextState = null) {
       <button type="button" class="avatar-builder-back" data-avatar-builder-back><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="10" y="1" width="5" height="5" rx="1"/><rect x="1" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/></svg><span>Gallery</span></button>
     </header>
     <div class="avatar-builder-layout">
-      <div class="avatar-builder-preview">
-        <img data-avatar-builder-preview alt="Custom avatar preview">
-        <button type="button" data-avatar-random>Surprise me</button>
+      <div class="avatar-builder-side">
+        <div class="avatar-builder-preview">
+          <img data-avatar-builder-preview alt="Custom avatar preview">
+          <button type="button" data-avatar-random>Surprise me</button>
+        </div>
+        ${avatarBuilderSwatches("backgroundColor", "Background")}
       </div>
       <div class="avatar-builder-controls">
         <div class="avatar-builder-row">
@@ -7495,19 +7527,36 @@ function openAvatarBuilder(nextState = null) {
         </div>
         ${avatarBuilderSwatches("hairColor", "Hair color")}
         ${avatarBuilderSwatches("skinColor", "Skin color")}
-        ${avatarBuilderSwatches("backgroundColor", "Background")}
       </div>
     </div>
     <footer class="avatar-builder-actions">
       <a class="avatar-builder-credit" href="https://www.dicebear.com/" target="_blank" rel="noopener noreferrer" aria-label="Avatar illustrations by DiceBear, licensed CC BY 4.0" title="Avatar illustrations by DiceBear · CC BY 4.0">i</a>
-      <div><button type="button" data-avatar-builder-back>Cancel</button><button type="button" class="is-primary" data-save-custom-avatar>Save avatar</button></div>
+      <div><button type="button" data-avatar-builder-back>Cancel</button><button type="button" data-export-custom-avatar>Export PNG</button><button type="button" class="is-primary" data-save-custom-avatar>Save avatar</button></div>
     </footer>
   </section>`;
   $("#modal").hidden = false;
   document.body.style.overflow = "hidden";
-  document.querySelectorAll("[data-avatar-select]").forEach((select) => {
-    select.addEventListener("change", () => {
-      avatarBuilderState[select.dataset.avatarSelect] = select.value;
+  document.querySelectorAll("[data-avatar-picker]").forEach((picker) => {
+    picker.addEventListener("toggle", () => {
+      if (!picker.open) return;
+      document.querySelectorAll("[data-avatar-picker][open]").forEach((other) => {
+        if (other !== picker) other.open = false;
+      });
+    });
+  });
+  document.querySelectorAll("[data-avatar-option-key]").forEach((option) => {
+    option.addEventListener("click", () => {
+      const key = option.dataset.avatarOptionKey;
+      avatarBuilderState[key] = option.dataset.avatarOptionValue;
+      const picker = option.closest("[data-avatar-picker]");
+      const summaryLabel = picker?.querySelector("[data-avatar-picker-label]");
+      if (summaryLabel) summaryLabel.textContent = avatarOptionLabel(key, avatarBuilderState[key]);
+      picker?.querySelectorAll("[data-avatar-option-value]").forEach((item) => {
+        const selected = item === option;
+        item.classList.toggle("active", selected);
+        item.setAttribute("aria-selected", String(selected));
+      });
+      if (picker) picker.open = false;
       updateAvatarBuilderPreview();
     });
   });
@@ -7557,6 +7606,29 @@ function openAvatarBuilder(nextState = null) {
   $("[data-save-custom-avatar]")?.addEventListener("click", () => {
     chooseProfileAvatar(avatarBuilderUrl(avatarBuilderState));
   });
+  $("[data-export-custom-avatar]")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    const original = button.textContent;
+    try {
+      const response = await fetch(avatarBuilderUrl(avatarBuilderState, 512));
+      if (!response.ok) throw new Error("Avatar export failed.");
+      const objectUrl = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = `antivergil-avatar-${new Date().toISOString().slice(0, 10)}.png`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+      button.textContent = "Downloaded";
+    } catch {
+      button.textContent = "Try again";
+    } finally {
+      window.setTimeout(() => {
+        button.disabled = false;
+        button.textContent = original;
+      }, 1400);
+    }
+  });
   updateAvatarBuilderPreview();
   $("[data-save-custom-avatar]")?.focus({ preventScroll: true });
 }
@@ -7579,13 +7651,16 @@ async function chooseProfileAvatar(avatarUrl) {
   renderMyPage();
   renderRailBrand();
   closeModal();
-  toast(avatarUrl ? "Profile avatar updated." : "Profile avatar reset.");
   if (saved && window.AntivergilScheduleCloud?.enabled && window.AntivergilScheduleCloud?.profile) {
     try {
-      await window.AntivergilScheduleCloud.profile(authUser, saved);
+      await window.AntivergilScheduleCloud.profile(authUser, window.AntivergilProfile?.cloudPayload?.(saved));
+      toast(avatarUrl ? "Avatar updated and synced." : "Avatar reset and synced.");
     } catch (error) {
       console.warn("Avatar was saved locally but could not sync.", error);
+      toast("Avatar saved locally. Sign in again to sync it.");
     }
+  } else {
+    toast(avatarUrl ? "Profile avatar updated." : "Profile avatar reset.");
   }
 }
 
@@ -7609,9 +7684,8 @@ function syncProfileRecord(detail) {
   if (profilePage) profilePage.dataset.pointLevel = level.id;
   document.querySelectorAll("[data-profile-level]").forEach((badge) => {
     const levelLabel = badge.querySelector("span");
-    const title = badge.querySelector("b");
-    if (levelLabel) levelLabel.textContent = `Level ${level.level}`;
-    if (title) title.textContent = level.label;
+    if (levelLabel) levelLabel.textContent = `Lv.${level.level}`;
+    badge.title = `Level ${level.level} · ${level.label}`;
   });
 }
 

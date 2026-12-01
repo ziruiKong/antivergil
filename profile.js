@@ -177,7 +177,7 @@
     });
     if (window.AntivergilScheduleCloud?.enabled && window.AntivergilScheduleCloud?.profile) {
       try {
-        await window.AntivergilScheduleCloud.profile(user, saved);
+        await window.AntivergilScheduleCloud.profile(user, store.cloudPayload(saved));
       } catch (error) {
         console.warn("Study profile was saved locally but could not sync.", error);
       }

@@ -358,6 +358,21 @@
     }
   }
 
+  function cloudPayload(profile) {
+    if (!completeProfile(profile)) return null;
+    return {
+      version: 1,
+      avatarUrl: String(profile.avatarUrl || ""),
+      institution: profile.institution,
+      stage: profile.stage,
+      school: profile.school,
+      major: profile.major,
+      interests: profile.interests,
+      workload: profile.workload,
+      completedAt: profile.completedAt,
+    };
+  }
+
   function save(profile) {
     const email = normalizeEmail(profile.email);
     const current = read(email);
@@ -484,6 +499,7 @@
     schoolMajorsFor,
     interestsFor,
     rememberRemote,
+    cloudPayload,
     read,
     save,
     readSchedules,

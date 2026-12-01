@@ -85,7 +85,7 @@ async function completeSignIn(user) {
   const localProfile = window.AntivergilProfile?.read(user.email);
   if (localProfile && !user.profile && window.AntivergilScheduleCloud?.enabled && user.sub) {
     try {
-      await window.AntivergilScheduleCloud.profile(user, localProfile);
+      await window.AntivergilScheduleCloud.profile(user, window.AntivergilProfile?.cloudPayload?.(localProfile));
     } catch (error) {
       console.warn("Existing study profile could not be synced.", error);
     }
