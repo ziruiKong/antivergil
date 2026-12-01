@@ -7484,7 +7484,7 @@ function avatarBuilderSelect(key, label) {
 
 function avatarBuilderSwatches(key, label) {
   const customColor = avatarBuilderState[key] === "transparent" ? "f2efe6" : avatarBuilderState[key];
-  const className = key === "backgroundColor" ? " avatar-builder-colors-background" : "";
+  const className = ` avatar-builder-colors-${key}`;
   return `<div class="avatar-builder-field avatar-builder-colors${className}"><span>${label}</span>
     <div class="avatar-builder-swatches">
       ${AVATAR_BUILDER_OPTIONS[key].map((value) => `<button type="button" class="avatar-color-swatch${avatarBuilderState[key] === value ? " is-selected" : ""}" data-avatar-color-key="${key}" data-avatar-color="${value}" style="${value === "transparent" ? "--swatch:repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 50% / 10px 10px" : `--swatch:#${value}`}" aria-label="${esc(label)} ${value}" aria-pressed="${avatarBuilderState[key] === value}">${value === "transparent" ? "×" : ""}</button>`).join("")}

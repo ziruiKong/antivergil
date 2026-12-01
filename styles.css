@@ -18095,12 +18095,17 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
   font-size: 11px;
   letter-spacing: .035em;
 }
-.avatar-builder-colors-background {
-  gap: 12px;
+.avatar-builder-colors-backgroundColor {
+  gap: 10px;
 }
-.avatar-builder-colors-background > span {
+.avatar-builder-colors-backgroundColor > span {
   font-size: 13px;
+  line-height: 13px;
   letter-spacing: .025em;
+}
+.avatar-builder-colors-hairColor {
+  gap: 11px;
+  margin-top: 18px;
 }
 .avatar-builder-field select {
   width: 100%;
@@ -18329,6 +18334,7 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
 @media (max-width: 680px) {
   .avatar-builder-layout { grid-template-columns: minmax(0, 1fr); }
   .avatar-builder-preview { position: static; width: min(210px, 100%); }
+  .avatar-builder-colors-hairColor { margin-top: 0; }
   .avatar-builder-actions { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 460px) {

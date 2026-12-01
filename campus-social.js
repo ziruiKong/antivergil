@@ -23,8 +23,11 @@
   let pendingMessages = [];
   let communityPane = 'announcement';
   let stickToMessagesBottom = true;
+  const CHAT_REFRESH_MS = 30000;
+  const IDLE_REFRESH_MS = 300000;
+  const REFRESH_TICK_MS = 10000;
   const readRequests = new Set();
-  let watch, own, locationRefreshPending = false, sharing = false, locationWrites = Promise.resolve(), lastSent = 0, sentLocation = false;
+  let watch, own, locationRefreshPending = false, sharing = false, locationWrites = Promise.resolve(), lastSent = 0, sentLocation = false, lastRefreshAt = 0;
 
   async function call(body) {
     return window.AntivergilScheduleCloud.social(user, body);
@@ -463,6 +466,7 @@
 
   async function refresh() {
     if (!user?.sub || request) return request;
+    lastRefreshAt = Date.now();
     const account = user.sub;
     request = call().then((response) => {
       if (user?.sub !== account) return;
@@ -862,7 +866,13 @@
   setInterval(() => {
     if (document.hidden) return;
     renderPoints();
-    if (!find("view-map")?.hidden || !find("view-community")?.hidden) refresh();
+    const communityVisible = !find("view-community")?.hidden;
+    const mapVisible = !find("view-map")?.hidden;
+    const activeConversation = communityVisible && communityPane === "chat" && Boolean(activeFriend);
+    const refreshInterval = activeConversation || (mapVisible && sharing)
+      ? CHAT_REFRESH_MS
+      : IDLE_REFRESH_MS;
+    if ((communityVisible || mapVisible) && Date.now() - lastRefreshAt >= refreshInterval) refresh();
     if (!find("view-map")?.hidden) {
       shareCurrent();
       if (sharing && !locationRefreshPending && Date.now() - (own?.timestamp || 0) > 30000) {
@@ -873,7 +883,7 @@
         }, () => { locationRefreshPending = false; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 });
       }
     } else if (watch !== undefined) stop();
-  }, 12000);
+  }, REFRESH_TICK_MS);
 
   window.CampusSocial = {
     getFriendCode() {
