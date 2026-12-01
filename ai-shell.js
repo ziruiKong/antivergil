@@ -645,6 +645,194 @@
     })[character]);
   }
 
+  function renderInlineMarkdown(text) {
+    const fragment = document.createDocumentFragment();
+    const source = String(text || "");
+    const pattern = /(`[^`\n]+`|\*\*[\s\S]*?\*\*|__[\s\S]*?__|\[[^\]]+\]\(https:\/\/[^\s)]+\)|\*[^*\n]+\*)/g;
+    let cursor = 0;
+    for (const match of source.matchAll(pattern)) {
+      if (match.index > cursor) fragment.append(document.createTextNode(source.slice(cursor, match.index)));
+      const token = match[0];
+      if (token.startsWith("`")) {
+        const code = document.createElement("code");
+        code.textContent = token.slice(1, -1);
+        fragment.append(code);
+      } else if (token.startsWith("**") || token.startsWith("__")) {
+        const strong = document.createElement("strong");
+        strong.append(renderInlineMarkdown(token.slice(2, -2)));
+        fragment.append(strong);
+      } else if (token.startsWith("[")) {
+        const linkMatch = token.match(/^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/);
+        if (linkMatch) {
+          const anchor = document.createElement("a");
+          anchor.href = linkMatch[2];
+          anchor.target = "_blank";
+          anchor.rel = "noopener noreferrer";
+          anchor.append(renderInlineMarkdown(linkMatch[1]));
+          fragment.append(anchor);
+        } else {
+          fragment.append(document.createTextNode(token));
+        }
+      } else if (token.startsWith("*")) {
+        const emphasis = document.createElement("em");
+        emphasis.append(renderInlineMarkdown(token.slice(1, -1)));
+        fragment.append(emphasis);
+      } else {
+        fragment.append(document.createTextNode(token));
+      }
+      cursor = match.index + token.length;
+    }
+    if (cursor < source.length) fragment.append(document.createTextNode(source.slice(cursor)));
+    return fragment;
+  }
+
+  function markdownTableCells(line) {
+    return String(line).trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+  }
+
+  function renderMarkdown(text) {
+    const fragment = document.createDocumentFragment();
+    const source = String(text || "");
+    const fence = /```([A-Za-z0-9_+.-]*)\s*\n([\s\S]*?)```/g;
+    let cursor = 0;
+
+    function renderBlocks(block) {
+      const lines = block.split(/\r?\n/);
+      let paragraph = [];
+      let list = null;
+      let quote = [];
+      const flushParagraph = () => {
+        if (!paragraph.length) return;
+        const node = document.createElement("p");
+        paragraph.forEach((line, index) => {
+          if (index) node.append(document.createElement("br"));
+          node.append(renderInlineMarkdown(line));
+        });
+        fragment.append(node);
+        paragraph = [];
+      };
+      const flushList = () => {
+        if (!list) return;
+        fragment.append(list.node);
+        list = null;
+      };
+      const flushQuote = () => {
+        if (!quote.length) return;
+        const node = document.createElement("blockquote");
+        const p = document.createElement("p");
+        quote.forEach((line, index) => {
+          if (index) p.append(document.createElement("br"));
+          p.append(renderInlineMarkdown(line));
+        });
+        node.append(p);
+        fragment.append(node);
+        quote = [];
+      };
+      for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index];
+        const next = lines[index + 1] || "";
+        if (!line.trim()) {
+          flushParagraph();
+          flushList();
+          flushQuote();
+          continue;
+        }
+        if (line.includes("|") && /^\s*\|?[\s:|-]+\|?\s*$/.test(next) && next.includes("-")) {
+          flushParagraph();
+          flushList();
+          flushQuote();
+          const table = document.createElement("table");
+          const head = document.createElement("thead");
+          const headRow = document.createElement("tr");
+          for (const cell of markdownTableCells(line)) {
+            const th = document.createElement("th");
+            th.append(renderInlineMarkdown(cell));
+            headRow.append(th);
+          }
+          head.append(headRow);
+          table.append(head);
+          const body = document.createElement("tbody");
+          index += 2;
+          while (index < lines.length && lines[index].includes("|") && lines[index].trim()) {
+            const row = document.createElement("tr");
+            for (const cell of markdownTableCells(lines[index])) {
+              const td = document.createElement("td");
+              td.append(renderInlineMarkdown(cell));
+              row.append(td);
+            }
+            body.append(row);
+            index += 1;
+          }
+          index -= 1;
+          table.append(body);
+          fragment.append(table);
+          continue;
+        }
+        const heading = line.match(/^(#{1,4})\s+(.+)$/);
+        if (heading) {
+          flushParagraph();
+          flushList();
+          flushQuote();
+          const node = document.createElement(`h${Math.min(4, heading[1].length + 2)}`);
+          node.append(renderInlineMarkdown(heading[2]));
+          fragment.append(node);
+          continue;
+        }
+        const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
+        const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+        if (unordered || ordered) {
+          flushParagraph();
+          flushQuote();
+          const type = unordered ? "ul" : "ol";
+          if (!list || list.type !== type) {
+            flushList();
+            list = { type, node: document.createElement(type) };
+          }
+          const item = document.createElement("li");
+          item.append(renderInlineMarkdown((unordered || ordered)[1]));
+          list.node.append(item);
+          continue;
+        }
+        if (/^\s*>\s?/.test(line)) {
+          flushParagraph();
+          flushList();
+          quote.push(line.replace(/^\s*>\s?/, ""));
+          continue;
+        }
+        if (/^\s*(?:---+|\*\*\*+)\s*$/.test(line)) {
+          flushParagraph();
+          flushList();
+          flushQuote();
+          fragment.append(document.createElement("hr"));
+          continue;
+        }
+        flushList();
+        flushQuote();
+        paragraph.push(line);
+      }
+      flushParagraph();
+      flushList();
+      flushQuote();
+    }
+
+    for (const match of source.matchAll(fence)) {
+      renderBlocks(source.slice(cursor, match.index));
+      const pre = document.createElement("pre");
+      if (match[1]) pre.dataset.language = match[1];
+      const code = document.createElement("code");
+      code.textContent = match[2].replace(/\n$/, "");
+      pre.append(code);
+      fragment.append(pre);
+      cursor = match.index + match[0].length;
+    }
+    renderBlocks(source.slice(cursor));
+    return fragment;
+  }
+
+  function setMessageBody(body, text) {
+    body.replaceChildren(renderMarkdown(text));
+  }
+
   function toast(message) {
     const node = document.createElement("div");
     node.className = "av-ai-toast";
@@ -934,7 +1122,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     message.className = `av-ai-message ${role === "user" ? "is-user" : "is-assistant"}${error ? " is-error" : ""}${welcome ? " is-welcome" : ""}`;
     const body = document.createElement("div");
     body.className = "av-ai-message-body";
-    body.textContent = content;
+    setMessageBody(body, content);
     if (actionNote) {
       const note = document.createElement("span");
       note.className = "av-ai-action-note";
@@ -1184,7 +1372,7 @@ Do not expose private messages. Use only information present in the context.`,
       return;
     }
     if (currentSuggestionNode?.isConnected) {
-      currentSuggestionNode.querySelector(".av-ai-message-body").textContent = clean;
+      setMessageBody(currentSuggestionNode.querySelector(".av-ai-message-body"), clean);
       scrollTranscript();
       return;
     }
@@ -1480,6 +1668,8 @@ ${AI_RULES}
 Guide the user, answer from the supplied page context, and operate the site through registered tools. Prefer doing the useful action when the user's intent is clear. Never invent course facts, enrollment numbers, user records, community messages, or unavailable actions.
 
 Answer in the user's language. Read pageEvidence as visible page data and use its concrete course names, figures, labels, and controls whenever they answer the question. Be concise but proactive: identify the likely goal, give the next useful step, and use a tool when an action directly satisfies the request. If pageEvidence is insufficient, say exactly what is missing instead of guessing.
+
+Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
 
 Current page context:
 ${JSON.stringify(contextSnapshot())}
