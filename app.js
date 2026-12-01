@@ -7288,6 +7288,7 @@ function renderMyPage() {
             <h1>${esc(authUser.name || "Antivergil user")}</h1>
             <span class="my-level-icon" data-profile-level title="Level ${level.level} · ${esc(level.label)}"><span>Lv.${level.level}</span></span>
           </div>
+        </div>
           <div class="my-identity-meta">
             <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
             <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
@@ -7297,7 +7298,6 @@ function renderMyPage() {
             </span>
             <a class="my-points-badge" href="/points/" data-profile-points aria-label="View point activity"><span>Points</span><b>${points}</b></a>
           </div>
-        </div>
       </div>
     </header>
     ${profileSummary}

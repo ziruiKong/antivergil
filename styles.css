@@ -17748,14 +17748,19 @@ body[data-view="community"] #view-community #community-chat-root .community-chat
   letter-spacing: .02em;
 }
 
-/* Keep the display name aligned to the avatar while metadata starts below it. */
+/* Align the account metadata with the left edge of the avatar. */
 body.auth-authenticated[data-view="me"] #my-page .my-identity {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 6px;
   align-items: flex-start;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-identity-copy {
-  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  display: block;
   min-width: 0;
-  flex-direction: column;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-identity h1 {
   display: flex;
@@ -17765,13 +17770,17 @@ body.auth-authenticated[data-view="me"] #my-page .my-identity h1 {
 }
 body.auth-authenticated[data-view="me"] #my-page .my-avatar-wrap {
   position: relative;
+  grid-column: 1;
+  grid-row: 1;
   display: block;
   width: 48px;
   height: 48px;
   flex: 0 0 48px;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-identity-meta {
-  margin-top: 6px;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-top: 0;
 }
 body.auth-authenticated #my-page .my-avatar {
   position: relative;
