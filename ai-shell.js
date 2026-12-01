@@ -986,6 +986,50 @@
     body.replaceChildren(renderMarkdown(text));
   }
 
+  function decodeMarkupValue(value) {
+    const textarea = document.createElement("textarea");
+    textarea.innerHTML = String(value || "");
+    return textarea.value;
+  }
+
+  function parseDsmlCalls(text) {
+    const source = String(text || "");
+    const marker = "<\\s*\\|+\\s*DSML\\s*\\|+";
+    const invokePattern = new RegExp(
+      `${marker}\\s*invoke\\s+name=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\s*\\/\\s*\\|+\\s*DSML\\s*\\|+\\s*invoke>`,
+      "gi",
+    );
+    const parameterPattern = new RegExp(
+      `${marker}\\s*parameter\\s+name=["']([^"']+)["']([^>]*)>([\\s\\S]*?)<\\s*\\/\\s*\\|+\\s*DSML\\s*\\|+\\s*parameter>`,
+      "gi",
+    );
+    const actions = [];
+    let match;
+    while ((match = invokePattern.exec(source)) && actions.length < 5) {
+      const input = {};
+      let parameter;
+      while ((parameter = parameterPattern.exec(match[2]))) {
+        const name = parameter[1];
+        const options = parameter[2] || "";
+        const rawValue = decodeMarkupValue(parameter[3]).trim();
+        if (!/^[A-Za-z_][\w-]{0,63}$/.test(name)) continue;
+        if (/string\s*=\s*["']true["']/i.test(options)) input[name] = rawValue;
+        else {
+          try { input[name] = JSON.parse(rawValue); }
+          catch { input[name] = rawValue; }
+        }
+      }
+      actions.push({ tool: match[1], input });
+      parameterPattern.lastIndex = 0;
+    }
+    const message = source
+      .replace(new RegExp(`${marker}\\s*(?:tool_)?calls>[\\s\\S]*?<\\s*\\/\\s*\\|+\\s*DSML\\s*\\|+\\s*(?:tool_)?calls>`, "gi"), "")
+      .replace(invokePattern, "")
+      .replace(new RegExp(`<\\s*\\/?\\s*\\|+\\s*DSML\\s*\\|+[^>]*>`, "gi"), "")
+      .trim();
+    return { message, actions };
+  }
+
   function toast(message) {
     const node = document.createElement("div");
     node.className = "av-ai-toast";
@@ -1297,8 +1341,14 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     }
   }
 
-  function scrollTranscript() {
+  function scrollTranscript(message = null) {
     requestAnimationFrame(() => {
+      if (message && message.offsetHeight > transcript.clientHeight * 0.62) {
+        const transcriptTop = transcript.getBoundingClientRect().top;
+        const messageTop = message.getBoundingClientRect().top;
+        transcript.scrollTop += messageTop - transcriptTop - 6;
+        return;
+      }
       transcript.scrollTop = transcript.scrollHeight;
     });
   }
@@ -1317,7 +1367,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     }
     message.append(body);
     transcript.append(message);
-    scrollTranscript();
+    scrollTranscript(role === "assistant" ? message : null);
     if (state.open) requestAnimationFrame(positionPanel);
     return message;
   }
@@ -1831,11 +1881,19 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   function parseModelReply(text) {
     const raw = String(text || "").trim();
     if (!raw) return { message: ERROR_FALLBACK, actions: [] };
+    const dsml = parseDsmlCalls(raw);
+    if (dsml.actions.length) {
+      return {
+        message: dsml.message || "Checking the site data…",
+        actions: dsml.actions,
+      };
+    }
     const unfenced = raw
       .replace(/^```(?:json)?\s*/i, "")
       .replace(/\s*```$/, "")
       .replace(/^<json>\s*/i, "")
       .replace(/\s*<\/json>$/i, "")
+      .replace(/<\s*\/?\s*\|+\s*DSML\s*\|+[^>]*>/gi, "")
       .trim();
 
     function normalized(parsed) {
@@ -1997,6 +2055,7 @@ Answer in the user's language. Read pageEvidence as visible page data and use it
 
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
 When DeepSeek web tools are available, use them only when the user asks for external/current information or the site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
+For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags, or provider control tokens in the user-visible message.
 
 For any question about the user's calendar, read_calendar_events must be called before you state what events exist. For calendar changes, use the registered create, update, or delete tool and only claim success after its verified result. Never print the JSON envelope to the user.
 
