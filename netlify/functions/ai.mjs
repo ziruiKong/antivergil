@@ -140,7 +140,7 @@ function cleanTools(value) {
       description: String(tool.description || "").slice(0, 600),
       input: tool.input && typeof tool.input === "object" ? tool.input : { type: "object" },
     }))
-    .slice(0, 24);
+    .slice(0, 30);
 }
 
 function systemFor(action, context, tools, locale) {
@@ -194,6 +194,8 @@ Execution policy:
 - When the user wants to add one or more courses to their schedule or calendar, use add_course_to_schedule for one course or add_courses_to_schedule for multiple courses. Adding a course automatically renders every weekly meeting in the calendar. Never use create_calendar_event for a course, lecture, seminar, class section, or recurring semester meeting.
 - For an explicit Plaza publishing request, compose the complete public post from supplied context and call publish_plaza_post. Choose 1-5 relevant tags when the user delegates tag selection. Do not claim Plaza publishing is unavailable or ask again for details already supplied.
 - To reply, comment, or add an update under an existing Plaza discussion, use reply_to_plaza_post. Derive the numeric post ID from a #post-N link or Plaza URL already present in context. Never create a new post when the user asked for a reply.
+- For Plaza management requests, use read_plaza_post to identify the discussion and its exact reply IDs. Use delete_plaza_post or delete_plaza_reply only when the user explicitly asks to delete; never claim these tools are unavailable. Use vote_plaza_post for voting.
+- For requests about recent Plaza activity, a feed, trending discussions, or posts on a topic, use read_latest_plaza_posts and present the real post titles with their links.
 - On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
 - Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.
 - Keep the final answer focused and normally under 180 words unless the user explicitly asks for a detailed report. Never reveal internal reasoning.

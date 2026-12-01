@@ -1,7 +1,7 @@
 (function () {
   if (window.AntivergilAI?.version) return;
 
-  const VERSION = "1.2.0";
+  const VERSION = "1.4.0";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -948,6 +948,113 @@
     throw new Error("Sign in on Antivergil before replying in Plaza.");
   }
 
+  function plazaPostId(value) {
+    return String(value || "").match(/(?:#post-)?(\d{1,19})/)?.[1] || "";
+  }
+
+  async function plazaSnapshot() {
+    if (!user?.sub || !window.AntivergilScheduleCloud?.plaza) {
+      throw new Error("Sign in on Antivergil to use Plaza.");
+    }
+    return window.AntivergilScheduleCloud.plaza(user);
+  }
+
+  async function resolvePlazaPost({ postId = "", postTitle = "" } = {}) {
+    let targetId = plazaPostId(postId);
+    if (targetId) return targetId;
+    const wanted = String(postTitle || "").trim().toLowerCase();
+    if (!wanted) throw new Error("Identify the Plaza post first.");
+    const data = await plazaSnapshot();
+    const posts = Array.isArray(data?.posts) ? data.posts : [];
+    const post = posts.find((item) => String(item.title || "").trim().toLowerCase() === wanted)
+      || posts.find((item) => String(item.title || "").toLowerCase().includes(wanted));
+    if (!post?.id) throw new Error("That Plaza post was not found.");
+    return String(post.id);
+  }
+
+  async function refreshPlazaUi() {
+    try {
+      window.AntivergilPlaza?.setAccount(user);
+      await window.AntivergilPlaza?.refresh?.(user);
+    } catch {}
+  }
+
+  async function readPlazaPost({ postId = "", postTitle = "" } = {}) {
+    const targetId = await resolvePlazaPost({ postId, postTitle });
+    const data = await plazaSnapshot();
+    const post = (data?.posts || []).find((item) => String(item.id) === targetId);
+    if (!post) throw new Error("That Plaza post was not found.");
+    const comments = (data?.comments || []).filter((item) => String(item.postId) === targetId);
+    return JSON.stringify({
+      post,
+      comments,
+      url: `${location.origin}/plaza/#post-${targetId}`,
+    });
+  }
+
+  async function readLatestPlazaPosts({ query = "", limit = 10, sort = "latest" } = {}) {
+    const data = await plazaSnapshot();
+    const needle = String(query || "").trim().toLowerCase();
+    const count = Math.max(1, Math.min(20, Number(limit) || 10));
+    const posts = (Array.isArray(data?.posts) ? data.posts : [])
+      .filter((post) => !needle || [
+        post.title,
+        post.body,
+        post.name,
+        ...(Array.isArray(post.tags) ? post.tags : [post.topic]),
+      ].join(" ").toLowerCase().includes(needle))
+      .sort(sort === "hot"
+        ? (a, b) => (Number(b.score) || 0) - (Number(a.score) || 0)
+          || (Number(b.commentCount) || 0) - (Number(a.commentCount) || 0)
+        : (a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0))
+      .slice(0, count)
+      .map((post) => ({
+        id: String(post.id),
+        title: String(post.title || ""),
+        excerpt: String(post.body || "").replace(/\s+/g, " ").trim().slice(0, 260),
+        tags: Array.isArray(post.tags) && post.tags.length ? post.tags.slice(0, 5) : [post.topic].filter(Boolean),
+        author: String(post.name || ""),
+        createdAt: post.createdAt || "",
+        score: Number(post.score) || 0,
+        replies: Number(post.commentCount) || 0,
+        url: `${location.origin}/plaza/#post-${post.id}`,
+      }));
+    return JSON.stringify({ query: String(query || ""), sort: sort === "hot" ? "hot" : "latest", posts });
+  }
+
+  async function deletePlazaPost({ postId = "", postTitle = "" } = {}) {
+    const targetId = await resolvePlazaPost({ postId, postTitle });
+    const result = await window.AntivergilScheduleCloud.plaza(user, {
+      action: "post-delete",
+      postId: targetId,
+    });
+    await refreshPlazaUi();
+    return JSON.stringify({ ...result, deletedPostId: targetId });
+  }
+
+  async function deletePlazaReply({ commentId = "" } = {}) {
+    const targetId = String(commentId || "").match(/\d{1,19}/)?.[0] || "";
+    if (!targetId) throw new Error("Identify the Plaza reply first.");
+    const result = await window.AntivergilScheduleCloud.plaza(user, {
+      action: "comment-delete",
+      commentId: targetId,
+    });
+    await refreshPlazaUi();
+    return JSON.stringify({ ...result, deletedReplyId: targetId });
+  }
+
+  async function votePlazaPost({ postId = "", postTitle = "", value = 1 } = {}) {
+    const targetId = await resolvePlazaPost({ postId, postTitle });
+    const vote = [-1, 0, 1].includes(Number(value)) ? Number(value) : 1;
+    const result = await window.AntivergilScheduleCloud.plaza(user, {
+      action: "vote",
+      postId: targetId,
+      value: vote,
+    });
+    await refreshPlazaUi();
+    return JSON.stringify({ ...result, postId: targetId, value: vote });
+  }
+
   if (window.AntivergilPlaza?.publishPost || window.AntivergilScheduleCloud?.plaza) {
     registerTool("publish_plaza_post", {
       description: "Publish a public Plaza discussion as the signed-in user. Use when the user explicitly asks to post, ask, announce, or share something in Plaza. Create a specific title, complete body, and 1-5 concise tags; never include private personal data.",
@@ -990,6 +1097,66 @@
       },
       confirm: true,
     }, replyToPlazaPost);
+
+    registerTool("read_plaza_post", {
+      description: "Read one Plaza discussion and its replies by numeric post ID, #post-N link, URL, or exact title. Use this before deleting or managing an existing discussion.",
+      input: {
+        type: "object",
+        properties: {
+          postId: { type: "string", maxLength: 100 },
+          postTitle: { type: "string", maxLength: 140 },
+        },
+      },
+    }, readPlazaPost);
+
+    registerTool("read_latest_plaza_posts", {
+      description: "Read the latest or hottest Plaza posts with their real post links, authors, tags, score, replies, and excerpts. Use when the user asks for recent discussions, a Plaza feed, new posts, or posts about a topic.",
+      input: {
+        type: "object",
+        properties: {
+          query: { type: "string", maxLength: 160 },
+          limit: { type: "number", minimum: 1, maximum: 20 },
+          sort: { type: "string", enum: ["latest", "hot"] },
+        },
+      },
+    }, readLatestPlazaPosts);
+
+    registerTool("delete_plaza_post", {
+      description: "Delete an existing Plaza discussion owned by the signed-in user. Use only after the user explicitly asks to delete it and the target has been identified.",
+      input: {
+        type: "object",
+        properties: {
+          postId: { type: "string", maxLength: 100 },
+          postTitle: { type: "string", maxLength: 140 },
+        },
+      },
+      confirm: true,
+    }, deletePlazaPost);
+
+    registerTool("delete_plaza_reply", {
+      description: "Delete one Plaza reply owned by the signed-in user. Use the exact comment ID returned by read_plaza_post.",
+      input: {
+        type: "object",
+        properties: {
+          commentId: { type: "string", maxLength: 40 },
+        },
+        required: ["commentId"],
+      },
+      confirm: true,
+    }, deletePlazaReply);
+
+    registerTool("vote_plaza_post", {
+      description: "Vote on an existing Plaza discussion. Use value 1 for upvote, -1 for downvote, or 0 to clear the vote.",
+      input: {
+        type: "object",
+        properties: {
+          postId: { type: "string", maxLength: 100 },
+          postTitle: { type: "string", maxLength: 140 },
+          value: { type: "number", enum: [-1, 0, 1] },
+        },
+        required: ["value"],
+      },
+    }, votePlazaPost);
   }
 
   function escapeHtml(value) {
@@ -2482,6 +2649,24 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         approve: "Reply",
       };
     }
+    if (definition.name === "delete_plaza_post") {
+      return {
+        eyebrow: "DESTRUCTIVE ACTION",
+        title: "Delete this Plaza post?",
+        description: "The post and all replies under it will be removed permanently.",
+        blocks: [["Post", String(input.postTitle || input.postId || "").trim()]],
+        approve: "Delete post",
+      };
+    }
+    if (definition.name === "delete_plaza_reply") {
+      return {
+        eyebrow: "DESTRUCTIVE ACTION",
+        title: "Delete this Plaza reply?",
+        description: "This reply will be removed permanently.",
+        blocks: [["Reply ID", String(input.commentId || "").trim()]],
+        approve: "Delete reply",
+      };
+    }
     if (definition.name === "add_courses_to_schedule") {
       const courses = (Array.isArray(input.courses) ? input.courses : [])
         .map((course) => String(course?.code || "").trim())
@@ -2639,6 +2824,21 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     if (toolName === "reply_to_plaza_post" && parsed?.comment?.id) {
       return `Replied to Plaza post #${parsed.postId || parsed.comment.postId}.`;
     }
+    if (toolName === "read_plaza_post" && parsed?.post) {
+      return `Read Plaza post #${parsed.post.id} with ${parsed.comments?.length || 0} replies.`;
+    }
+    if (toolName === "read_latest_plaza_posts" && Array.isArray(parsed?.posts)) {
+      return `Loaded ${parsed.posts.length} ${parsed.sort === "hot" ? "hot" : "latest"} Plaza posts.`;
+    }
+    if (toolName === "delete_plaza_post" && parsed?.deletedPostId) {
+      return `Deleted Plaza post #${parsed.deletedPostId}.`;
+    }
+    if (toolName === "delete_plaza_reply" && parsed?.deletedReplyId) {
+      return `Deleted Plaza reply #${parsed.deletedReplyId}.`;
+    }
+    if (toolName === "vote_plaza_post" && parsed?.postId) {
+      return `Updated your Plaza vote on post #${parsed.postId}.`;
+    }
     if (toolName === "add_courses_to_schedule" && Array.isArray(parsed?.added)) {
       const skipped = parsed.skipped?.length || 0;
       const failed = parsed.failed?.length || 0;
@@ -2670,6 +2870,11 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       remove_course_from_schedule: "Updating your schedule…",
       publish_plaza_post: "Publishing your Plaza discussion…",
       reply_to_plaza_post: "Posting your Plaza reply…",
+      read_plaza_post: "Reading the Plaza discussion…",
+      read_latest_plaza_posts: "Reading the latest Plaza posts…",
+      delete_plaza_post: "Deleting the Plaza discussion…",
+      delete_plaza_reply: "Deleting the Plaza reply…",
+      vote_plaza_post: "Updating your Plaza vote…",
       navigate: "Opening the requested page…",
     }[toolName] || `Calling site capability: ${toolName}…`;
   }
@@ -2705,6 +2910,8 @@ Execution policy:
 - When the user wants to add one or more courses to their schedule or calendar, use add_course_to_schedule for one course or add_courses_to_schedule for multiple courses. Adding a course automatically renders every weekly meeting in the calendar. Never use create_calendar_event for a course, lecture, seminar, class section, or recurring semester meeting.
 - For an explicit Plaza publishing request, compose the complete public post from supplied context and call publish_plaza_post. Choose 1-5 relevant tags when the user delegates tag selection. Do not claim Plaza publishing is unavailable or ask again for details already supplied.
 - To reply, comment, or add an update under an existing Plaza discussion, use reply_to_plaza_post. Derive the numeric post ID from a #post-N link or Plaza URL already present in context. Never create a new post when the user asked for a reply.
+- For Plaza management requests, use read_plaza_post to identify the discussion and its exact reply IDs. Use delete_plaza_post or delete_plaza_reply only when the user explicitly asks to delete; never claim these tools are unavailable. Use vote_plaza_post for voting.
+- For requests about recent Plaza activity, a feed, trending discussions, or posts on a topic, use read_latest_plaza_posts and present the real post titles with their links.
 - On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
 - Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.
 - Keep the final answer focused and normally under 180 words unless the user explicitly asks for a detailed report. Never reveal internal reasoning.
