@@ -185,6 +185,14 @@
       }
       return request("GET", null, session(user), url);
     },
+    async profileAvatar(user, avatarUrl, { onlyIfMissing = false } = {}) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("profile", "1");
+      return request("PUT", {
+        avatarUrl: String(avatarUrl || ""),
+        onlyIfMissing: Boolean(onlyIfMissing),
+      }, session(user), url);
+    },
     points(user) {
       const url = new URL(endpoint, location.href);
       url.searchParams.set("points", "1");

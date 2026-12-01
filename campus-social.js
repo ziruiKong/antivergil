@@ -29,6 +29,7 @@
   const REFRESH_TICK_MS = 10000;
   const USER_ACTIVITY_WINDOW_MS = 300000;
   const readRequests = new Set();
+  let avatarSyncAccount = "";
   let watch, own, locationRefreshPending = false, sharing = false, locationWrites = Promise.resolve(), lastSent = 0, sentLocation = false, lastRefreshAt = 0, lastUserActivityAt = Date.now();
 
   async function call(body) {
@@ -1277,6 +1278,12 @@
       if (user?.sub !== account?.sub) pendingMessages = [];
       user = account;
       term = currentTerm;
+      const avatarSyncKey = `${account?.sub || ""}:${account?.avatarUrl || ""}`;
+      if (account?.avatarUrl && avatarSyncAccount !== avatarSyncKey && window.AntivergilScheduleCloud?.profileAvatar) {
+        avatarSyncAccount = avatarSyncKey;
+        window.AntivergilScheduleCloud.profileAvatar(account, account.avatarUrl, { onlyIfMissing: true })
+          .catch(() => { if (avatarSyncAccount === avatarSyncKey) avatarSyncAccount = ""; });
+      }
       if (panel) panel.hidden = !user;
       if (changed) renderFriends();
       const socialSurfaceVisible = !find("view-community")?.hidden

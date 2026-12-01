@@ -7205,9 +7205,15 @@ function hydrateRemoteProfile() {
   if (lastLoaded && Date.now() - lastLoaded < REMOTE_PROFILE_CACHE_MS) return;
   const account = authUser.sub;
   const request = window.AntivergilScheduleCloud.profile(authUser)
-    .then((result) => {
+    .then(async (result) => {
       remoteProfilesLoaded.set(account, Date.now());
-      if (authUser?.sub !== account || !result?.profile) return false;
+      if (authUser?.sub !== account) return false;
+      if (!result?.profile?.avatarUrl && authUser.avatarUrl && window.AntivergilScheduleCloud?.profileAvatar) {
+        try {
+          await window.AntivergilScheduleCloud.profileAvatar(authUser, authUser.avatarUrl, { onlyIfMissing: true });
+        } catch {}
+      }
+      if (!result?.profile) return false;
       const restored = window.AntivergilProfile?.rememberRemote?.(result.profile, authUser.email);
       if (restored) renderRailBrand();
       if (restored && document.body.dataset.view === "me") renderMyPage();
@@ -7648,7 +7654,15 @@ async function chooseProfileAvatar(avatarUrl) {
   renderMyPage();
   renderRailBrand();
   closeModal();
-  if (saved && window.AntivergilScheduleCloud?.enabled && window.AntivergilScheduleCloud?.profile) {
+  if (window.AntivergilScheduleCloud?.enabled && window.AntivergilScheduleCloud?.profileAvatar) {
+    try {
+      await window.AntivergilScheduleCloud.profileAvatar(authUser, avatarUrl);
+      toast(avatarUrl ? "Avatar updated and synced." : "Avatar reset and synced.");
+    } catch (error) {
+      console.warn("Avatar was saved locally but could not sync.", error);
+      toast("Avatar saved. Sync will retry when the service is available.");
+    }
+  } else if (saved && window.AntivergilScheduleCloud?.enabled && window.AntivergilScheduleCloud?.profile) {
     try {
       await window.AntivergilScheduleCloud.profile(authUser, window.AntivergilProfile?.cloudPayload?.(saved));
       toast(avatarUrl ? "Avatar updated and synced." : "Avatar reset and synced.");

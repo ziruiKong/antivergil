@@ -185,7 +185,31 @@ export default async function schedule(request) {
       }
       if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
       if (Number(request.headers.get("content-length")) > 16000) return send({ error: "Profile is too large." }, 413);
-      const { profile } = await request.json();
+      const body = await request.json();
+      if (Object.hasOwn(body, "avatarUrl")) {
+        const avatarUrl = typeof body.avatarUrl === "string" ? body.avatarUrl : "";
+        if (!safeAvatarUrl(avatarUrl)) return send({ error: "Invalid avatar." }, 400);
+        const avatarData = JSON.stringify({ avatarUrl });
+        const onlyIfMissing = body.onlyIfMissing === true;
+        const [saved] = onlyIfMissing
+          ? await sql`INSERT INTO campus_profiles (subject, profile)
+              VALUES (${id}, ${avatarData}::jsonb)
+              ON CONFLICT (subject) DO UPDATE
+                SET profile = campus_profiles.profile || excluded.profile,
+                    updated_at = now()
+                WHERE NOT (campus_profiles.profile ? 'avatarUrl')
+              RETURNING profile`
+          : await sql`INSERT INTO campus_profiles (subject, profile)
+              VALUES (${id}, ${avatarData}::jsonb)
+              ON CONFLICT (subject) DO UPDATE
+                SET profile = campus_profiles.profile || excluded.profile,
+                    updated_at = now()
+              RETURNING profile`;
+        return send(saved
+          ? { profile: saved.profile }
+          : { profile: null, unchanged: true });
+      }
+      const { profile } = body;
       const cleaned = cleanProfile(profile);
       if (!cleaned) return send({ error: "Complete your study profile first." }, 400);
       const [saved] = await sql`INSERT INTO campus_profiles (subject, profile)
