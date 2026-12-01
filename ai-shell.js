@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.6.5";
+  const VERSION = "1.7.3";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -653,7 +653,9 @@
           .join(" ")
       : "";
     const profile = window.AntivergilProfile?.read?.(user?.email);
+    const academicRecord = window.AntivergilProfile?.readAcademicRecord?.(user?.email) || null;
     let schedule = null;
+    let scheduleHistory = [];
     if (includeSchedule) {
       try {
         schedule = window.AntivergilSiteAI?.readSchedule?.() || null;
@@ -677,6 +679,18 @@
           };
         } catch {}
       }
+      try {
+        const savedSchedules = window.AntivergilProfile?.readSchedules?.(user?.email) || {};
+        scheduleHistory = Object.entries(savedSchedules)
+          .map(([term, sections]) => ({
+            term,
+            courses: (Array.isArray(sections) ? sections : []).map((section) => ({
+              code: String(section?.code || ""),
+              classId: String(section?.classId || ""),
+            })).filter((section) => section.code || section.classId),
+          }))
+          .filter((entry) => entry.courses.length);
+      } catch {}
     }
     return {
       path: location.pathname,
@@ -690,6 +704,31 @@
       visibleLabels,
       pageEvidence,
       schedule,
+      scheduleHistory,
+      academicRecord,
+      catalogCoverage: {
+        terms: window.AntivergilSchool?.catalogTerms?.() || [],
+        historicalTermCount: window.AntivergilSchool?.historicalTermCount?.() || 0,
+        defaultQueryScope: "all available historical terms",
+        note: "query_courses searches the lightweight 2015–2027 history index by default; pass an exact term to load full sections for that semester.",
+      },
+      assistant: {
+        name: "Antivergil AI",
+        role: "The single global assistant for Antivergil, opened from the floating profile-avatar launcher.",
+        capabilities: [
+          "read the current page and the full conversation history",
+          "search and browse the course catalog",
+          "read saved completed courses, grades, credits, GPA, current schedules, and schedule history",
+          "plan or update the course schedule and calendar",
+          "read, publish, reply to, vote on, and manage Plaza discussions",
+          "navigate the site and customize its visual theme",
+        ],
+        constraints: [
+          "Use verified site data and registered tools; never invent records or successful actions.",
+          "Describe GPA as a calculated estimate, not an official transcript.",
+          "Confirm public, destructive, or persistent changes before executing them.",
+        ],
+      },
       profile: profile ? {
         institution: profile.institution,
         stage: profile.stage,
@@ -697,6 +736,9 @@
         major: profile.major,
         interests: Array.isArray(profile.interests) ? profile.interests.slice(0, 5) : [],
         workload: profile.workload,
+        gpa: academicRecord?.gpa ?? null,
+        gpaCredits: academicRecord?.gpaCredits || 0,
+        earnedCredits: academicRecord?.earnedCredits || 0,
       } : null,
       availablePages: Object.keys(PAGE_PATHS),
     };
@@ -829,22 +871,28 @@
 
   if (window.AntivergilSiteAI?.searchCatalog) {
     registerTool("list_catalog_departments", {
-      description: "List every loaded Antivergil catalog department with its code and number of available entries. This does not depend on keyword search.",
-      input: { type: "object", properties: {} },
-    }, async () => JSON.stringify(window.AntivergilSiteAI.listDepartments()));
+      description: "List every Antivergil catalog department with course counts and covered terms. By default this spans every available historical term; pass term only for one exact semester.",
+      input: {
+        type: "object",
+        properties: {
+          term: { type: "string", maxLength: 32, description: "Exact term such as 2025-Fall. Omit or use all for full history." },
+        },
+      },
+    }, async (input) => JSON.stringify(await window.AntivergilSiteAI.listDepartments(input)));
 
     registerTool("browse_catalog_department", {
-      description: "Read one department's complete course/section list in pages without a search keyword. Use nextOffset to continue until null.",
+      description: "Read one department's course list in pages without a search keyword. By default it covers unique courses across all historical terms; pass an exact term for that term's sections.",
       input: {
         type: "object",
         properties: {
           department: { type: "string", description: "Department code or exact department name" },
+          term: { type: "string", maxLength: 32, description: "Exact term, or omit/all for every historical term." },
           offset: { type: "number", minimum: 0 },
           limit: { type: "number", minimum: 1, maximum: 100 },
         },
         required: ["department"],
       },
-    }, async (input) => JSON.stringify(window.AntivergilSiteAI.browseDepartment(input)));
+    }, async (input) => JSON.stringify(await window.AntivergilSiteAI.browseDepartment(input)));
 
     registerTool("open_browse_department", {
       description: "Open the Browse page with one department filter applied so the user can see the rendered catalog entries.",
@@ -852,6 +900,7 @@
         type: "object",
         properties: {
           department: { type: "string", description: "Department code or exact department name" },
+          term: { type: "string", maxLength: 32 },
         },
         required: ["department"],
       },
@@ -869,32 +918,39 @@
     }, async ({ name }) => window.AntivergilSiteAI.openInstructorPage(name));
 
     registerTool("query_courses", {
-      description: "Search the loaded Antivergil course catalog by course code, title, department, or instructor and return structured course/section data.",
+      description: "Search Antivergil by course code, title, department, or instructor. By default searches all available historical terms from 2015–2027 and returns the terms where each course appears; pass an exact term to return that term's sections.",
       input: {
         type: "object",
         properties: {
           query: { type: "string", maxLength: 220 },
           limit: { type: "number", minimum: 1, maximum: 20 },
+          term: { type: "string", maxLength: 32, description: "Exact term such as 2025-Fall. Omit or use all for full history." },
         },
         required: ["query"],
       },
-    }, async (input) => JSON.stringify(window.AntivergilSiteAI.searchCatalog(input)));
+    }, async (input) => JSON.stringify(await window.AntivergilSiteAI.searchCatalog(input)));
 
     registerTool("get_course_details", {
-      description: "Read exact Antivergil catalog sections, times, instructors, enrollment, prerequisites, and descriptions for a course code or class ID.",
+      description: "Read exact sections, times, instructors, enrollment, prerequisites, and descriptions. Omit term to use the latest historical term containing the course; pass an exact term for another offering.",
       input: {
         type: "object",
         properties: {
           code: { type: "string", maxLength: 80 },
           classId: { type: "string", maxLength: 80 },
+          term: { type: "string", maxLength: 32 },
         },
       },
-    }, async (input) => JSON.stringify(window.AntivergilSiteAI.getCourseDetails(input)));
+    }, async (input) => JSON.stringify(await window.AntivergilSiteAI.getCourseDetails(input)));
 
     registerTool("read_schedule", {
       description: "Read the user's current Antivergil course schedule and deterministic time conflicts.",
       input: { type: "object", properties: {} },
     }, async () => JSON.stringify(window.AntivergilSiteAI.readSchedule()));
+
+    registerTool("read_academic_record", {
+      description: "Read every saved completed course, grade, credit value, academic term, and the calculated cumulative GPA. Use this before planning prerequisites or assessing workload.",
+      input: { type: "object", properties: {} },
+    }, async () => JSON.stringify(window.AntivergilSiteAI.readAcademicRecord()));
 
     registerTool("add_course_to_schedule", {
       description: "Add one course to the user's current Antivergil schedule. This automatically renders every weekly meeting in the course calendar. Use the batch tool when adding more than one course.",
@@ -1599,7 +1655,7 @@
     const initials = name.includes("@")
       ? name.slice(0, 2).toUpperCase()
       : name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-    const url = String(profile?.avatarUrl || user?.picture || "");
+    const url = String(profile?.avatarUrl || user?.avatarUrl || user?.picture || "");
     const frame = { x: 0, y: 0, background: "" };
     try {
       const parsed = new URL(url);
@@ -1637,6 +1693,10 @@
             <button class="av-ai-text-button" type="button" data-ai-close aria-label="Close assistant">Close</button>
           </div>
         </header>
+        <div class="av-ai-panel-avatar" aria-hidden="true">
+          <img data-ai-panel-avatar alt="" draggable="false" hidden>
+          <span data-ai-panel-initials>AI</span>
+        </div>
         <div class="av-ai-transcript" data-ai-transcript aria-live="polite">
           <div class="av-ai-activity" data-ai-activity hidden>
             <i aria-hidden="true"></i>
@@ -1686,26 +1746,38 @@
   const head = host.querySelector(".av-ai-head");
   const avatarImage = host.querySelector("[data-ai-avatar]");
   const avatarInitials = host.querySelector("[data-ai-initials]");
+  const panelAvatar = host.querySelector(".av-ai-panel-avatar");
+  const panelAvatarImage = host.querySelector("[data-ai-panel-avatar]");
+  const panelAvatarInitials = host.querySelector("[data-ai-panel-initials]");
 
   function refreshAvatar() {
     const avatar = avatarSnapshot();
-    avatarImage.hidden = !avatar.url;
-    avatarImage.onerror = () => {
-      avatarImage.hidden = true;
-      avatarInitials.hidden = false;
-    };
-    if (avatar.url) {
-      avatarImage.src = avatar.url;
-      avatarImage.referrerPolicy = "no-referrer";
-      avatarImage.style.transform = `translate(${avatar.frame.x}%, ${avatar.frame.y}%)`;
-      avatarImage.style.backgroundColor = "transparent";
-      launcher.style.backgroundColor = avatar.frame.background;
-    } else {
-      avatarImage.removeAttribute("style");
-      launcher.style.backgroundColor = "";
+    for (const [image, initialsNode] of [
+      [avatarImage, avatarInitials],
+      [panelAvatarImage, panelAvatarInitials],
+    ]) {
+      if (!image || !initialsNode) continue;
+      image.hidden = !avatar.url;
+      image.onerror = () => {
+        image.hidden = true;
+        initialsNode.hidden = false;
+      };
+      if (avatar.url) {
+        image.src = avatar.url;
+        image.referrerPolicy = "no-referrer";
+        image.style.transform = `translate(${avatar.frame.x}%, ${avatar.frame.y}%)`;
+        image.style.backgroundColor = "transparent";
+      } else {
+        image.removeAttribute("style");
+      }
+      initialsNode.textContent = avatar.initials;
+      initialsNode.hidden = Boolean(avatar.url);
     }
-    avatarInitials.textContent = avatar.initials;
-    avatarInitials.hidden = Boolean(avatar.url);
+    const avatarBackground = avatar.url && avatar.frame.background && avatar.frame.background !== "transparent"
+      ? avatar.frame.background
+      : "#f2efe6";
+    launcher.style.backgroundColor = avatarBackground;
+    if (panelAvatar) panelAvatar.style.backgroundColor = avatarBackground;
   }
 
   function positionStorageKey() {
@@ -2197,7 +2269,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   function addWelcome() {
     addMessage(
       "assistant",
-      "I can change the site's colors, search courses, and move between pages. Tell me what you want the site to feel or do.",
+      "I’m Antivergil AI, the assistant behind this floating avatar. I can search courses, read your saved grades and GPA, plan schedules and calendar events, use Plaza, navigate the site, and customize its theme. Ask for an outcome and I’ll use the relevant site tools.",
       { welcome: true },
     );
   }
@@ -3161,6 +3233,9 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     if (toolName === "read_calendar_events" && parsed?.range) {
       return `Read ${parsed.events?.length || 0} calendar events from ${parsed.range.startDate} to ${parsed.range.endDate}.`;
     }
+    if (toolName === "read_academic_record" && Array.isArray(parsed?.completedCourses)) {
+      return `Read ${parsed.completedCourses.length} completed courses and the cumulative GPA.`;
+    }
     if (toolName === "read_schedule" && parsed?.courses) {
       return `Read ${parsed.courses.length} scheduled courses and ${parsed.conflicts?.length || 0} conflicts.`;
     }
@@ -3208,6 +3283,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       open_instructor_page: "Opening the instructor profile…",
       query_courses: "Reading matching catalog entries…",
       get_course_details: "Checking catalog sections…",
+      read_academic_record: "Reading your completed course record and GPA…",
       read_schedule: "Reading your current schedule…",
       create_calendar_event: "Creating the calendar entry…",
       read_calendar_events: "Reading your calendar…",
@@ -3227,6 +3303,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
 
   function systemPrompt() {
     return `You are Antivergil's global site intelligence. You are the only assistant interface across the entire site.
+Your name is Antivergil AI. You are the assistant behind the user's selected floating profile avatar. When the user asks who you are or what you can do, answer concretely from assistant.capabilities and the registered tools: page-aware guidance, course discovery, saved academic-record and GPA use, schedule and calendar planning, Plaza actions, navigation, and theme customization. Do not claim you are merely a generic chatbot or say that you have no awareness of the site.
 
 ${AI_RULES}
 
@@ -3253,7 +3330,9 @@ When returning actions, do not claim they already succeeded. Say only that you a
 
 Execution policy:
 - Do not build a long internal plan before acting. Identify the minimum site data required and request that action immediately.
-- For course planning, use the supplied schedule and profile, then query or browse the loaded catalog. Treat the loaded term and a requested future term as separate; label verified source-term data and clearly mark recommendations for the target term.
+- For course discovery, use catalogCoverage and query_courses: it searches all available historical terms from 2015–2027 by default and returns the terms where each course appears. Never claim the catalog is limited to the current term. Pass an exact term to get_course_details when full section, meeting, restriction, or enrollment data is needed.
+- For course planning, use the supplied schedule, academic record, and profile, then query or browse the catalog. Treat the active term and a requested future term as separate; label verified source-term data and clearly mark recommendations for the target term.
+- Treat academicRecord.completedCourses, grades, credits, GPA, schedule, and scheduleHistory as the user's saved planning evidence. Use them to check prerequisites, avoid redundant recommendations, and calibrate workload. Call read_academic_record when the supplied record is missing or potentially stale. Describe the GPA as a calculated estimate on a weighted 4.30 scale, never as an official transcript.
 - When the user wants to add one or more courses to their schedule or calendar, use add_course_to_schedule for one course or add_courses_to_schedule for multiple courses. Adding a course automatically renders every weekly meeting in the calendar. Never use create_calendar_event for a course, lecture, seminar, class section, or recurring semester meeting.
 - Course tool results include isFull and openSeats. When isFull is true, state that the section is full and discuss waitlist or alternatives; never describe it as having open seats.
 - For an explicit Plaza publishing request, compose the complete public post from supplied context and call publish_plaza_post. Choose 1-5 relevant tags when the user delegates tag selection. Do not claim Plaza publishing is unavailable or ask again for details already supplied.

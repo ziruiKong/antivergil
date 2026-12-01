@@ -58,12 +58,12 @@
   function personAvatar(person, extraClass = "") {
     const className = `community-avatar${extraClass ? ` ${extraClass}` : ""}`;
     if (person?.official || person?.code === "ANTIVERGIL01") {
-      return `<span class="${className} is-official" aria-hidden="true"><img src="/assets/favicon.png" alt=""></span>`;
+      return `<span class="${className} is-official" aria-hidden="true"><i class="community-avatar-fallback">A</i><img src="/assets/favicon.png" alt=""></span>`;
     }
     const avatarUrl = String(person?.avatarUrl || "");
-    return `<span class="${className}" aria-hidden="true"${avatarUrl ? ` style="${avatarFrameCss(avatarUrl)}"` : ""}>${avatarUrl
+    return `<span class="${className}" aria-hidden="true"${avatarUrl ? ` style="${avatarFrameCss(avatarUrl)}"` : ""}><i class="community-avatar-fallback">${text(personInitials(person))}</i>${avatarUrl
       ? `<img src="${text(avatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
-      : text(personInitials(person))}</span>`;
+      : ""}</span>`;
   }
 
   function groupAvatarColor(value) {
@@ -597,6 +597,12 @@
     input.setSelectionRange(caret, caret);
     hideMentionMenu();
   }
+
+  panel?.addEventListener("error", (event) => {
+    if (event.target instanceof HTMLImageElement && event.target.closest(".community-avatar")) {
+      event.target.hidden = true;
+    }
+  }, true);
 
   panel?.addEventListener("change", event => {
     if (!event.target.matches("[data-upload]")) return;

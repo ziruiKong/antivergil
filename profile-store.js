@@ -1,5 +1,26 @@
 (function () {
   const KEY_PREFIX = "antivergil-profile-v1:";
+  const GRADE_OPTIONS = [
+    { id: "A+", points: 4.3 },
+    { id: "A", points: 4.0 },
+    { id: "A-", points: 3.7 },
+    { id: "B+", points: 3.3 },
+    { id: "B", points: 3.0 },
+    { id: "B-", points: 2.7 },
+    { id: "C+", points: 2.3 },
+    { id: "C", points: 2.0 },
+    { id: "C-", points: 1.7 },
+    { id: "D+", points: 1.3 },
+    { id: "D", points: 1.0 },
+    { id: "F", points: 0 },
+    { id: "P", points: null },
+    { id: "CR", points: null },
+    { id: "NP", points: null },
+    { id: "W", points: null },
+    { id: "AUD", points: null },
+    { id: "IP", points: null },
+  ];
+  const GRADE_POINTS = new Map(GRADE_OPTIONS.map((grade) => [grade.id, grade.points]));
 
   const COLUMBIA_SCHOOL_OPTIONS = {
     undergraduate: [
@@ -340,6 +361,88 @@
       && Boolean(value.avatarUrl));
   }
 
+  function normalizeCompletedCourse(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const code = String(value.code || "").normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 24).toUpperCase();
+    if (!code || !/[A-Z]/.test(code)) return null;
+    const grade = String(value.grade || "").normalize("NFKC").trim().toUpperCase();
+    if (!GRADE_POINTS.has(grade)) return null;
+    const credits = Number(value.credits);
+    if (!Number.isFinite(credits) || credits < 0 || credits > 12) return null;
+    return {
+      code,
+      title: String(value.title || "").normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 180),
+      grade,
+      credits: Math.round(credits * 2) / 2,
+      term: String(value.term || "").normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 32),
+      updatedAt: typeof value.updatedAt === "string" && !Number.isNaN(Date.parse(value.updatedAt))
+        ? new Date(value.updatedAt).toISOString()
+        : new Date().toISOString(),
+    };
+  }
+
+  function normalizeCompletedCourses(value) {
+    if (!Array.isArray(value)) return [];
+    const unique = new Set();
+    const courses = [];
+    for (const item of value) {
+      const course = normalizeCompletedCourse(item);
+      if (!course || unique.has(course.code)) continue;
+      unique.add(course.code);
+      courses.push(course);
+      if (courses.length === 200) break;
+    }
+    return courses;
+  }
+
+  function academicSummary(courses) {
+    const completedCourses = normalizeCompletedCourses(courses);
+    let qualityPoints = 0;
+    let gpaCredits = 0;
+    let attemptedCredits = 0;
+    let earnedCredits = 0;
+    for (const course of completedCourses) {
+      const points = GRADE_POINTS.get(course.grade);
+      if (points != null && course.credits > 0) {
+        qualityPoints += points * course.credits;
+        gpaCredits += course.credits;
+      }
+      if (!["W", "AUD", "IP"].includes(course.grade)) attemptedCredits += course.credits;
+      if (!["F", "NP", "W", "AUD", "IP"].includes(course.grade)) earnedCredits += course.credits;
+    }
+    return {
+      gpa: gpaCredits ? Math.round((qualityPoints / gpaCredits) * 100) / 100 : null,
+      qualityPoints: Math.round(qualityPoints * 100) / 100,
+      gpaCredits: Math.round(gpaCredits * 2) / 2,
+      attemptedCredits: Math.round(attemptedCredits * 2) / 2,
+      earnedCredits: Math.round(earnedCredits * 2) / 2,
+      gradedCourses: completedCourses.filter((course) => GRADE_POINTS.get(course.grade) != null && course.credits > 0).length,
+      totalCourses: completedCourses.length,
+      scale: "4.30",
+    };
+  }
+
+  function readAcademicRecord(email) {
+    const completedCourses = normalizeCompletedCourses(readDraft(email)?.completedCourses);
+    return { completedCourses, ...academicSummary(completedCourses) };
+  }
+
+  function saveAcademicRecord(email, courses) {
+    const normalizedEmail = normalizeEmail(email);
+    const current = readDraft(normalizedEmail);
+    if (!current) return null;
+    const completedCourses = normalizeCompletedCourses(courses);
+    const value = {
+      ...current,
+      email: normalizedEmail,
+      completedCourses,
+      version: 1,
+      updatedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(storageKey(normalizedEmail), JSON.stringify(value));
+    return { profile: value, completedCourses, ...academicSummary(completedCourses) };
+  }
+
   function readDraft(email) {
     try {
       const value = JSON.parse(localStorage.getItem(storageKey(email)) || "null");
@@ -356,12 +459,16 @@
 
   function rememberRemote(profile, email = "") {
     const normalizedEmail = normalizeEmail(profile?.email || email);
+    const existing = readDraft(normalizedEmail);
     const value = {
       ...profile,
       email: normalizedEmail,
       version: 1,
       updatedAt: new Date().toISOString(),
       schedules: readSchedules(normalizedEmail),
+      completedCourses: normalizeCompletedCourses(
+        Object.hasOwn(profile || {}, "completedCourses") ? profile.completedCourses : existing?.completedCourses,
+      ),
     };
     if (!completeProfile(value)) return null;
     try {
@@ -385,6 +492,7 @@
       workload: profile.workload,
       startYear: profile.startYear,
       graduationYear: profile.graduationYear,
+      completedCourses: normalizeCompletedCourses(profile.completedCourses),
       tourCompleted: Boolean(profile.tourCompleted),
       completedAt: profile.completedAt,
     };
@@ -396,6 +504,9 @@
     const value = {
       ...profile,
       schedules: current?.schedules || {},
+      completedCourses: Array.isArray(profile.completedCourses)
+        ? normalizeCompletedCourses(profile.completedCourses)
+        : normalizeCompletedCourses(current?.completedCourses),
       version: 1,
       email,
       updatedAt: new Date().toISOString(),
@@ -508,6 +619,7 @@
     WORKLOAD_OPTIONS,
     SCHOOL_DEPTS,
     MIAMI_SCHOOL_DEPTS,
+    GRADE_OPTIONS,
     normalizeEmail,
     institutionForEmail,
     institutionLabel,
@@ -520,6 +632,10 @@
     readDraft,
     read,
     save,
+    readAcademicRecord,
+    saveAcademicRecord,
+    normalizeCompletedCourses,
+    academicSummary,
     readSchedules,
     saveSchedule,
     cacheSchedules,

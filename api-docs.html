@@ -231,7 +231,7 @@
         <span class="eyebrow">ANTIVERGIL SITE INTELLIGENCE</span>
         <h1>API &amp; Site Tools</h1>
         <p>Connect your own model and use Antivergil's verified course, schedule, calendar, Plaza, and interface capabilities through one assistant endpoint.</p>
-        <div class="hero-meta"><span class="badge"><strong>25</strong> registered tools</span><span class="badge">User-owned API key</span><span class="badge">Server-side encryption</span><span class="badge">OpenAI-compatible providers</span></div>
+        <div class="hero-meta"><span class="badge"><strong>26</strong> registered tools</span><span class="badge">User-owned API key</span><span class="badge">Server-side encryption</span><span class="badge">OpenAI-compatible providers</span></div>
       </section>
 
       <section class="section" id="overview">
@@ -322,11 +322,11 @@ Content-Type: application/json
         tools: [
           ["navigate", "navigate({ page })", "Open a top-level Antivergil page such as Browse, Calendar, Plaza, or Profile."],
           ["search_courses", "search_courses({ query })", "Open the visible course search page for a concise course, topic, department, or instructor query."],
-          ["query_courses", "query_courses({ query, limit })", "Read structured matching catalog records without leaving the current page."],
-          ["get_course_details", "get_course_details({ code, classId })", "Read exact sections, meeting times, instructors, enrollment, restrictions, and descriptions."],
-          ["list_catalog_departments", "list_catalog_departments({})", "List every loaded department and its available catalog entry count."],
-          ["browse_catalog_department", "browse_catalog_department({ department, offset, limit })", "Page through a department without requiring keyword search."],
-          ["open_browse_department", "open_browse_department({ department })", "Open Browse with a department filter already applied."],
+          ["query_courses", "query_courses({ query, limit, term? })", "Search all historical terms by default and return the semesters where each matching course appears."],
+          ["get_course_details", "get_course_details({ code, classId, term? })", "Read exact sections from the latest matching term or a specified semester."],
+          ["list_catalog_departments", "list_catalog_departments({ term? })", "List departments across all history or one specified semester."],
+          ["browse_catalog_department", "browse_catalog_department({ department, term?, offset, limit })", "Page through a department across history or one specified semester."],
+          ["open_browse_department", "open_browse_department({ department, term? })", "Open Browse with a department and term already applied."],
           ["open_instructor_page", "open_instructor_page({ name })", "Open an instructor's teaching profile by full name."]
         ]
       },
@@ -334,6 +334,7 @@ Content-Type: application/json
         id: "group-schedule",
         title: "Schedule",
         tools: [
+          ["read_academic_record", "read_academic_record({})", "Read all saved completed courses, grades, credits, terms, and the calculated cumulative GPA."],
           ["read_schedule", "read_schedule({})", "Read the user's current schedule and deterministic meeting conflicts."],
           ["add_course_to_schedule", "add_course_to_schedule({ code, classId? })", "Add one section to the schedule and automatically render its weekly calendar meetings."],
           ["add_courses_to_schedule", "add_courses_to_schedule({ courses })", "Add up to 12 courses in one confirmation and update the whole course calendar."],

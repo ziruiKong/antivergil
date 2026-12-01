@@ -150,6 +150,7 @@ const state = {
   term: "2027-Spring",
   schedule: [],            // 加入课表的 section 对象
   taken: [],               // 已修课程号
+  completedCourses: [],    // 已修课程、成绩、学分与学期
   planBuckets: [[], [], [], [], [], [], [], []],  // 8 个学期
   planTarget: 0,
   planTemplate: "IEOR (sample)",
@@ -193,6 +194,8 @@ window.AntivergilSchool = {
   label: () => SCHOOL_INFO[state.school]?.label || "Columbia",
   term: () => state.term,
   scheduleTerm: () => scheduleTermKey(),
+  catalogTerms: () => [...new Set(SEMESTERS.map((item) => item.term).filter(Boolean))].sort(),
+  historicalTermCount: () => SEMESTERS.filter((item) => !item.custom && /^\d{4}-/.test(item.term || "")).length,
 };
 
 let instructorIndexCache = null;
@@ -206,6 +209,63 @@ function currentProfile() {
 
 function savedCourseSchedules() {
   return authUser ? window.AntivergilProfile?.readSchedules(authUser.email) || {} : {};
+}
+
+let academicCatalogCache = null;
+
+function academicCatalogCourses() {
+  if (academicCatalogCache) return academicCatalogCache;
+  const unique = new Map();
+  for (const rows of [...Object.values(TERM_DATA), state.courses]) {
+    for (const course of Array.isArray(rows) ? rows : []) {
+      const code = normCode(course?.code || "");
+      if (!code || unique.has(code)) continue;
+      const credits = Number(course.minPoints ?? course.points ?? course.section?.points ?? 3);
+      unique.set(code, {
+        code,
+        title: String(course.title || "").trim(),
+        credits: Number.isFinite(credits) && credits >= 0 && credits <= 12 ? credits : 3,
+      });
+    }
+  }
+  academicCatalogCache = [...unique.values()];
+  return academicCatalogCache;
+}
+
+function lookupAcademicCourse(code) {
+  const key = normCode(code);
+  return academicCatalogCourses().find((course) => normCode(course.code) === key) || null;
+}
+
+function restoreAcademicRecord() {
+  const record = authUser
+    ? window.AntivergilProfile?.readAcademicRecord?.(authUser.email)
+    : null;
+  state.completedCourses = Array.isArray(record?.completedCourses) ? record.completedCourses : [];
+  state.taken = [...new Set(state.completedCourses.map((course) => normCode(course.code)).filter(Boolean))];
+}
+
+async function saveAcademicRecord(courses) {
+  if (!authUser?.email) throw new Error("Sign in to save your academic record.");
+  const saved = window.AntivergilProfile?.saveAcademicRecord?.(authUser.email, courses);
+  if (!saved) throw new Error("Your academic record could not be saved.");
+  state.completedCourses = saved.completedCourses;
+  state.taken = [...new Set(saved.completedCourses.map((course) => normCode(course.code)).filter(Boolean))];
+  renderTaken();
+  if (document.body.dataset.view === "planner") renderPlanner();
+  let synced = false;
+  if (window.AntivergilScheduleCloud?.enabled && window.AntivergilScheduleCloud?.profile) {
+    try {
+      await window.AntivergilScheduleCloud.profile(
+        authUser,
+        window.AntivergilProfile?.cloudPayload?.(saved.profile),
+      );
+      synced = true;
+    } catch (error) {
+      console.warn("Academic record was saved locally but could not sync.", error);
+    }
+  }
+  return { ...saved, synced };
 }
 
 function restoreProfileSchedule() {
@@ -1295,6 +1355,8 @@ function setTerm(term) {
 }
 
 const termBundleLoading = new Map();
+const COURSE_HISTORY_INDEX_VERSION = "course-history-20261201-1";
+let courseHistoryIndexPromise = null;
 
 /** 按需加载本地打包的学期数据（完整课表 + 选课记录）。 */
 function loadTermBundle(term) {
@@ -1321,6 +1383,59 @@ function loadTermBundle(term) {
   });
   termBundleLoading.set(term, p);
   return p;
+}
+
+function loadCourseHistoryIndex() {
+  if (window.ANTIVERGIL_COURSE_HISTORY?.version) {
+    return Promise.resolve(window.ANTIVERGIL_COURSE_HISTORY);
+  }
+  if (courseHistoryIndexPromise) return courseHistoryIndexPromise;
+  courseHistoryIndexPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = `data/course-history-index.js?v=${COURSE_HISTORY_INDEX_VERSION}`;
+    script.onload = () => {
+      const index = window.ANTIVERGIL_COURSE_HISTORY;
+      if (!index?.courses?.length) {
+        courseHistoryIndexPromise = null;
+        reject(new Error("The historical course index is unavailable."));
+        return;
+      }
+      resolve(index);
+    };
+    script.onerror = () => {
+      courseHistoryIndexPromise = null;
+      reject(new Error("The historical course index could not be loaded."));
+    };
+    document.head.append(script);
+  });
+  return courseHistoryIndexPromise;
+}
+
+function historyTermsFromMask(index, mask) {
+  return (index.terms || []).filter((_, termIndex) => (mask & (2 ** termIndex)) !== 0);
+}
+
+function normalizedTermKey(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+async function resolveAiCatalogTerm(term = "") {
+  const value = String(term || "").trim();
+  if (!value || /^(?:all|history|all-history)$/i.test(value)) return "";
+  const index = state.school === "columbia" ? await loadCourseHistoryIndex() : null;
+  const terms = [...new Set([...(index?.terms || []), ...SEMESTERS.map((item) => item.term).filter(Boolean)])];
+  const key = normalizedTermKey(value);
+  const match = terms.find((item) => normalizedTermKey(item) === key)
+    || terms.find((item) => normalizedTermKey(item).includes(key));
+  if (!match) throw new Error(`Course term “${value}” is not available.`);
+  return match;
+}
+
+async function aiCatalogRowsForTerm(term = "") {
+  if (!term) return null;
+  const loaded = await loadTermBundle(term);
+  if (!loaded?.length) throw new Error(`No course data is available for ${term}.`);
+  return loaded;
 }
 
 function renderSchoolSwitch() {
@@ -1358,6 +1473,7 @@ async function activateSchool(school, { initial = false } = {}) {
   state.school = school;
   TERM_DATA = school === "miami" ? OXFORD_TERM_DATA : COLUMBIA_TERM_DATA;
   SEMESTERS = school === "miami" ? OXFORD_SEMESTERS : COLUMBIA_SEMESTERS;
+  academicCatalogCache = null;
 
   renderSchoolSwitch();
   document.title = school === "miami" ? "Antivergil · Miami Oxford" : "Antivergil";
@@ -6225,76 +6341,202 @@ function aiCourseBrowseSummary(course) {
   };
 }
 
-function aiSearchCatalog({ query = "", limit = 10 } = {}) {
-  const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
-  const max = Math.max(1, Math.min(20, Number(limit) || 10));
-  return state.courses
-    .filter((course) => profileAllowsCourse(course.code))
-    .filter((course) => {
-      if (!words.length) return true;
-      const haystack = `${course.code} ${course.title} ${course.instructor} ${course.dept} ${course.desc}`.toLowerCase();
-      return words.every((word) => haystack.includes(word));
-    })
-    .slice(0, max)
-    .map(aiCourseSummary);
-}
-
-function aiListCatalogDepartments() {
-  const departments = new Map();
-  for (const course of state.courses) {
-    if (!profileAllowsCourse(course.code)) continue;
-    const code = String(course.deptCode || "").toUpperCase();
-    if (!code) continue;
-    const current = departments.get(code) || {
-      code,
-      name: String(course.dept || code).replace(/\s*\([^)]*\)\s*$/, ""),
-      courseCount: 0,
-    };
-    current.courseCount += 1;
-    departments.set(code, current);
-  }
-  return [...departments.values()].sort((a, b) => a.name.localeCompare(b.name) || a.code.localeCompare(b.code));
-}
-
-function aiBrowseCatalogDepartment({ department = "", offset = 0, limit = 40 } = {}) {
-  const target = String(department || "").trim().toUpperCase();
-  if (!target) throw new Error("Choose a department code or name.");
-  const departments = aiListCatalogDepartments();
-  const match = departments.find((item) =>
-    item.code === target || item.name.toUpperCase() === target
-    || item.name.toUpperCase().includes(target));
-  if (!match) throw new Error("That department was not found in the loaded catalog.");
-  const courses = state.courses.filter((course) =>
-    profileAllowsCourse(course.code) && String(course.deptCode || "").toUpperCase() === match.code);
-  const start = Math.max(0, Number(offset) || 0);
-  const count = Math.max(1, Math.min(100, Number(limit) || 40));
+function historicalCourseSummary(entry, index) {
+  const [code, title, department, departmentName, instructors, mask] = entry;
+  const terms = historyTermsFromMask(index, mask);
   return {
-    department: match,
-    total: courses.length,
-    offset: start,
-    nextOffset: start + count < courses.length ? start + count : null,
-    courses: courses.slice(start, start + count).map(aiCourseBrowseSummary),
+    code,
+    title,
+    department,
+    departmentName,
+    instructors: Array.isArray(instructors) ? instructors : [],
+    terms,
+    latestTerm: terms.at(-1) || "",
+    termCount: terms.length,
   };
 }
 
-function aiOpenBrowseDepartment({ department = "" } = {}) {
-  const result = aiBrowseCatalogDepartment({ department, offset: 0, limit: 1 });
+function historicalCourseScore(entry, query) {
+  const [code, title, department, departmentName, instructors] = entry;
+  const queryKey = normalizedEligibilityText(query);
+  const codeKey = normalizedEligibilityText(code);
+  const titleKey = normalizedEligibilityText(title);
+  const instructorKey = normalizedEligibilityText((instructors || []).join(" "));
+  const departmentKey = normalizedEligibilityText(`${departmentName || ""} ${department || ""}`);
+  const tokens = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+  const haystack = `${code} ${title} ${departmentName} ${(instructors || []).join(" ")}`.toLowerCase();
+  if (!tokens.every((token) => haystack.includes(token))) return -1;
+  let score = 0;
+  if (codeKey === queryKey) score += 2000;
+  else if (codeKey.startsWith(queryKey)) score += 1200;
+  else if (codeKey.includes(queryKey)) score += 900;
+  if (titleKey === queryKey) score += 800;
+  else if (titleKey.startsWith(queryKey)) score += 500;
+  else if (titleKey.includes(queryKey)) score += 300;
+  if (instructorKey.includes(queryKey)) score += 240;
+  if (departmentKey.includes(queryKey)) score += 120;
+  score += tokens.reduce((total, token) => total + (haystack.includes(token) ? 40 : 0), 0);
+  return score;
+}
+
+async function aiSearchCatalog({ query = "", limit = 10, term = "all" } = {}) {
+  const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+  const max = Math.max(1, Math.min(20, Number(limit) || 10));
+  const resolvedTerm = await resolveAiCatalogTerm(term);
+  if (resolvedTerm) {
+    const courses = await aiCatalogRowsForTerm(resolvedTerm);
+    return courses
+      .filter((course) => profileAllowsCourse(course.code))
+      .filter((course) => {
+        if (!words.length) return true;
+        const haystack = `${course.code} ${course.title} ${course.instructor} ${course.dept} ${course.desc}`.toLowerCase();
+        return words.every((word) => haystack.includes(word));
+      })
+      .slice(0, max)
+      .map((course) => ({ ...aiCourseSummary(course), term: resolvedTerm }));
+  }
+  if (state.school !== "columbia") {
+    return state.courses
+      .filter((course) => profileAllowsCourse(course.code))
+      .filter((course) => {
+        if (!words.length) return true;
+        const haystack = `${course.code} ${course.title} ${course.instructor} ${course.dept} ${course.desc}`.toLowerCase();
+        return words.every((word) => haystack.includes(word));
+      })
+      .slice(0, max)
+      .map((course) => ({ ...aiCourseSummary(course), term: state.term }));
+  }
+  const index = await loadCourseHistoryIndex();
+  return index.courses
+    .map((entry) => ({ entry, score: historicalCourseScore(entry, query) }))
+    .filter(({ score }) => score >= 0)
+    .sort((left, right) => right.score - left.score || left.entry[0].localeCompare(right.entry[0]))
+    .slice(0, max)
+    .map(({ entry }) => historicalCourseSummary(entry, index));
+}
+
+async function aiListCatalogDepartments({ term = "all" } = {}) {
+  const resolvedTerm = await resolveAiCatalogTerm(term);
+  const departments = new Map();
+  if (resolvedTerm) {
+    const courses = await aiCatalogRowsForTerm(resolvedTerm);
+    const seen = new Set();
+    for (const course of courses) {
+      if (!profileAllowsCourse(course.code)) continue;
+      const code = String(course.deptCode || "").toUpperCase();
+      const courseKey = `${code}:${normCode(course.code)}`;
+      if (!code || seen.has(courseKey)) continue;
+      seen.add(courseKey);
+      const current = departments.get(code) || {
+        code,
+        name: String(course.dept || code).replace(/\s*\([^)]*\)\s*$/, ""),
+        courseCount: 0,
+        terms: [resolvedTerm],
+      };
+      current.courseCount += 1;
+      departments.set(code, current);
+    }
+  } else if (state.school === "columbia") {
+    const index = await loadCourseHistoryIndex();
+    for (const entry of index.courses) {
+      const [courseCode, , code, name, , mask] = entry;
+      if (!code || !profileAllowsCourse(courseCode)) continue;
+      const current = departments.get(code) || {
+        code,
+        name: name || code,
+        courseCount: 0,
+        terms: new Set(),
+      };
+      current.courseCount += 1;
+      for (const courseTerm of historyTermsFromMask(index, mask)) current.terms.add(courseTerm);
+      departments.set(code, current);
+    }
+    for (const item of departments.values()) item.terms = [...item.terms].sort();
+  } else {
+    return aiListCatalogDepartments({ term: state.term });
+  }
+  return [...departments.values()]
+    .sort((a, b) => a.name.localeCompare(b.name) || a.code.localeCompare(b.code));
+}
+
+async function aiBrowseCatalogDepartment({ department = "", offset = 0, limit = 40, term = "all" } = {}) {
+  const target = String(department || "").trim().toUpperCase();
+  if (!target) throw new Error("Choose a department code or name.");
+  const resolvedTerm = await resolveAiCatalogTerm(term);
+  const departments = await aiListCatalogDepartments({ term: resolvedTerm || "all" });
+  const match = departments.find((item) =>
+    item.code === target || item.name.toUpperCase() === target
+    || item.name.toUpperCase().includes(target));
+  if (!match) throw new Error("That department was not found in the selected catalog coverage.");
+  const start = Math.max(0, Number(offset) || 0);
+  const count = Math.max(1, Math.min(100, Number(limit) || 40));
+  let courses;
+  if (resolvedTerm) {
+    const rows = await aiCatalogRowsForTerm(resolvedTerm);
+    courses = rows
+      .filter((course) => profileAllowsCourse(course.code) && String(course.deptCode || "").toUpperCase() === match.code)
+      .map((course) => ({ ...aiCourseBrowseSummary(course), term: resolvedTerm }));
+  } else {
+    const index = await loadCourseHistoryIndex();
+    courses = index.courses
+      .filter((entry) => entry[2] === match.code && profileAllowsCourse(entry[0]))
+      .map((entry) => historicalCourseSummary(entry, index));
+  }
+  return {
+    department: match,
+    term: resolvedTerm || "all",
+    total: courses.length,
+    offset: start,
+    nextOffset: start + count < courses.length ? start + count : null,
+    courses: courses.slice(start, start + count),
+  };
+}
+
+async function aiOpenBrowseDepartment({ department = "", term = "" } = {}) {
+  const resolvedTerm = await resolveAiCatalogTerm(term);
+  const uiTerm = resolvedTerm || state.term;
+  if (uiTerm !== state.term) await selectTerm(uiTerm);
+  const result = await aiBrowseCatalogDepartment({ department, offset: 0, limit: 1, term: uiTerm });
   state.filters = { ...state.filters, scope: "all", dept: result.department.code };
   state.browsePage = 0;
   buildFilters();
   renderBrowse();
   switchView("browse");
-  return `Opened Browse for ${result.department.name} (${result.department.code}), ${result.total} catalog entries.`;
+  return `Opened Browse for ${result.department.name} (${result.department.code}) in ${uiTerm}, ${result.total} catalog entries.`;
 }
 
-function aiGetCourseDetails({ code = "", classId = "" } = {}) {
+async function aiGetCourseDetails({ code = "", classId = "", term = "" } = {}) {
   const normalized = normCode(code);
   if (!normalized && !classId) throw new Error("Provide a course code or class ID.");
-  const matches = state.courses.filter((course) =>
+  let resolvedTerm = await resolveAiCatalogTerm(term);
+  let availableTerms = [];
+  if (!resolvedTerm && normalized && state.school === "columbia") {
+    const index = await loadCourseHistoryIndex();
+    const entry = index.courses.find((course) => course[0] === normalized);
+    if (!entry) throw new Error("That course was not found in the historical catalog.");
+    availableTerms = historyTermsFromMask(index, entry[5]);
+    resolvedTerm = availableTerms.at(-1) || "";
+  }
+  if (!resolvedTerm && classId) {
+    const embedded = String(classId).match(/-(\d{4})([1-4])(?:-|$)/);
+    if (embedded) {
+      const season = ({ 1: "Spring", 2: "Summer", 3: "Fall", 4: "Winter" })[embedded[2]];
+      resolvedTerm = await resolveAiCatalogTerm(`${embedded[1]}-${season}`);
+    }
+  }
+  if (!resolvedTerm) resolvedTerm = state.term;
+  const courses = await aiCatalogRowsForTerm(resolvedTerm);
+  const matches = courses.filter((course) =>
     (classId && course.classId === classId)
     || (normalized && normCode(course.code) === normalized));
-  if (!matches.length) throw new Error("That course was not found in the loaded catalog.");
-  return matches.map(aiCourseSummary);
+  if (!matches.length) {
+    throw new Error(`That course was not found in ${resolvedTerm}. Use query_courses to see its available terms.`);
+  }
+  return matches.map((course) => ({
+    ...aiCourseSummary(course),
+    term: resolvedTerm,
+    availableTerms: availableTerms.length ? availableTerms : [resolvedTerm],
+  }));
 }
 
 function aiReadSchedule() {
@@ -6311,6 +6553,22 @@ function aiReadSchedule() {
       location: course.location || "",
     })),
     conflicts: conflicts().map(([a, b]) => ({ a: a.code, b: b.code })),
+  };
+}
+
+function aiReadAcademicRecord() {
+  const record = authUser?.email
+    ? window.AntivergilProfile?.readAcademicRecord?.(authUser.email)
+    : null;
+  return record || {
+    completedCourses: [],
+    gpa: null,
+    gpaCredits: 0,
+    attemptedCredits: 0,
+    earnedCredits: 0,
+    gradedCourses: 0,
+    totalCourses: 0,
+    scale: "4.30",
   };
 }
 
@@ -6349,6 +6607,7 @@ window.AntivergilSiteAI = {
   openBrowseDepartment: aiOpenBrowseDepartment,
   getCourseDetails: aiGetCourseDetails,
   readSchedule: aiReadSchedule,
+  readAcademicRecord: aiReadAcademicRecord,
   addCourse: aiAddCourse,
   removeCourse: aiRemoveCourse,
   openInstructorPage: aiOpenInstructorPage,
@@ -7788,7 +8047,7 @@ function avatarFrameStyle(avatarUrl) {
   return [
     `--avatar-x:${frame.x}%`,
     `--avatar-y:${frame.y}%`,
-    frame.background ? `--avatar-background:${frame.background}` : "",
+    frame.background && frame.background !== "transparent" ? `--avatar-background:${frame.background}` : "",
   ].filter(Boolean).join(";");
 }
 
@@ -7868,8 +8127,12 @@ function hydrateRemoteProfile() {
       }
       if (!result?.profile) return false;
       const restored = window.AntivergilProfile?.rememberRemote?.(result.profile, authUser.email);
-      if (restored) renderRailBrand();
+      if (restored) {
+        restoreAcademicRecord();
+        renderRailBrand();
+      }
       if (restored && document.body.dataset.view === "me") renderMyPage();
+      else if (restored && document.body.dataset.view === "planner") renderPlanner();
       return Boolean(restored);
     })
     .catch(() => false)
@@ -7905,6 +8168,208 @@ async function hydrateProfilePlazaActivity() {
     if (requestId !== profilePlazaActivityRequest) return;
     list.innerHTML = '<div class="my-panel-empty">Plaza activity is unavailable right now.</div>';
   }
+}
+
+function academicGradeOptions(selected = "A") {
+  return (window.AntivergilProfile?.GRADE_OPTIONS || [])
+    .map((grade) => `<option value="${esc(grade.id)}"${grade.id === selected ? " selected" : ""}>${esc(grade.id)}${grade.points == null ? " · no GPA" : ""}</option>`)
+    .join("");
+}
+
+function academicRecordMarkup() {
+  const summary = window.AntivergilProfile?.academicSummary?.(state.completedCourses) || {
+    gpa: null,
+    gpaCredits: 0,
+    earnedCredits: 0,
+    gradedCourses: 0,
+    totalCourses: state.completedCourses.length,
+    scale: "4.30",
+  };
+  const courses = Array.isArray(state.completedCourses) ? state.completedCourses : [];
+  return `<section class="my-panel my-academic-panel">
+    <div class="my-academic-head">
+      <div>
+        <span class="my-profile-overline">Academic record</span>
+        <h2>Completed courses</h2>
+        <p>Your saved grades and credits are used by prerequisite checks, planning, and the site assistant. GPA is a calculated estimate, not an official transcript.</p>
+      </div>
+      <div class="my-gpa-summary" aria-label="Cumulative GPA">
+        <span>Cumulative GPA</span>
+        <b>${summary.gpa == null ? "—" : Number(summary.gpa).toFixed(2)}</b>
+        <small>${summary.gpaCredits ? `${summary.gpaCredits} GPA credits · ${summary.scale} scale` : `No graded credits yet · ${summary.scale} scale`}</small>
+      </div>
+    </div>
+    <form class="my-academic-form" data-completed-course-form>
+      <div class="my-academic-code-field">
+        <label for="my-academic-code">Course code</label>
+        <input id="my-academic-code" name="code" required maxlength="24" autocomplete="off" placeholder="e.g. COMS W1004">
+        <div class="my-academic-course-results" data-academic-course-results role="listbox" hidden></div>
+      </div>
+      <label>Course title<input name="title" maxlength="180" placeholder="Optional title"></label>
+      <label>Grade<select name="grade">${academicGradeOptions()}</select></label>
+      <label>Credits<input name="credits" type="number" min="0" max="12" step="0.5" value="3" required></label>
+      <label>Term<input name="term" maxlength="32" placeholder="e.g. 2025-Fall"></label>
+      <button type="submit">Add course</button>
+    </form>
+    <p class="my-academic-message" data-academic-message role="status" hidden></p>
+    <div class="my-academic-meta">
+      <span>${summary.totalCourses} ${summary.totalCourses === 1 ? "course" : "courses"}</span>
+      <span>${summary.earnedCredits} credits earned</span>
+      <span>${summary.gradedCourses} grades included</span>
+      <span>P / NP / W / AUD / IP excluded from GPA</span>
+    </div>
+    ${courses.length ? `<div class="my-completed-course-list">${courses.map((course) => `
+      <div class="my-completed-course-row">
+        <button type="button" class="my-completed-course-open" data-academic-course-open="${esc(course.code)}">
+          <b>${esc(course.code)}</b>
+          <span>${esc(course.title || "Course title not saved")}</span>
+          ${course.term ? `<small>${esc(course.term)}</small>` : ""}
+        </button>
+        <label><span>Grade</span><select data-academic-grade="${esc(course.code)}">${academicGradeOptions(course.grade)}</select></label>
+        <label><span>Credits</span><input data-academic-credits="${esc(course.code)}" type="number" min="0" max="12" step="0.5" value="${esc(course.credits)}"></label>
+        <button type="button" class="my-completed-course-remove" data-academic-remove="${esc(course.code)}" aria-label="Remove ${esc(course.code)} from academic record" title="Remove">×</button>
+      </div>`).join("")}</div>`
+      : '<div class="dept-empty my-empty"><b>No completed courses saved.</b><span>Add your first course above to calculate GPA and improve planning.</span></div>'}
+  </section>`;
+}
+
+function bindAcademicRecordPanel(host) {
+  const form = host.querySelector("[data-completed-course-form]");
+  if (!form) return;
+  const message = host.querySelector("[data-academic-message]");
+  const codeInput = form.elements.code;
+  const titleInput = form.elements.title;
+  const creditsInput = form.elements.credits;
+  const results = host.querySelector("[data-academic-course-results]");
+  const setMessage = (text) => {
+    if (!message) return;
+    message.textContent = text || "";
+    message.hidden = !text;
+  };
+  const chooseCourse = (course) => {
+    if (!course) return;
+    codeInput.value = course.code;
+    titleInput.value = course.title || titleInput.value;
+    creditsInput.value = String(course.credits ?? 3);
+    if (results) results.hidden = true;
+    titleInput.focus();
+  };
+  const renderCourseResults = () => {
+    if (!results) return;
+    const query = String(codeInput.value || "").trim().toLowerCase();
+    const queryKey = normCode(query);
+    if (query.length < 2) {
+      results.hidden = true;
+      results.innerHTML = "";
+      return;
+    }
+    const matches = academicCatalogCourses()
+      .map((course) => ({
+        course,
+        score: normCode(course.code) === queryKey ? 1000
+          : normCode(course.code).startsWith(queryKey) ? 600
+            : normCode(course.code).includes(queryKey) ? 400
+              : course.title.toLowerCase().includes(query) ? 200 : 0,
+      }))
+      .filter((item) => item.score > 0)
+      .sort((left, right) => right.score - left.score || left.course.code.localeCompare(right.course.code))
+      .slice(0, 8)
+      .map((item) => item.course);
+    results.innerHTML = matches.length
+      ? matches.map((course) => `<button type="button" role="option" data-academic-course-code="${esc(course.code)}" data-academic-course-title="${esc(course.title)}" data-academic-course-credits="${esc(course.credits)}"><b>${esc(course.code)}</b><span>${esc(course.title || "Course")}</span><small>${esc(course.credits)} cr</small></button>`).join("")
+      : '<p>No matching course. You can still enter it manually.</p>';
+    results.hidden = false;
+    results.querySelectorAll("[data-academic-course-code]").forEach((button) => {
+      button.addEventListener("click", () => chooseCourse({
+        code: button.dataset.academicCourseCode,
+        title: button.dataset.academicCourseTitle,
+        credits: Number(button.dataset.academicCourseCredits) || 3,
+      }));
+    });
+  };
+  codeInput.addEventListener("input", renderCourseResults);
+  codeInput.addEventListener("change", () => {
+    const match = lookupAcademicCourse(codeInput.value);
+    if (!match) return;
+    if (!titleInput.value.trim()) titleInput.value = match.title;
+    if (Number(creditsInput.value) === 3) creditsInput.value = String(match.credits);
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const code = normCode(data.get("code"));
+    if (!code) {
+      setMessage("Enter a course code.");
+      codeInput.focus();
+      return;
+    }
+    const entry = {
+      code,
+      title: String(data.get("title") || "").trim() || lookupAcademicCourse(code)?.title || "",
+      grade: String(data.get("grade") || "A"),
+      credits: Number(data.get("credits")),
+      term: String(data.get("term") || "").trim(),
+      updatedAt: new Date().toISOString(),
+    };
+    const next = [entry, ...state.completedCourses.filter((course) => normCode(course.code) !== code)];
+    try {
+      const saved = await saveAcademicRecord(next);
+      renderMyPage();
+      toast(saved.synced ? `${code} added and synced.` : `${code} saved to your profile.`);
+    } catch (error) {
+      setMessage(error.message || "The course could not be saved.");
+    }
+  });
+  host.querySelectorAll("[data-academic-grade]").forEach((select) => {
+    select.addEventListener("change", async () => {
+      const code = normCode(select.dataset.academicGrade);
+      const next = state.completedCourses.map((course) => normCode(course.code) === code
+        ? { ...course, grade: select.value, updatedAt: new Date().toISOString() }
+        : course);
+      try {
+        await saveAcademicRecord(next);
+        renderMyPage();
+        toast(`${code} grade updated.`);
+      } catch (error) {
+        toast(error.message || "The grade could not be saved.");
+      }
+    });
+  });
+  host.querySelectorAll("[data-academic-credits]").forEach((input) => {
+    input.addEventListener("change", async () => {
+      const code = normCode(input.dataset.academicCredits);
+      const next = state.completedCourses.map((course) => normCode(course.code) === code
+        ? { ...course, credits: Number(input.value), updatedAt: new Date().toISOString() }
+        : course);
+      try {
+        await saveAcademicRecord(next);
+        renderMyPage();
+        toast(`${code} credits updated.`);
+      } catch (error) {
+        toast(error.message || "The credits could not be saved.");
+      }
+    });
+  });
+  host.querySelectorAll("[data-academic-remove]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const code = normCode(button.dataset.academicRemove);
+      const next = state.completedCourses.filter((course) => normCode(course.code) !== code);
+      try {
+        await saveAcademicRecord(next);
+        renderMyPage();
+        toast(`${code} removed from your academic record.`);
+      } catch (error) {
+        toast(error.message || "The course could not be removed.");
+      }
+    });
+  });
+  host.querySelectorAll("[data-academic-course-open]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const code = normCode(button.dataset.academicCourseOpen);
+      if (state.courses.some((course) => normCode(course.code) === code)) openCourse(code);
+      else location.assign(`/search/?q=${encodeURIComponent(code)}`);
+    });
+  });
 }
 
 function renderMyPage() {
@@ -7993,6 +8458,7 @@ function renderMyPage() {
     </div>
     <div id="my-friends-mount"></div>
     <div class="my-grid">
+      ${academicRecordMarkup()}
       <section class="my-panel my-schedule-panel">
         <div class="my-panel-head"><h2 aria-label="Scheduled courses">Courses</h2><span>${esc(termShort(state.term))}</span></div>
         ${state.schedule.length ? `<div class="my-course-list">${state.schedule.map((section, index) =>
@@ -8040,6 +8506,7 @@ function renderMyPage() {
   syncProfileRecord();
   host.querySelector("[data-open-avatar-builder]")?.addEventListener("click", () => openAvatarBuilder());
   host.querySelector("[data-edit-display-name]")?.addEventListener("click", openDisplayNameEditor);
+  bindAcademicRecordPanel(host);
   host.querySelector("[data-copy-profile-friend-code]")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const code = String(window.CampusSocial?.getFriendCode?.() || "");
@@ -9798,6 +10265,7 @@ async function init() {
   }
   if (studentSchool() === "columbia") loadCustomTerms();
   await activateSchool(studentSchool(), { initial: true });
+  restoreAcademicRecord();
   window.CampusSocial?.setAccount(authUser, state.term);
   if (window.AntivergilScheduleCloud?.enabled) {
     const refreshVisibleSchedule = () => {
@@ -9820,11 +10288,6 @@ async function init() {
   renderTaken();
   bindGlobal();
   bindDataFreshness();
-  // 预填一个示例：便于演示推荐
-  if (!state.taken.length) {
-    state.taken = ["COMS W1004"];
-    renderTaken();
-  }
   const initialEntry = currentViewEntry();
   const legacyQuery = (location.hash || "").includes("?")
     ? location.hash.slice(location.hash.indexOf("?") + 1)

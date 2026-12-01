@@ -2,7 +2,8 @@
   "name": "antivergil",
   "private": true,
   "scripts": {
-    "build": "node build-site.mjs"
+    "build": "node build-site.mjs",
+    "build:course-index": "node build-course-index.mjs"
   },
   "dependencies": {
     "@netlify/database": "2.0.4",

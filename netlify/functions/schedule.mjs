@@ -83,6 +83,41 @@ function safeAvatarUrl(value) {
   }
 }
 
+const completedGradeIds = new Set(["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F", "P", "CR", "NP", "W", "AUD", "IP"]);
+
+function cleanCompletedCourses(value) {
+  if (!Array.isArray(value)) return [];
+  const unique = new Set();
+  const courses = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const code = typeof item.code === "string"
+      ? item.code.normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 24).toUpperCase()
+      : "";
+    const grade = typeof item.grade === "string" ? item.grade.normalize("NFKC").trim().toUpperCase() : "";
+    const credits = Number(item.credits);
+    if (!code || !/[A-Z]/.test(code) || !completedGradeIds.has(grade)
+      || !Number.isFinite(credits) || credits < 0 || credits > 12 || unique.has(code)) continue;
+    unique.add(code);
+    courses.push({
+      code,
+      title: typeof item.title === "string"
+        ? item.title.normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 180)
+        : "",
+      grade,
+      credits: Math.round(credits * 2) / 2,
+      term: typeof item.term === "string"
+        ? item.term.normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 32)
+        : "",
+      updatedAt: typeof item.updatedAt === "string" && !Number.isNaN(Date.parse(item.updatedAt))
+        ? new Date(item.updatedAt).toISOString()
+        : new Date().toISOString(),
+    });
+    if (courses.length === 200) break;
+  }
+  return courses;
+}
+
 function cleanProfile(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const stage = ["undergraduate", "graduate"].includes(value.stage) ? value.stage : "";
@@ -113,6 +148,7 @@ function cleanProfile(value) {
     workload,
     startYear,
     graduationYear,
+    ...(Array.isArray(value.completedCourses) ? { completedCourses: cleanCompletedCourses(value.completedCourses) } : {}),
     tourCompleted: Boolean(value.tourCompleted),
     completedAt: typeof value.completedAt === "string" && !Number.isNaN(Date.parse(value.completedAt))
       ? new Date(value.completedAt).toISOString()
@@ -276,7 +312,7 @@ export default async function schedule(request) {
         return send({ profile: saved?.profile || null, updatedAt: saved?.updatedAt || null });
       }
       if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
-      if (Number(request.headers.get("content-length")) > 16000) return send({ error: "Profile is too large." }, 413);
+      if (Number(request.headers.get("content-length")) > 128000) return send({ error: "Profile is too large." }, 413);
       const body = await request.json();
       if (Object.hasOwn(body, "avatarUrl")) {
         const avatarUrl = typeof body.avatarUrl === "string" ? body.avatarUrl : "";
@@ -306,7 +342,9 @@ export default async function schedule(request) {
       if (!cleaned) return send({ error: "Complete your study profile first." }, 400);
       const [saved] = await sql`INSERT INTO campus_profiles (subject, profile)
         VALUES (${id}, ${JSON.stringify(cleaned)}::jsonb)
-        ON CONFLICT (subject) DO UPDATE SET profile = excluded.profile, updated_at = now()
+        ON CONFLICT (subject) DO UPDATE
+          SET profile = campus_profiles.profile || excluded.profile,
+              updated_at = now()
         RETURNING profile`;
       return send({ profile: saved.profile });
     }
