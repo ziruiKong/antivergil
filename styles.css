@@ -3346,7 +3346,8 @@ body[data-view="community"] #view-community #community-chat-root .community-side
   position: absolute;
   z-index: 24;
   top: 12px;
-  left: calc(clamp(220px, 22%, 300px) - 15px);
+  left: 260px;
+  transform: translateX(-50%);
   display: grid;
   width: 28px;
   height: 28px;
@@ -3387,11 +3388,11 @@ body[data-view="community"] #view-community #community-chat-root .community-layo
   pointer-events: none;
 }
 body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle {
-  left: 4px;
+  left: 17px;
 }
 @media (max-width: 720px) {
   body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle {
-    left: calc(clamp(100px, 28%, 142px) - 14px);
+    left: 35%;
   }
   body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed {
     grid-template-columns: 30px minmax(0, 1fr);
@@ -3400,7 +3401,7 @@ body[data-view="community"] #view-community #community-chat-root .community-layo
     width: 30px;
   }
   body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle {
-    left: 2px;
+    left: 15px;
   }
 }
 
