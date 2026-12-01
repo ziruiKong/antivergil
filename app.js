@@ -1025,7 +1025,7 @@ function switchView(id, opts = {}) {
       history.pushState(nextState, "", nextUrl);
     }
   }
-  if (id === "map") { initMap(); refreshMapPins(); }
+  if (id === "map") { window.CampusSocial?.setAccount(authUser, state.term); initMap(); refreshMapPins(); }
   if (id === "search") renderSearchResults();
   if (id === "instructor") renderInstructorProfile();
   if (id === "department") renderDepartmentProfile();

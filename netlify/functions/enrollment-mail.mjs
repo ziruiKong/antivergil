@@ -30,6 +30,9 @@ export async function recordEnrollment(sql, snapshot, catalog) {
 }
 
 export default async function enrollmentMail() {
+  // Automatic enrollment polling is opt-in so an idle site never keeps the
+  // database awake and consumes compute credits.
+  if (process.env.ENABLE_ENROLLMENT_MAIL !== "1") return new Response(null, { status: 204 });
   const mailConfig = aliyunMailConfig();
   if (!mailConfig) return new Response("Alibaba Mail delivery is not configured.", { status: 503 });
   const { sql } = getDatabase();
@@ -71,5 +74,3 @@ export default async function enrollmentMail() {
   }
   return new Response(null, { status: 204 });
 }
-
-export const config = { schedule: "*/15 * * * *" };

@@ -182,7 +182,7 @@
     const chatHeader = showingGroup
       ? `<header class="community-chat-head"><div class="community-chat-title">${groupAvatar(selectedGroup, "community-chat-person-avatar")}<div><b>${text(selectedGroup.name)}</b><span class="community-chat-level community-group-count">${text(selectedGroup.memberCount || selectedGroup.members?.length || 0)} members</span></div></div></header>`
       : showingFriend
-        ? `<header class="community-chat-head"><div class="community-chat-title">${personAvatar(selected, "community-chat-person-avatar")}<div><b>${text(selected.name)}</b><span class="community-chat-level">Lv. ${pointLevel(selected.points).level} · ${text(pointLevel(selected.points).label)}</span></div></div></header>`
+        ? `<header class="community-chat-head"><div class="community-chat-title">${personAvatar(selected, "community-chat-person-avatar")}<div><b>${text(selected.name)}</b></div></div></header>`
         : "";
     const chat = articleOpen
       ? releaseArticleMarkup(announcements)
@@ -1222,7 +1222,10 @@
       term = currentTerm;
       if (panel) panel.hidden = !user;
       if (changed) renderFriends();
-      if (user?.sub) refresh();
+      const socialSurfaceVisible = !find("view-community")?.hidden
+        || !find("view-map")?.hidden
+        || !find("view-me")?.hidden;
+      if (user?.sub && socialSurfaceVisible) refresh();
     },
     stop,
   };
