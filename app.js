@@ -9779,13 +9779,10 @@ function positionSearchCaret() {
   caret.hidden = !shouldShow;
   if (!shouldShow) return;
   const style = getComputedStyle(input);
-  const canvas = positionSearchCaret.canvas || (positionSearchCaret.canvas = document.createElement("canvas"));
-  const context = canvas.getContext("2d");
-  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  const textWidth = context.measureText(input.placeholder || "").width;
   const inputRect = input.getBoundingClientRect();
   const hostRect = host.getBoundingClientRect();
-  caret.style.left = `${inputRect.left - hostRect.left + textWidth + 3}px`;
+  const leftInset = Number.parseFloat(style.paddingLeft) || 0;
+  caret.style.left = `${inputRect.left - hostRect.left + leftInset + 2}px`;
 }
 
 function updateSuggestActive() {
