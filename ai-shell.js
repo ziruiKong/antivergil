@@ -1949,7 +1949,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           <input name="endpoint" type="url" value="${escapeHtml(saved.endpoint)}" placeholder="https://your-provider.example/v1/chat/completions" autocomplete="off" spellcheck="false">
         </label>
         <label class="av-ai-field is-wide av-ai-web-search" data-ai-web-search${saved.provider === "deepseek" ? "" : " hidden"}>
-          <span><input name="allowWebSearch" type="checkbox"${saved.allowWebSearch !== false ? " checked" : ""}> Allow DeepSeek Flash web search (<code>deepseek_web_search</code>)</span>
+          <span><input name="allowWebSearch" type="checkbox"${saved.allowWebSearch !== false ? " checked" : ""}> Allow DeepSeek web search with cited sources</span>
         </label>
         <label class="av-ai-field is-wide">API key<input name="apiKey" type="password" value="" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="${state.apiKey || state.hasServerKey ? "Key is saved securely — paste a new key to replace it" : "Paste your provider API key"}"></label>
       </div>

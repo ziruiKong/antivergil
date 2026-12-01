@@ -217,6 +217,53 @@ async function responseJson(response) {
   try { return JSON.parse(text); } catch { return {}; }
 }
 
+function lastUserQuery(messages) {
+  return messages
+    .filter((message) => message.role === "user")
+    .slice(-3)
+    .map((message) => typeof message.content === "string"
+      ? message.content
+      : (message.content || []).filter((part) => part.type === "text").map((part) => part.text).join(" "))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(-128);
+}
+
+async function deepSeekWebSearch(apiKey, query) {
+  const response = await fetch("https://api.deepseek.com/v1/tools/search", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      query,
+      ori_question: query,
+      count: 6,
+      need_content: true,
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const data = await responseJson(response);
+  if (!response.ok) throw providerError(response);
+  return Array.isArray(data.results) ? data.results : [];
+}
+
+function webSearchContext(results) {
+  if (!results.length) return "\n\nLIVE WEB SEARCH RESULTS:\nNo results were found.";
+  return `\n\nLIVE WEB SEARCH RESULTS (use these as external evidence and cite their URLs):\n${JSON.stringify(
+    results.map((result) => ({
+      title: result.title,
+      url: result.url,
+      site: result.site_name,
+      date: result.date || null,
+      summary: result.summary || result.snippet || "",
+      content: result.content || "",
+    })),
+  )}`;
+}
+
 async function callProvider(providerId, model, endpoint, apiKey, system, messages, maxTokens, allowWebSearch) {
   const provider = providers[providerId];
   const requestUrl = providerId === "custom" ? endpoint : provider.endpoint;
@@ -451,15 +498,24 @@ export default async function ai(request) {
       FROM campus_ai_profiles WHERE subject = ${subject}`;
     if (!row?.encryptedApiKey) return send({ error: "Save your API key in AI settings first.", hasKey: false }, 409);
     const maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : 900;
+    const apiKey = decryptSecret(row);
+    let externalContext = "";
+    if (row.provider === "deepseek" && row.allowWebSearch !== false && body?.useWebSearch === true) {
+      const query = lastUserQuery(messages);
+      if (query) {
+        const searchResults = await deepSeekWebSearch(apiKey, query);
+        externalContext = webSearchContext(searchResults);
+      }
+    }
     const result = await callProvider(
       row.provider,
       row.model,
       row.customEndpoint,
-      decryptSecret(row),
-      systemFor(action, String(body?.context || "{}"), cleanTools(body?.tools), body?.locale),
+      apiKey,
+      systemFor(action, String(body?.context || "{}"), cleanTools(body?.tools), body?.locale) + externalContext,
       messages,
       maxTokens,
-      row.allowWebSearch !== false && body?.useWebSearch === true,
+      false,
     );
     const inputTokens = Math.max(0, Math.min(10_000_000, result.usage.input));
     const outputTokens = Math.max(0, Math.min(10_000_000, result.usage.output));
