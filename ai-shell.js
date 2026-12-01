@@ -1035,33 +1035,51 @@
     return textarea.value;
   }
 
+  function normalizeDsmlControlText(text) {
+    const source = String(text || "");
+    if (!/\bDSML\b/i.test(source) && !/DS\s*M\s*L/i.test(source)) return source;
+    return source
+      .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#(?:0*39|x0*27);/gi, "'")
+      .replace(/&#(?:0*124|x0*7c);/gi, "|");
+  }
+
   function stripDsmlMarkup(text) {
-    let cleaned = String(text || "");
-    const bars = "(?:[|｜]\\s*)+";
+    let cleaned = normalizeDsmlControlText(text);
+    if (!/DSML/i.test(cleaned)) return cleaned.trim();
+
+    // Remove complete call containers first, including malformed variants with
+    // arbitrary separators or invisible characters around "DSML".
     cleaned = cleaned.replace(
-      new RegExp(`<\\s*${bars}DSML\\s*${bars}\\s*(?:tool_)?calls>[\\s\\S]*?(?:<\\s*\\/\\s*${bars}DSML\\s*${bars}\\s*(?:tool_)?calls>|$)`, "gi"),
+      /<[ \t]*(?!\/)[^>\r\n]*\bDSML\b[^>\r\n]*\b(?:tool_)?calls?\b[^>\r\n]*>[\s\S]*?(?:<[ \t]*\/[^>\r\n]*\bDSML\b[^>\r\n]*\b(?:tool_)?calls?\b[^>\r\n]*>|$)/gi,
       "",
     );
+
+    // Backend adapters sometimes omit the outer calls container. Remove each
+    // invocation/parameter control block and then any residual control tags.
     cleaned = cleaned.replace(
-      new RegExp(`<\\s*${bars}DSML\\s*${bars}[^>]*>[\\s\\S]*?<\\s*\\/\\s*${bars}DSML\\s*${bars}[^>]*>`, "gi"),
+      /<[ \t]*(?!\/)[^>\r\n]*\bDSML\b[^>\r\n]*\b(?:invoke|parameter)\b[^>\r\n]*>[\s\S]*?<[ \t]*\/[^>\r\n]*\bDSML\b[^>\r\n]*\b(?:invoke|parameter)\b[^>\r\n]*>/gi,
       "",
     );
-    cleaned = cleaned.replace(new RegExp(`<\\s*\\/?\\s*${bars}DSML\\s*${bars}[^>]*>`, "gi"), "");
+    cleaned = cleaned.replace(/<[ \t]*\/?[^>\r\n]*\bDSML\b[^>\r\n]*>/gi, "");
+
+    // Last-resort display guard: never render a line that is clearly a leaked
+    // DSML control directive, even if its angle brackets were damaged.
+    cleaned = cleaned
+      .split(/\r?\n/)
+      .filter((line) => !(/DSML/i.test(line) && /\b(?:calls?|invoke|parameter)\b/i.test(line)))
+      .join("\n");
     return cleaned.trim();
   }
 
   function parseDsmlCalls(text) {
-    const source = String(text || "");
-    const bars = "(?:[|｜]\\s*)+";
-    const marker = `<\\s*${bars}DSML\\s*${bars}`;
-    const invokePattern = new RegExp(
-      `${marker}\\s*invoke\\s+name=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\s*\\/\\s*${bars}DSML\\s*${bars}\\s*invoke>`,
-      "gi",
-    );
-    const parameterPattern = new RegExp(
-      `${marker}\\s*parameter\\s+name=["']([^"']+)["']([^>]*)>([\\s\\S]*?)<\\s*\\/\\s*${bars}DSML\\s*${bars}\\s*parameter>`,
-      "gi",
-    );
+    const source = normalizeDsmlControlText(text);
+    const invokePattern = /<[ \t]*\/?[^>\r\n]*\bDSML\b[^>\r\n]*\binvoke\b[^>\r\n]*\bname\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<[ \t]*\/[^>\r\n]*\bDSML\b[^>\r\n]*\binvoke\b[^>]*>/gi;
+    const parameterPattern = /<[ \t]*\/?[^>\r\n]*\bDSML\b[^>\r\n]*\bparameter\b[^>\r\n]*\bname\s*=\s*["']([^"']+)["']([^>]*)>([\s\S]*?)<[ \t]*\/[^>\r\n]*\bDSML\b[^>\r\n]*\bparameter\b[^>]*>/gi;
     const actions = [];
     let match;
     while ((match = invokePattern.exec(source)) && actions.length < 5) {
