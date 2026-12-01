@@ -7658,7 +7658,7 @@ async function chooseProfileAvatar(avatarUrl) {
       toast(avatarUrl ? "Avatar updated and synced." : "Avatar reset and synced.");
     } catch (error) {
       console.warn("Avatar was saved locally but could not sync.", error);
-      toast("Avatar saved locally. Sign in again to sync it.");
+      toast("Avatar saved. Sync will retry when the service is available.");
     }
   } else {
     toast(avatarUrl ? "Profile avatar updated." : "Profile avatar reset.");

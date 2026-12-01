@@ -4,6 +4,7 @@
   const endpoint = window.COLUMBIA_AUTH?.scheduleApi;
   let pending = Promise.resolve();
   const queueKey = (user) => `antivergil-schedule-outbox:${user.sub}`;
+  const profileQueueKey = (user) => `antivergil-profile-outbox:${user.sub}`;
 
   function read(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -37,6 +38,21 @@
       throw error;
     }
     return value.token;
+  }
+
+  function queuedProfile(user) {
+    if (!user?.sub) return null;
+    return read(profileQueueKey(user), null);
+  }
+
+  function queueProfile(user, profile) {
+    if (!user?.sub || !profile) return false;
+    localStorage.setItem(profileQueueKey(user), JSON.stringify(profile));
+    return true;
+  }
+
+  function clearQueuedProfile(user) {
+    if (user?.sub) localStorage.removeItem(profileQueueKey(user));
   }
 
   const serialize = (sections) => sections.map(({ classId, code }) => ({ classId: String(classId), code }));
@@ -152,10 +168,22 @@
       url.searchParams.set("social", "1");
       return request(body ? "PUT" : "GET", body, session(user), url);
     },
-    profile(user, profile) {
+    async profile(user, profile) {
       const url = new URL(endpoint, location.href);
       url.searchParams.set("profile", "1");
-      return request(profile ? "PUT" : "GET", profile ? { profile } : null, session(user), url);
+      if (profile) {
+        queueProfile(user, profile);
+        const result = await request("PUT", { profile }, session(user), url);
+        clearQueuedProfile(user);
+        return result;
+      }
+      const queued = queuedProfile(user);
+      if (queued) {
+        await request("PUT", { profile: queued }, session(user), url);
+        clearQueuedProfile(user);
+        return { profile: queued };
+      }
+      return request("GET", null, session(user), url);
     },
     points(user) {
       const url = new URL(endpoint, location.href);
