@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Posts · Antivergil</title>
+  <base href="/">
+  <link rel="icon" href="/assets/favicon.png?v=20261124-favicon-1" type="image/png">
+  <link rel="stylesheet" href="/posts.css?v=posts-1">
+  <link rel="stylesheet" href="/ai-shell.css?v=ai-shell-58">
+</head>
+<body>
+  <main class="posts-shell">
+    <header class="posts-nav">
+      <a class="posts-brand" href="/browse/" aria-label="Antivergil home">
+        <img src="/assets/antivergil-logo-cutout.png?v=20261124-logo-cutout-1" alt="">
+        <span>Antivergil</span>
+      </a>
+      <nav aria-label="Posts navigation">
+        <a href="/profile/">Profile</a>
+        <a href="/plaza/">Plaza</a>
+        <a class="is-primary" href="/plaza/#create">New post</a>
+      </nav>
+    </header>
+
+    <section class="posts-head">
+      <div>
+        <span class="posts-kicker">Your activity</span>
+        <h1>Posts and replies</h1>
+        <p>Review everything you have shared in Plaza, open the original discussion, or remove an item from one place.</p>
+      </div>
+      <div class="posts-summary" aria-label="Activity summary">
+        <div><b data-posts-count>—</b><span>Posts</span></div>
+        <div><b data-replies-count>—</b><span>Replies</span></div>
+      </div>
+    </section>
+
+    <section class="posts-toolbar" aria-label="Filter your activity">
+      <div class="posts-filters" role="tablist">
+        <button type="button" class="is-active" data-posts-filter="all" role="tab" aria-selected="true">All</button>
+        <button type="button" data-posts-filter="post" role="tab" aria-selected="false">Posts</button>
+        <button type="button" data-posts-filter="reply" role="tab" aria-selected="false">Replies</button>
+      </div>
+      <label class="posts-search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+        <input data-posts-search type="search" placeholder="Search your posts and replies" autocomplete="off">
+      </label>
+    </section>
+
+    <section class="posts-list" data-posts-list aria-live="polite">
+      <div class="posts-loading"><i></i><i></i><i></i><span>Loading your Plaza activity…</span></div>
+    </section>
+  </main>
+
+  <div class="posts-toast" data-posts-toast role="status" aria-live="polite" hidden></div>
+
+  <script src="/data/auth-config.js?v=20261126-privacy-1"></script>
+  <script src="/schedule-cloud.js?v=plaza-search-1"></script>
+  <script src="/privacy.js?v=20261126-privacy-1"></script>
+  <script src="/posts.js?v=posts-1"></script>
+  <script src="/ai-shell.js?v=ai-shell-85"></script>
+</body>
+</html>

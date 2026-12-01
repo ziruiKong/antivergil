@@ -150,6 +150,8 @@
   let activeSort = "hot";
   let query = "";
   let selectedPostId = null;
+  let plazaSidebarCollapsed = false;
+  try { plazaSidebarCollapsed = localStorage.getItem("antivergil-plaza-sidebar-collapsed") === "true"; } catch {}
   let toastTimer;
   let backendTopicCounts = [];
   let composeCourses = [];
@@ -609,7 +611,8 @@
   function shell() {
     if (host.dataset.ready === "true") return;
     host.innerHTML = `<div class="plaza-shell">
-      <div class="plaza-layout">
+      <div class="plaza-layout${plazaSidebarCollapsed ? " is-sidebar-collapsed" : ""}">
+        <button type="button" class="plaza-sidebar-toggle" data-plaza-sidebar-toggle aria-expanded="${!plazaSidebarCollapsed}" aria-label="${plazaSidebarCollapsed ? "Show topic sidebar" : "Hide topic sidebar"}" title="${plazaSidebarCollapsed ? "Show sidebar" : "Hide sidebar"}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${plazaSidebarCollapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5"}"/></svg></button>
         <aside class="plaza-rail">
           <div class="plaza-rail-tools">
             <div class="plaza-search-row"><label class="plaza-search"><span class="plaza-sr-only">Search discussions</span><input type="search" data-plaza-search placeholder="Search discussions"></label><button type="button" class="plaza-new-post" data-plaza-create aria-label="New post" title="New post"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></div>
@@ -1015,6 +1018,21 @@
 
   function bind() {
     host.addEventListener("click", (event) => {
+      if (event.target.closest("[data-plaza-sidebar-toggle]")) {
+        plazaSidebarCollapsed = !plazaSidebarCollapsed;
+        try { localStorage.setItem("antivergil-plaza-sidebar-collapsed", String(plazaSidebarCollapsed)); } catch {}
+        const layout = host.querySelector(".plaza-layout");
+        const toggle = host.querySelector("[data-plaza-sidebar-toggle]");
+        layout?.classList.toggle("is-sidebar-collapsed", plazaSidebarCollapsed);
+        if (toggle) {
+          toggle.setAttribute("aria-expanded", String(!plazaSidebarCollapsed));
+          toggle.setAttribute("aria-label", plazaSidebarCollapsed ? "Show topic sidebar" : "Hide topic sidebar");
+          toggle.title = plazaSidebarCollapsed ? "Show sidebar" : "Hide sidebar";
+          const path = toggle.querySelector("path");
+          if (path) path.setAttribute("d", plazaSidebarCollapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5");
+        }
+        return;
+      }
       const create = event.target.closest("[data-plaza-create]");
       if (create) return openCreate();
       const expandBody = event.target.closest("[data-plaza-expand-body]");
@@ -1387,6 +1405,7 @@
     show() {
       shell();
       load();
+      if (location.hash === "#create") requestAnimationFrame(openCreate);
     },
     setTopic(topic) {
       activeTopic = cleanTag(topic) || "all";

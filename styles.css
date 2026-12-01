@@ -19835,7 +19835,7 @@ body:is([data-view="community"], [data-view="analysis"], [data-view="calendar"],
   box-sizing: border-box;
   flex: 1;
   min-height: 0;
-  padding: 8px 20px 0;
+  padding: 8px 20px 10px;
   overflow: hidden;
 }
 body[data-view="community"] #view-community:not([hidden]),
@@ -20022,9 +20022,11 @@ body[data-view="community"] #view-community #community-chat-root .community-layo
   white-space: nowrap;
 }
 .plaza-layout {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
   min-height: 0;
+  transition: grid-template-columns 180ms ease;
 }
 .plaza-rail {
   display: flex;
@@ -20036,11 +20038,60 @@ body[data-view="community"] #view-community #community-chat-root .community-layo
   border-right: 1px solid #d8d8d1;
   background: #eaeae4;
   scrollbar-width: none;
+  transition: opacity 140ms ease, padding 180ms ease;
 }
 .plaza-rail::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
+}
+.plaza-sidebar-toggle {
+  position: absolute;
+  z-index: 18;
+  top: 12px;
+  left: calc(clamp(180px, 18%, 220px) - 15px);
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #cdcec7;
+  border-radius: 50%;
+  background: #f7f7f3;
+  color: #565a52;
+  box-shadow: 0 3px 10px rgb(31 33 29 / 7%);
+  cursor: pointer;
+  transition: left 180ms ease, background 140ms ease;
+}
+.plaza-sidebar-toggle:hover,
+.plaza-sidebar-toggle:focus-visible {
+  border-color: #9fa299;
+  background: #fff;
+  color: #242622;
+  outline: none;
+}
+.plaza-sidebar-toggle svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plaza-layout.is-sidebar-collapsed {
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+.plaza-layout.is-sidebar-collapsed .plaza-rail {
+  width: 34px;
+  padding-inline: 0;
+  border-right-color: transparent;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.plaza-layout.is-sidebar-collapsed .plaza-sidebar-toggle {
+  left: 3px;
 }
 .plaza-rail-tools { display: grid; gap: 8px; }
 .plaza-search-row { display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 6px; }
@@ -21308,6 +21359,15 @@ body[data-view="community"] #view-community #community-plaza-root .plaza-rail {
 body[data-view="community"] #view-community #community-plaza-root .plaza-layout {
   grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
 }
+body[data-view="community"] #view-community #community-plaza-root .plaza-sidebar-toggle {
+  left: calc(clamp(220px, 22%, 260px) - 15px);
+}
+body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed {
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-sidebar-toggle {
+  left: 3px;
+}
 body[data-view="community"] #view-community #community-chat-root .community-sidebar,
 body[data-view="community"] #view-community #community-chat-root .community-conversations {
   border-right-color: #d8d8d1;
@@ -21450,7 +21510,7 @@ body[data-view="community"] #view-community #community-chat-root .community-requ
 body.auth-authenticated[data-view="me"] #my-page .my-overview-grid {
   display: grid;
   flex: none;
-  grid-template-columns: minmax(0, 1.2fr) minmax(190px, .46fr) minmax(235px, .64fr);
+  grid-template-columns: minmax(0, 1fr) minmax(260px, .54fr) minmax(235px, .55fr);
   align-items: stretch;
   gap: 12px;
 }
@@ -21925,11 +21985,22 @@ body.auth-authenticated[data-view="me"] #my-page .my-panel-head > a {
 }
 body.auth-authenticated[data-view="me"] #my-page .my-comments-open {
   position: absolute;
-  top: 12px;
-  right: 14px;
-  color: #3e668f;
-  font: 600 10px/1.2 var(--font);
+  z-index: 3;
+  top: 15px;
+  right: 16px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid currentColor;
+  color: #4e514b;
+  font: 600 9px/1.2 var(--font);
+  letter-spacing: .02em;
   text-decoration: none;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-comments-open:hover,
+body.auth-authenticated[data-view="me"] #my-page .my-comments-open:focus-visible {
+  color: #1e201d;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-plaza-activity-list {
+  padding-top: 22px;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-schedule-panel .my-panel-head,
 body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-panel-head {

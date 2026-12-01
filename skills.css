@@ -1,5 +1,5 @@
 :root {
-  --skills-bg: #f8f8f6;
+  --skills-bg: #f2f1ea;
   --skills-ink: #171816;
   --skills-muted: #6f736e;
   --skills-line: #deded9;
@@ -11,9 +11,7 @@
 html, body { min-height: 100%; }
 body {
   margin: 0;
-  background:
-    radial-gradient(circle at 12% 0%, #fff 0, transparent 28%),
-    linear-gradient(180deg, #f8f8f5, #f1f1ed);
+  background: var(--skills-bg);
   color: var(--skills-ink);
   font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }

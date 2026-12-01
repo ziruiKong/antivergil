@@ -16,6 +16,9 @@ const runtimeFiles = [
   "skills.html",
   "skills.css",
   "skills.js",
+  "posts.html",
+  "posts.css",
+  "posts.js",
   "login.html",
   "styles.css",
   "app.js",
@@ -94,6 +97,7 @@ await writeRoute("onboarding", "profile.html");
 await writeRoute("api-docs", "api-docs.html");
 await writeRoute("academic", "academic.html");
 await writeRoute("skills", "skills.html");
+await writeRoute("posts", "posts.html");
 await Promise.all(appRoutes.map((route) => writeRoute(route, "index.html")));
 const coursePages = new Map();
 async function collectCoursePages(directory, files, school = "") {

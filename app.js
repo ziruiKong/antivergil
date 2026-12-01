@@ -7340,7 +7340,7 @@ function renderMapList() {
     const content = `<span class="map-course-pin">${building ? pin : ""}</span>
       <span class="map-course-copy"><b>${esc(section.code)}</b><span>${esc(section.title)}</span><small>${esc(where)}</small></span>`;
     return building
-      ? `<button type="button" class="map-course-row" data-fly="${esc(building.name)}" aria-pressed="${building.name === highlightedMapBuilding}">${content}<span aria-hidden="true">↗</span></button>`
+      ? `<button type="button" class="map-course-row" data-fly="${esc(building.name)}" aria-pressed="${building.name === highlightedMapBuilding}">${content}</button>`
       : `<div class="map-course-row">${content}</div>`;
   }).join("");
   const rows = list.querySelectorAll("[data-fly]");
@@ -8500,6 +8500,7 @@ function renderMyPage() {
       </section>
       <section class="my-panel my-comments-panel">
         <div class="my-panel-head"><h2 aria-label="Plaza activity">Activity</h2></div>
+        <a class="my-comments-open" href="/posts/">Manage posts</a>
         <div id="plaza-activity-list" class="my-plaza-activity-list" aria-live="polite"></div>
       </section>
       <section class="my-panel my-plan-panel">

@@ -1658,9 +1658,10 @@ html[data-av-ai-theme="on"] .search-suggest {
 
 .profile-ai-months {
   display: grid;
-  grid-template-columns: repeat(var(--weeks), 10px);
+  grid-template-columns: repeat(var(--weeks), minmax(0, 10px));
   column-gap: 2px;
-  min-width: max-content;
+  width: 100%;
+  min-width: 0;
   height: 16px;
   color: #68665f;
   font: 400 8px/1 "DM Mono", ui-monospace, monospace;
@@ -1670,11 +1671,12 @@ html[data-av-ai-theme="on"] .search-suggest {
 
 .profile-ai-grid {
   display: grid;
-  grid-template-columns: repeat(var(--weeks), 10px);
+  grid-template-columns: repeat(var(--weeks), minmax(0, 10px));
   grid-template-rows: repeat(7, 10px);
   grid-auto-flow: column;
   gap: 2px;
-  min-width: max-content;
+  width: 100%;
+  min-width: 0;
 }
 
 .profile-ai-cell,
@@ -1688,6 +1690,10 @@ html[data-av-ai-theme="on"] .search-suggest {
 }
 
 .profile-ai-cell {
+  width: 100%;
+  height: auto;
+  min-width: 3px;
+  aspect-ratio: 1;
   cursor: pointer;
   transition: transform 100ms ease, box-shadow 100ms ease, border-color 100ms ease;
 }
@@ -1845,22 +1851,23 @@ html[data-av-ai-theme="on"] .search-suggest {
 }
 
 .profile-ai-activity.is-settings-card .profile-ai-months {
-  grid-template-columns: repeat(var(--weeks), 8px);
+  grid-template-columns: repeat(var(--weeks), minmax(0, 8px));
   column-gap: 2px;
   height: 13px;
   font-size: 7px;
 }
 
 .profile-ai-activity.is-settings-card .profile-ai-grid {
-  grid-template-columns: repeat(var(--weeks), 8px);
+  grid-template-columns: repeat(var(--weeks), minmax(0, 8px));
   grid-template-rows: repeat(7, 8px);
   gap: 2px;
 }
 
 .profile-ai-activity.is-settings-card .profile-ai-cell,
 .profile-ai-activity.is-settings-card .profile-ai-legend i {
-  width: 8px;
-  height: 8px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 2px;
 }
 
@@ -1885,5 +1892,33 @@ html[data-av-ai-theme="on"] .search-suggest {
 
   .profile-ai-activity.is-settings-card .profile-ai-activity-stats {
     width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .profile-ai-months,
+  .profile-ai-grid {
+    width: max-content;
+    grid-template-columns: repeat(var(--weeks), 7px);
+  }
+
+  .profile-ai-grid { grid-template-rows: repeat(7, 7px); }
+  .profile-ai-cell { width: 7px; height: 7px; min-width: 7px; }
+
+  .profile-ai-activity.is-settings-card .profile-ai-months,
+  .profile-ai-activity.is-settings-card .profile-ai-grid {
+    width: max-content;
+    grid-template-columns: repeat(var(--weeks), 6px);
+  }
+
+  .profile-ai-activity.is-settings-card .profile-ai-grid {
+    grid-template-rows: repeat(7, 6px);
+  }
+
+  .profile-ai-activity.is-settings-card .profile-ai-cell,
+  .profile-ai-activity.is-settings-card .profile-ai-legend i {
+    width: 6px;
+    height: 6px;
+    min-width: 6px;
   }
 }
