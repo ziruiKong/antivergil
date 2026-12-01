@@ -24,8 +24,8 @@
   let stickToMessagesBottom = true;
   let mentionState = null;
   let mentionMenuIndex = 0;
-  const CHAT_REFRESH_MS = 30000;
-  const IDLE_REFRESH_MS = 300000;
+  const CHAT_REFRESH_MS = 60000;
+  const IDLE_REFRESH_MS = 900000;
   const REFRESH_TICK_MS = 10000;
   const readRequests = new Set();
   let watch, own, locationRefreshPending = false, sharing = false, locationWrites = Promise.resolve(), lastSent = 0, sentLocation = false, lastRefreshAt = 0;
@@ -674,7 +674,7 @@
   });
 
   async function refresh() {
-    if (!user?.sub || request) return request;
+    if (!user?.sub || request || document.hidden) return request;
     lastRefreshAt = Date.now();
     const account = user.sub;
     request = call().then((response) => {

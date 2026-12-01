@@ -290,7 +290,7 @@ function refreshCloudSchedule({ force = false, repaint = true } = {}) {
   const cloud = window.AntivergilScheduleCloud;
   if (!cloud?.enabled || !authUser || (!force && document.hidden)) return;
   if (cloudScheduleRefresh) return cloudScheduleRefresh;
-  if (!force && (cloudScheduleStatus === "signIn" || Date.now() - cloudScheduleLastChecked < 15000)) return;
+  if (!force && (cloudScheduleStatus === "signIn" || Date.now() - cloudScheduleLastChecked < 60000)) return;
   const user = authUser;
   const revision = cloudScheduleRevision;
   cloudScheduleLastChecked = Date.now();
@@ -7204,13 +7204,18 @@ function allowedAvatar(url) {
 }
 
 const remoteProfilesLoading = new Map();
+const remoteProfilesLoaded = new Map();
+const REMOTE_PROFILE_CACHE_MS = 300000;
 
 function hydrateRemoteProfile() {
   if (!authUser?.sub || !window.AntivergilScheduleCloud?.profile) return;
   if (remoteProfilesLoading.has(authUser.sub)) return;
+  const lastLoaded = remoteProfilesLoaded.get(authUser.sub);
+  if (lastLoaded && Date.now() - lastLoaded < REMOTE_PROFILE_CACHE_MS) return;
   const account = authUser.sub;
   const request = window.AntivergilScheduleCloud.profile(authUser)
     .then((result) => {
+      remoteProfilesLoaded.set(account, Date.now());
       if (authUser?.sub !== account || !result?.profile) return false;
       const restored = window.AntivergilProfile?.rememberRemote?.(result.profile, authUser.email);
       if (restored) renderRailBrand();
@@ -8865,11 +8870,10 @@ async function init() {
   window.CampusSocial?.setAccount(authUser, state.term);
   if (window.AntivergilScheduleCloud?.enabled) {
     const refreshVisibleSchedule = () => {
-      if (["calendar", "map", "me", "community"].includes(document.body.dataset.view)) refreshCloudSchedule();
+      if (!document.hidden && ["calendar", "map", "me"].includes(document.body.dataset.view)) refreshCloudSchedule();
     };
     window.addEventListener("focus", refreshVisibleSchedule);
     document.addEventListener("visibilitychange", refreshVisibleSchedule);
-    window.setInterval(refreshVisibleSchedule, 30000);
   }
   document.body.classList.remove("sidebar-collapsed");
   buildNav();
