@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.6.2";
+  const VERSION = "1.6.3";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -2475,11 +2475,13 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   }
 
   function hideMenu() {
+    menuPinnedByLongPress = false;
     menuPopover.hidden = true;
   }
 
-  function showAvatarMenu() {
-    if (!state.open || state.setup || dragState) return;
+  function showAvatarMenu({ fromLongPress = false } = {}) {
+    if (!state.open || state.setup) return;
+    if (dragState && !fromLongPress) return;
     menuPopover.hidden = false;
   }
 
@@ -2950,7 +2952,11 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         const message = `Cancelled: ${definition.name}`;
         notes.push(message);
         executions.push({ tool: definition.name, error: message });
-        continue;
+        return {
+          note: notes.slice(0, 6).join(" · "),
+          executions,
+          cancelled: true,
+        };
       }
       try {
         showActivity(activityLabel(definition.name));
@@ -3310,6 +3316,13 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       if (!reply.actions.length) break;
       const execution = await runActions(reply.actions);
       notes.push(execution.note);
+      if (execution.cancelled) {
+        lastReply = {
+          message: "Cancelled. Nothing was published or changed.",
+          actions: [],
+        };
+        break;
+      }
       if (!execution.executions.length) break;
       workingMessages = [
         ...workingMessages,
@@ -3502,6 +3515,8 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   });
 
   let dragState = null;
+  let menuLongPressTimer = 0;
+  let menuPinnedByLongPress = false;
   let suppressLauncherClick = false;
   launcher.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
@@ -3514,11 +3529,24 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       top: rect.top,
       moved: false,
       wasOpen: state.open,
+      pointerType: event.pointerType,
+      longPressTriggered: false,
     };
+    clearTimeout(menuLongPressTimer);
+    if (event.pointerType !== "mouse" && state.open) {
+      menuLongPressTimer = setTimeout(() => {
+        if (!dragState || dragState.moved || dragState.pointerId !== event.pointerId) return;
+        dragState.longPressTriggered = true;
+        menuPinnedByLongPress = true;
+        suppressLauncherClick = true;
+        showAvatarMenu({ fromLongPress: true });
+      }, 500);
+    }
   });
 
   function moveLauncher(event) {
     if (!dragState || dragState.pointerId !== event.pointerId) return;
+    if (dragState.longPressTriggered) return;
     const dx = event.clientX - dragState.startX;
     const dy = event.clientY - dragState.startY;
     if (Math.hypot(dx, dy) > 4) dragState.moved = true;
@@ -3530,7 +3558,9 @@ Use no actions for a normal answer. Use only registered tools and valid argument
 
   function finishDrag(event) {
     if (!dragState || dragState.pointerId !== event.pointerId) return;
+    clearTimeout(menuLongPressTimer);
     const moved = dragState.moved;
+    const longPressTriggered = dragState.longPressTriggered;
     const wasOpen = dragState.wasOpen;
     if (moved) {
       const rect = shell.getBoundingClientRect();
@@ -3543,6 +3573,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     window.removeEventListener("pointermove", moveLauncher);
     window.removeEventListener("pointerup", finishDrag);
     window.removeEventListener("pointercancel", finishDrag);
+    if (longPressTriggered) return;
     if (!moved) {
       if (wasOpen) closePanel();
       else openPanel({ focus: true, pin: true });
@@ -3591,6 +3622,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   });
   launcher.addEventListener("pointerleave", () => {
     clearTimeout(menuHoverTimer);
+    if (menuPinnedByLongPress) return;
     menuHoverTimer = setTimeout(() => {
       if (!menuPopover.matches(":hover")) hideMenu();
     }, 180);
