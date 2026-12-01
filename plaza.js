@@ -652,6 +652,10 @@
     render();
   }
 
+  function syncVisibleSidebarState() {
+    host.closest(".community-app")?.classList.toggle("is-sidebar-collapsed", plazaSidebarCollapsed);
+  }
+
   function commentMarkup(comment) {
     const menuOpen = openCommentMenuId === String(comment.id);
     return `<article class="plaza-inline-comment">
@@ -1024,6 +1028,7 @@
         const layout = host.querySelector(".plaza-layout");
         const toggle = host.querySelector("[data-plaza-sidebar-toggle]");
         layout?.classList.toggle("is-sidebar-collapsed", plazaSidebarCollapsed);
+        syncVisibleSidebarState();
         if (toggle) {
           toggle.setAttribute("aria-expanded", String(!plazaSidebarCollapsed));
           toggle.setAttribute("aria-label", plazaSidebarCollapsed ? "Show topic sidebar" : "Hide topic sidebar");
@@ -1404,6 +1409,7 @@
     },
     show() {
       shell();
+      syncVisibleSidebarState();
       load();
       if (location.hash === "#create") requestAnimationFrame(openCreate);
     },
