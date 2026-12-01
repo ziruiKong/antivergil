@@ -807,7 +807,7 @@ function authViewPath(id) {
   if (id === "community") {
     if (communityMode !== "plaza") return VIEW_PATHS.community;
     return communityTag
-      ? `${VIEW_PATHS.plaza}tag/?tag=${encodeURIComponent(communityTag)}`
+      ? `${VIEW_PATHS.plaza}tag/${encodeURIComponent(communityTag)}/`
       : VIEW_PATHS.plaza;
   }
   const base = VIEW_PATHS[id] || VIEW_PATHS.browse;
@@ -881,6 +881,10 @@ function pathViewEntry(pathname = location.pathname, search = location.search) {
   const view = PATH_VIEWS[first] || "browse";
   const params = new URLSearchParams(search || "");
   if (view === "community") {
+    let pathTag = "";
+    if (first === "plaza" && segments[1]?.toLowerCase() === "tag" && segments[2]) {
+      try { pathTag = decodeURIComponent(segments.slice(2).join("/")); } catch { pathTag = segments.slice(2).join("/"); }
+    }
     return {
       view,
       q: null,
@@ -889,7 +893,7 @@ function pathViewEntry(pathname = location.pathname, search = location.search) {
       instructorName: null,
       departmentCode: null,
       communityMode: first === "plaza" ? "plaza" : "messages",
-      communityTag: first === "plaza" && segments[1]?.toLowerCase() === "tag" ? (params.get("tag") || "") : "",
+      communityTag: pathTag || (first === "plaza" && segments[1]?.toLowerCase() === "tag" ? (params.get("tag") || "") : ""),
     };
   }
   if (view === "search") {

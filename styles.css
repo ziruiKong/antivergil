@@ -12032,6 +12032,17 @@ main:has(> #view-browse:not([hidden])) {
   padding: 8px 20px 24px;
   box-sizing: border-box;
 }
+html:has(body[data-view="browse"]),
+body[data-view="browse"] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html:has(body[data-view="browse"])::-webkit-scrollbar,
+body[data-view="browse"]::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
 
 #course-list,
 #search-results {
