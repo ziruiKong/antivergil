@@ -1,7 +1,7 @@
 (function () {
   if (window.AntivergilAI?.version) return;
 
-  const VERSION = "1.1.1";
+  const VERSION = "1.2.0";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -170,6 +170,7 @@
     lastFocus: null,
     pinned: false,
     docked: false,
+    pendingConfirmation: null,
   };
 
   const user = readCurrentUser();
@@ -678,7 +679,7 @@
 
   if (window.AntivergilCalendarAI?.createEvent) {
     registerTool("create_calendar_event", {
-      description: "Create a personal calendar event, task, or study block for the signed-in user. Ask for missing date or times instead of guessing.",
+      description: "Create one non-course personal calendar event, task, study block, or appointment. Never use this for course meetings or recurring class schedules; use add_course_to_schedule or add_courses_to_schedule because the site automatically renders those in the calendar.",
       input: {
         type: "object",
         properties: {
@@ -808,7 +809,7 @@
     }, async () => JSON.stringify(window.AntivergilSiteAI.readSchedule()));
 
     registerTool("add_course_to_schedule", {
-      description: "Add one matching course section to the user's current Antivergil schedule.",
+      description: "Add one course to the user's current Antivergil schedule. This automatically renders every weekly meeting in the course calendar. Use the batch tool when adding more than one course.",
       input: {
         type: "object",
         properties: {
@@ -819,6 +820,49 @@
       },
       confirm: true,
     }, async (input) => window.AntivergilSiteAI.addCourse(input));
+
+    registerTool("add_courses_to_schedule", {
+      description: "Add multiple courses to the user's current Antivergil schedule in one operation. This is the required tool for course planning and automatically renders all weekly course meetings in the calendar. Never create one calendar event per class meeting.",
+      input: {
+        type: "object",
+        properties: {
+          courses: {
+            type: "array",
+            minItems: 1,
+            maxItems: 12,
+            items: {
+              type: "object",
+              properties: {
+                code: { type: "string", maxLength: 80 },
+                classId: { type: "string", maxLength: 80 },
+              },
+              required: ["code"],
+            },
+          },
+        },
+        required: ["courses"],
+      },
+      confirm: true,
+    }, async ({ courses = [] } = {}) => {
+      const added = [];
+      const skipped = [];
+      const failed = [];
+      for (const course of courses.slice(0, 12)) {
+        try {
+          const result = JSON.parse(await window.AntivergilSiteAI.addCourse(course));
+          if (result?.alreadyScheduled) skipped.push(result.course);
+          else added.push(...(result?.courses || []));
+        } catch (error) {
+          failed.push({ code: course?.code || "", error: error?.message || "Could not add course." });
+        }
+      }
+      return JSON.stringify({
+        added,
+        skipped,
+        failed,
+        calendarUpdated: added.length > 0,
+      });
+    });
 
     registerTool("remove_course_from_schedule", {
       description: "Remove a course section from the user's current Antivergil schedule.",
@@ -850,17 +894,58 @@
       tags: safeTags,
       course,
     };
+    if (user?.sub && window.AntivergilScheduleCloud?.plaza) {
+      const result = await window.AntivergilScheduleCloud.plaza(user, payload);
+      try {
+        window.AntivergilPlaza?.setAccount(user);
+        await window.AntivergilPlaza?.refresh?.(user);
+      } catch {}
+      return JSON.stringify({
+        ...result,
+        url: result?.post?.id ? `${location.origin}/plaza/#post-${result.post.id}` : `${location.origin}/plaza/`,
+      });
+    }
     if (window.AntivergilPlaza?.publishPost) {
       return JSON.stringify(await window.AntivergilPlaza.publishPost(payload));
     }
-    if (!user?.sub || !window.AntivergilScheduleCloud?.plaza) {
-      throw new Error("Sign in on Antivergil before publishing to Plaza.");
+    throw new Error("Sign in on Antivergil before publishing to Plaza.");
+  }
+
+  async function replyToPlazaPost({ postId = "", postTitle = "", body = "" } = {}) {
+    const safeBody = String(body || "").trim().slice(0, 2500);
+    if (!safeBody) throw new Error("A Plaza reply body is required.");
+    let targetId = String(postId || "").match(/(?:#post-)?(\d{1,19})/)?.[1] || "";
+    const payload = {
+      action: "comment-create",
+      postId: targetId,
+      body: safeBody,
+    };
+    if (user?.sub && window.AntivergilScheduleCloud?.plaza) {
+      if (!targetId && postTitle) {
+        const data = await window.AntivergilScheduleCloud.plaza(user);
+        const wanted = String(postTitle || "").trim().toLowerCase();
+        const posts = Array.isArray(data?.posts) ? data.posts : [];
+        const post = posts.find((item) => String(item.title || "").trim().toLowerCase() === wanted)
+          || posts.find((item) => String(item.title || "").toLowerCase().includes(wanted));
+        targetId = String(post?.id || "");
+        payload.postId = targetId;
+      }
+      if (!/^\d{1,19}$/.test(targetId)) throw new Error("Identify the Plaza post to reply to.");
+      const result = await window.AntivergilScheduleCloud.plaza(user, payload);
+      try {
+        window.AntivergilPlaza?.setAccount(user);
+        await window.AntivergilPlaza?.refresh?.(user);
+      } catch {}
+      return JSON.stringify({
+        ...result,
+        postId: targetId,
+        url: `${location.origin}/plaza/#post-${targetId}`,
+      });
     }
-    const result = await window.AntivergilScheduleCloud.plaza(user, payload);
-    return JSON.stringify({
-      ...result,
-      url: result?.post?.id ? `${location.origin}/plaza/#post-${result.post.id}` : `${location.origin}/plaza/`,
-    });
+    if (window.AntivergilPlaza?.replyToPost) {
+      return JSON.stringify(await window.AntivergilPlaza.replyToPost(payload));
+    }
+    throw new Error("Sign in on Antivergil before replying in Plaza.");
   }
 
   if (window.AntivergilPlaza?.publishPost || window.AntivergilScheduleCloud?.plaza) {
@@ -891,6 +976,20 @@
       },
       confirm: true,
     }, publishPlazaPost);
+
+    registerTool("reply_to_plaza_post", {
+      description: "Publish a public reply to an existing Plaza discussion. Use when the user asks to reply, comment, add an update, or post under an existing thread. Derive the numeric postId from a #post-N link or URL in context when available; do not create a new discussion.",
+      input: {
+        type: "object",
+        properties: {
+          postId: { type: "string", maxLength: 100, description: "Numeric post ID, #post-N fragment, or Plaza post URL" },
+          postTitle: { type: "string", maxLength: 140, description: "Use only when the exact numeric post ID is unavailable" },
+          body: { type: "string", maxLength: 2500 },
+        },
+        required: ["body"],
+      },
+      confirm: true,
+    }, replyToPlazaPost);
   }
 
   function escapeHtml(value) {
@@ -2046,6 +2145,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   }
 
   function closePanel() {
+    state.pendingConfirmation?.cancel?.();
     panel.hidden = true;
     state.open = false;
     state.pinned = false;
@@ -2347,9 +2447,147 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     };
   }
 
+  function courseCodeFromCalendarAction(action) {
+    if (action?.tool !== "create_calendar_event") return "";
+    const text = `${action?.input?.title || ""} ${action?.input?.notes || ""}`;
+    return text.match(/\b([A-Z]{2,8}\s+(?:[A-Z]{0,3}\s*)?\d{3,4}[A-Z]?)\b/i)?.[1]
+      ?.replace(/\s+/g, " ")
+      .toUpperCase() || "";
+  }
+
+  function confirmationPresentation(definition, action) {
+    const input = action?.input || {};
+    if (definition.name === "publish_plaza_post") {
+      return {
+        eyebrow: "PUBLIC ACTION",
+        title: "Publish this post to Plaza?",
+        description: "Everyone on Antivergil will be able to read and reply to this discussion.",
+        blocks: [
+          ["Title", String(input.title || "").trim()],
+          ["Post", String(input.body || "").trim().slice(0, 1600)],
+          ["Tags", (Array.isArray(input.tags) ? input.tags : []).map((tag) => `#${String(tag || "").replace(/^#+/, "")}`).join(" ")],
+        ],
+        approve: "Publish",
+      };
+    }
+    if (definition.name === "reply_to_plaza_post") {
+      return {
+        eyebrow: "PUBLIC REPLY",
+        title: "Reply to this Plaza post?",
+        description: "This reply will be public and visible under the existing discussion.",
+        blocks: [
+          ["Post", String(input.postTitle || input.postId || "").trim()],
+          ["Reply", String(input.body || "").trim().slice(0, 1600)],
+        ],
+        approve: "Reply",
+      };
+    }
+    if (definition.name === "add_courses_to_schedule") {
+      const courses = (Array.isArray(input.courses) ? input.courses : [])
+        .map((course) => String(course?.code || "").trim())
+        .filter(Boolean);
+      return {
+        eyebrow: "COURSE PLAN",
+        title: `Add ${courses.length || "these"} ${courses.length === 1 ? "course" : "courses"}?`,
+        description: "Weekly class meetings will be rendered in the calendar automatically.",
+        blocks: [["Courses", courses.join("\n")]],
+        approve: "Add courses",
+      };
+    }
+    if (definition.name === "add_course_to_schedule") {
+      return {
+        eyebrow: "COURSE PLAN",
+        title: "Add this course?",
+        description: "Its weekly meetings will be rendered in the calendar automatically.",
+        blocks: [["Course", String(input.code || "").trim()]],
+        approve: "Add course",
+      };
+    }
+    if (definition.name === "create_calendar_event") {
+      return {
+        eyebrow: "CALENDAR",
+        title: "Create this calendar entry?",
+        description: "This will be added to your personal calendar.",
+        blocks: [
+          ["Title", String(input.title || "").trim()],
+          ["Date", String(input.date || "").trim()],
+          ["Time", input.allDay ? "All day" : [input.start, input.end].filter(Boolean).join("–")],
+        ],
+        approve: "Create",
+      };
+    }
+    return {
+      eyebrow: "CONFIRM",
+      title: definition.name.replaceAll("_", " "),
+      description: "Antivergil will apply this change to your account.",
+      blocks: [],
+      approve: "Confirm",
+    };
+  }
+
+  function requestActionConfirmation(definition, action) {
+    state.pendingConfirmation?.cancel?.();
+    const presentation = confirmationPresentation(definition, action);
+    const card = document.createElement("section");
+    card.className = "av-ai-confirmation";
+    card.setAttribute("aria-label", presentation.title);
+    const blocks = presentation.blocks
+      .filter(([, value]) => String(value || "").trim())
+      .map(([label, value]) => `<div class="av-ai-confirmation-block"><span>${escapeHtml(label)}</span><pre>${escapeHtml(value)}</pre></div>`)
+      .join("");
+    card.innerHTML = `
+      <div class="av-ai-confirmation-copy">
+        <small>${escapeHtml(presentation.eyebrow)}</small>
+        <b>${escapeHtml(presentation.title)}</b>
+        <p>${escapeHtml(presentation.description)}</p>
+      </div>
+      ${blocks ? `<div class="av-ai-confirmation-details">${blocks}</div>` : ""}
+      <div class="av-ai-confirmation-actions">
+        <button type="button" data-ai-confirm-cancel>Cancel</button>
+        <button type="button" data-ai-confirm-approve>${escapeHtml(presentation.approve)}</button>
+      </div>`;
+    transcript.append(card);
+    scrollTranscript(card);
+    if (state.open) requestAnimationFrame(positionPanel);
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (approved) => {
+        if (settled) return;
+        settled = true;
+        const actions = card.querySelector(".av-ai-confirmation-actions");
+        if (actions) {
+          const result = document.createElement("span");
+          result.className = `av-ai-confirmation-result${approved ? " is-approved" : ""}`;
+          result.textContent = approved ? "Approved" : "Cancelled";
+          actions.replaceWith(result);
+        }
+        card.classList.add(approved ? "is-approved" : "is-cancelled");
+        if (state.pendingConfirmation?.card === card) state.pendingConfirmation = null;
+        resolve(approved);
+      };
+      state.pendingConfirmation = { card, cancel: () => finish(false) };
+      card.querySelector("[data-ai-confirm-approve]")?.addEventListener("click", () => finish(true));
+      card.querySelector("[data-ai-confirm-cancel]")?.addEventListener("click", () => finish(false));
+    });
+  }
+
   async function runActions(actions) {
     const notes = [];
     const executions = [];
+    const misplacedCourseEvents = actions.filter((action) => courseCodeFromCalendarAction(action));
+    if (misplacedCourseEvents.length) {
+      const courseCodes = [...new Set(misplacedCourseEvents
+        .map(courseCodeFromCalendarAction)
+        .filter(Boolean))];
+      actions = [
+        ...actions.filter((action) => !misplacedCourseEvents.includes(action)),
+        {
+          tool: "add_courses_to_schedule",
+          input: { courses: courseCodes.map((code) => ({ code })) },
+        },
+      ];
+      notes.push(`Rerouted ${misplacedCourseEvents.length} course events to ${courseCodes.length} course schedule additions.`);
+    }
     const ordered = [...actions].sort((a, b) => Number(a?.tool === "navigate") - Number(b?.tool === "navigate"));
     for (const action of ordered) {
       const definition = tools.get(String(action?.tool || ""));
@@ -2359,20 +2597,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         executions.push({ tool: action?.tool || "missing", error: message });
         continue;
       }
-      const confirmation = definition.name === "publish_plaza_post"
-        ? [
-            "Publish this post publicly in Plaza?",
-            "",
-            String(action.input?.title || "").trim(),
-            "",
-            String(action.input?.body || "").trim().slice(0, 1600),
-            "",
-            `Tags: ${(Array.isArray(action.input?.tags) ? action.input.tags : [])
-              .map((tag) => `#${String(tag || "").replace(/^#+/, "")}`)
-              .join(" ")}`,
-          ].join("\n")
-        : `Allow ${definition.name} to change your site data?`;
-      if (definition.confirm && !window.confirm(confirmation)) {
+      if (definition.confirm && !await requestActionConfirmation(definition, action)) {
         const message = `Cancelled: ${definition.name}`;
         notes.push(message);
         executions.push({ tool: definition.name, error: message });
@@ -2411,6 +2636,14 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     if (toolName === "publish_plaza_post" && parsed?.post?.title) {
       return `Published “${String(parsed.post.title).slice(0, 100)}” in Plaza.`;
     }
+    if (toolName === "reply_to_plaza_post" && parsed?.comment?.id) {
+      return `Replied to Plaza post #${parsed.postId || parsed.comment.postId}.`;
+    }
+    if (toolName === "add_courses_to_schedule" && Array.isArray(parsed?.added)) {
+      const skipped = parsed.skipped?.length || 0;
+      const failed = parsed.failed?.length || 0;
+      return `Added ${parsed.added.length} courses and updated the calendar${skipped ? ` · ${skipped} already scheduled` : ""}${failed ? ` · ${failed} failed` : ""}.`;
+    }
     if ((toolName === "query_courses" || toolName === "get_course_details") && Array.isArray(parsed)) {
       return `Loaded ${parsed.length} course sections.`;
     }
@@ -2433,8 +2666,10 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       create_calendar_event: "Creating the calendar entry…",
       read_calendar_events: "Reading your calendar…",
       add_course_to_schedule: "Updating your schedule…",
+      add_courses_to_schedule: "Updating your schedule and course calendar…",
       remove_course_from_schedule: "Updating your schedule…",
       publish_plaza_post: "Publishing your Plaza discussion…",
+      reply_to_plaza_post: "Posting your Plaza reply…",
       navigate: "Opening the requested page…",
     }[toolName] || `Calling site capability: ${toolName}…`;
   }
@@ -2453,7 +2688,7 @@ When DeepSeek web tools are available, use them only when the user asks for exte
 When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
 For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags, or provider control tokens in the user-visible message.
 
-For any question about the user's calendar, read_calendar_events must be called before you state what events exist. For calendar changes, use the registered create, update, or delete tool and only claim success after its verified result. Never print the JSON envelope to the user.
+For any question about the user's calendar, read_calendar_events must be called before you state what events exist. For non-course calendar changes, use the registered create, update, or delete tool. For any course or recurring class meeting, use add_course_to_schedule or add_courses_to_schedule; the site will render the complete course calendar automatically. Never print the JSON envelope to the user.
 
 Current page context:
 ${JSON.stringify(contextSnapshot())}
@@ -2467,7 +2702,9 @@ When returning actions, do not claim they already succeeded. Say only that you a
 Execution policy:
 - Do not build a long internal plan before acting. Identify the minimum site data required and request that action immediately.
 - For course planning, use the supplied schedule and profile, then query or browse the loaded catalog. Treat the loaded term and a requested future term as separate; label verified source-term data and clearly mark recommendations for the target term.
+- When the user wants to add one or more courses to their schedule or calendar, use add_course_to_schedule for one course or add_courses_to_schedule for multiple courses. Adding a course automatically renders every weekly meeting in the calendar. Never use create_calendar_event for a course, lecture, seminar, class section, or recurring semester meeting.
 - For an explicit Plaza publishing request, compose the complete public post from supplied context and call publish_plaza_post. Choose 1-5 relevant tags when the user delegates tag selection. Do not claim Plaza publishing is unavailable or ask again for details already supplied.
+- To reply, comment, or add an update under an existing Plaza discussion, use reply_to_plaza_post. Derive the numeric post ID from a #post-N link or Plaza URL already present in context. Never create a new post when the user asked for a reply.
 - On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
 - Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.
 - Keep the final answer focused and normally under 180 words unless the user explicitly asks for a detailed report. Never reveal internal reasoning.

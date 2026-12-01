@@ -1034,6 +1034,130 @@
   display: none;
 }
 
+.av-ai-confirmation {
+  margin: 10px 16px 14px 42px;
+  border: 1.5px solid var(--av-ai-ink);
+  border-radius: 14px 16px 12px 15px;
+  background: var(--av-ai-paper-strong);
+  box-shadow: 2px 3px 0 rgba(25, 25, 23, 0.08);
+  overflow: hidden;
+}
+
+.av-ai-confirmation.is-approved {
+  border-color: #55745b;
+}
+
+.av-ai-confirmation.is-cancelled {
+  opacity: 0.72;
+}
+
+.av-ai-confirmation-copy {
+  display: grid;
+  gap: 3px;
+  padding: 13px 14px 11px;
+}
+
+.av-ai-confirmation-copy small {
+  color: var(--av-ai-muted);
+  font: 600 7.5px/1.2 "DM Mono", ui-monospace, monospace;
+  letter-spacing: 0.13em;
+}
+
+.av-ai-confirmation-copy b {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.av-ai-confirmation-copy p {
+  margin: 2px 0 0;
+  color: var(--av-ai-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.av-ai-confirmation-details {
+  display: grid;
+  gap: 9px;
+  padding: 0 14px 12px;
+}
+
+.av-ai-confirmation-block {
+  display: grid;
+  gap: 3px;
+}
+
+.av-ai-confirmation-block > span {
+  color: var(--av-ai-muted);
+  font: 600 7.5px/1.2 "DM Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.av-ai-confirmation-block pre {
+  max-height: 180px;
+  margin: 0;
+  padding: 10px 11px;
+  overflow: auto;
+  border: 1px solid rgba(25, 25, 23, 0.13);
+  border-radius: 9px;
+  background: rgba(25, 25, 23, 0.035);
+  color: var(--av-ai-ink);
+  font: 10.5px/1.55 var(--font, "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: none;
+}
+
+.av-ai-confirmation-block pre::-webkit-scrollbar {
+  display: none;
+}
+
+.av-ai-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 10px 12px;
+  border-top: 1px solid rgba(25, 25, 23, 0.12);
+  background: rgba(25, 25, 23, 0.025);
+}
+
+.av-ai-confirmation-actions button {
+  min-width: 68px;
+  padding: 7px 12px;
+  border: 1px solid rgba(25, 25, 23, 0.28);
+  border-radius: 8px;
+  background: var(--av-ai-paper-strong);
+  color: var(--av-ai-ink);
+  font: 600 9.5px/1 var(--font, "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  cursor: pointer;
+}
+
+.av-ai-confirmation-actions button[data-ai-confirm-approve] {
+  border-color: var(--av-ai-ink);
+  background: var(--av-ai-ink);
+  color: var(--av-ai-paper-strong);
+}
+
+.av-ai-confirmation-actions button:focus-visible {
+  outline: 2px solid #4a6fdc;
+  outline-offset: 2px;
+}
+
+.av-ai-confirmation-result {
+  display: block;
+  padding: 9px 12px;
+  border-top: 1px solid rgba(25, 25, 23, 0.12);
+  color: var(--av-ai-muted);
+  font: 600 8px/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.av-ai-confirmation-result.is-approved {
+  color: #4f7658;
+}
+
 @keyframes av-ai-layer-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }

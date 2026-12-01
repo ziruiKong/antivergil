@@ -14,6 +14,84 @@
     && new URLSearchParams(location.search).get("preview") === "plaza";
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+  function inlineMarkdown(value) {
+    let html = esc(value);
+    html = html.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/__([^_\n]+)__/g, "<strong>$1</strong>");
+    html = html.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+    html = html.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    html = html.replace(/\s+[-*]\s+/g, "<br>• ");
+    html = html.replace(/\s+(\d+\.)\s+/g, "<br>$1 ");
+    return html;
+  }
+
+  function postMarkdown(value) {
+    const lines = String(value || "").replace(/\r\n?/g, "\n").split("\n");
+    const output = [];
+    let paragraph = [];
+    let list = null;
+    const flushParagraph = () => {
+      if (!paragraph.length) return;
+      output.push(`<p>${paragraph.map(inlineMarkdown).join("<br>")}</p>`);
+      paragraph = [];
+    };
+    const flushList = () => {
+      if (!list) return;
+      output.push(`<${list.type}>${list.items.map((item) => `<li>${inlineMarkdown(item)}</li>`).join("")}</${list.type}>`);
+      list = null;
+    };
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index];
+      if (!line.trim()) {
+        flushParagraph();
+        flushList();
+        continue;
+      }
+      if (/^```/.test(line.trim())) {
+        flushParagraph();
+        flushList();
+        const code = [];
+        index += 1;
+        while (index < lines.length && !/^```/.test(lines[index].trim())) {
+          code.push(lines[index]);
+          index += 1;
+        }
+        output.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`);
+        continue;
+      }
+      const heading = line.match(/^(#{1,3})\s+(.+)$/);
+      if (heading) {
+        flushParagraph();
+        flushList();
+        output.push(`<h${heading[1].length + 2}>${inlineMarkdown(heading[2])}</h${heading[1].length + 2}>`);
+        continue;
+      }
+      const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
+      const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+      if (bullet || numbered) {
+        flushParagraph();
+        const type = bullet ? "ul" : "ol";
+        if (list?.type !== type) {
+          flushList();
+          list = { type, items: [] };
+        }
+        list.items.push((bullet || numbered)[1]);
+        continue;
+      }
+      if (/^\s*(?:---|\*\*\*+)\s*$/.test(line)) {
+        flushParagraph();
+        flushList();
+        output.push("<hr>");
+        continue;
+      }
+      flushList();
+      paragraph.push(line);
+    }
+    flushParagraph();
+    flushList();
+    return output.join("");
+  }
   const previewPosts = [
     {
       id: "preview-1", topic: "courses", title: "Which intro CS sequence is less brutal with a heavy humanities load?",
@@ -499,7 +577,7 @@
           <button type="button" data-plaza-comment-menu="${esc(comment.id)}" aria-label="Comment actions" aria-expanded="${menuOpen}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.35"/><circle cx="10" cy="10" r="1.35"/><circle cx="16" cy="10" r="1.35"/></svg></button>
           ${menuOpen ? `<div class="plaza-mini-menu" role="menu">${comment.canDelete ? `<button type="button" role="menuitem" data-plaza-comment-action="delete" data-comment-id="${esc(comment.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-comment-action="copy" data-comment-id="${esc(comment.id)}">Copy</button></div>` : ""}
         </div></header>
-        <p>${esc(comment.body)}</p>
+        <div class="plaza-comment-copy">${postMarkdown(comment.body)}</div>
       </div>
     </article>`;
   }
@@ -528,7 +606,7 @@
           ${postMenuOpen ? `<div class="plaza-mini-menu" role="menu">${post.canDelete ? `<button type="button" role="menuitem" data-plaza-post-action="delete" data-post-id="${esc(post.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-post-action="share" data-post-id="${esc(post.id)}">Share</button><button type="button" role="menuitem" data-plaza-post-action="copy" data-post-id="${esc(post.id)}">Copy</button></div>` : ""}
         </div></div>
         <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
-        <p>${esc(String(post.body || "").slice(0, 300))}${String(post.body || "").length > 300 ? "…" : ""}</p>
+        <div class="plaza-post-copy">${postMarkdown(String(post.body || "").slice(0, 900))}${String(post.body || "").length > 900 ? "<p>…</p>" : ""}</div>
         ${post.course?.code ? `<div class="plaza-attached-course"><span>Course</span><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
         <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div></div>
         <footer class="plaza-post-actions">
@@ -586,11 +664,11 @@
       <header class="plaza-detail-head"><button type="button" data-plaza-close aria-label="Close">←</button><span>${esc(postTags(post).map(topicLabel).join(" · "))}</span>${post.canDelete ? `<button type="button" class="plaza-delete-post" data-plaza-delete-post="${esc(post.id)}" aria-label="Delete this discussion" title="Delete discussion"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2m2 0-.7 10H6.7L6 6m3 3v4m2-4v4"/></svg></button>` : ""}</header>
       <div class="plaza-detail-author">${avatar(post, "is-large")}<div><b>${esc(post.name)}</b><span>${esc(relativeTime(post.createdAt))}</span></div></div>
       <h2 id="plaza-post-title">${esc(post.title)}</h2>
-      <div class="plaza-detail-copy">${esc(post.body)}</div>
+      <div class="plaza-detail-copy">${postMarkdown(post.body)}</div>
       ${post.course?.code ? `<div class="plaza-attached-course is-detail"><span>Course</span><b>${esc(post.course.code)}</b><em>${esc(post.course.title || "")}</em></div>` : ""}
       <div class="plaza-detail-votes"><button type="button" data-plaza-vote="1" data-detail-vote class="${post.myVote === 1 ? "is-active" : ""}">↑ Upvote</button><b>${post.score}</b><button type="button" data-plaza-vote="-1" data-detail-vote class="${post.myVote === -1 ? "is-active" : ""}">↓</button></div>
       <section class="plaza-comments"><h3>${thread.length} ${thread.length === 1 ? "comment" : "comments"}</h3>
-        ${thread.length ? thread.map((comment) => `<article class="plaza-comment">${avatar(comment)}<div><header><b>${esc(comment.name)}</b><time>${esc(relativeTime(comment.createdAt))}</time></header><p>${esc(comment.body)}</p></div></article>`).join("") : '<p class="plaza-comment-empty">No comments yet. Add the first useful answer.</p>'}
+        ${thread.length ? thread.map((comment) => `<article class="plaza-comment">${avatar(comment)}<div><header><b>${esc(comment.name)}</b><time>${esc(relativeTime(comment.createdAt))}</time></header><div class="plaza-comment-copy">${postMarkdown(comment.body)}</div></div></article>`).join("") : '<p class="plaza-comment-empty">No comments yet. Add the first useful answer.</p>'}
       </section>
       <form class="plaza-comment-form" data-plaza-comment-form><textarea name="body" maxlength="2500" required placeholder="Add a helpful reply…"></textarea><button type="submit">Reply</button></form>
     </article>`;
@@ -1045,6 +1123,14 @@
         load();
       }
     },
+    async refresh(account = user) {
+      user = account || user;
+      loaded = false;
+      if (!host.hidden) {
+        shell();
+        await load(true);
+      }
+    },
     async publishPost({ title = "", body = "", tags = [], course = null } = {}) {
       const cleanTitle = String(title || "").trim().slice(0, 140);
       const cleanBody = String(body || "").trim().slice(0, 6000);
@@ -1099,6 +1185,41 @@
       return {
         post,
         url: post?.id ? `${location.origin}/plaza/#post-${post.id}` : `${location.origin}/plaza/`,
+      };
+    },
+    async replyToPost({ postId = "", body = "" } = {}) {
+      const targetId = String(postId || "");
+      const cleanBody = String(body || "").trim().slice(0, 2500);
+      if (!/^\d{1,19}$/.test(targetId)) throw new Error("The Plaza post ID is missing or invalid.");
+      if (!cleanBody) throw new Error("A Plaza reply body is required.");
+      const result = await call({
+        action: "comment-create",
+        postId: targetId,
+        body: cleanBody,
+      });
+      let comment = result?.comment || null;
+      if (previewMode) {
+        comment = {
+          id: `preview-comment-${Date.now()}`,
+          postId: targetId,
+          code: "preview",
+          name: user?.name || "Preview Student",
+          points: 0,
+          avatarUrl: String(user?.avatarUrl || ""),
+          body: cleanBody,
+          createdAt: new Date().toISOString(),
+          canDelete: true,
+        };
+        previewComments.push(comment);
+        const post = previewPosts.find((item) => String(item.id) === targetId);
+        if (post) post.commentCount = Number(post.commentCount || 0) + 1;
+      }
+      loaded = false;
+      if (!host.hidden && host.dataset.ready === "true") await load(true);
+      return {
+        comment,
+        postId: targetId,
+        url: `${location.origin}/plaza/#post-${targetId}`,
       };
     },
     show() {
