@@ -298,6 +298,7 @@
       provider,
       model: String(legacyDeepSeek ? "deepseek-flash" : saved.model || PROVIDERS[provider].models[0]).slice(0, 120),
       endpoint: String(saved.endpoint || "").slice(0, 500),
+      allowWebSearch: saved.allowWebSearch !== false,
     };
   }
 
@@ -307,6 +308,7 @@
       provider,
       model: String(next.model || "").trim().slice(0, 120) || PROVIDERS[provider].models[0],
       endpoint: String(next.endpoint || "").trim().slice(0, 500),
+      allowWebSearch: next.allowWebSearch !== false,
     };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
   }
@@ -356,6 +358,7 @@
       state.settings.model = legacyDeepSeek ? "deepseek-flash" : String(profile.model).slice(0, 120);
     }
     state.settings.endpoint = String(profile.customEndpoint || "").slice(0, 500);
+    if (typeof profile.allowWebSearch === "boolean") state.settings.allowWebSearch = profile.allowWebSearch;
     state.hasServerKey = Boolean(profile.hasKey);
     state.usage = profile.usage || null;
     saveSettings(state.settings);
@@ -1717,6 +1720,9 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         <label class="av-ai-field is-wide" data-ai-custom-endpoint${saved.provider === "custom" ? "" : " hidden"}>Endpoint
           <input name="endpoint" type="url" value="${escapeHtml(saved.endpoint)}" placeholder="https://your-provider.example/v1/chat/completions" autocomplete="off" spellcheck="false">
         </label>
+        <label class="av-ai-field is-wide av-ai-web-search" data-ai-web-search${saved.provider === "deepseek" ? "" : " hidden"}>
+          <span><input name="allowWebSearch" type="checkbox"${saved.allowWebSearch !== false ? " checked" : ""}> Allow DeepSeek Flash web search (<code>deepseek_web_search</code>)</span>
+        </label>
         <label class="av-ai-field is-wide">API key<input name="apiKey" type="password" value="" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="${state.apiKey || state.hasServerKey ? "Key is saved securely — paste a new key to replace it" : "Paste your provider API key"}"></label>
       </div>
       <div class="av-ai-setup-actions">
@@ -1733,6 +1739,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       const provider = String(fields.get("provider") || "openai");
       const model = String(fields.get("model") || "").trim();
       const endpoint = String(fields.get("endpoint") || "").trim();
+      const allowWebSearch = fields.get("allowWebSearch") === "on";
       if (provider === "custom" && !safeEndpoint(endpoint)) {
         const status = transcript.querySelector(".av-ai-status");
         if (status) status.textContent = "Enter a valid HTTPS chat-completions endpoint.";
@@ -1753,6 +1760,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
             provider,
             model,
             customEndpoint: endpoint,
+            allowWebSearch,
             keepExisting: !keyToSave,
           });
           applyAiProfile(result.profile);
@@ -1770,6 +1778,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         provider,
         model,
         endpoint,
+        allowWebSearch,
       });
       state.setup = false;
       panel.classList.remove("is-settings-only");
@@ -1783,9 +1792,11 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       const modelField = transcript.querySelector("input[name=model]");
       const list = transcript.querySelector("#av-ai-model-presets");
       const endpoint = transcript.querySelector("[data-ai-custom-endpoint]");
+      const webSearch = transcript.querySelector("[data-ai-web-search]");
       if (modelField && PROVIDERS[provider]) modelField.value = PROVIDERS[provider].models[0];
       if (list) list.innerHTML = modelOptions(provider);
       if (endpoint) endpoint.hidden = provider !== "custom";
+      if (webSearch) webSearch.hidden = provider !== "deepseek";
     });
     transcript.querySelector("[data-ai-forget]")?.addEventListener("click", async () => {
       state.apiKey = "";
@@ -1985,6 +1996,7 @@ Guide the user, answer from the supplied page context, and operate the site thro
 Answer in the user's language. Read pageEvidence as visible page data and use its concrete course names, figures, labels, and controls whenever they answer the question. Be concise but proactive: identify the likely goal, give the next useful step, and use a tool when an action directly satisfies the request. If pageEvidence is insufficient, say exactly what is missing instead of guessing.
 
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
+When DeepSeek web tools are available, use them only when the user asks for external/current information or the site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
 
 For any question about the user's calendar, read_calendar_events must be called before you state what events exist. For calendar changes, use the registered create, update, or delete tool and only claim success after its verified result. Never print the JSON envelope to the user.
 
@@ -2141,6 +2153,16 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         ],
         temperature: 0.2,
         max_tokens: maxTokens,
+        ...(state.settings.provider === "deepseek"
+          && model === "deepseek-flash"
+          && state.settings.allowWebSearch !== false
+          ? {
+              tools: [
+                { type: "deepseek_web_search" },
+                { type: "deepseek_read_url" },
+              ],
+            }
+          : {}),
       }),
       signal: AbortSignal.timeout(45000),
     });

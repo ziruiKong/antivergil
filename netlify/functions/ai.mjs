@@ -173,6 +173,7 @@ Guide the user, use supplied page evidence when relevant, and operate the site o
 Be concise and proactive: identify the likely goal, give the next useful step, and choose a tool when action clearly satisfies the request.
 Never invent course data or claim an action succeeded. If evidence is insufficient, state exactly what is missing.
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
+When DeepSeek web tools are available, use them only when the user asks for external/current information or site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
 
 For any question about the user's calendar, read_calendar_events must be called before stating what events exist. For calendar changes, use the registered create, update, or delete tool and only claim success after its verified result. Never print the JSON envelope to the user.
 
@@ -215,7 +216,7 @@ async function responseJson(response) {
   try { return JSON.parse(text); } catch { return {}; }
 }
 
-async function callProvider(providerId, model, endpoint, apiKey, system, messages, maxTokens) {
+async function callProvider(providerId, model, endpoint, apiKey, system, messages, maxTokens, allowWebSearch) {
   const provider = providers[providerId];
   const requestUrl = providerId === "custom" ? endpoint : provider.endpoint;
   if (!requestUrl) throw new Error("The custom provider endpoint is missing.");
@@ -296,6 +297,14 @@ async function callProvider(providerId, model, endpoint, apiKey, system, message
       ],
       temperature: 0.2,
       max_tokens: maxTokens,
+      ...(providerId === "deepseek" && model === "deepseek-flash" && allowWebSearch
+        ? {
+            tools: [
+              { type: "deepseek_web_search" },
+              { type: "deepseek_read_url" },
+            ],
+          }
+        : {}),
     }),
     signal: AbortSignal.timeout(40000),
   });
@@ -338,6 +347,7 @@ function publicProfile(row) {
     provider: row?.provider || "openai",
     model: row?.model || "gpt-4.1-mini",
     customEndpoint: row?.customEndpoint || "",
+    allowWebSearch: row?.allowWebSearch !== false,
     hasKey: Boolean(row?.encryptedApiKey),
     usage: {
       inputTokens: Number(row?.inputTokens) || 0,
@@ -369,7 +379,8 @@ export default async function ai(request) {
     if (request.method === "GET") {
       const [row] = await sql`SELECT provider, model, custom_endpoint AS "customEndpoint",
           encrypted_api_key AS "encryptedApiKey", input_tokens AS "inputTokens",
-          output_tokens AS "outputTokens", request_count AS "requestCount"
+          output_tokens AS "outputTokens", request_count AS "requestCount",
+          allow_web_search AS "allowWebSearch"
         FROM campus_ai_profiles WHERE subject = ${subject}`;
       return send({ profile: publicProfile(row) });
     }
@@ -383,6 +394,7 @@ export default async function ai(request) {
       const endpoint = provider === "custom" ? safeCustomEndpoint(body?.customEndpoint) : "";
       if (provider === "custom" && !endpoint) return send({ error: "Use a public HTTPS custom endpoint." }, 400);
       const apiKey = String(body?.apiKey || "").trim();
+      const allowWebSearch = body?.allowWebSearch !== false;
       if (!apiKey && body?.keepExisting !== true) {
         return send({ error: "Enter an API key." }, 400);
       }
@@ -390,21 +402,24 @@ export default async function ai(request) {
       const encrypted = apiKey ? encryptSecret(apiKey) : null;
       const [saved] = encrypted
         ? await sql`INSERT INTO campus_ai_profiles
-            (subject, provider, model, custom_endpoint, encrypted_api_key, key_iv, key_tag, updated_at)
+            (subject, provider, model, custom_endpoint, encrypted_api_key, key_iv, key_tag, allow_web_search, updated_at)
           VALUES (${subject}, ${provider}, ${model}, ${endpoint}, ${encrypted.ciphertext},
-            ${encrypted.iv}, ${encrypted.tag}, now())
+            ${encrypted.iv}, ${encrypted.tag}, ${allowWebSearch}, now())
           ON CONFLICT (subject) DO UPDATE SET provider = excluded.provider, model = excluded.model,
             custom_endpoint = excluded.custom_endpoint, encrypted_api_key = excluded.encrypted_api_key,
-            key_iv = excluded.key_iv, key_tag = excluded.key_tag, updated_at = now()
+            key_iv = excluded.key_iv, key_tag = excluded.key_tag,
+            allow_web_search = excluded.allow_web_search, updated_at = now()
           RETURNING provider, model, custom_endpoint AS "customEndpoint",
             encrypted_api_key AS "encryptedApiKey", input_tokens AS "inputTokens",
-            output_tokens AS "outputTokens", request_count AS "requestCount"`
+            output_tokens AS "outputTokens", request_count AS "requestCount",
+            allow_web_search AS "allowWebSearch"`
         : await sql`UPDATE campus_ai_profiles SET provider = ${provider}, model = ${model},
-            custom_endpoint = ${endpoint}, updated_at = now()
+            custom_endpoint = ${endpoint}, allow_web_search = ${allowWebSearch}, updated_at = now()
           WHERE subject = ${subject}
           RETURNING provider, model, custom_endpoint AS "customEndpoint",
             encrypted_api_key AS "encryptedApiKey", input_tokens AS "inputTokens",
-            output_tokens AS "outputTokens", request_count AS "requestCount"`;
+            output_tokens AS "outputTokens", request_count AS "requestCount",
+            allow_web_search AS "allowWebSearch"`;
       if (!saved) return send({ error: "Save a key before changing the model." }, 400);
       return send({ profile: publicProfile(saved) });
     }
@@ -415,7 +430,8 @@ export default async function ai(request) {
         WHERE subject = ${subject}
         RETURNING provider, model, custom_endpoint AS "customEndpoint",
           encrypted_api_key AS "encryptedApiKey", input_tokens AS "inputTokens",
-          output_tokens AS "outputTokens", request_count AS "requestCount"`;
+          output_tokens AS "outputTokens", request_count AS "requestCount",
+          allow_web_search AS "allowWebSearch"`;
       return send({ profile: publicProfile(saved) });
     }
 
@@ -430,7 +446,7 @@ export default async function ai(request) {
     const [row] = await sql`SELECT provider, model, custom_endpoint AS "customEndpoint",
         encrypted_api_key AS "encryptedApiKey", key_iv AS "keyIv", key_tag AS "keyTag",
         input_tokens AS "inputTokens", output_tokens AS "outputTokens",
-        request_count AS "requestCount"
+        request_count AS "requestCount", allow_web_search AS "allowWebSearch"
       FROM campus_ai_profiles WHERE subject = ${subject}`;
     if (!row?.encryptedApiKey) return send({ error: "Save your API key in AI settings first.", hasKey: false }, 409);
     const maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : 900;
@@ -442,6 +458,7 @@ export default async function ai(request) {
       systemFor(action, String(body?.context || "{}"), cleanTools(body?.tools), body?.locale),
       messages,
       maxTokens,
+      row.allowWebSearch !== false,
     );
     const inputTokens = Math.max(0, Math.min(10_000_000, result.usage.input));
     const outputTokens = Math.max(0, Math.min(10_000_000, result.usage.output));
