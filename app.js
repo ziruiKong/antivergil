@@ -8087,6 +8087,7 @@ async function chooseProfileAvatar(avatarUrl) {
   }
   authUser = { ...authUser, avatarUrl };
   saveAuthUser(authUser);
+  window.dispatchEvent(new CustomEvent("antivergil:avatar-changed", { detail: { avatarUrl } }));
   renderMyPage();
   renderRailBrand();
   closeModal();

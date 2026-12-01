@@ -47,16 +47,17 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
+  overflow: hidden;
   outline: 0;
   background: transparent;
   box-shadow: none;
   cursor: grab;
-  transform: rotate(-1.5deg);
+  transform: none;
   transition: transform 160ms ease;
 }
 
 .av-ai-launcher:hover {
-  transform: rotate(0deg) translateY(-2px);
+  transform: translateY(-2px);
 }
 
 .av-ai-launcher:focus-visible {
@@ -65,7 +66,7 @@
 
 .av-ai-launcher.is-dragging {
   cursor: grabbing;
-  transform: rotate(-3deg) scale(1.03);
+  transform: scale(1.03);
   transition: none;
 }
 
@@ -81,7 +82,7 @@
   color: #22221f;
   font: 500 13px "DM Mono", ui-monospace, monospace;
   object-fit: cover;
-  filter: drop-shadow(0 7px 12px rgba(25, 25, 23, 0.2));
+  transform-origin: center;
   user-select: none;
   -webkit-user-drag: none;
 }

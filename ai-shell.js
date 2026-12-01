@@ -853,10 +853,20 @@
     const initials = name.includes("@")
       ? name.slice(0, 2).toUpperCase()
       : name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-    return {
-      url: String(profile?.avatarUrl || user?.picture || ""),
-      initials: initials || "AI",
-    };
+    const url = String(profile?.avatarUrl || user?.picture || "");
+    const frame = { x: 0, y: 0, background: "" };
+    try {
+      const parsed = new URL(url);
+      const background = parsed.searchParams.get("backgroundColor");
+      frame.background = background === "transparent"
+        ? "transparent"
+        : /^[0-9a-f]{6}$/i.test(background || "") ? `#${background}` : "";
+      const values = new URLSearchParams(parsed.hash.slice(1));
+      const clamp = (value) => Math.max(-30, Math.min(30, Math.round(Number(value) || 0)));
+      frame.x = clamp(values.get("ax"));
+      frame.y = clamp(values.get("ay"));
+    } catch {}
+    return { url, initials: initials || "AI", frame };
   }
 
   const host = document.createElement("section");
@@ -928,6 +938,12 @@
     if (avatar.url) {
       avatarImage.src = avatar.url;
       avatarImage.referrerPolicy = "no-referrer";
+      avatarImage.style.transform = `translate(${avatar.frame.x}%, ${avatar.frame.y}%)`;
+      avatarImage.style.backgroundColor = "transparent";
+      launcher.style.backgroundColor = avatar.frame.background;
+    } else {
+      avatarImage.removeAttribute("style");
+      launcher.style.backgroundColor = "";
     }
     avatarInitials.textContent = avatar.initials;
     avatarInitials.hidden = Boolean(avatar.url);
@@ -2124,10 +2140,12 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   window.addEventListener("pageshow", () => {
     restoreConversation();
     restoreEncryptedTabKey();
+    refreshAvatar();
     restoreTheme();
     updateLocation();
     refreshAiProfile();
   });
+  window.addEventListener("antivergil:avatar-changed", refreshAvatar);
 
   for (const method of ["pushState", "replaceState"]) {
     const original = history[method];
