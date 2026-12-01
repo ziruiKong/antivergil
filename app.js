@@ -5954,6 +5954,23 @@ function aiCourseSummary(course) {
   };
 }
 
+function aiCourseBrowseSummary(course) {
+  return {
+    code: course.code,
+    title: course.title,
+    classId: course.classId,
+    section: course.type || "",
+    instructor: course.instructor || "",
+    points: course.points ?? null,
+    days: Array.isArray(course.days) ? course.days.slice() : [],
+    start: course.startLabel || course.start,
+    end: course.endLabel || course.end,
+    location: course.location || "",
+    enrolled: course.enrolled ?? null,
+    capacity: course.capacity ?? null,
+  };
+}
+
 function aiSearchCatalog({ query = "", limit = 10 } = {}) {
   const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
   const max = Math.max(1, Math.min(20, Number(limit) || 10));
@@ -5966,6 +5983,54 @@ function aiSearchCatalog({ query = "", limit = 10 } = {}) {
     })
     .slice(0, max)
     .map(aiCourseSummary);
+}
+
+function aiListCatalogDepartments() {
+  const departments = new Map();
+  for (const course of state.courses) {
+    if (!profileAllowsCourse(course.code)) continue;
+    const code = String(course.deptCode || "").toUpperCase();
+    if (!code) continue;
+    const current = departments.get(code) || {
+      code,
+      name: String(course.dept || code).replace(/\s*\([^)]*\)\s*$/, ""),
+      courseCount: 0,
+    };
+    current.courseCount += 1;
+    departments.set(code, current);
+  }
+  return [...departments.values()].sort((a, b) => a.name.localeCompare(b.name) || a.code.localeCompare(b.code));
+}
+
+function aiBrowseCatalogDepartment({ department = "", offset = 0, limit = 40 } = {}) {
+  const target = String(department || "").trim().toUpperCase();
+  if (!target) throw new Error("Choose a department code or name.");
+  const departments = aiListCatalogDepartments();
+  const match = departments.find((item) =>
+    item.code === target || item.name.toUpperCase() === target
+    || item.name.toUpperCase().includes(target));
+  if (!match) throw new Error("That department was not found in the loaded catalog.");
+  const courses = state.courses.filter((course) =>
+    profileAllowsCourse(course.code) && String(course.deptCode || "").toUpperCase() === match.code);
+  const start = Math.max(0, Number(offset) || 0);
+  const count = Math.max(1, Math.min(100, Number(limit) || 40));
+  return {
+    department: match,
+    total: courses.length,
+    offset: start,
+    nextOffset: start + count < courses.length ? start + count : null,
+    courses: courses.slice(start, start + count).map(aiCourseBrowseSummary),
+  };
+}
+
+function aiOpenBrowseDepartment({ department = "" } = {}) {
+  const result = aiBrowseCatalogDepartment({ department, offset: 0, limit: 1 });
+  state.filters = { ...state.filters, scope: "all", dept: result.department.code };
+  state.browsePage = 0;
+  buildFilters();
+  renderBrowse();
+  switchView("browse");
+  return `Opened Browse for ${result.department.name} (${result.department.code}), ${result.total} catalog entries.`;
 }
 
 function aiGetCourseDetails({ code = "", classId = "" } = {}) {
@@ -6018,6 +6083,9 @@ function aiRemoveCourse({ code = "", classId = "" } = {}) {
 
 window.AntivergilSiteAI = {
   searchCatalog: aiSearchCatalog,
+  listDepartments: aiListCatalogDepartments,
+  browseDepartment: aiBrowseCatalogDepartment,
+  openBrowseDepartment: aiOpenBrowseDepartment,
   getCourseDetails: aiGetCourseDetails,
   readSchedule: aiReadSchedule,
   addCourse: aiAddCourse,

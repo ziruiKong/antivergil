@@ -180,6 +180,8 @@ ${context}
 Available tools:
 ${JSON.stringify(tools)}
 
+You may work in multiple steps. When you need catalog, schedule, calendar, or page data, return actions instead of guessing. The site will execute them and send verified tool results back to you for a later step. Continue until you can answer, for at most four site steps.
+
 Return only one JSON object:
 {"message":"short response","actions":[{"tool":"registered_tool_name","input":{}}]}`;
 }

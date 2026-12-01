@@ -203,7 +203,8 @@
 
 .av-ai-panel.is-hover-only .av-ai-transcript,
 .av-ai-panel.is-hover-only .av-ai-composer,
-.av-ai-panel.is-hover-only .av-ai-attachments {
+.av-ai-panel.is-hover-only .av-ai-attachments,
+.av-ai-panel.is-hover-only .av-ai-activity {
   display: none;
 }
 
@@ -212,8 +213,33 @@
 }
 
 .av-ai-panel.is-settings-only .av-ai-composer,
-.av-ai-panel.is-settings-only .av-ai-attachments {
+.av-ai-panel.is-settings-only .av-ai-attachments,
+.av-ai-panel.is-settings-only .av-ai-activity {
   display: none;
+}
+
+.av-ai-activity {
+  order: 2;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px dashed rgba(25, 25, 23, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 253, 247, 0.94);
+  color: #6e685e;
+  font: 8.5px/1.45 "DM Mono", ui-monospace, monospace;
+}
+
+.av-ai-activity i {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: av-ai-activity-pulse 1s ease-in-out infinite;
 }
 
 .av-ai-identity {
@@ -291,7 +317,7 @@
 
 /* Messages float independently; the stage itself is invisible. */
 .av-ai-transcript {
-  order: 2;
+  order: 3;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -503,7 +529,7 @@
 
 /* Composer is its own paper bubble with a tail to the avatar. */
 .av-ai-composer {
-  order: 3;
+  order: 5;
   position: relative;
   align-self: flex-end;
   display: grid;
@@ -541,7 +567,7 @@
 }
 
 .av-ai-attachments {
-  order: 3;
+  order: 4;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -597,12 +623,12 @@
 }
 
 .av-ai-panel.is-below .av-ai-composer {
-  order: 2;
+  order: 3;
   border-radius: 8px 22px 24px 22px;
 }
 
 .av-ai-panel.is-below .av-ai-transcript {
-  order: 4;
+  order: 5;
 }
 
 .av-ai-panel.is-side-right .av-ai-head {
@@ -832,6 +858,11 @@
 @keyframes av-ai-layer-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes av-ai-activity-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.25); }
 }
 
 html[data-av-ai-theme="on"] body {
