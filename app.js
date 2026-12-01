@@ -7470,13 +7470,13 @@ function renderMyPage() {
     <div id="my-friends-mount"></div>
     <div class="my-grid">
       <section class="my-panel my-schedule-panel">
-        <div class="my-panel-head"><h2>Scheduled courses</h2><span>${esc(termShort(state.term))}</span></div>
+        <div class="my-panel-head"><h2 aria-label="Scheduled courses">Courses</h2><span>${esc(termShort(state.term))}</span></div>
         ${state.schedule.length ? `<div class="my-course-list">${state.schedule.map((section, index) =>
           `<div class="my-scheduled-row"><button type="button" data-my-course="${esc(section.code)}"><b>${esc(section.code)}</b><span>${esc(section.title)}</span></button><button type="button" class="my-remove-course" data-my-remove="${index}" aria-label="Remove ${esc(section.code)} from schedule" title="Remove from schedule">×</button></div>`).join("")}</div>`
           : '<div class="dept-empty my-empty"><b>No scheduled courses.</b></div>'}
       </section>
       <section class="my-panel my-comments-panel">
-        <div class="my-panel-head"><h2>Plaza activity</h2></div>
+        <div class="my-panel-head"><h2 aria-label="Plaza activity">Activity</h2></div>
         <div id="plaza-activity-list" class="my-plaza-activity-list" aria-live="polite"></div>
       </section>
       <section class="my-panel my-plan-panel">

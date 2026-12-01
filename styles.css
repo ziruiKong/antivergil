@@ -20916,21 +20916,21 @@ body.auth-authenticated[data-view="me"] #my-page .my-panel-head {
   margin: 0 !important;
   padding: 8px 3px !important;
   border: 0;
-  border-radius: 8px 0 0 8px;
-  background: #9f2f3b;
-  color: #fff;
+  border-radius: 0;
+  background: #fff;
+  color: #232520;
   transform: translateY(-50%);
 }
 body.auth-authenticated[data-view="me"] #my-page .my-plan-panel .my-panel-head,
 body.auth-authenticated[data-view="me"] #my-page .my-ratings-panel .my-panel-head {
   right: -26px;
   left: auto;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0;
 }
 body.auth-authenticated[data-view="me"] #my-page .my-panel-head h2 {
   margin: 0;
-  color: #fff;
-  font: 650 11px/1.15 var(--font);
+  color: #232520;
+  font: 500 11px/1.15 var(--font);
   letter-spacing: -.01em;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
