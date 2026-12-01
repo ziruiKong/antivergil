@@ -2324,7 +2324,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       : { text: String(part?.text || "") });
   }
 
-  async function requestChat(system, messages, maxTokens = 900, action = "chat", context = null) {
+  async function requestChat(system, messages, maxTokens = 900, action = "chat", context = null, options = {}) {
     const provider = PROVIDERS[state.settings.provider];
     const model = state.settings.model;
     const providerEndpoint = state.settings.provider === "custom"
@@ -2337,6 +2337,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         context: JSON.stringify(context || {}),
         tools: action === "chat" ? toolDescriptors() : [],
         locale: navigator.language,
+        useWebSearch: options.webSearch === true,
       });
       if (result.usage?.recorded) state.usage = result.usage.recorded;
       return String(result.text || "");
@@ -2420,7 +2421,8 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         ],
         temperature: 0.2,
         max_tokens: maxTokens,
-        ...(state.settings.provider === "deepseek"
+        ...(options.webSearch === true
+          && state.settings.provider === "deepseek"
           && model === "deepseek-flash"
           && state.settings.allowWebSearch !== false
           ? {
@@ -2453,19 +2455,46 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     );
   }
 
+  function latestUserText() {
+    return [...state.messages].reverse().find((message) => message.role === "user")?.content || "";
+  }
+
+  function shouldUseWebSearch() {
+    if (!state.settings.allowWebSearch) return false;
+    return /(联网|上网|网上搜|网页搜索|最新消息|实时信息|现在新闻|官网|外部来源|search the web|web search|internet|online sources?|latest news|current news|official website)/i
+      .test(String(latestUserText()));
+  }
+
   async function runAgent() {
     let workingMessages = state.messages.slice(-HISTORY_LIMIT);
+    const useWebSearch = shouldUseWebSearch();
     const notes = [];
     let lastReply = { message: "", actions: [] };
     for (let step = 0; step < 4; step += 1) {
       showActivity(step === 0 ? "Understanding the request and selecting site capabilities…" : "Reviewing verified site results…");
-      const raw = await requestChat(
-        systemPrompt(),
-        workingMessages,
-        900,
-        "chat",
-        contextSnapshot(),
-      );
+      let raw;
+      try {
+        raw = await requestChat(
+          systemPrompt(),
+          workingMessages,
+          900,
+          "chat",
+          contextSnapshot(),
+          { webSearch: useWebSearch },
+        );
+      } catch (error) {
+        const retryable = ["TimeoutError"].includes(error?.name) || [502, 503, 504].includes(Number(error?.status));
+        if (!retryable) throw error;
+        showActivity(useWebSearch ? "Web lookup failed; retrying with site and local knowledge…" : "Retrying the request once…");
+        raw = await requestChat(
+          systemPrompt(),
+          workingMessages,
+          900,
+          "chat",
+          contextSnapshot(),
+          { webSearch: false },
+        );
+      }
       const reply = parseModelReply(raw);
       lastReply = reply;
       if (!reply.actions.length) break;

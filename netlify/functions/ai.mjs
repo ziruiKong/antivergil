@@ -459,7 +459,7 @@ export default async function ai(request) {
       systemFor(action, String(body?.context || "{}"), cleanTools(body?.tools), body?.locale),
       messages,
       maxTokens,
-      row.allowWebSearch !== false,
+      row.allowWebSearch !== false && body?.useWebSearch === true,
     );
     const inputTokens = Math.max(0, Math.min(10_000_000, result.usage.input));
     const outputTokens = Math.max(0, Math.min(10_000_000, result.usage.output));
@@ -487,6 +487,9 @@ export default async function ai(request) {
   } catch (error) {
     if (error instanceof SyntaxError) return send({ error: "Invalid JSON." }, 400);
     if (error?.name === "TimeoutError") return send({ error: "The model took too long to respond." }, 504);
+    if (Number(error?.status) === 429) return send({ error: "The model provider is rate limiting requests. Try again shortly." }, 429);
+    if (Number(error?.status) === 402) return send({ error: "The model provider account has insufficient balance." }, 402);
+    if (Number(error?.status) === 403) return send({ error: "The model provider denied this request." }, 403);
     console.error("AI request failed", error?.status || error?.name || "unknown");
     return send({ error: error?.message === "Server-side credential encryption is not configured."
       ? "AI credential storage is not configured yet."
