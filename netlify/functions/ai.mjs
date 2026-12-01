@@ -174,6 +174,7 @@ Be concise and proactive: identify the likely goal, give the next useful step, a
 Never invent course data or claim an action succeeded. If evidence is insufficient, state exactly what is missing.
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
 When DeepSeek web tools are available, use them only when the user asks for external/current information or site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
+When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
 For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags, or provider control tokens in the user-visible message.
 
 For any question about the user's calendar, read_calendar_events must be called before stating what events exist. For calendar changes, use the registered create, update, or delete tool and only claim success after its verified result. Never print the JSON envelope to the user.
@@ -250,6 +251,54 @@ async function deepSeekWebSearch(apiKey, query) {
   return Array.isArray(data.results) ? data.results : [];
 }
 
+function userUrls(messages) {
+  const text = messages
+    .filter((message) => message.role === "user")
+    .slice(-3)
+    .map((message) => typeof message.content === "string"
+      ? message.content
+      : (message.content || []).filter((part) => part.type === "text").map((part) => part.text).join(" "))
+    .join(" ");
+  const matches = text.match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"')\]]*)?/gi) || [];
+  return [...new Set(matches.map((value) => {
+    const trimmed = value.replace(/[.,;:!?]+$/g, "");
+    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  }))].filter((value) => {
+    try {
+      const url = new URL(value);
+      return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
+    } catch { return false; }
+  }).slice(0, 3);
+}
+
+async function deepSeekFetchUrl(apiKey, url) {
+  const response = await fetch("https://api.deepseek.com/v1/tools/fetch", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({ url }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const data = await responseJson(response);
+  if (!response.ok) {
+    return {
+      url,
+      error: response.status === 403
+        ? "The website rejected automated reading."
+        : response.status === 404
+          ? "No readable page content was available."
+          : `The page could not be read (HTTP ${response.status}).`,
+    };
+  }
+  return {
+    url,
+    title: String(data.title || ""),
+    content: String(data.content || ""),
+  };
+}
+
 function webSearchContext(results) {
   if (!results.length) return "\n\nLIVE WEB SEARCH RESULTS:\nNo results were found.";
   return `\n\nLIVE WEB SEARCH RESULTS (use these as external evidence and cite their URLs):\n${JSON.stringify(
@@ -262,6 +311,11 @@ function webSearchContext(results) {
       content: result.content || "",
     })),
   )}`;
+}
+
+function webPageContext(pages) {
+  if (!pages.length) return "";
+  return `\n\nLIVE WEBPAGE CONTENT REQUESTED BY THE USER (external evidence; cite each URL):\n${JSON.stringify(pages)}`;
 }
 
 async function callProvider(providerId, model, endpoint, apiKey, system, messages, maxTokens, allowWebSearch) {
@@ -345,6 +399,7 @@ async function callProvider(providerId, model, endpoint, apiKey, system, message
       ],
       temperature: 0.2,
       max_tokens: maxTokens,
+      ...(providerId === "deepseek" ? { reasoning_effort: "low" } : {}),
       ...(providerId === "deepseek" && model === "deepseek-flash" && allowWebSearch
         ? {
             tools: [
@@ -497,9 +552,16 @@ export default async function ai(request) {
         request_count AS "requestCount", allow_web_search AS "allowWebSearch"
       FROM campus_ai_profiles WHERE subject = ${subject}`;
     if (!row?.encryptedApiKey) return send({ error: "Save your API key in AI settings first.", hasKey: false }, 409);
-    const maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : 900;
+    const maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : 4096;
     const apiKey = decryptSecret(row);
     let externalContext = "";
+    if (row.provider === "deepseek" && row.allowWebSearch !== false) {
+      const urls = userUrls(messages);
+      if (urls.length) {
+        const pages = await Promise.all(urls.map((url) => deepSeekFetchUrl(apiKey, url)));
+        externalContext += webPageContext(pages);
+      }
+    }
     if (row.provider === "deepseek" && row.allowWebSearch !== false && body?.useWebSearch === true) {
       const query = lastUserQuery(messages);
       if (query) {
@@ -526,6 +588,12 @@ export default async function ai(request) {
       WHERE subject = ${subject}
       RETURNING input_tokens AS "inputTokens", output_tokens AS "outputTokens",
         request_count AS "requestCount"`;
+    if (!String(result.text || "").trim()) {
+      return send({
+        error: "The provider returned no final answer. It may have exhausted its output budget or blocked the response.",
+        code: "EMPTY_PROVIDER_RESPONSE",
+      }, 502);
+    }
     return send({
       text: result.text,
       usage: {

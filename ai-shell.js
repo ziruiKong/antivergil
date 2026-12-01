@@ -848,7 +848,7 @@
 
   function renderMarkdown(text) {
     const fragment = document.createDocumentFragment();
-    const source = String(text || "");
+    const source = stripDsmlMarkup(String(text || ""));
     const fence = /```([A-Za-z0-9_+.-]*)\s*\n([\s\S]*?)```/g;
     let cursor = 0;
 
@@ -997,6 +997,20 @@
     return textarea.value;
   }
 
+  function stripDsmlMarkup(text) {
+    let cleaned = String(text || "");
+    cleaned = cleaned.replace(
+      /<\s*\|+\s*DSML\s*\|+\s*(?:tool_)?calls>[\s\S]*?(?:<\s*\/\s*\|+\s*DSML\s*\|+\s*(?:tool_)?calls>|$)/gi,
+      "",
+    );
+    cleaned = cleaned.replace(
+      /<\s*\|+\s*DSML\s*\|+[^>]*>[\s\S]*?<\s*\/\s*\|+\s*DSML\s*\|+[^>]*>/gi,
+      "",
+    );
+    cleaned = cleaned.replace(/<\s*\/?\s*\|+\s*DSML\s*\|+[^>]*>/gi, "");
+    return cleaned.trim();
+  }
+
   function parseDsmlCalls(text) {
     const source = String(text || "");
     const marker = "<\\s*\\|+\\s*DSML\\s*\\|+";
@@ -1027,11 +1041,7 @@
       actions.push({ tool: match[1], input });
       parameterPattern.lastIndex = 0;
     }
-    const message = source
-      .replace(new RegExp(`${marker}\\s*(?:tool_)?calls>[\\s\\S]*?<\\s*\\/\\s*\\|+\\s*DSML\\s*\\|+\\s*(?:tool_)?calls>`, "gi"), "")
-      .replace(invokePattern, "")
-      .replace(new RegExp(`<\\s*\\/?\\s*\\|+\\s*DSML\\s*\\|+[^>]*>`, "gi"), "")
-      .trim();
+    const message = stripDsmlMarkup(source);
     return { message, actions };
   }
 
@@ -2290,6 +2300,7 @@ Answer in the user's language. Read pageEvidence as visible page data and use it
 
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
 When DeepSeek web tools are available, use them only when the user asks for external/current information or the site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
+When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
 For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags, or provider control tokens in the user-visible message.
 
 For any question about the user's calendar, read_calendar_events must be called before you state what events exist. For calendar changes, use the registered create, update, or delete tool and only claim success after its verified result. Never print the JSON envelope to the user.
@@ -2448,6 +2459,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         ],
         temperature: 0.2,
         max_tokens: maxTokens,
+        ...(state.settings.provider === "deepseek" ? { reasoning_effort: "low" } : {}),
         ...(options.webSearch === true
           && state.settings.provider === "deepseek"
           && model === "deepseek-flash"
@@ -2476,7 +2488,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     return requestChat(
       systemPrompt(),
       state.messages.slice(-HISTORY_LIMIT),
-      900,
+      4096,
       "chat",
       contextSnapshot(),
     );
@@ -2500,27 +2512,26 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     for (let step = 0; step < 4; step += 1) {
       showActivity(step === 0 ? "Understanding the request and selecting site capabilities…" : "Reviewing verified site results…");
       let raw;
-      try {
-        raw = await requestChat(
-          systemPrompt(),
-          workingMessages,
-          900,
-          "chat",
-          contextSnapshot(),
-          { webSearch: useWebSearch },
-        );
-      } catch (error) {
-        const retryable = ["TimeoutError"].includes(error?.name) || [502, 503, 504].includes(Number(error?.status));
-        if (!retryable) throw error;
-        showActivity(useWebSearch ? "Web lookup failed; retrying with site and local knowledge…" : "Retrying the request once…");
-        raw = await requestChat(
-          systemPrompt(),
-          workingMessages,
-          900,
-          "chat",
-          contextSnapshot(),
-          { webSearch: false },
-        );
+      let attempt = 0;
+      while (raw == null) {
+        try {
+          raw = await requestChat(
+            systemPrompt(),
+            workingMessages,
+            4096,
+            "chat",
+            contextSnapshot(),
+            { webSearch: useWebSearch && attempt === 0 },
+          );
+        } catch (error) {
+          const retryable = ["TimeoutError"].includes(error?.name) || [429, 502, 503, 504].includes(Number(error?.status));
+          if (!retryable || attempt >= 2) throw error;
+          attempt += 1;
+          showActivity(attempt === 1 && useWebSearch
+            ? "Web lookup failed; retrying with site and local knowledge…"
+            : `The provider did not finish; retrying automatically (${attempt}/2)…`);
+          await new Promise((resolve) => setTimeout(resolve, attempt * 650));
+        }
       }
       const reply = parseModelReply(raw);
       lastReply = reply;
