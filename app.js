@@ -1835,6 +1835,10 @@ const COURSE_SEARCH_CONCEPTS = [
     expansions: ["finance", "financial", "market", "investment", "valuation", "risk"],
   },
   {
+    triggers: ["accounting", "accountancy", "会计", "会计学", "财会", "审计", "税务"],
+    expansions: ["accounting", "accountancy", "audit", "tax", "financial reporting", "assurance", "business"],
+  },
+  {
     triggers: ["design", "prototype", "prototyping", "设计", "原型", "产品设计"],
     expansions: ["design", "prototyp", "studio", "visual", "product", "interface"],
   },
@@ -2955,8 +2959,14 @@ async function renderSearchResults() {
     fitCourseCardTitles();
     scheduleStampCardLayout();
   };
-  listEl.innerHTML = list.slice(0, limit).map((c) => cardHTML(c)).join("")
-    || `<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>`;
+  const emptyMessage = isAiAssistedSearchQuery(q)
+    ? `<div class="notice info search-ai-empty" style="grid-column:1/-1">
+         <b>本地课程字段没有直接匹配。</b>
+         <span>让 Antivergil AI 理解中文问题，再结合站内课程数据给出推荐。</span>
+         <button type="button" data-search-ai-ask>用 AI 搜索</button>
+       </div>`
+    : '<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>';
+  listEl.innerHTML = list.slice(0, limit).map((c) => cardHTML(c)).join("") || emptyMessage;
   renderSearchOverview(q || instructor || department, list, revealResults);
 }
 
@@ -10335,7 +10345,7 @@ function searchSuggestions(query) {
   if (!q) return { courses: [], departments: [], instructors: [] };
   const qTokens = q.split(" ").filter(Boolean);
   const qCompact = q.replace(/\s+/g, "");
-  const expandedTerms = expandedCourseSearch(query).filter((term) => !/[\p{Script=Han}]/u.test(term));
+  const expandedTerms = expandedCourseSearch(query);
   const sections = getSections();
   const courses = new Map();
   const departments = new Map();
@@ -10416,12 +10426,47 @@ function searchSuggestions(query) {
   };
 }
 
+function isAiAssistedSearchQuery(query) {
+  const text = String(query || "").trim();
+  return text.length >= 2 && /[\p{Script=Han}]/u.test(text);
+}
+
+function askAiToSearch(query) {
+  const clean = String(query || "").trim();
+  if (!clean) return;
+  openSearch(clean);
+  window.setTimeout(() => {
+    const ai = window.AntivergilAI;
+    if (typeof ai?.ask !== "function") {
+      toast("Antivergil AI is still loading. Try again in a moment.", true);
+      return;
+    }
+    ai.open({ focus: true, pin: true });
+    Promise.resolve(ai.ask(
+      `请基于 Antivergil 站内已验证的课程、教师和选课数据，帮我完成这个搜索请求：${clean}\n`
+      + "如果本地字段没有精确匹配，请先理解意图，再推荐最相关的课程方向，并说明依据。",
+    )).catch(() => {
+      toast("Antivergil AI could not complete this search.", true);
+    });
+  }, 120);
+}
+
 function renderSearchSuggestions() {
   const box = $("#search-suggest");
   if (!box) return;
   const input = $("#search");
-  const grouped = searchSuggestions(input ? input.value : "");
-  suggestItems = [...grouped.courses, ...grouped.departments, ...grouped.instructors];
+  const query = input ? input.value.trim() : "";
+  const grouped = searchSuggestions(query);
+  const localItems = [...grouped.courses, ...grouped.departments, ...grouped.instructors];
+  const aiItem = isAiAssistedSearchQuery(query)
+    ? {
+        type: "ai",
+        label: "用 AI 搜索与推荐",
+        sub: `让 Antivergil 理解“${query}”，再检索课程、教师与选课方向`,
+        value: query,
+      }
+    : null;
+  suggestItems = [...localItems, ...(aiItem ? [aiItem] : [])];
   suggestActive = -1;
   if (!suggestItems.length) { box.hidden = true; box.innerHTML = ""; return; }
   const group = (title, items, offset) => `
@@ -10435,17 +10480,28 @@ function renderSearchSuggestions() {
     </section>`;
   const departmentOffset = grouped.courses.length;
   const instructorOffset = departmentOffset + grouped.departments.length;
-  box.classList.add("search-suggest-grouped");
-  box.innerHTML = `
+  const aiOffset = localItems.length;
+  const aiMarkup = aiItem
+    ? `<button type="button" class="search-suggest-item search-suggest-ai" data-i="${aiOffset}">
+         <span class="ss-ai-mark" aria-hidden="true">AI</span>
+         <span class="ss-ai-copy"><b>${esc(aiItem.label)}</b><small>${esc(aiItem.sub)}</small></span>
+         <span class="ss-type">Ask AI</span>
+       </button>`
+    : "";
+  box.classList.toggle("search-suggest-grouped", localItems.length > 0);
+  box.innerHTML = localItems.length ? `
     <div class="search-suggest-grid">
       ${group("Courses", grouped.courses, 0)}
       ${group("Departments", grouped.departments, departmentOffset)}
       ${group("Instructors", grouped.instructors, instructorOffset)}
     </div>
+    ${aiMarkup}
     <button type="button" class="search-suggest-all" data-search-all>
          <span>View combined results for “${esc(input ? input.value.trim() : "")}”</span>
          <span class="ss-type">Enter</span>
-    </button>`;
+    </button>` : `
+    <div class="search-suggest-no-local">没有直接匹配的本地课程字段</div>
+    ${aiMarkup}`;
   box.hidden = false;
 }
 
@@ -10482,7 +10538,9 @@ function updateSuggestActive() {
 
 function applySuggestion(it) {
   if (!it) return;
-  if (it.type === "department") {
+  if (it.type === "ai") {
+    askAiToSearch(it.value);
+  } else if (it.type === "department") {
     openSearch("", { department: it.value });
   } else if (it.type === "instructor") {
     if (state.school === "miami") openSearch(it.value);
@@ -10533,7 +10591,8 @@ function bindGlobal() {
     searchSuppressCompositionEnter = true;
     window.setTimeout(() => {
       searchSuppressCompositionEnter = false;
-      openSearch(searchInput.value);
+      if (isAiAssistedSearchQuery(searchInput.value)) askAiToSearch(searchInput.value);
+      else openSearch(searchInput.value);
     }, 0);
   });
   searchInput.addEventListener("keydown", (e) => {
@@ -10548,6 +10607,7 @@ function bindGlobal() {
       }
       e.preventDefault();
       if (suggestActive >= 0 && suggestItems[suggestActive]) applySuggestion(suggestItems[suggestActive]);
+      else if (isAiAssistedSearchQuery(searchInput.value)) askAiToSearch(searchInput.value);
       else openSearch(searchInput.value);
       return;
     }
@@ -10578,6 +10638,12 @@ function bindGlobal() {
     applySuggestion(suggestItems[Number(b.dataset.i)]);
   });
   document.addEventListener("click", (e) => {
+    const askAi = e.target.closest("[data-search-ai-ask]");
+    if (askAi) {
+      e.preventDefault();
+      askAiToSearch(state.searchQuery || searchInput.value);
+      return;
+    }
     if (!e.target.closest(".topbar-search")) hideSearchSuggestions();
   });
   $("#analysis-search").addEventListener("input", renderAnalysis);
