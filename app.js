@@ -2850,7 +2850,29 @@ function interpretCourseSearch(query) {
     startBefore,
     modality,
     instructorRank,
+    intent: courseSearchIntent(source),
   };
+}
+
+function courseSearchIntent(source) {
+  const text = String(source || "");
+  const goals = [];
+  const add = (id, pattern) => {
+    if (pattern.test(text)) goals.push(id);
+  };
+  add("recommendation", /(推荐|建议|想找|想选|适合|recommend|suggest|looking for|find me)/i);
+  add("comparison", /(比较|对比|区别|还是|vs\.?|versus|compare|difference)/i);
+  add("light-workload", /(轻松|水课|轻松一点|作业少|难|硬课|workload|easy|light|heavy|difficult|hard)/i);
+  add("instructor-quality", /(评分|教学分|口碑|好老师|差老师|rating|reviews?|best professor|worst professor)/i);
+  add("schedule-fit", /(时间|周[一二三四五六日天]|星期|上午|下午|晚上|早八|晚课|时间冲突|schedule|morning|afternoon|evening|time conflict)/i);
+  add("eligibility-check", /(先修|前置|prereq|restriction|限制|本专业|跨专业|major|permission|approval)/i);
+  add("no-prerequisite", /(无先修|不需要先修|没有先修|免先修|no prereq(?:uisite)?s?|without prereq(?:uisite)?s?)/i);
+  add("open-seats", /(有空位|还有位置|名额|满员|容易进|难抢|open seats?|available|capacity|full|waitlist)/i);
+  add("career-relevance", /(职业|就业|实习|工作|求职|行业|career|job|internship|industry)/i);
+  add("skills", /(技能|学会|掌握|实践|动手|项目|skill|learn|hands-on|project)/i);
+  add("level", /(入门|基础|进阶|高级|研究生|本科|intro|introductory|advanced|graduate|undergraduate)/i);
+  add("modality-fit", /(线上|网课|线下|面授|online|remote|in-person|hybrid)/i);
+  return [...new Set(goals)];
 }
 
 function searchOverviewData(query, rows) {
@@ -2940,6 +2962,7 @@ function searchOverviewData(query, rows) {
   }
   return {
     query,
+    intent: courseSearchIntent(query),
     sectionCount: rows.length,
     courseCount: courses.length,
     instructorCount: instructors.size,
@@ -3098,12 +3121,12 @@ function searchOverviewTable(data, preferredCodes = []) {
           ? `${meeting.enrolled ?? 0} / ${meeting.capacity}`
           : meeting.meeting || "—";
         return `<tr>
-          <td><b>${esc(meeting.code)}</b><span>${esc(meeting.title)}</span></td>
-          <td><b>${esc(meeting.instructor || "Staff")}</b>${instructorInsight
+          <td data-label="Course"><b>${esc(meeting.code)}</b><span>${esc(meeting.title)}</span></td>
+          <td data-label="Instructor"><b>${esc(meeting.instructor || "Staff")}</b>${instructorInsight
             ? `<small>${instructorInsight.teachingScore != null ? `Teaching ${instructorInsight.teachingScore}` : "Teaching —"}${instructorInsight.reviewRating != null ? ` · Reviews ${instructorInsight.reviewRating.toFixed(1)}/5` : " · Reviews —"}${instructorInsight.departmentRank ? ` · #${instructorInsight.departmentRank} in ${esc(instructorInsight.department)}` : ""}</small>`
             : ""}</td>
-          <td>${esc(days || meeting.meeting || "TBA")}${time ? `<span>${esc(time)}</span>` : ""}${meeting.location ? `<small>${esc(meeting.location)}</small>` : ""}</td>
-          <td>${esc(enrollment)}</td>
+          <td data-label="Meeting">${esc(days || meeting.meeting || "TBA")}${time ? `<span>${esc(time)}</span>` : ""}${meeting.location ? `<small>${esc(meeting.location)}</small>` : ""}</td>
+          <td data-label="Enrollment">${esc(enrollment)}</td>
         </tr>`;
       }).join("")}</tbody>
     </table>
@@ -3258,6 +3281,22 @@ async function renderSearchResults() {
         });
       }
     } catch {}
+  }
+  if (interpreted.intent.includes("no-prerequisite") && list.length) {
+    list = list.filter((row) => {
+      const section = row.section || row;
+      const prerequisites = Array.isArray(section.prereqs) ? section.prereqs.flat().filter(Boolean) : [];
+      return prerequisites.length === 0;
+    });
+  }
+  if (interpreted.intent.includes("open-seats") && list.length) {
+    list = [...list].sort((left, right) => {
+      const a = left.section || left;
+      const b = right.section || right;
+      const aOpen = Number(a.capacity) - Number(a.enrolled);
+      const bOpen = Number(b.capacity) - Number(b.enrolled);
+      return (Number.isFinite(bOpen) ? bOpen : -Infinity) - (Number.isFinite(aOpen) ? aOpen : -Infinity);
+    });
   }
   const aiAssisted = isAiAssistedSearchQuery(q);
   if (aiAssisted && list.length) list = diversifySearchRows(list, 18, 2);
