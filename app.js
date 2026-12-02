@@ -9038,12 +9038,11 @@ function renderMyPage() {
     : `<span>${esc(initialsOf(authUser))}</span>`;
   const profileSummary = profile
     ? `<section class="my-profile-section" aria-label="Study profile">
+        <a class="my-profile-side-label" href="/onboarding/?edit=1" aria-label="Edit study profile"><span>Study profile</span></a>
         <div class="my-profile-summary">
-          <span class="my-profile-overline">Study profile</span>
-          <span class="my-profile-stage">${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")}</span>
           <span class="my-profile-title">${esc(window.AntivergilProfile.majorLabel(profile))}</span>
         </div>
-        <a class="my-edit-profile" href="/onboarding/?edit=1"><span>Edit profile</span></a>
+        <span class="my-profile-stage">${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")}</span>
       </section>`
     : "";
   host.innerHTML = `

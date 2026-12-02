@@ -4426,6 +4426,51 @@ body.auth-authenticated[data-view="me"] #my-page .my-scheduled-row > .my-remove-
   font-size: 9px;
 }
 
+body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-section {
+  position: relative;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-profile-side-label {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: -26px;
+  display: grid;
+  width: 26px;
+  min-height: 82px;
+  place-items: center;
+  padding: 9px 3px;
+  background: #fff;
+  color: #232520;
+  text-decoration: none;
+  transform: translateY(-50%);
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-profile-side-label span {
+  font: 500 11px/1.15 var(--font);
+  letter-spacing: -0.01em;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-profile-side-label:hover,
+body.auth-authenticated[data-view="me"] #my-page .my-profile-side-label:focus-visible {
+  outline: none;
+  background: #f3f2ed;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-summary {
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding-bottom: 24px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-stage {
+  align-self: end;
+  justify-self: start;
+  margin-top: 0;
+}
+
 .prof-panel-head .prof-chart-key i { width: 12px; }
 
 .prof-course-bars {
