@@ -2677,16 +2677,20 @@ function typeSearchOverviewText(container, text, requestId) {
   window.setTimeout(tick, 16);
 }
 
-function renderSearchOverview(query, rows) {
+function renderSearchOverview(query, rows, onSettled) {
   const host = $("#search-ai-overview");
   if (!host) return;
   const data = searchOverviewData(query, rows);
   if (!query || !data.sectionCount) {
     host.hidden = true;
     host.innerHTML = "";
+    onSettled?.();
     return;
   }
   const requestId = ++searchOverviewRequestId;
+  const settle = () => {
+    if (requestId === searchOverviewRequestId) onSettled?.();
+  };
   const localSummary = `<p><strong>${data.sectionCount}</strong> matching ${data.sectionCount === 1 ? "section" : "sections"} across <strong>${data.courseCount}</strong> ${data.courseCount === 1 ? "course" : "courses"}${data.instructorCount ? `, taught by ${data.instructorCount} listed ${data.instructorCount === 1 ? "instructor" : "instructors"}` : ""}. The verified matching sections are listed below.</p>`;
   host.hidden = false;
   host.innerHTML = `<section class="search-ai-overview-card">
@@ -2702,6 +2706,7 @@ function renderSearchOverview(query, rows) {
     if (!tableHost) return;
     tableHost.innerHTML = searchOverviewTable(overviewData);
     requestAnimationFrame(() => tableHost.classList.add("is-visible"));
+    settle();
   };
   const generate = (overviewData) => {
     const body = host.querySelector("[data-search-ai-overview-body]");
@@ -2784,12 +2789,20 @@ function renderSearchResults() {
       : `<span class="search-hint">Search by course, department, or instructor in the top bar.</span>`;
   }
   const limit = Math.min(list.length, (state.searchPage + 1) * state.pageSize);
+  let resultsRevealed = false;
+  const revealResults = () => {
+    if (resultsRevealed) return;
+    resultsRevealed = true;
+    listEl.hidden = false;
+    if (more) more.hidden = limit >= list.length;
+    fitCourseCardTitles();
+    scheduleStampCardLayout();
+  };
+  listEl.hidden = true;
+  if (more) more.hidden = true;
   listEl.innerHTML = list.slice(0, limit).map((c) => cardHTML(c)).join("")
     || `<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>`;
-  renderSearchOverview(q || instructor || department, list);
-  fitCourseCardTitles();
-  scheduleStampCardLayout();
-  if (more) more.hidden = limit >= list.length;
+  renderSearchOverview(q || instructor || department, list, revealResults);
 }
 
 const rerenderSearchForAi = () => {

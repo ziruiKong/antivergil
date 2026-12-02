@@ -22905,9 +22905,15 @@ body.auth-authenticated .topbar-term .topbar-points-chip {
   border-left: 1px solid #2d2f28;
   border-radius: 0 999px 999px 0;
   color: #34372f;
-  cursor: default;
-  pointer-events: none;
+  text-decoration: none;
+  cursor: pointer;
   user-select: none;
+}
+
+body.auth-authenticated .topbar-term .topbar-points-chip:hover,
+body.auth-authenticated .topbar-term .topbar-points-chip:focus-visible {
+  outline: none;
+  background: #e8e6df;
 }
 
 body.auth-authenticated .topbar-term .topbar-points-chip span {
@@ -22983,4 +22989,22 @@ body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-plaza-ac
   font: 650 10.5px/1.25 var(--font);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Lighter, flatter search overview surfaces. */
+body[data-view="search"] .search-ai-overview-card {
+  border-color: rgba(36, 38, 32, 0.09);
+  background: #f8f7f2;
+  box-shadow:
+    5px 5px 13px rgba(42, 43, 37, 0.065),
+    -5px -5px 13px rgba(255, 255, 255, 0.82);
+}
+
+body[data-view="search"] .search-ai-table-wrap {
+  border-color: #dfded7;
+  background: #fbfaf7;
+}
+
+body[data-view="search"] .search-ai-table th {
+  background: #f2f1ec;
 }
