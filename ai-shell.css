@@ -2323,6 +2323,7 @@ html[data-av-ai-theme="on"] .search-suggest {
 /* Keep the assistant menu reachable from the open card, not only by long-pressing the avatar. */
 #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-head {
   position: relative;
+  z-index: 20;
   display: flex;
   width: auto;
   min-height: 34px;
@@ -2356,4 +2357,5 @@ html[data-av-ai-theme="on"] .search-suggest {
 
 #antivergil-ai .av-ai-head > .av-ai-menu-popover {
   top: calc(100% + 6px);
+  z-index: 30;
 }
