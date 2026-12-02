@@ -16541,13 +16541,24 @@ body[data-view="community"] #view-community #community-chat-root .community-avat
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: transparent;
+  background-color: var(--avatar-background, #e4e3dc);
   color: #52574f;
   font: 650 12px/1 system-ui, sans-serif;
 }
 body[data-view="community"] #view-community #community-chat-root .community-conversation.is-active .community-avatar {
-  background: transparent;
+  background-color: var(--avatar-background, #e4e3dc);
   color: #3f443d;
+}
+body[data-view="community"] #view-community #community-chat-root .community-group-author-avatar {
+  flex-basis: 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background-color: var(--avatar-background, #e4e3dc);
+}
+body[data-view="community"] #view-community #community-chat-root .community-chat-member-avatar {
+  border-radius: 7px;
+  background-color: var(--avatar-background, #e4e3dc);
 }
 body[data-view="community"] #view-community #community-chat-root .community-conversation-copy {
   flex: 1;
