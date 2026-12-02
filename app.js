@@ -2813,7 +2813,7 @@ function renderSearchOverview(query, rows, onSettled) {
   const host = $("#search-ai-overview");
   if (!host) return;
   const data = searchOverviewData(query, rows);
-  if (!query || !data.sectionCount) {
+  if (!query || (!data.sectionCount && !isAiAssistedSearchQuery(query))) {
     host.hidden = true;
     host.innerHTML = "";
     onSettled?.();
@@ -10431,24 +10431,10 @@ function isAiAssistedSearchQuery(query) {
   return text.length >= 2 && /[\p{Script=Han}]/u.test(text);
 }
 
-function askAiToSearch(query) {
+function runAiSearch(query) {
   const clean = String(query || "").trim();
   if (!clean) return;
   openSearch(clean);
-  window.setTimeout(() => {
-    const ai = window.AntivergilAI;
-    if (typeof ai?.ask !== "function") {
-      toast("Antivergil AI is still loading. Try again in a moment.", true);
-      return;
-    }
-    ai.open({ focus: true, pin: true });
-    Promise.resolve(ai.ask(
-      `请基于 Antivergil 站内已验证的课程、教师和选课数据，帮我完成这个搜索请求：${clean}\n`
-      + "如果本地字段没有精确匹配，请先理解意图，再推荐最相关的课程方向，并说明依据。",
-    )).catch(() => {
-      toast("Antivergil AI could not complete this search.", true);
-    });
-  }, 120);
 }
 
 function renderSearchSuggestions() {
@@ -10458,17 +10444,10 @@ function renderSearchSuggestions() {
   const query = input ? input.value.trim() : "";
   const grouped = searchSuggestions(query);
   const localItems = [...grouped.courses, ...grouped.departments, ...grouped.instructors];
-  const aiItem = isAiAssistedSearchQuery(query)
-    ? {
-        type: "ai",
-        label: "用 AI 搜索与推荐",
-        sub: `让 Antivergil 理解“${query}”，再检索课程、教师与选课方向`,
-        value: query,
-      }
-    : null;
-  suggestItems = [...localItems, ...(aiItem ? [aiItem] : [])];
+  const aiAssisted = isAiAssistedSearchQuery(query);
+  suggestItems = localItems;
   suggestActive = -1;
-  if (!suggestItems.length) { box.hidden = true; box.innerHTML = ""; return; }
+  if (!suggestItems.length && !aiAssisted) { box.hidden = true; box.innerHTML = ""; return; }
   const group = (title, items, offset) => `
     <section class="search-suggest-col">
       <div class="search-suggest-heading"><span>${title}</span><small>${items.length}</small></div>
@@ -10480,14 +10459,6 @@ function renderSearchSuggestions() {
     </section>`;
   const departmentOffset = grouped.courses.length;
   const instructorOffset = departmentOffset + grouped.departments.length;
-  const aiOffset = localItems.length;
-  const aiMarkup = aiItem
-    ? `<button type="button" class="search-suggest-item search-suggest-ai" data-i="${aiOffset}">
-         <span class="ss-ai-mark" aria-hidden="true">AI</span>
-         <span class="ss-ai-copy"><b>${esc(aiItem.label)}</b><small>${esc(aiItem.sub)}</small></span>
-         <span class="ss-type">Ask AI</span>
-       </button>`
-    : "";
   box.classList.toggle("search-suggest-grouped", localItems.length > 0);
   box.innerHTML = localItems.length ? `
     <div class="search-suggest-grid">
@@ -10495,13 +10466,15 @@ function renderSearchSuggestions() {
       ${group("Departments", grouped.departments, departmentOffset)}
       ${group("Instructors", grouped.instructors, instructorOffset)}
     </div>
-    ${aiMarkup}
     <button type="button" class="search-suggest-all" data-search-all>
          <span>View combined results for “${esc(input ? input.value.trim() : "")}”</span>
          <span class="ss-type">Enter</span>
     </button>` : `
     <div class="search-suggest-no-local">没有直接匹配的本地课程字段</div>
-    ${aiMarkup}`;
+    <button type="button" class="search-suggest-all" data-search-all>
+      <span>用 Antivergil AI 理解“${esc(query)}”</span>
+      <span class="ss-type">Enter</span>
+    </button>`;
   box.hidden = false;
 }
 
@@ -10538,9 +10511,7 @@ function updateSuggestActive() {
 
 function applySuggestion(it) {
   if (!it) return;
-  if (it.type === "ai") {
-    askAiToSearch(it.value);
-  } else if (it.type === "department") {
+  if (it.type === "department") {
     openSearch("", { department: it.value });
   } else if (it.type === "instructor") {
     if (state.school === "miami") openSearch(it.value);
@@ -10591,7 +10562,7 @@ function bindGlobal() {
     searchSuppressCompositionEnter = true;
     window.setTimeout(() => {
       searchSuppressCompositionEnter = false;
-      if (isAiAssistedSearchQuery(searchInput.value)) askAiToSearch(searchInput.value);
+      if (isAiAssistedSearchQuery(searchInput.value)) runAiSearch(searchInput.value);
       else openSearch(searchInput.value);
     }, 0);
   });
@@ -10607,7 +10578,7 @@ function bindGlobal() {
       }
       e.preventDefault();
       if (suggestActive >= 0 && suggestItems[suggestActive]) applySuggestion(suggestItems[suggestActive]);
-      else if (isAiAssistedSearchQuery(searchInput.value)) askAiToSearch(searchInput.value);
+      else if (isAiAssistedSearchQuery(searchInput.value)) runAiSearch(searchInput.value);
       else openSearch(searchInput.value);
       return;
     }
@@ -10641,7 +10612,7 @@ function bindGlobal() {
     const askAi = e.target.closest("[data-search-ai-ask]");
     if (askAi) {
       e.preventDefault();
-      askAiToSearch(state.searchQuery || searchInput.value);
+      runAiSearch(state.searchQuery || searchInput.value);
       return;
     }
     if (!e.target.closest(".topbar-search")) hideSearchSuggestions();
