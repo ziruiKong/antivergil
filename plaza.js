@@ -552,8 +552,9 @@
         ? `Open Plaza updates, ${plazaUnread} unread`
         : "Open Plaza updates");
     }
-    const navDot = document.querySelector("[data-community-notification-dot]");
-    if (navDot) navDot.hidden = plazaUnread < 1;
+    document.querySelectorAll("[data-community-notification-dot]").forEach((navDot) => {
+      navDot.hidden = plazaUnread < 1;
+    });
     if (!list) return;
     list.innerHTML = plazaNotifications.length
       ? plazaNotifications.map((notification) => `<a class="community-plaza-notification ${notification.readAt ? "" : "is-unread"}" href="/plaza/#post-${encodeURIComponent(notification.postId)}">

@@ -804,6 +804,7 @@ function getSections() {
 const NAV = [
   ["browse", "Browse"],
   ["community", "Community"],
+  ["plaza", "Plaza"],
   ["calendar", "Calendar"],
   ["map", "Map"],
 ];
@@ -1225,15 +1226,23 @@ function goView(delta) {
 
 function switchView(id, opts = {}) {
   if (state.school === "miami" && !MIAMI_VIEWS.has(id)) id = "browse";
+  const requestedNavId = id;
   if (id === "analysis") {
     communityMode = "enrollment";
+    id = "community";
+  }
+  if (id === "plaza") {
+    communityMode = "plaza";
+    communityTag = "";
     id = "community";
   }
   $("#mobile-nav-toggle").setAttribute("aria-expanded", "false");
   const targetPath = authViewPath(id);
   if (AUTH_REQUIRED_VIEWS.has(id) && !requireAuthenticated(targetPath)) return;
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${id}`));
-  const navId = id === "points" ? "me" : id === "search" || id === "instructor" || id === "department" ? "browse" : id;
+  const navId = requestedNavId === "plaza" || (id === "community" && communityMode === "plaza")
+    ? "plaza"
+    : id === "points" ? "me" : id === "search" || id === "instructor" || id === "department" ? "browse" : id;
   $$(".nav button").forEach((button) => {
     const active = button.dataset.view === navId;
     button.classList.toggle("active", active);
@@ -1327,7 +1336,7 @@ const NAV_ICONS = {
 function buildNav() {
   const nav = $("#nav");
   const inkPath = "M110 27C105 14 82 7 56 7C30 7 8 13 5 23C2 34 24 44 53 46C80 48 105 40 111 31C116 24 105 16 94 12C82 8 68 7 55 8";
-  const items = currentNav().filter(([id]) => id !== "community" || authUser);
+  const items = currentNav().filter(([id]) => !["community", "plaza"].includes(id) || authUser);
   nav.innerHTML = items.map(([id, label]) =>
     `<button data-view="${id}" title="${esc(label)}" aria-label="${esc(label)}">
       <span class="nav-label">
@@ -1337,7 +1346,7 @@ function buildNav() {
           <path class="nav-ink-grain" pathLength="1" d="${inkPath}" />
         </svg>
       </span>
-      ${id === "community" ? '<span class="nav-notification-dot" data-community-notification-dot hidden aria-hidden="true"></span>' : ""}
+      ${id === "community" || id === "plaza" ? '<span class="nav-notification-dot" data-community-notification-dot hidden aria-hidden="true"></span>' : ""}
     </button>`).join("");
   nav.querySelector("button")?.classList.add("active");
   if (nav.dataset.bound !== "true") {
@@ -1346,7 +1355,12 @@ function buildNav() {
       if (!b) return;
       const toggle = $("#mobile-nav-toggle");
       if (toggle.getAttribute("aria-expanded") === "true") toggle.focus();
-      switchView(b.dataset.view);
+      const targetView = b.dataset.view;
+      if (targetView === "community") {
+        communityMode = "messages";
+        communityTag = "";
+      }
+      switchView(targetView);
     });
     const toggle = $("#mobile-nav-toggle");
     toggle.addEventListener("click", () => {
