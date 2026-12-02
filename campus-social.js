@@ -156,6 +156,8 @@
     const plazaPreview = latestPlazaNotification
       ? latestPlazaNotification.kind === "reply"
         ? `${latestPlazaNotification.actorName || "A student"} replied to “${latestPlazaNotification.title || "a discussion"}”`
+        : latestPlazaNotification.kind === "vote"
+          ? `${latestPlazaNotification.actorName || "A student"} ${Number(latestPlazaNotification.vote) > 0 ? "upvoted" : "downvoted"} “${latestPlazaNotification.title || "a discussion"}”`
         : `${latestPlazaNotification.actorName || "A student"} posted “${latestPlazaNotification.title || "a discussion"}”`
       : "Replies and new discussions";
     const announcementPinned = true;
@@ -238,7 +240,7 @@
     const plazaNotificationList = plazaNotifications.length
       ? `<div class="community-plaza-notifications">${plazaNotifications.map((notification) => `<a class="community-plaza-notification ${notification.readAt ? "" : "is-unread"}" href="/plaza/#post-${encodeURIComponent(notification.postId)}">
           ${personAvatar({ name: notification.actorName, avatarUrl: notification.actorAvatarUrl })}
-          <span><b>${text(notification.actorName || "Student")} ${notification.kind === "reply" ? "replied" : "posted"}</b><strong>${text(notification.title || "Plaza discussion")}</strong>${notification.kind === "reply" && notification.replyPreview ? `<small>${text(notification.replyPreview)}</small>` : ""}</span>
+          <span><b>${text(notification.actorName || "Student")} ${notification.kind === "reply" ? "replied" : notification.kind === "vote" ? Number(notification.vote) > 0 ? "upvoted" : "downvoted" : "posted"}</b><strong>${text(notification.title || "Plaza discussion")}</strong>${notification.kind === "reply" && notification.replyPreview ? `<small>${text(notification.replyPreview)}</small>` : ""}</span>
           <time datetime="${text(notification.createdAt)}">${text(new Date(notification.createdAt).toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}))}</time>
         </a>`).join("")}</div>
         <div class="community-plaza-notification-foot"><button type="button" data-plaza-notifications-read>Mark all as read</button></div>`

@@ -130,7 +130,7 @@ export async function campusSocial(request, send, sql, subject) {
       WHERE subject = ${subject}
       ORDER BY created_at`;
     const plazaNotifications = await sql`SELECT notification.id::text AS id,
-        notification.kind, notification.post_id::text AS "postId",
+        notification.kind, notification.vote, notification.post_id::text AS "postId",
         notification.comment_id::text AS "commentId",
         notification.created_at AS "createdAt", notification.read_at AS "readAt",
         post.title,

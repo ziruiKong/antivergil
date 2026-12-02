@@ -87,6 +87,19 @@ async function notifyPlazaReply(sql, actor, postId, commentId) {
   }
 }
 
+async function notifyPlazaVote(sql, actor, postId, value) {
+  try {
+    await sql`INSERT INTO campus_plaza_notifications (recipient, actor, kind, post_id, vote)
+      SELECT post.author, ${actor}, 'vote', post.id, ${value}
+      FROM campus_plaza_posts post
+      WHERE post.id = ${postId}
+        AND post.author <> ${actor}
+      ON CONFLICT DO NOTHING`;
+  } catch (error) {
+    console.error("Plaza vote notification could not be created", error?.message || "unknown");
+  }
+}
+
 export async function campusPlaza(request, send, sql, subject) {
   const isAdmin = adminSubjects.has(subject);
   if (request.method === "GET") {
@@ -321,8 +334,10 @@ export async function campusPlaza(request, send, sql, subject) {
     if (!/^\d{1,19}$/.test(validPostId) || ![-1, 0, 1].includes(cleanValue)) {
       return send({ error: "Invalid vote." }, 400);
     }
-    const [post] = await sql`SELECT id FROM campus_plaza_posts WHERE id = ${validPostId}`;
+    const [post] = await sql`SELECT id, author FROM campus_plaza_posts WHERE id = ${validPostId}`;
     if (!post) return send({ error: "Post unavailable." }, 404);
+    const [previous] = await sql`SELECT value FROM campus_plaza_votes
+      WHERE post_id = ${validPostId} AND subject = ${subject}`;
     if (cleanValue === 0) {
       await sql`DELETE FROM campus_plaza_votes WHERE post_id = ${validPostId} AND subject = ${subject}`;
     } else {
@@ -330,6 +345,9 @@ export async function campusPlaza(request, send, sql, subject) {
         VALUES (${validPostId}, ${subject}, ${cleanValue})
         ON CONFLICT (post_id, subject)
         DO UPDATE SET value = excluded.value, updated_at = now()`;
+    }
+    if (cleanValue !== 0 && cleanValue !== Number(previous?.value || 0)) {
+      await notifyPlazaVote(sql, subject, validPostId, cleanValue);
     }
     return send({ ok: true, value: cleanValue });
   }
