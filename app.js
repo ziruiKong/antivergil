@@ -4370,6 +4370,7 @@ function renderDailyHistory(metrics) {
     .sort((a, b) => Math.abs(b.de) - Math.abs(a.de))
     .slice(0, 3);
   const chart = combinedFlowChartSVG(cyclePoints);
+  const latestLabel = h.complete ? "Complete through" : "Latest";
   const stat = (label, value, note = "") => `
     <div class="pulse-stat">
       <span>${label}</span>
@@ -4395,7 +4396,7 @@ function renderDailyHistory(metrics) {
             </div>
           </div>
         </div>
-        <div class="daily-badge">${h.complete ? `Complete through ${esc(h.dropDeadline)}` : `Latest ${esc(h.latestDate)}`}</div>
+        <div class="daily-badge"><span class="daily-badge-prefix">${esc(latestLabel)} </span>${esc(h.complete ? h.dropDeadline : h.latestDate)}</div>
       </div>
     </div>
     <div class="enrollment-dashboard">

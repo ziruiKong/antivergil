@@ -24119,12 +24119,22 @@ body[data-view="community"] #community-enrollment-root .enrollment-sidebar-filte
   min-width: 0;
 }
 
+body[data-view="community"] #community-enrollment-root .enrollment-sidebar-filters .daily-dept-dd .filter-dd-btn {
+  gap: 4px;
+  padding-inline: 8px;
+  font-size: 10px;
+}
+
 body[data-view="community"] #community-enrollment-root .enrollment-sidebar-filters .daily-badge {
   min-width: 0;
   min-height: 34px;
   padding-inline: 8px;
   font-size: 9px;
   white-space: nowrap;
+}
+
+body[data-view="community"] #community-enrollment-root .enrollment-sidebar-filters .daily-badge-prefix {
+  display: none;
 }
 
 body[data-view="community"] #community-enrollment-root .daily-head {
