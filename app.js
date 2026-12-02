@@ -9442,19 +9442,16 @@ function renderMyPage() {
   const friendCodePending = !friendCode && Boolean(authUser.sub) && Boolean(window.AntivergilScheduleCloud?.social);
   const level = pointLevel(0);
   const profile = currentProfile();
+  const majorOption = profile ? window.AntivergilProfile.major(profile) : null;
+  const majorFullLabel = profile ? window.AntivergilProfile.majorLabel(profile) : "";
+  const majorShortLabel = majorOption?.deptCodes?.[0]
+    || String(majorOption?.id || "").replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+    || majorFullLabel;
   const selectedAvatar = String(profile?.avatarUrl || authUser.avatarUrl || "");
   const avatarUrl = allowedAvatar(selectedAvatar) ? selectedAvatar : "";
   const avatar = avatarUrl
     ? `<img src="${esc(avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
     : `<span>${esc(initialsOf(authUser))}</span>`;
-  const profileSummary = profile
-    ? `<section class="my-profile-section" aria-label="Study profile">
-        <a class="my-profile-side-label" href="/onboarding/?edit=1" aria-label="Edit study profile"><span>Study profile</span></a>
-        <div class="my-profile-summary">
-          <span class="my-profile-title">${esc(window.AntivergilProfile.majorLabel(profile))}</span>
-        </div>
-      </section>`
-    : "";
   host.innerHTML = `
     <details class="profile-notice">
       <summary aria-label="Read the user notice"><span>About this project</span></summary>
@@ -9474,6 +9471,7 @@ function renderMyPage() {
           <div class="my-identity-copy">
             <div class="my-name-row">
               <h1><button class="my-name-button" type="button" data-edit-display-name aria-label="Change display name" title="Change display name">${esc(authUser.name || "Antivergil user")}</button></h1>
+              ${profile ? `<a class="my-major-chip" href="/onboarding/?edit=1" title="${esc(majorFullLabel)}" aria-label="Edit major: ${esc(majorFullLabel)}">${esc(majorShortLabel)}</a>` : ""}
               <span class="my-level-icon" data-profile-level title="Level ${level.level} · ${esc(level.label)}"><span>Lv.${level.level}</span></span>
             </div>
           </div>
@@ -9485,12 +9483,10 @@ function renderMyPage() {
                 <code>${esc(friendCode || (friendCodePending ? "Loading…" : "Unavailable"))}</code>
               </button>
             </span>
-            <a class="my-points-badge is-loading" href="/points/" data-profile-points aria-label="Loading Antivergil points"><span>Points</span><b>—</b></a>
           </div>
         </div>
       </header>
       ${academicSummaryCardMarkup()}
-      ${profileSummary}
     </div>
     <div id="my-friends-mount"></div>
     <div class="my-grid">
