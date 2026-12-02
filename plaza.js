@@ -144,10 +144,12 @@
   let user = null;
   let posts = [];
   let comments = [];
+  let plazaNotifications = [];
+  let plazaUnread = 0;
   let loading = false;
   let loaded = false;
   let activeTopic = "all";
-  let activeSort = "hot";
+  let activeSort = "new";
   let query = "";
   let selectedPostId = null;
   let editingPostId = null;
@@ -525,6 +527,70 @@
     return `${days}d ago`;
   }
 
+  function plazaNotificationVerb(notification) {
+    if (notification.kind === "reply") return "replied to";
+    if (notification.kind === "vote") return Number(notification.vote) > 0 ? "upvoted" : "downvoted";
+    return "posted";
+  }
+
+  function renderPlazaNotificationCenter() {
+    const entry = host.querySelector("[data-plaza-open-updates]");
+    const count = host.querySelector("[data-plaza-updates-count]");
+    const preview = host.querySelector("[data-plaza-updates-preview]");
+    const list = host.querySelector("[data-plaza-updates-list]");
+    const latest = plazaNotifications[0];
+    if (count) {
+      count.textContent = plazaUnread > 99 ? "99+" : String(plazaUnread);
+      count.hidden = plazaUnread < 1;
+    }
+    if (preview) {
+      preview.textContent = latest
+        ? `${latest.actorName || "A student"} ${plazaNotificationVerb(latest)} “${latest.title || "a discussion"}”`
+        : "Replies, new posts, and votes";
+    }
+    if (entry) entry.classList.toggle("has-unread", plazaUnread > 0);
+    if (!list) return;
+    list.innerHTML = plazaNotifications.length
+      ? plazaNotifications.map((notification) => `<a class="community-plaza-notification ${notification.readAt ? "" : "is-unread"}" href="/plaza/#post-${encodeURIComponent(notification.postId)}">
+          ${avatar({ name: notification.actorName, avatarUrl: notification.actorAvatarUrl })}
+          <span><b>${esc(notification.actorName || "Student")} ${plazaNotificationVerb(notification)}</b><strong>${esc(notification.title || "Plaza discussion")}</strong>${notification.kind === "reply" && notification.replyPreview ? `<small>${esc(notification.replyPreview)}</small>` : ""}</span>
+          <time datetime="${esc(notification.createdAt)}">${esc(relativeTime(notification.createdAt))}</time>
+        </a>`).join("")
+      : '<p class="plaza-updates-empty">No Plaza updates yet.</p>';
+  }
+
+  async function loadPlazaNotifications() {
+    if (previewMode || !user?.sub || !window.AntivergilScheduleCloud?.social) return;
+    try {
+      const result = await window.AntivergilScheduleCloud.social(user);
+      plazaNotifications = Array.isArray(result?.plazaNotifications) ? result.plazaNotifications : [];
+      plazaUnread = Math.max(0, Number(result?.plazaUnread)
+        || plazaNotifications.filter((notification) => !notification.readAt).length);
+      renderPlazaNotificationCenter();
+    } catch {
+      renderPlazaNotificationCenter();
+    }
+  }
+
+  function markPlazaNotificationsRead() {
+    if (!plazaNotifications.some((notification) => !notification.readAt)) return;
+    const readAt = new Date().toISOString();
+    for (const notification of plazaNotifications) {
+      if (!notification.readAt) notification.readAt = readAt;
+    }
+    plazaUnread = 0;
+    renderPlazaNotificationCenter();
+    window.AntivergilScheduleCloud?.social(user, { action: "plaza-notifications-read" }).catch(() => {});
+  }
+
+  function openPlazaNotifications() {
+    const dialog = host.querySelector(".plaza-updates-dialog");
+    if (!dialog) return;
+    renderPlazaNotificationCenter();
+    dialog.showModal?.() || (dialog.open = true);
+    markPlazaNotificationsRead();
+  }
+
   function majorLabel(post) {
     const abbreviations = {
       "computer-science": "CS",
@@ -601,7 +667,10 @@
       (activeTopic === "all" || postTags(post).some((tag) => tag.toLowerCase() === activeTopic.toLowerCase()))
       && (!normalized || `${post.title} ${post.body} ${post.name} ${postTags(post).join(" ")}`.toLowerCase().includes(normalized)));
     if (activeSort === "top") return list.sort((a, b) => b.score - a.score);
-    if (activeSort === "new") return list.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    if (activeSort === "new") {
+      return list.sort((a, b) =>
+        Date.parse(b.updatedAt || b.createdAt) - Date.parse(a.updatedAt || a.createdAt));
+    }
     return list.sort((a, b) => {
       const ageA = Math.max(0.25, (Date.now() - Date.parse(a.createdAt)) / 3600000);
       const ageB = Math.max(0.25, (Date.now() - Date.parse(b.createdAt)) / 3600000);
@@ -617,6 +686,7 @@
         <aside class="plaza-rail">
           <div class="plaza-rail-tools">
             <div class="plaza-search-row"><label class="plaza-search"><span class="plaza-sr-only">Search discussions</span><input type="search" data-plaza-search placeholder="Search discussions"></label><button type="button" class="plaza-new-post" data-plaza-create aria-label="New post" title="New post"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></div>
+            <button type="button" class="plaza-updates-entry" data-plaza-open-updates aria-label="Open Plaza updates"><span class="plaza-updates-symbol" aria-hidden="true">P</span><span class="plaza-updates-copy"><b>Plaza updates</b><small data-plaza-updates-preview>Replies, new posts, and votes</small></span><span class="plaza-updates-count" data-plaza-updates-count hidden>0</span></button>
           </div>
           <nav class="plaza-topics" aria-label="Plaza topics">${topicsMarkup()}</nav>
         </aside>
@@ -646,6 +716,13 @@
         </div>
         <footer class="plaza-compose-foot"><div><span>Clear questions get better answers.</span><span data-plaza-character-count>0 / 6,000</span></div><button type="submit">Publish</button></footer>
       </form>
+    </dialog>
+    <dialog class="plaza-dialog plaza-updates-dialog" aria-labelledby="plaza-updates-title">
+      <section class="plaza-updates-center">
+        <header><div><h2 id="plaza-updates-title">Plaza updates</h2><span>Replies, new posts, and votes</span></div><button type="button" data-plaza-close aria-label="Close updates">×</button></header>
+        <div class="plaza-updates-list" data-plaza-updates-list></div>
+        <footer><button type="button" data-plaza-updates-read>Mark all as read</button></footer>
+      </section>
     </dialog>
     <div class="plaza-toast" data-plaza-toast role="status" aria-live="polite" hidden></div>`;
     host.dataset.ready = "true";
@@ -851,6 +928,7 @@
       comments = Array.isArray(result.comments) ? result.comments : [];
       backendTopicCounts = Array.isArray(result.topics) ? result.topics : [];
       loaded = true;
+      if (!previewMode) loadPlazaNotifications();
     } catch (error) {
       posts = [];
       comments = [];
@@ -1055,6 +1133,14 @@
           const path = toggle.querySelector("path");
           if (path) path.setAttribute("d", plazaSidebarCollapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5");
         }
+        return;
+      }
+      if (event.target.closest("[data-plaza-open-updates]")) {
+        openPlazaNotifications();
+        return;
+      }
+      if (event.target.closest("[data-plaza-updates-read]")) {
+        markPlazaNotificationsRead();
         return;
       }
       const create = event.target.closest("[data-plaza-create]");
@@ -1451,6 +1537,7 @@
       shell();
       syncVisibleSidebarState();
       load();
+      loadPlazaNotifications();
       if (location.hash === "#create") requestAnimationFrame(openCreate);
     },
     setTopic(topic) {

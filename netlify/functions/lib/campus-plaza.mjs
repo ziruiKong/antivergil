@@ -119,7 +119,7 @@ export async function campusPlaza(request, send, sql, subject) {
             WHEN jsonb_typeof(post.course) = 'array' THEN post.course
             ELSE jsonb_build_array(post.course)
           END AS courses,
-          post.created_at AS "createdAt",
+          post.created_at AS "createdAt", post.updated_at AS "updatedAt",
           author.invite_code AS code, author.display_name AS name, author.points,
           profile.profile->>'avatarUrl' AS "avatarUrl",
           profile.profile->>'major' AS major,
@@ -191,7 +191,7 @@ export async function campusPlaza(request, send, sql, subject) {
           WHEN jsonb_typeof(post.course) = 'array' THEN post.course
           ELSE jsonb_build_array(post.course)
         END AS courses,
-        post.created_at AS "createdAt",
+        post.created_at AS "createdAt", post.updated_at AS "updatedAt",
         author.invite_code AS code, author.display_name AS name, author.points,
         profile.profile->>'avatarUrl' AS "avatarUrl",
         profile.profile->>'major' AS major,

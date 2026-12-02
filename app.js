@@ -2822,9 +2822,6 @@ function renderSearchOverview(query, rows, onSettled) {
   const localSummary = `<p><strong>${data.sectionCount}</strong> matching ${data.sectionCount === 1 ? "section" : "sections"} across <strong>${data.courseCount}</strong> ${data.courseCount === 1 ? "course" : "courses"}${data.instructorCount ? `, taught by ${data.instructorCount} listed ${data.instructorCount === 1 ? "instructor" : "instructors"}` : ""}. The verified matching sections are listed below.</p>`;
   host.hidden = false;
   host.innerHTML = `<section class="search-ai-overview-card">
-    <header>
-      <span>AI OVERVIEW</span>
-    </header>
     <div class="search-ai-overview-body" data-search-ai-overview-body>${searchOverviewThinking("Understanding your search", `Reviewing ${data.sectionCount} matching sections and their real meeting times…`)}</div>
     <div class="search-ai-table-stage" data-search-ai-table></div>
   </section>`;
@@ -10500,6 +10497,9 @@ function applySuggestion(it) {
 
 function bindGlobal() {
   const searchInput = $("#search");
+  let searchComposing = false;
+  let searchSubmitAfterComposition = false;
+  let searchSuppressCompositionEnter = false;
   const mapRailToggle = $("#map-rail-toggle");
   mapRailToggle?.addEventListener("click", () => {
     const shell = $("#view-map .campus-model-shell");
@@ -10523,8 +10523,29 @@ function bindGlobal() {
     setTimeout(hideSearchSuggestions, 140);
     requestAnimationFrame(positionSearchCaret);
   });
+  searchInput.addEventListener("compositionstart", () => {
+    searchComposing = true;
+  });
+  searchInput.addEventListener("compositionend", () => {
+    searchComposing = false;
+    if (!searchSubmitAfterComposition) return;
+    searchSubmitAfterComposition = false;
+    searchSuppressCompositionEnter = true;
+    window.setTimeout(() => {
+      searchSuppressCompositionEnter = false;
+      openSearch(searchInput.value);
+    }, 0);
+  });
   searchInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
+      if (searchSuppressCompositionEnter) {
+        e.preventDefault();
+        return;
+      }
+      if (searchComposing || e.isComposing || e.keyCode === 229) {
+        searchSubmitAfterComposition = true;
+        return;
+      }
       e.preventDefault();
       if (suggestActive >= 0 && suggestItems[suggestActive]) applySuggestion(suggestItems[suggestActive]);
       else openSearch(searchInput.value);

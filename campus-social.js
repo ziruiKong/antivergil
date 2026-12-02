@@ -149,28 +149,11 @@
     const showingFriend = communityPane === "chat" && Boolean(selected);
     const announcements = (social?.messages || []).filter((entry) => entry.official && entry.attachment?.kind === "ad" && entry.body)
       .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
-    const plazaNotifications = social?.plazaNotifications || [];
-    const plazaUnread = Math.max(0, Number(social?.plazaUnread) || plazaNotifications.filter((item) => !item.readAt).length);
-    const showingPlazaNotifications = communityPane === "plaza-notifications";
-    const latestPlazaNotification = plazaNotifications[0];
-    const plazaPreview = latestPlazaNotification
-      ? latestPlazaNotification.kind === "reply"
-        ? `${latestPlazaNotification.actorName || "A student"} replied to “${latestPlazaNotification.title || "a discussion"}”`
-        : latestPlazaNotification.kind === "vote"
-          ? `${latestPlazaNotification.actorName || "A student"} ${Number(latestPlazaNotification.vote) > 0 ? "upvoted" : "downvoted"} “${latestPlazaNotification.title || "a discussion"}”`
-        : `${latestPlazaNotification.actorName || "A student"} posted “${latestPlazaNotification.title || "a discussion"}”`
-      : "Replies and new discussions";
     const announcementPinned = true;
     const announcementEntry = {
       order: 0,
       pinned: announcementPinned,
       markup: `<div class="community-chat-row is-pinned"><button type="button" class="community-announcement-entry ${communityPane === "announcement" ? "is-active" : ""}" data-open-announcement aria-label="Read the Antivergil 1.0 community announcement"><span class="community-bulletin-icon" aria-hidden="true"><img src="/assets/favicon.png" alt=""></span><span class="community-announcement-copy"><b>Antivergil 1.0</b></span></button></div>`,
-    };
-    const plazaNotificationEntry = {
-      order: 1,
-      pinned: plazaNotifications.length > 0,
-      lastMessageAt: latestPlazaNotification ? Date.parse(latestPlazaNotification.createdAt) || 0 : 0,
-      markup: `<div class="community-chat-row"><button type="button" class="community-conversation is-plaza-notifications ${showingPlazaNotifications ? "is-active" : ""} ${plazaUnread ? "has-unread" : ""}" data-name="plaza updates notifications replies posts" data-open-plaza-notifications aria-label="Open Plaza updates">${personAvatar({ name: "Plaza", official: true }, "community-plaza-update-avatar")}<span class="community-conversation-copy"><span><b>Plaza updates</b></span><small>${text(plazaPreview)}</small></span>${plazaUnread ? `<span class="community-unread-count" aria-label="${plazaUnread} unread Plaza ${plazaUnread === 1 ? "update" : "updates"}">${plazaUnread > 99 ? "99+" : plazaUnread}</span>` : ""}</button></div>`,
     };
     const requestRows = [
       ...incoming.map((friend) => `<div class="community-request-row is-incoming" data-name="${text(`${friend.name} ${friend.code}`.toLowerCase())}" role="group" aria-label="Friend request from ${text(friend.name)}">
@@ -212,7 +195,7 @@
         markup: `<div class="community-chat-row"><button type="button" class="community-conversation is-group ${showingGroup && group.id === selectedGroup.id ? "is-active" : ""} ${unread ? "has-unread" : ""}" data-name="${text(`${group.name} ${memberNames}`.toLowerCase())}" data-open-group="${text(group.id)}">${groupAvatar(group)}<span class="community-conversation-copy"><span><b>${text(group.name)}</b></span><small>${text(group.memberCount || group.members?.length || 0)} members · ${text(preview)}</small></span>${unread ? `<span class="community-unread-count" aria-label="${unread} unread ${unread === 1 ? "message" : "messages"}">${unread > 99 ? "99+" : unread}</span>` : ""}${last ? `<time class="community-list-time">${text(new Date(last.createdAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</time>` : ''}</button></div>`,
       };
     });
-    const conversations = [announcementEntry, plazaNotificationEntry, ...friendConversations, ...groupConversations]
+    const conversations = [announcementEntry, ...friendConversations, ...groupConversations]
       .sort((left, right) =>
         Number(Boolean(right.pinned)) - Number(Boolean(left.pinned))
         || (right.lastMessageAt || 0) - (left.lastMessageAt || 0)
@@ -221,7 +204,7 @@
       .join("");
     const normalComposer = `<form id="community-message-form" class="community-compose"><details class="attachment-menu"><summary aria-label="Add attachment">＋</summary><div><label>File or photo<input type="file" data-upload hidden></label><button type="button" data-share-term>Share schedule</button></div></details><label class="community-sr-only" for="community-message-input">Message</label><textarea id="community-message-input" name="body" maxlength="2000" required></textarea><button type="submit" aria-label="Send message" title="Send (Enter)"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form>`;
     const groupComposer = `<form id="community-message-form" class="community-compose is-group"><div class="community-mention-menu" data-mention-menu role="listbox" aria-label="Mention a group member" hidden></div><details class="attachment-menu"><summary aria-label="Add attachment">＋</summary><div><label>File or photo<input type="file" data-upload hidden></label><button type="button" data-share-term>Share schedule</button></div></details><label class="community-sr-only" for="community-message-input">Message group</label><textarea id="community-message-input" name="body" maxlength="2000" placeholder="Message group — type @ to mention" required></textarea><button type="submit" aria-label="Send group message" title="Send (Enter)"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form>`;
-    const articleOpen = communityPane === "announcement" || (!showingFriend && !showingGroup && !showingPlazaNotifications);
+    const articleOpen = communityPane === "announcement" || (!showingFriend && !showingGroup);
     const composer = showingGroup ? groupComposer : showingFriend ? normalComposer : "";
     const activeMessages = showingGroup
       ? groupMessages.filter((entry) => entry.groupId === selectedGroup.id)
@@ -234,21 +217,9 @@
       ? `<header class="community-chat-head"><div class="community-chat-title"><div><b>${text(selectedGroup.name)}</b><span class="community-chat-level community-group-count">${text(selectedGroup.memberCount || selectedGroup.members?.length || 0)} members</span></div></div><div class="community-chat-members" aria-label="Group members">${groupMembers}</div><button type="button" class="community-group-manage" data-group-manage="${selectedGroup.mine ? "delete" : "leave"}" data-group-id="${text(selectedGroup.id)}" aria-label="${selectedGroup.mine ? "Delete group" : "Leave group"}" title="${selectedGroup.mine ? "Delete group" : "Leave group"}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${selectedGroup.mine ? '<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>' : '<path d="M9 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9m5-8H3m3-3-3 3 3 3"/>'}</svg></button></header>`
       : showingFriend
         ? `<header class="community-chat-head"><div class="community-chat-title">${personAvatar(selected, "community-chat-person-avatar")}<div><b>${text(selected.name)}</b></div></div></header>`
-        : showingPlazaNotifications
-          ? `<header class="community-chat-head"><div class="community-chat-title"><span class="community-plaza-update-mark" aria-hidden="true">P</span><div><b>Plaza updates</b></div></div></header>`
-          : "";
-    const plazaNotificationList = plazaNotifications.length
-      ? `<div class="community-plaza-notifications">${plazaNotifications.map((notification) => `<a class="community-plaza-notification ${notification.readAt ? "" : "is-unread"}" href="/plaza/#post-${encodeURIComponent(notification.postId)}">
-          ${personAvatar({ name: notification.actorName, avatarUrl: notification.actorAvatarUrl })}
-          <span><b>${text(notification.actorName || "Student")} ${notification.kind === "reply" ? "replied" : notification.kind === "vote" ? Number(notification.vote) > 0 ? "upvoted" : "downvoted" : "posted"}</b><strong>${text(notification.title || "Plaza discussion")}</strong>${notification.kind === "reply" && notification.replyPreview ? `<small>${text(notification.replyPreview)}</small>` : ""}</span>
-          <time datetime="${text(notification.createdAt)}">${text(new Date(notification.createdAt).toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}))}</time>
-        </a>`).join("")}</div>
-        <div class="community-plaza-notification-foot"><button type="button" data-plaza-notifications-read>Mark all as read</button></div>`
-      : '<p class="community-chat-empty">No Plaza updates yet.</p>';
+        : "";
     const chat = articleOpen
       ? releaseArticleMarkup(announcements)
-      : showingPlazaNotifications
-        ? `${chatHeader}<div class="community-messages community-plaza-notification-pane" aria-live="polite">${plazaNotificationList}</div>`
       : `${chatHeader}<div class="community-messages" aria-live="polite">${activeMessages.length
         ? activeMessages.map((entry) => messageMarkup(entry, { group: showingGroup ? selectedGroup : null })).join("")
         : `<p class="community-chat-empty">${showingGroup ? "Start the group conversation." : "Say hello to start your conversation."}</p>`}</div>${composer}`;
@@ -282,7 +253,6 @@
     hydrateMediaAttachments();
     if (showingGroup) markGroupRead(selectedGroup.id);
     else if (showingFriend) markConversationRead(selected.code);
-    else if (showingPlazaNotifications) markPlazaNotificationsRead();
     if (activeMessages.length) queueScheduleCatalogLoads(activeMessages);
   }
 
@@ -582,30 +552,6 @@
     if (readRequests.has(key)) return;
     readRequests.add(key);
     call({ action: "group-read", groupId: String(groupId) })
-      .catch(() => {})
-      .finally(() => readRequests.delete(key));
-  }
-
-  function markPlazaNotificationsRead() {
-    const notifications = social?.plazaNotifications || [];
-    if (!notifications.some((notification) => !notification.readAt)) {
-      social.plazaUnread = 0;
-      return;
-    }
-    const readAt = new Date().toISOString();
-    for (const notification of notifications) {
-      if (!notification.readAt) notification.readAt = readAt;
-    }
-    social.plazaUnread = 0;
-    const row = panel?.querySelector("[data-open-plaza-notifications]");
-    row?.classList.remove("has-unread");
-    row?.querySelector(".community-unread-count")?.remove();
-    panel?.querySelectorAll(".community-plaza-notification.is-unread")
-      .forEach((item) => item.classList.remove("is-unread"));
-    const key = "plaza-notifications";
-    if (readRequests.has(key)) return;
-    readRequests.add(key);
-    call({ action: "plaza-notifications-read" })
       .catch(() => {})
       .finally(() => readRequests.delete(key));
   }
@@ -1098,16 +1044,6 @@
     }
     if (event.target.closest("[data-open-announcement]")) {
       communityPane = "announcement";
-      renderFriends();
-      return;
-    }
-    if (event.target.closest("[data-open-plaza-notifications]")) {
-      communityPane = "plaza-notifications";
-      renderFriends();
-      return;
-    }
-    if (event.target.closest("[data-plaza-notifications-read]")) {
-      markPlazaNotificationsRead();
       renderFriends();
       return;
     }

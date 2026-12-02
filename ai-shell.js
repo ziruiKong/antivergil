@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.8.1";
+  const VERSION = "1.9.0";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -1810,7 +1810,7 @@
       </filter>
     </svg>
     <div class="av-ai-shell">
-      <aside class="av-ai-nudge" data-ai-nudge hidden>
+      <aside class="av-ai-nudge" data-ai-nudge aria-live="polite" hidden>
         <button class="av-ai-nudge-copy" type="button" data-ai-nudge-open></button>
         <button class="av-ai-nudge-close" type="button" data-ai-nudge-close aria-label="Dismiss tip">×</button>
       </aside>
@@ -2426,6 +2426,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
 
   function openPanel({ focus = false, pin = false } = {}) {
     refreshAvatar();
+    clearTimeout(idleNudgeTimer);
     hideNudge();
     hideMenu();
     dockLauncher();
@@ -2505,18 +2506,118 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     login: "I can explain the sign-in flow and what stays local in your browser.",
     about: "I can walk you through what Antivergil can do and take you directly to a feature.",
   };
+  const IDLE_NUDGE_COPY = {
+    browse: {
+      zh: [
+        "想更快选到合适的课？告诉我学期、上课日或方向，我可以直接帮你筛选。",
+        "我也可以比较课程时间、先修要求和剩余名额。要不要试试？",
+      ],
+      en: [
+        "Want a shorter course list? Tell me the term, days, or subject area and I can filter it for you.",
+        "I can also compare meeting times, prerequisites, and open seats. Want me to take a look?",
+      ],
+    },
+    search: {
+      zh: ["对搜索结果拿不定主意？我可以帮你对比时间、选课限制和教师数据。"],
+      en: ["Not sure about these results? I can compare timing, restrictions, and instructor data."],
+    },
+    enrollment: {
+      zh: ["想找更稳的课？我可以结合人数变化帮你看趋势和余量。"],
+      en: ["Looking for a safer choice? I can read the enrollment trend and available seats with you."],
+    },
+    calendar: {
+      zh: ["我可以帮你检查课程冲突，并把一周安排理得更顺。"],
+      en: ["I can check schedule conflicts and help make your week easier to read."],
+    },
+    community: {
+      zh: ["选课纠结时，可以把课程名发给我，我帮你整理关键差异。"],
+      en: ["Torn between courses? Send me the course names and I’ll pull out the practical differences."],
+    },
+    plaza: {
+      zh: ["想找相关讨论或课程口碑？直接告诉我课程名或问题。"],
+      en: ["Looking for related discussions or course feedback? Give me a course or question."],
+    },
+    profile: {
+      zh: ["我可以用你的学习档案和已完成课程，优化接下来的选课建议。"],
+      en: ["I can use your study profile and completed courses to sharpen your next course choices."],
+    },
+    default: {
+      zh: ["需要我帮忙时，直接说出目标就好，比如找课、排课或比较教师。"],
+      en: ["If you need a hand, just name the outcome: find courses, plan a schedule, or compare instructors."],
+    },
+  };
   const pageInsightCache = new Map();
   let pageInsightTimer = 0;
   let lastPageInsightKey = "";
+  let idleNudgeTimer = 0;
+  let nudgeHideTimer = 0;
+  let idleNudgeIndex = 0;
+  let lastActivityAt = Date.now();
+  let nudgeDismissed = false;
+
+  function nudgePageKey() {
+    return `antivergil-ai-nudge-dismissed:${location.pathname}`;
+  }
+
+  function idleNudgeMessages() {
+    const section = location.pathname.split("/").filter(Boolean)[0] || "default";
+    const pack = IDLE_NUDGE_COPY[section] || IDLE_NUDGE_COPY.default;
+    const lang = String(navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+    return pack[lang] || pack.en;
+  }
+
+  function scheduleIdleNudge(delay = 12000) {
+    clearTimeout(idleNudgeTimer);
+    if (state.open || nudgeDismissed || document.hidden) return;
+    idleNudgeTimer = window.setTimeout(() => {
+      if (state.open || nudgeDismissed || document.hidden) return;
+      if (Date.now() - lastActivityAt < Math.max(5000, delay - 500)) {
+        scheduleIdleNudge(Math.max(5000, delay - (Date.now() - lastActivityAt)));
+        return;
+      }
+      const messages = idleNudgeMessages();
+      showNudge(messages[idleNudgeIndex % messages.length]);
+      idleNudgeIndex += 1;
+    }, delay);
+  }
 
   function hideNudge() {
+    clearTimeout(nudgeHideTimer);
     nudge.hidden = true;
+    nudge.classList.remove("is-visible");
   }
 
   function showNudge(message) {
-    if (!message || state.open) return;
+    if (!message || state.open || nudgeDismissed || document.hidden) return;
+    clearTimeout(nudgeHideTimer);
     nudgeCopy.textContent = message;
     nudge.hidden = false;
+    requestAnimationFrame(() => nudge.classList.add("is-visible"));
+    nudgeHideTimer = window.setTimeout(() => {
+      hideNudge();
+      scheduleIdleNudge(42000);
+    }, 9000);
+  }
+
+  function registerNudgeActivity() {
+    lastActivityAt = Date.now();
+    hideNudge();
+    scheduleIdleNudge(14000);
+  }
+
+  function dismissNudge() {
+    nudgeDismissed = true;
+    clearTimeout(idleNudgeTimer);
+    hideNudge();
+    try { sessionStorage.setItem(nudgePageKey(), "1"); } catch {}
+  }
+
+  function resetNudgeForPage() {
+    try { nudgeDismissed = sessionStorage.getItem(nudgePageKey()) === "1"; } catch { nudgeDismissed = false; }
+    idleNudgeIndex = 0;
+    lastActivityAt = Date.now();
+    hideNudge();
+    scheduleIdleNudge(12000);
   }
 
   function localPageGuide(context) {
@@ -2691,6 +2792,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     hideMenu();
     undockLauncher();
     input.blur();
+    scheduleIdleNudge(18000);
   }
 
   function hideMenu() {
@@ -4139,7 +4241,7 @@ Do not mention that you are an AI model.`,
       if (state.open) closePanel();
     }
   });
-  host.querySelector("[data-ai-nudge-close]").addEventListener("click", hideNudge);
+  host.querySelector("[data-ai-nudge-close]").addEventListener("click", dismissNudge);
   nudgeCopy.addEventListener("click", () => {
     const text = nudgeCopy.textContent;
     hideNudge();
@@ -4275,10 +4377,22 @@ Do not mention that you are an AI model.`,
   });
   document.addEventListener("click", scheduleActionSuggestion, true);
   document.addEventListener("change", scheduleActionSuggestion, true);
+  document.addEventListener("pointerdown", registerNudgeActivity, { capture: true, passive: true });
+  document.addEventListener("keydown", registerNudgeActivity, { capture: true });
+  document.addEventListener("scroll", registerNudgeActivity, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      clearTimeout(idleNudgeTimer);
+      hideNudge();
+    } else {
+      scheduleIdleNudge(12000);
+    }
+  });
 
   window.addEventListener("popstate", () => {
     updateLocation();
     schedulePageInsight(650);
+    resetNudgeForPage();
   });
   window.addEventListener("resize", () => {
     positionPanel();
@@ -4294,6 +4408,7 @@ Do not mention that you are an AI model.`,
     restoreTheme();
     updateLocation();
     refreshAiProfile();
+    resetNudgeForPage();
   });
   window.addEventListener("antivergil:avatar-changed", refreshAvatar);
 
@@ -4303,6 +4418,7 @@ Do not mention that you are an AI model.`,
       const result = original.apply(this, args);
       updateLocation();
       schedulePageInsight(650);
+      resetNudgeForPage();
       return result;
     };
   }
@@ -4314,6 +4430,7 @@ Do not mention that you are an AI model.`,
   updateSendState();
   refreshAiProfile();
   schedulePageInsight(1200);
+  resetNudgeForPage();
   restoreEncryptedTabKey();
 
   window.AntivergilAI = {

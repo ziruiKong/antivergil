@@ -110,15 +110,24 @@
   right: 0;
   bottom: calc(100% + 12px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 22px;
+  grid-template-columns: minmax(0, 1fr) 26px;
   align-items: start;
   gap: 4px;
-  width: min(280px, calc(100vw - 28px));
-  padding: 10px 8px 10px 12px;
-  border: 1.5px solid #1b1b19;
-  border-radius: 18px 20px 6px 18px;
+  width: min(360px, calc(100vw - 28px));
+  padding: 14px 10px 14px 16px;
+  border: 1px solid #34342f;
+  border-radius: 20px 22px 8px 20px;
   background: rgba(255, 253, 247, 0.97);
-  box-shadow: 2px 3px 0 rgba(25, 25, 23, 0.06), 0 14px 34px rgba(25, 25, 23, 0.11);
+  box-shadow: 2px 3px 0 rgba(25, 25, 23, 0.06), 0 18px 42px rgba(25, 25, 23, 0.14);
+  opacity: 0;
+  transform: translateY(7px) scale(0.97);
+  transform-origin: right bottom;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.av-ai-nudge.is-visible {
+  opacity: 1;
+  transform: none;
 }
 
 .av-ai-nudge::after {
@@ -128,8 +137,8 @@
   bottom: -8px;
   width: 15px;
   height: 15px;
-  border-right: 1.5px solid #1b1b19;
-  border-bottom: 1.5px solid #1b1b19;
+  border-right: 1px solid #34342f;
+  border-bottom: 1px solid #34342f;
   background: var(--av-ai-paper-strong);
   transform: rotate(40deg);
 }
@@ -143,7 +152,8 @@
   border: 0;
   background: transparent;
   color: #2a2925;
-  font: 11px/1.5 "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font: 500 14px/1.55 "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -0.01em;
   text-align: left;
   cursor: pointer;
 }
@@ -151,14 +161,14 @@
 .av-ai-nudge-close {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: #817b70;
-  font: 13px/1 Arial, sans-serif;
+  font: 15px/1 Arial, sans-serif;
   cursor: pointer;
 }
 
