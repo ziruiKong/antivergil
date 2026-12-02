@@ -1074,7 +1074,7 @@ function mountCommunityEnrollment() {
 function arrangeEnrollmentSidebar() {
   const root = $("#community-enrollment-root");
   if (!root) return;
-  const source = root.querySelector(".daily-stats.analysis-total-stats");
+  const source = root.querySelector(".pulse-stats, .daily-stats.analysis-total-stats");
   const target = root.querySelector(".enrollment-sidebar-stats");
   if (!source || !target) return;
   target.replaceChildren(...[...source.children].map((node) => {
