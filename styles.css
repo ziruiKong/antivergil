@@ -24107,6 +24107,26 @@ body[data-view="community"] #community-enrollment-root .enrollment-sidebar-contr
   align-self: stretch;
 }
 
+body[data-view="community"] #community-enrollment-root .enrollment-sidebar-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+body[data-view="community"] #community-enrollment-root .enrollment-sidebar-filters .daily-dept-dd {
+  width: 100%;
+  min-width: 0;
+}
+
+body[data-view="community"] #community-enrollment-root .enrollment-sidebar-filters .daily-badge {
+  min-width: 0;
+  min-height: 34px;
+  padding-inline: 8px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
 body[data-view="community"] #community-enrollment-root .daily-head {
   display: none;
 }
