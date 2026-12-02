@@ -1074,6 +1074,14 @@ function mountCommunityEnrollment() {
 function arrangeEnrollmentSidebar() {
   const root = $("#community-enrollment-root");
   if (!root) return;
+  const controls = root.querySelector(".enrollment-sidebar-controls");
+  const content = root.querySelector(".enrollment-content");
+  root.querySelector(".enrollment-sidebar-filters")?.remove();
+  const filters = content?.querySelector(".daily-head-side");
+  if (filters && controls) {
+    filters.classList.add("enrollment-sidebar-filters");
+    controls.prepend(filters);
+  }
   const source = root.querySelector(".pulse-stats, .daily-stats.analysis-total-stats");
   const target = root.querySelector(".enrollment-sidebar-stats");
   if (!source || !target) return;

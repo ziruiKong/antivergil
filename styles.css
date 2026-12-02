@@ -23652,6 +23652,151 @@ body.auth-authenticated[data-view="points"] .topbar-term .topbar-points-chip {
     inset -3px -3px 6px rgba(255, 255, 255, 0.72);
 }
 
+.enrollment-sidebar {
+  gap: 14px;
+  padding-top: 52px;
+  background: #eaeae4;
+}
+
+.enrollment-sidebar-copy {
+  padding: 0 4px 12px;
+  border-bottom: 1px solid #d3d4cd;
+}
+
+.enrollment-sidebar-copy p {
+  display: none;
+}
+
+.enrollment-sidebar-controls {
+  display: grid;
+  gap: 10px;
+}
+
+.enrollment-sidebar-filters {
+  display: grid;
+  width: 100%;
+  justify-content: stretch;
+  gap: 7px;
+}
+
+.enrollment-sidebar-filters .daily-dept-dd {
+  width: 100%;
+  min-width: 0;
+}
+
+.enrollment-sidebar-filters .daily-badge {
+  justify-self: start;
+}
+
+.enrollment-sidebar-controls .analysis-stat-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.enrollment-sidebar-controls .analysis-control-label {
+  color: #777a72;
+  font: 650 8px/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .08em;
+}
+
+.enrollment-sidebar-controls .analysis-sort-block {
+  display: grid;
+  gap: 7px;
+}
+
+.enrollment-sidebar-controls .analysis-sort-block .scope-bar {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #d0d1ca;
+  border-radius: 6px;
+  background: #f3f2ed;
+}
+
+.enrollment-sidebar-controls .analysis-sort-block .btn.small {
+  width: 100%;
+  height: 36px;
+  justify-content: flex-start;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #555950;
+}
+
+.enrollment-sidebar-controls .analysis-sort-block .btn.small + .btn.small {
+  border-top: 1px solid #d8d8d1;
+}
+
+.enrollment-sidebar-controls .analysis-sort-block .btn.small.active,
+.enrollment-sidebar-controls .analysis-sort-block .btn.small:hover {
+  background: #deded7;
+  color: #242622;
+}
+
+.enrollment-sidebar-controls .analysis-search {
+  order: -1;
+  width: 100%;
+  height: 34px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 5px;
+  background: #f8f8f5;
+  box-shadow: inset 1px 1px 3px rgba(42, 43, 37, 0.06);
+  font-size: 11px;
+}
+
+.enrollment-sidebar-snapshot {
+  margin-top: 4px;
+  padding-top: 12px;
+}
+
+.enrollment-sidebar-stats {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  overflow: hidden;
+  border-top: 1px solid #d3d4cd;
+  border-bottom: 1px solid #d3d4cd;
+}
+
+.enrollment-sidebar-stats > * {
+  display: grid;
+  min-height: 44px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.enrollment-sidebar-stats > * + * {
+  border-top: 1px solid #d8d8d1;
+}
+
+.enrollment-sidebar-stats > * > span {
+  color: #767a71;
+  font: 600 8px/1.2 var(--font);
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.enrollment-sidebar-stats > * > b {
+  color: #252722;
+  font: 680 16px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.enrollment-sidebar-stats > * > small {
+  grid-column: 1 / -1;
+  color: #85887f;
+  font: 500 8px/1.2 var(--font);
+}
+
 .enrollment-sidebar-toggle:hover,
 .enrollment-sidebar-toggle:focus-visible {
   outline: none;
@@ -23683,7 +23828,7 @@ body.auth-authenticated[data-view="points"] .topbar-term .topbar-points-chip {
 }
 
 .enrollment-layout.is-sidebar-collapsed .enrollment-sidebar-toggle {
-  left: 3px;
+  left: 17px;
 }
 
 .enrollment-layout.is-sidebar-collapsed .enrollment-content {
@@ -23724,6 +23869,10 @@ body[data-view="community"] .community-app:has(.enrollment-layout.is-sidebar-col
 
   .enrollment-sidebar-toggle {
     left: min(34%, 180px);
+  }
+
+  .enrollment-layout.is-sidebar-collapsed .enrollment-sidebar-toggle {
+    left: 15px;
   }
 }
 
