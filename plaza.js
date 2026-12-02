@@ -536,19 +536,19 @@
   function renderPlazaNotificationCenter() {
     const entry = host.querySelector("[data-plaza-open-updates]");
     const count = host.querySelector("[data-plaza-updates-count]");
-    const preview = host.querySelector("[data-plaza-updates-preview]");
     const list = host.querySelector("[data-plaza-updates-list]");
-    const latest = plazaNotifications[0];
     if (count) {
       count.textContent = plazaUnread > 99 ? "99+" : String(plazaUnread);
       count.hidden = plazaUnread < 1;
     }
-    if (preview) {
-      preview.textContent = latest
-        ? `${latest.actorName || "A student"} ${plazaNotificationVerb(latest)} “${latest.title || "a discussion"}”`
-        : "Replies, new posts, and votes";
+    if (entry) {
+      entry.classList.toggle("has-unread", plazaUnread > 0);
+      entry.setAttribute("aria-label", plazaUnread > 0
+        ? `Open Plaza updates, ${plazaUnread} unread`
+        : "Open Plaza updates");
     }
-    if (entry) entry.classList.toggle("has-unread", plazaUnread > 0);
+    const navDot = document.querySelector("[data-community-notification-dot]");
+    if (navDot) navDot.hidden = plazaUnread < 1;
     if (!list) return;
     list.innerHTML = plazaNotifications.length
       ? plazaNotifications.map((notification) => `<a class="community-plaza-notification ${notification.readAt ? "" : "is-unread"}" href="/plaza/#post-${encodeURIComponent(notification.postId)}">
@@ -686,7 +686,7 @@
         <aside class="plaza-rail">
           <div class="plaza-rail-tools">
             <div class="plaza-search-row"><label class="plaza-search"><span class="plaza-sr-only">Search discussions</span><input type="search" data-plaza-search placeholder="Search discussions"></label><button type="button" class="plaza-new-post" data-plaza-create aria-label="New post" title="New post"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></div>
-            <button type="button" class="plaza-updates-entry" data-plaza-open-updates aria-label="Open Plaza updates"><span class="plaza-updates-symbol" aria-hidden="true">P</span><span class="plaza-updates-copy"><b>Plaza updates</b><small data-plaza-updates-preview>Replies, new posts, and votes</small></span><span class="plaza-updates-count" data-plaza-updates-count hidden>0</span></button>
+            <button type="button" class="plaza-updates-entry" data-plaza-open-updates aria-label="Open Plaza updates"><span class="plaza-updates-symbol" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5.25 8.2a4.75 4.75 0 0 1 9.5 0v2.5l1.25 2.2H4l1.25-2.2zM8.2 15a2 2 0 0 0 3.6 0"/></svg></span><span class="plaza-updates-copy"><b>Plaza updates</b></span><span class="plaza-updates-count" data-plaza-updates-count hidden>0</span></button>
           </div>
           <nav class="plaza-topics" aria-label="Plaza topics">${topicsMarkup()}</nav>
         </aside>
@@ -717,9 +717,9 @@
         <footer class="plaza-compose-foot"><div><span>Clear questions get better answers.</span><span data-plaza-character-count>0 / 6,000</span></div><button type="submit">Publish</button></footer>
       </form>
     </dialog>
-    <dialog class="plaza-dialog plaza-updates-dialog" aria-labelledby="plaza-updates-title">
+    <dialog class="plaza-dialog plaza-updates-dialog" aria-label="Plaza updates">
       <section class="plaza-updates-center">
-        <header><div><h2 id="plaza-updates-title">Plaza updates</h2><span>Replies, new posts, and votes</span></div><button type="button" data-plaza-close aria-label="Close updates">×</button></header>
+        <header><span>Replies, new posts, and votes</span><button type="button" data-plaza-close aria-label="Close updates">×</button></header>
         <div class="plaza-updates-list" data-plaza-updates-list></div>
         <footer><button type="button" data-plaza-updates-read>Mark all as read</button></footer>
       </section>

@@ -6879,37 +6879,6 @@ body:not([data-view="browse"]) .filter-panel {
   font: 400 10px/1.4 var(--sa-font);
 }
 
-.search-ai-empty {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.search-ai-empty b {
-  color: inherit;
-}
-
-.search-ai-empty span {
-  flex: 1;
-  min-width: 220px;
-}
-
-.search-ai-empty button {
-  min-height: 30px;
-  padding: 0 12px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: 600 11px/1 var(--font);
-  cursor: pointer;
-}
-
-.search-ai-empty button:hover {
-  background: rgba(255, 255, 255, 0.5);
-}
-
 .topbar-search .search-suggest-grouped {
   width: min(980px, calc(100% - 36px));
   max-height: min(560px, 70vh);
@@ -24656,11 +24625,11 @@ body.auth-authenticated .course-files-upload .btn:disabled {
 .plaza-updates-entry {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 8px 9px;
+  padding: 7px 9px;
   border: 1px solid #d7d7d0;
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.34);
@@ -24679,13 +24648,23 @@ body.auth-authenticated .course-files-upload .btn:disabled {
 
 .plaza-updates-symbol {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   place-items: center;
-  border-radius: 50%;
-  background: #2a2b27;
-  color: #fff;
-  font: 700 11px/1 var(--font);
+  border: 1px solid #c9cbc3;
+  border-radius: 7px;
+  background: #f4f3ee;
+  color: #2f322c;
+}
+
+.plaza-updates-symbol svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .plaza-updates-copy {
@@ -24726,12 +24705,27 @@ body.auth-authenticated .course-files-upload .btn:disabled {
   display: grid;
   max-height: min(720px, calc(100dvh - 48px));
   grid-template-rows: auto minmax(0, 1fr) auto;
-  padding: 22px;
+  padding: 14px 16px 12px;
 }
 
 .plaza-updates-center > header {
-  padding-bottom: 12px;
+  position: relative;
+  min-height: 28px;
+  padding: 0 38px 10px 0;
   border-bottom: 1px solid #deded7;
+}
+
+.plaza-updates-center > header > span {
+  display: block;
+  padding-top: 5px;
+}
+
+.plaza-updates-center > header > button {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  width: 27px;
+  height: 27px;
 }
 
 .plaza-updates-center > .plaza-updates-list {
@@ -24762,6 +24756,39 @@ body.auth-authenticated .course-files-upload .btn:disabled {
   color: #7c7e76;
   font: 400 12px/1.5 var(--font);
   text-align: center;
+}
+
+.plaza-updates-dialog {
+  width: min(560px, calc(100% - 32px));
+  border: 1px solid #d2d2cb;
+  border-radius: 6px;
+  background: #f8f7f3;
+  box-shadow: 0 10px 30px rgb(24 25 22 / 12%);
+}
+
+.plaza-updates-dialog::backdrop {
+  background: rgb(26 27 24 / 22%);
+  backdrop-filter: none;
+}
+
+#nav button[data-view="community"] {
+  position: relative;
+}
+
+.nav-notification-dot {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--sa-bg);
+  border-radius: 50%;
+  background: #c5463b;
+  pointer-events: none;
+}
+
+.nav-notification-dot[hidden] {
+  display: none;
 }
 
 body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-section {

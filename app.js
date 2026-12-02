@@ -1337,6 +1337,7 @@ function buildNav() {
           <path class="nav-ink-grain" pathLength="1" d="${inkPath}" />
         </svg>
       </span>
+      ${id === "community" ? '<span class="nav-notification-dot" data-community-notification-dot hidden aria-hidden="true"></span>' : ""}
     </button>`).join("");
   nav.querySelector("button")?.classList.add("active");
   if (nav.dataset.bound !== "true") {
@@ -1841,6 +1842,10 @@ const COURSE_SEARCH_CONCEPTS = [
   {
     triggers: ["design", "prototype", "prototyping", "设计", "原型", "产品设计"],
     expansions: ["design", "prototyp", "studio", "visual", "product", "interface"],
+  },
+  {
+    triggers: ["fun", "interesting", "easy", "light", "轻松", "有趣", "好玩", "水课"],
+    expansions: ["creative", "storytelling", "fiction", "film", "cinema", "music", "theater", "theatre", "art", "design", "media", "culture", "recreation", "sport"],
   },
   {
     triggers: ["policy", "public policy", "政策", "公共政策", "治理"],
@@ -2960,11 +2965,7 @@ async function renderSearchResults() {
     scheduleStampCardLayout();
   };
   const emptyMessage = isAiAssistedSearchQuery(q)
-    ? `<div class="notice info search-ai-empty" style="grid-column:1/-1">
-         <b>本地课程字段没有直接匹配。</b>
-         <span>让 Antivergil AI 理解中文问题，再结合站内课程数据给出推荐。</span>
-         <button type="button" data-search-ai-ask>用 AI 搜索</button>
-       </div>`
+    ? ""
     : '<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>';
   listEl.innerHTML = list.slice(0, limit).map((c) => cardHTML(c)).join("") || emptyMessage;
   renderSearchOverview(q || instructor || department, list, revealResults);
@@ -9093,7 +9094,6 @@ function renderMyPage() {
         <div class="my-profile-summary">
           <span class="my-profile-title">${esc(window.AntivergilProfile.majorLabel(profile))}</span>
         </div>
-        <span class="my-profile-stage">${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")}</span>
       </section>`
     : "";
   host.innerHTML = `
@@ -9120,6 +9120,7 @@ function renderMyPage() {
           </div>
           <div class="my-identity-meta">
             <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
+            ${profile ? `<span class="my-identity-field my-stage-field"><span>Stage</span><b>${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")}</b></span>` : ""}
             <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
               <button type="button" data-copy-profile-friend-code aria-label="Copy friend code"${friendCode ? "" : " disabled"}>
                 <code>${esc(friendCode || (friendCodePending ? "Loading…" : "Unavailable"))}</code>
@@ -10473,9 +10474,9 @@ function renderSearchSuggestions() {
          <span>View combined results for “${esc(input ? input.value.trim() : "")}”</span>
          <span class="ss-type">Enter</span>
     </button>` : `
-    <div class="search-suggest-no-local">没有直接匹配的本地课程字段</div>
+    <div class="search-suggest-no-local">No direct local matches</div>
     <button type="button" class="search-suggest-all" data-search-all>
-      <span>用 Antivergil AI 理解“${esc(query)}”</span>
+      <span>Use Antivergil AI to interpret “${esc(query)}”</span>
       <span class="ss-type">Enter</span>
     </button>`;
   box.hidden = false;
@@ -10612,12 +10613,6 @@ function bindGlobal() {
     applySuggestion(suggestItems[Number(b.dataset.i)]);
   });
   document.addEventListener("click", (e) => {
-    const askAi = e.target.closest("[data-search-ai-ask]");
-    if (askAi) {
-      e.preventDefault();
-      runAiSearch(state.searchQuery || searchInput.value);
-      return;
-    }
     if (!e.target.closest(".topbar-search")) hideSearchSuggestions();
   });
   $("#analysis-search").addEventListener("input", renderAnalysis);
