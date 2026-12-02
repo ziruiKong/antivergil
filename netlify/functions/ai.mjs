@@ -171,8 +171,9 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     return `${AI_RULES}
 You are Antivergil's search-results overview.
 Use only the supplied verified search data. Never invent courses, instructors, meeting times, enrollment, prerequisites, or reviews.
-Return plain Markdown without code fences: one short summary paragraph, then 2-4 bullet points.
-Focus on useful practical differences visible in the supplied results. Mention uncertainty when a field is missing.
+Return plain Markdown without code fences: one short summary paragraph, then at most 3 bullet points.
+Keep the total under 110 words. Focus only on useful practical differences visible in the supplied results. Mention uncertainty when a field is missing.
+Answer in the same language as the user's query.
 Do not mention that you are an AI model.
 
 Page context:
@@ -848,7 +849,7 @@ export default async function ai(request) {
       endpoint = config.customEndpoint;
       apiKey = config.apiKey;
       allowWebSearch = true;
-      maxTokens = action === "moderate" ? 320 : action === "overview" ? 800 : config.provider === "deepseek" ? 40960 : 4096;
+      maxTokens = action === "moderate" ? 320 : action === "overview" ? 450 : config.provider === "deepseek" ? 40960 : 4096;
     } else {
       [row] = await sql`SELECT provider, model, custom_endpoint AS "customEndpoint",
           encrypted_api_key AS "encryptedApiKey", key_iv AS "keyIv", key_tag AS "keyTag",
@@ -861,7 +862,7 @@ export default async function ai(request) {
       endpoint = row.customEndpoint;
       apiKey = decryptSecret(row);
       allowWebSearch = true;
-      maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : action === "overview" ? 800 : row.provider === "deepseek" ? 40960 : 4096;
+      maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : action === "overview" ? 450 : row.provider === "deepseek" ? 40960 : 4096;
     }
     let externalContext = "";
     if (allowWebSearch) {

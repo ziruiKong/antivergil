@@ -3793,11 +3793,12 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       `${AI_RULES}
 You are Antivergil's search-results overview.
 Use only the supplied verified search data. Never invent courses, instructors, meeting times, enrollment, prerequisites, or reviews.
-Return plain Markdown without code fences: one short summary paragraph, then 2-4 bullet points.
-Focus on useful practical differences visible in the supplied results. Mention uncertainty when a field is missing.
+Return plain Markdown without code fences: one short summary paragraph, then at most 3 bullet points.
+Keep the total under 110 words. Use at most 3 bullets. Focus only on useful practical differences visible in the supplied results. Mention uncertainty when a field is missing.
+Answer in the same language as the user's query.
 Do not mention that you are an AI model.`,
       [{ role: "user", content: JSON.stringify({ query: cleanQuery, results }) }],
-      700,
+      450,
       "overview",
       { path: "/search/", query: cleanQuery, searchOverview: results },
       {
@@ -3805,7 +3806,7 @@ Do not mention that you are an AI model.`,
         officialRequestId: requestId,
       },
     );
-    const clean = String(text || "").trim().slice(0, 5000);
+    const clean = String(text || "").trim().slice(0, 1400);
     if (!clean) return null;
     try { sessionStorage.setItem(cacheKey, clean); } catch {}
     return { text: clean, cached: false };
@@ -4125,7 +4126,7 @@ Do not mention that you are an AI model.`,
     window.removeEventListener("pointercancel", finishDrag);
     if (longPressTriggered) return;
     if (!moved) {
-      if (wasOpen) closePanel();
+      if (wasOpen && state.pinned) closePanel();
       else openPanel({ focus: true, pin: true });
     }
   }
@@ -4155,7 +4156,7 @@ Do not mention that you are an AI model.`,
     clearTimeout(hoverCloseTimer);
     clearTimeout(hoverOpenTimer);
     hoverOpenTimer = setTimeout(() => {
-      if (!state.open && !dragState) showHoverTools();
+      if (!state.open && !dragState) openPanel({ pin: false });
     }, 140);
   });
   shell.addEventListener("pointerleave", () => {
@@ -4168,7 +4169,6 @@ Do not mention that you are an AI model.`,
   });
   launcher.addEventListener("pointerenter", () => {
     clearTimeout(menuHoverTimer);
-    if (state.open) showAvatarMenu();
   });
   launcher.addEventListener("pointerleave", () => {
     clearTimeout(menuHoverTimer);

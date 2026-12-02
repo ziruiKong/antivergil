@@ -2573,7 +2573,7 @@ function searchOverviewThinking(label, detail = "") {
 
 function searchOverviewTable(data) {
   const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const rows = data.meetings.slice(0, 10);
+  const rows = data.meetings.slice(0, 6);
   if (!rows.length) return "";
   return `<div class="search-ai-table-wrap">
     <table class="search-ai-table">
@@ -2628,7 +2628,7 @@ function renderSearchOverview(query, rows) {
   host.hidden = false;
   host.innerHTML = `<section class="search-ai-overview-card">
     <header>
-      <div><span>AI OVERVIEW</span><b>What matches “${esc(query)}”</b></div>
+      <span>AI OVERVIEW</span>
     </header>
     <div class="search-ai-overview-body" data-search-ai-overview-body>${searchOverviewThinking("Understanding your search", `Reviewing ${data.sectionCount} matching sections and their real meeting times…`)}</div>
     ${searchOverviewTable(data)}

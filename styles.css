@@ -6980,9 +6980,9 @@ body[data-view="search"]::-webkit-scrollbar {
 
 .search-ai-overview-card {
   display: grid;
-  gap: 13px;
+  gap: 9px;
   width: 100%;
-  padding: 18px 20px;
+  padding: 14px 16px;
   border: 1px solid rgba(36, 38, 32, 0.11);
   border-radius: 14px;
   background: #efeee8;
@@ -6996,7 +6996,7 @@ body[data-view="search"]::-webkit-scrollbar {
 .search-ai-overview-card > header {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 18px;
 }
 
@@ -7039,11 +7039,11 @@ body[data-view="search"]::-webkit-scrollbar {
 
 .search-ai-overview-body {
   display: grid;
-  gap: 10px;
+  gap: 7px;
   color: #1c1e1a;
   font-family: var(--font);
-  font-size: 13px;
-  line-height: 1.65;
+  font-size: 12.5px;
+  line-height: 1.55;
   letter-spacing: -.004em;
 }
 
@@ -7109,7 +7109,7 @@ body[data-view="search"]::-webkit-scrollbar {
 
 .search-ai-overview-body ul {
   display: grid;
-  gap: 5px;
+  gap: 3px;
   padding-left: 18px;
 }
 
@@ -7139,7 +7139,7 @@ body[data-view="search"]::-webkit-scrollbar {
 }
 
 .search-ai-table th {
-  padding: 8px 10px;
+  padding: 6px 8px;
   border-bottom: 1px solid #d5d4cd;
   color: #72766d;
   font: 650 7px/1 "DM Mono", ui-monospace, monospace;
@@ -7149,15 +7149,16 @@ body[data-view="search"]::-webkit-scrollbar {
 }
 
 .search-ai-table td {
-  padding: 10px;
+  padding: 7px 8px;
   border-bottom: 1px solid #e2e1da;
-  vertical-align: top;
+  vertical-align: middle;
+  line-height: 1.25;
 }
 
 .search-ai-table tr:last-child td { border-bottom: 0; }
 
 .search-ai-table td:first-child {
-  width: 30%;
+  width: 28%;
 }
 
 .search-ai-table td b,
@@ -7168,20 +7169,21 @@ body[data-view="search"]::-webkit-scrollbar {
 
 .search-ai-table td b {
   color: #151613;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 720;
 }
 
 .search-ai-table td span {
-  margin-top: 2px;
+  margin-top: 1px;
   color: #4e524b;
-  line-height: 1.4;
+  line-height: 1.25;
 }
 
 .search-ai-table td small {
-  margin-top: 3px;
+  margin-top: 1px;
   color: #81847c;
-  font-size: 8px;
+  font-size: 7.5px;
+  line-height: 1.2;
 }
 
 @media (max-width: 640px) {
