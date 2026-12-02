@@ -2817,7 +2817,7 @@ function searchOverviewHTML(text) {
       continue;
     }
     if (/^[-*]\s+/.test(trimmed)) {
-      if (bulletCount >= 3) continue;
+      if (bulletCount >= 6) continue;
       bulletCount += 1;
       list.push(trimmed.replace(/^[-*]\s+/, "").replace(/\*\*(.+?)\*\*/g, "$1").slice(0, 190));
       continue;

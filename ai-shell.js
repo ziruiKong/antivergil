@@ -3986,7 +3986,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     const cleanQuery = String(query || "").replace(/\s+/g, " ").trim().slice(0, 220);
     if (!cleanQuery || !results) return null;
     const cacheKey = [
-      "antivergil-ai-search-overview-v4",
+      "antivergil-ai-search-overview-v5",
       userScope,
       cleanQuery,
       results.sectionCount,
@@ -4011,8 +4011,9 @@ Never use observer-style openers or process narration such as "From these result
 The supplied results are a shortlist that has already been filtered for relevance to the user's query. Treat it as the complete candidate set.
 Recommend only courses that clearly satisfy the query's subject and modifiers. Never pad the answer with unrelated departments or courses, and never mention a course that is absent from the supplied data.
 If no supplied course clearly fits, say so in one short sentence instead of recommending loosely related courses.
-Return plain Markdown without code fences: one short summary paragraph, then at most 3 bullet points.
-Keep the total under 100 words. Use at most 3 bullets. Focus only on useful practical differences visible in the supplied results. Mention uncertainty when a field is missing.
+Return plain Markdown without code fences: one short opener, then up to 6 bullet points.
+For discovery or recommendation queries, recommend 5-6 courses whenever that many clearly fit. Put one course in each bullet. Do not pad with weak matches.
+Keep the total under 180 words. Focus only on useful practical differences visible in the supplied results. Mention uncertainty when a field is missing.
 For recommendations, lead with the best-fitting course codes and titles and explain in one practical phrase why each fits. Do not discuss result counts, departments that were filtered out, or courses outside the shortlist.
 When a fit is subjective, use a brief advisor-style caveat such as "Difficulty varies by background; in format, this course is more…" instead of distancing phrases like "this cannot be confirmed from the data".
 When instructorInsights is present, use teachingScore, reviewRating, reviewCount, and departmentRank to compare teachers. Label these as Antivergil teaching data and student review aggregates, not official university ratings.
