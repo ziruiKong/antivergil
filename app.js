@@ -1848,7 +1848,7 @@ const COURSE_SEARCH_CONCEPTS = [
   },
   {
     triggers: ["data visualization", "visualization", "visual analytics", "数据可视化", "可视化"],
-    expansions: ["data visualization", "visualization", "visual analytics", "visual", "graphics"],
+    expansions: ["data visualization", "visualization", "visual analytics"],
   },
   {
     triggers: ["social network analysis", "social networks", "社会网络分析", "社交网络分析", "网络分析"],
