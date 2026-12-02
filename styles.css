@@ -21977,6 +21977,8 @@ body[data-view="community"] #community-plaza-root .plaza-comment p {
   border-radius: 5px;
   background: transparent;
   color: #1b1b19;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
@@ -24784,6 +24786,107 @@ body.auth-authenticated .course-files-upload .btn:disabled {
 .plaza-updates-dialog::backdrop {
   background: rgb(26 27 24 / 22%);
   backdrop-filter: none;
+}
+
+.plaza-course-preview-dialog {
+  width: min(620px, calc(100% - 32px));
+  border: 1px solid #d2d2cb;
+  border-radius: 7px;
+  background: #f8f7f3;
+  box-shadow: 0 12px 34px rgb(24 25 22 / 13%);
+}
+
+.plaza-course-preview-dialog::backdrop {
+  background: rgb(26 27 24 / 22%);
+  backdrop-filter: none;
+}
+
+.plaza-course-preview {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: min(720px, calc(100dvh - 48px));
+  padding: 16px 18px 20px;
+}
+
+.plaza-course-preview > header {
+  position: relative;
+  min-height: 28px;
+  padding-right: 38px;
+}
+
+.plaza-course-preview > header > span {
+  display: block;
+  padding-top: 5px;
+}
+
+.plaza-course-preview > header > button {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  width: 27px;
+  height: 27px;
+}
+
+.plaza-course-preview-copy {
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 12px;
+  scrollbar-width: none;
+}
+
+.plaza-course-preview-copy::-webkit-scrollbar {
+  display: none;
+}
+
+.plaza-course-preview-copy > b {
+  color: #646860;
+  font: 650 10px/1 var(--font);
+  letter-spacing: .04em;
+}
+
+.plaza-course-preview-copy h2 {
+  margin: 7px 0 12px;
+  color: #1c1e1a;
+  font: 720 28px/1.12 var(--font);
+  letter-spacing: -.04em;
+}
+
+.plaza-course-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plaza-course-preview-meta span {
+  padding: 5px 8px;
+  border: 1px solid #d2d2cb;
+  border-radius: 999px;
+  color: #50534c;
+  font: 550 10px/1.2 var(--font);
+}
+
+.plaza-course-preview-description {
+  margin: 16px 0 0;
+  color: #30332d;
+  font: 400 13px/1.65 var(--font);
+}
+
+.plaza-course-preview-details {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #deded7;
+}
+
+.plaza-course-preview-details[hidden] {
+  display: none;
+}
+
+.plaza-course-preview-details p {
+  margin: 0;
+  color: #666960;
+  font: 400 11px/1.45 var(--font);
 }
 
 #nav button[data-view="community"] {
