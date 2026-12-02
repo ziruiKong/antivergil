@@ -23303,3 +23303,57 @@ body[data-view="community"] .community-app:has(.plaza-layout.is-sidebar-collapse
   pointer-events: none;
   transform: translateX(-105%);
 }
+
+body.auth-authenticated[data-view="points"] .points-page {
+  width: min(1360px, 100%);
+}
+
+.points-activity-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.points-history-toggle {
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  color: #666a61;
+  font: 600 9px/1.2 var(--font);
+  cursor: pointer;
+}
+
+.points-history-toggle:hover,
+.points-history-toggle:focus-visible {
+  outline: none;
+  color: #1f211d;
+}
+
+.points-activity .point-events {
+  max-height: 324px;
+  overflow: hidden;
+  transition: max-height 180ms ease;
+}
+
+.points-activity.is-history-expanded .point-events {
+  max-height: none;
+}
+
+.topbar .topbar-icon.is-user {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+@media (max-width: 760px) {
+  .topbar .topbar-icon.is-user {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+  }
+}

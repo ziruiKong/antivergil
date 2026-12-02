@@ -9634,8 +9634,7 @@ function pointsPageMarkup({ total = 0, events = [], leaderboard = [], error = ""
   }).join("");
   return `<section class="points-workspace">
     <header class="points-hero">
-      <a class="points-back" href="/profile/">Profile</a>
-      <div class="points-heading"><h1>Points</h1><p>Earn one point for each useful course PDF or Plaza contribution. One point unlocks downloads, and downloading never spends points.</p></div>
+      <div class="points-heading"><h1>Points</h1></div>
       <div class="points-total" aria-label="${total} points"><b>${total}</b><span>Current balance</span><em>Lv. ${level.level} · ${esc(level.label)}</em></div>
     </header>
     <div class="points-summary">
@@ -9645,7 +9644,13 @@ function pointsPageMarkup({ total = 0, events = [], leaderboard = [], error = ""
     </div>
     <div class="points-content">
       <section class="points-activity">
-        <header><h2>Point history</h2>${synced ? '<span class="points-synced">Synced</span>' : ""}</header>
+        <header>
+          <h2>Point history</h2>
+          <div class="points-activity-head-actions">
+            ${synced ? '<span class="points-synced">Synced</span>' : ""}
+            ${events.length > 6 ? '<button class="points-history-toggle" type="button" data-points-history-toggle aria-expanded="false">Show all</button>' : ""}
+          </div>
+        </header>
         ${loading ? '<div class="points-loading"><i></i><i></i><i></i></div>' : error
           ? `<div class="points-empty"><b>Point history could not be loaded.</b><span>${esc(error)}</span><button type="button" data-points-retry>Try again</button></div>`
           : rows
@@ -9667,6 +9672,17 @@ async function renderPointsPage() {
     redirectToLogin("/points/");
     return;
   }
+  host.onclick = (event) => {
+    const toggle = event.target.closest("[data-points-history-toggle]");
+    if (toggle) {
+      const activity = host.querySelector(".points-activity");
+      const expanded = activity?.classList.toggle("is-history-expanded") || false;
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.textContent = expanded ? "Show less" : "Show all";
+      return;
+    }
+    if (event.target.closest("[data-points-retry]")) renderPointsPage();
+  };
   const cloud = window.AntivergilScheduleCloud;
   const cachedTotal = Math.max(0, Number(window.CampusSocial?.getPoints?.()) || 0);
   host.innerHTML = pointsPageMarkup({ total: cachedTotal, loading: true });
@@ -9676,7 +9692,6 @@ async function renderPointsPage() {
       synced: false,
       error: "Point history requires a connected cloud account.",
     });
-    host.querySelector("[data-points-retry]")?.addEventListener("click", renderPointsPage);
     return;
   }
   try {
@@ -9692,7 +9707,6 @@ async function renderPointsPage() {
       synced: false,
       error: error.message || "Try again in a moment.",
     });
-    host.querySelector("[data-points-retry]")?.addEventListener("click", renderPointsPage);
   }
 }
 
