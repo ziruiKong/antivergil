@@ -3280,6 +3280,13 @@ function bindCourseCommunity(host, course, section, files) {
         if (!file || file.size > 1048576) throw new Error("Choose a PDF up to 1 MB.");
         const cleanTitle = fileTitle.value.trim().replace(/[\\/\x00-\x1f]/g, "-").replace(/\.pdf$/i, "").slice(0, 145).trim();
         if (!cleanTitle) throw new Error("Enter a title for this PDF.");
+        status.textContent = "Running the official Antivergil AI safety review…";
+        const reviewText = await extractCoursePdfText(file);
+        if (typeof window.AntivergilAI?.moderateFile !== "function") {
+          throw new Error("The official file safety review is unavailable right now.");
+        }
+        await window.AntivergilAI.moderateFile({ name: file.name, text: reviewText });
+        status.textContent = "Safety review passed. Uploading…";
         const data = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result).split(",")[1]);
@@ -3326,6 +3333,34 @@ function bindCourseCommunity(host, course, section, files) {
     finally { action.disabled = false; }
   });
   load().catch(failure);
+}
+
+let coursePdfModulePromise = null;
+async function extractCoursePdfText(file) {
+  coursePdfModulePromise ||= import("/assets/pdf.min.mjs");
+  const pdfjs = await coursePdfModulePromise;
+  pdfjs.GlobalWorkerOptions.workerSrc = "/assets/pdf.worker.min.mjs";
+  const data = new Uint8Array(await file.arrayBuffer());
+  const document = await pdfjs.getDocument({ data, disableFontFace: true, useSystemFonts: true }).promise;
+  const pages = Math.min(document.numPages, 12);
+  const parts = [];
+  let size = 0;
+  for (let pageNumber = 1; pageNumber <= pages && size < 28000; pageNumber += 1) {
+    const page = await document.getPage(pageNumber);
+    const content = await page.getTextContent();
+    const text = content.items.map((item) => String(item.str || "")).join(" ").replace(/\s+/g, " ").trim();
+    if (text) {
+      parts.push(text);
+      size += text.length;
+    }
+    page.cleanup();
+  }
+  await document.destroy();
+  const extracted = parts.join("\n").slice(0, 28000).trim();
+  if (extracted.length < 8) {
+    throw new Error("This PDF has no readable text, so the official AI safety review cannot verify it.");
+  }
+  return extracted;
 }
 
 function openOxfordCourse(code, sectionId = "") {
@@ -3577,6 +3612,7 @@ function openCourse(code, sectionId = "") {
               </label>
               <span class="course-file-selected" data-file-name aria-live="polite" title="">No file selected</span>
               <label class="course-file-title-label"><span>Display title</span><input data-file-title type="text" maxlength="145" autocomplete="off" placeholder="Enter a clear file title" required></label>
+              <span class="course-file-ai-note">Official AI safety review runs before upload</span>
               <button class="btn primary" type="submit" disabled>Upload</button>
             </form>
             <p role="status"></p>

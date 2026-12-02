@@ -3645,7 +3645,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     const providerEndpoint = state.settings.provider === "custom"
       ? state.settings.endpoint
       : provider.endpoint;
-    if (sessionToken() && (state.hasServerKey || !state.apiKey)) {
+    if (sessionToken() && (options.official === true || state.hasServerKey || !state.apiKey)) {
       const result = await aiProfileRequest("POST", {
         action,
         messages,
@@ -3845,6 +3845,41 @@ Do not mention that you are an AI model.`,
     if (!clean) return null;
     try { sessionStorage.setItem(cacheKey, clean); } catch {}
     return { text: clean, cached: false };
+  }
+
+  async function moderateUploadedFile({ name = "course-material.pdf", text = "" } = {}) {
+    if (!sessionToken()) {
+      const error = new Error("Sign in to run the required file safety check.");
+      error.status = 401;
+      throw error;
+    }
+    const content = String(text || "").replace(/\s+/g, " ").trim().slice(0, 28000);
+    if (!content) throw new Error("The PDF does not contain readable text for the required safety check.");
+    const requestId = crypto.randomUUID?.()
+      || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    const verdictText = await requestChat(
+      "",
+      [{
+        role: "user",
+        content: [{
+          type: "text",
+          text: JSON.stringify({ filename: String(name || "").slice(0, 160), documentText: content }),
+        }],
+      }],
+      320,
+      "moderate",
+      { kind: "course_pdf" },
+      { official: true, officialRequestId: requestId },
+    );
+    const match = String(verdictText || "").match(/\{[\s\S]*\}/);
+    if (!match) throw new Error("The official file safety check did not return a verifiable result.");
+    const verdict = JSON.parse(match[0]);
+    if (verdict.allowed !== true) {
+      const error = new Error(String(verdict.reason || "This file cannot be shared.").slice(0, 300));
+      error.code = "FILE_BLOCKED";
+      throw error;
+    }
+    return verdict;
   }
 
   async function runAgent(officialRequestId = "") {
@@ -4290,6 +4325,7 @@ Do not mention that you are an AI model.`,
     close: closePanel,
     ask: submitMessage,
     searchOverview: generateSearchOverview,
+    moderateFile: moderateUploadedFile,
     renderUsageActivity,
     applyTheme,
     resetTheme,

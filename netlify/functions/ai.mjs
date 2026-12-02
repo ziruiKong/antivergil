@@ -823,7 +823,7 @@ export default async function ai(request) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
         return send({ error: "Official AI needs a valid request ID." }, 400);
       }
-      const charge = action === "overview"
+      const charge = ["moderate", "overview"].includes(action)
         ? await sql`SELECT points FROM campus_people WHERE subject = ${subject}`
           .then(([account]) => ({
             ok: true,
@@ -849,7 +849,7 @@ export default async function ai(request) {
       modelId = config.model;
       endpoint = config.customEndpoint;
       apiKey = config.apiKey;
-      allowWebSearch = true;
+      allowWebSearch = action !== "moderate";
       maxTokens = action === "moderate" ? 320 : action === "overview" ? 450 : config.provider === "deepseek" ? 40960 : 4096;
     } else {
       [row] = await sql`SELECT provider, model, custom_endpoint AS "customEndpoint",
@@ -862,7 +862,7 @@ export default async function ai(request) {
       modelId = row.model;
       endpoint = row.customEndpoint;
       apiKey = decryptSecret(row);
-      allowWebSearch = true;
+      allowWebSearch = action !== "moderate";
       maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : action === "overview" ? 450 : row.provider === "deepseek" ? 40960 : 4096;
     }
     let externalContext = "";
@@ -944,7 +944,7 @@ export default async function ai(request) {
       ...(official ? {
         official: {
           pointsRemaining: official.pointsRemaining,
-          costPoints: 1,
+          costPoints: action === "chat" ? 1 : 0,
         },
       } : {}),
     });
