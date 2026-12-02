@@ -23462,3 +23462,191 @@ body.auth-authenticated[data-view="me"] #my-page .my-academic-summary-meta > spa
   padding: 4px 6px;
   text-align: center;
 }
+
+body[data-view="community"] #community-enrollment-root {
+  padding: 0;
+}
+
+.enrollment-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  transition: grid-template-columns 180ms ease;
+}
+
+.enrollment-sidebar {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 20px;
+  padding: 58px 16px 20px;
+  overflow-y: auto;
+  border-right: 1px solid #d8d8d1;
+  background: #eaeae4;
+  transition: opacity 140ms ease, padding 180ms ease;
+}
+
+.enrollment-sidebar-copy {
+  display: grid;
+  gap: 6px;
+}
+
+.enrollment-sidebar-copy > span {
+  color: #7a7d75;
+  font: 650 8px/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.enrollment-sidebar-copy b {
+  color: #2e302b;
+  font: 650 14px/1.25 var(--font);
+}
+
+.enrollment-sidebar-copy p {
+  margin: 0;
+  color: #74776f;
+  font: 400 11px/1.5 var(--font);
+}
+
+.enrollment-sidebar-controls .analysis-stat-controls {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+}
+
+.enrollment-sidebar-controls .analysis-sort-block {
+  display: grid;
+  gap: 7px;
+}
+
+.enrollment-sidebar-controls .analysis-search {
+  width: 100%;
+}
+
+.enrollment-content {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: 58px 20px 24px;
+  overflow-y: auto;
+  background: var(--sa-bg);
+  scrollbar-width: none;
+}
+
+.enrollment-content::-webkit-scrollbar {
+  display: none;
+}
+
+.enrollment-sidebar-toggle {
+  position: absolute;
+  z-index: 15;
+  top: 54px;
+  left: clamp(220px, 22%, 260px);
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #c8cac2;
+  border-radius: 50%;
+  background: #f8f8f4;
+  color: #4e524b;
+  box-shadow: 0 4px 12px rgb(28 30 26 / 12%);
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: left 180ms ease, background 140ms ease;
+}
+
+.enrollment-sidebar-toggle:hover,
+.enrollment-sidebar-toggle:focus-visible {
+  outline: none;
+  background: #fff;
+  color: #1f211d;
+}
+
+.enrollment-layout.is-sidebar-collapsed {
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+
+.enrollment-layout.is-sidebar-collapsed .enrollment-sidebar {
+  width: 34px;
+  padding-inline: 0;
+  border-right-color: transparent;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.enrollment-layout.is-sidebar-collapsed .enrollment-sidebar-toggle {
+  left: 3px;
+}
+
+.enrollment-layout.is-sidebar-collapsed .enrollment-content {
+  padding-top: 18px;
+}
+
+body[data-view="community"] .community-app:has(.enrollment-layout.is-sidebar-collapsed) .community-mode-tabs {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-105%);
+}
+
+@media (max-width: 720px) {
+  .enrollment-layout {
+    grid-template-columns: minmax(150px, 34%) minmax(0, 1fr);
+  }
+
+  .enrollment-sidebar {
+    padding: 54px 10px 16px;
+  }
+
+  .enrollment-content {
+    padding: 54px 10px 18px;
+  }
+
+  .enrollment-sidebar-toggle {
+    left: min(34%, 180px);
+  }
+}
+
+body.auth-authenticated .topbar-term {
+  height: 40px;
+  padding: 3px;
+  border: 0;
+  background: #e9e8e2;
+  box-shadow:
+    4px 4px 10px rgba(42, 43, 37, 0.09),
+    -4px -4px 10px rgba(255, 255, 255, 0.8);
+}
+
+body.auth-authenticated .topbar-term .term-menu-btn {
+  height: 32px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.auth-authenticated .topbar-term .term-menu-btn:hover,
+body.auth-authenticated .topbar-term .term-menu-btn:focus-visible {
+  background: #f2f1eb;
+}
+
+body.auth-authenticated .topbar-term .topbar-points-chip {
+  height: 32px;
+  border-left: 1px solid rgba(42, 43, 37, 0.09);
+  background: transparent;
+  box-shadow: none;
+}
+
+body.auth-authenticated[data-view="points"] .topbar-term .topbar-points-chip {
+  border-left-color: transparent;
+  background: #e3e2dc;
+  box-shadow:
+    inset 2px 2px 5px rgba(42, 43, 37, 0.06),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.72);
+}

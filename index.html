@@ -5,16 +5,17 @@
     html.app-booting body{visibility:hidden}
     body > #app-boot-screen{display:none}
     html.app-booting body > #app-boot-screen{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;visibility:visible;background:#f7f6f1;color:#171713;font-family:ui-monospace,"DM Mono",monospace}
-    #app-boot-wordmark{position:relative;color:#d8d7d0;font-size:clamp(52px,11vw,156px);font-weight:800;line-height:.9;letter-spacing:-.075em;white-space:nowrap}
-    #app-boot-wordmark span{display:block}
-    #app-boot-wordmark .is-progress{position:absolute;inset:0;color:#171713;overflow:hidden;clip-path:inset(0 100% 0 0);animation:app-boot-fill 1.25s cubic-bezier(.2,.7,.2,1) forwards}
+    #app-boot-wordmark{position:relative;width:min(390px,66vw)}
+    #app-boot-wordmark img{display:block;width:100%;height:auto}
+    #app-boot-wordmark > img{filter:grayscale(1);opacity:.2}
+    #app-boot-wordmark .is-progress{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 100% 0 0);animation:app-boot-fill 1.55s cubic-bezier(.22,.61,.36,1) forwards;will-change:clip-path}
     @keyframes app-boot-fill{to{clip-path:inset(0 0 0 0)}}
     @media(prefers-reduced-motion:reduce){#app-boot-wordmark .is-progress{animation:none;clip-path:inset(0 0 0 0)}}
   </style>
   <script>
     window.__antivergilBootStart = performance.now();
     window.__antivergilFinishBoot = () => {
-      const remaining = Math.max(0, 1250 - (performance.now() - window.__antivergilBootStart));
+      const remaining = Math.max(0, 1550 - (performance.now() - window.__antivergilBootStart));
       window.setTimeout(() => document.documentElement.classList.remove("app-booting"), remaining);
     };
   </script>
@@ -64,16 +65,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Antivergil</title>
+  <link rel="preload" as="image" href="/assets/antivergil-connected-logo.png" />
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-<link rel="stylesheet" href="styles.css?v=academic-layout-24" />
+<link rel="stylesheet" href="styles.css?v=term-neumorphic-27" />
 <link rel="stylesheet" href="ai-shell.css?v=assistant-avatar-68" />
 </head>
 <body>
   <div id="app-boot-screen" role="status" aria-label="Loading Antivergil">
     <div id="app-boot-wordmark" aria-hidden="true">
-      <span>ANTIVERGIL</span>
-      <span class="is-progress">ANTIVERGIL</span>
+      <img src="/assets/antivergil-connected-logo.png" alt="">
+      <span class="is-progress"><img src="/assets/antivergil-connected-logo.png" alt=""></span>
     </div>
   </div>
   <svg class="ink-filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -449,7 +451,7 @@
 <script src="plaza.js?v=plaza-sidebar-2"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
 <script src="campus-social.js?v=community-tabs-fold-2"></script>
-<script src="app.js?v=boot-animation-25"></script>
+<script src="app.js?v=enrollment-sidebar-26"></script>
   <script src="tour.js?v=tour-cloud-4" defer></script>
 <script src="ai-shell.js?v=assistant-avatar-103" defer></script>
 </body>

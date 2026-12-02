@@ -1031,7 +1031,40 @@ let communityTag = "";
 function mountCommunityEnrollment() {
   const root = $("#community-enrollment-root");
   const source = $("#view-analysis");
-  if (root && source && !root.childElementCount) root.append(...source.children);
+  if (!root || !source || root.childElementCount) return;
+  root.innerHTML = `<div class="enrollment-layout">
+    <aside class="enrollment-sidebar">
+      <div class="enrollment-sidebar-copy">
+        <span>Enrollment</span>
+        <b>Course demand at a glance</b>
+        <p>Rank sections by enrollment or drop-off, then narrow the list.</p>
+      </div>
+      <div class="enrollment-sidebar-controls"></div>
+    </aside>
+    <button class="enrollment-sidebar-toggle" type="button" data-enrollment-sidebar-toggle aria-expanded="true" aria-label="Hide enrollment sidebar" title="Hide enrollment sidebar"><span aria-hidden="true">‹</span></button>
+    <section class="enrollment-content"></section>
+  </div>`;
+  const content = root.querySelector(".enrollment-content");
+  content.append(...source.children);
+  const controls = content.querySelector(".analysis-stat-controls");
+  if (controls) root.querySelector(".enrollment-sidebar-controls").append(controls);
+  const layout = root.querySelector(".enrollment-layout");
+  const toggle = root.querySelector("[data-enrollment-sidebar-toggle]");
+  let collapsed = false;
+  try { collapsed = localStorage.getItem("antivergil-enrollment-sidebar-collapsed") === "true"; } catch {}
+  const setCollapsed = (next) => {
+    collapsed = next;
+    layout.classList.toggle("is-sidebar-collapsed", collapsed);
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    toggle.setAttribute("aria-label", collapsed ? "Show enrollment sidebar" : "Hide enrollment sidebar");
+    toggle.title = collapsed ? "Show enrollment sidebar" : "Hide enrollment sidebar";
+    toggle.querySelector("span").textContent = collapsed ? "›" : "‹";
+  };
+  setCollapsed(collapsed);
+  toggle.addEventListener("click", () => {
+    setCollapsed(!collapsed);
+    try { localStorage.setItem("antivergil-enrollment-sidebar-collapsed", String(collapsed)); } catch {}
+  });
 }
 
 function setCommunityMode(mode) {
