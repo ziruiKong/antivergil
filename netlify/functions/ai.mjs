@@ -178,6 +178,7 @@ Use Markdown inside the JSON message for readable lists, emphasis, tables, inlin
 When DeepSeek web tools are available, use them only when the user asks for external/current information or site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
 When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
 When LIVE WEB SEARCH RESULTS or LIVE WEBPAGE CONTENT are present, label them as external web information, cite each source title and clickable URL, and never present them as verified Antivergil catalog or Plaza records. If a page is marked unreadable, say that directly and do not invent details.
+If the user explicitly asks you to search an official external website and web research is enabled, do not answer that you cannot access external websites. Use the supplied live web evidence, or state that the live lookup returned no readable result.
 For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags, or provider control tokens in the user-visible message.
 
 For any question about the user's calendar, read_calendar_events must be called before stating what events exist. For non-course calendar changes, use the registered create, update, or delete tool. For any course or recurring class meeting, use add_course_to_schedule or add_courses_to_schedule; the site will render the complete course calendar automatically. Never print the JSON envelope to the user.
@@ -195,6 +196,7 @@ Execution policy:
 - Do not build a long internal plan before acting. Identify the minimum site data required and request that action immediately.
 - For course discovery, use catalogCoverage and query_courses: it searches all available historical terms from 2015–2027 by default and returns the terms where each course appears. Never claim the catalog is limited to the current term. Pass an exact term to get_course_details when full section, meeting, restriction, or enrollment data is needed.
 - For course planning, use the supplied schedule, academic record, and profile, then query or browse the catalog. Treat the active term and a requested future term as separate; label verified source-term data and clearly mark recommendations for the target term.
+- When the requested instructor profile is already visible in pageEvidence or matches current page context, answer from it or treat open_instructor_page as a no-op. When opening another instructor profile, pass the exact full name visible in the course or page; never call open_instructor_page with an empty name.
 - Treat academicRecord.completedCourses, grades, credits, GPA, schedule, and scheduleHistory as the user's saved planning evidence. Use them to check prerequisites, avoid redundant recommendations, and calibrate workload. Call read_academic_record when the supplied record is missing or potentially stale. Describe the GPA as a calculated estimate on a weighted 4.30 scale, never as an official transcript.
 - When the user wants to add one or more courses to their schedule or calendar, use add_course_to_schedule for one course or add_courses_to_schedule for multiple courses. Adding a course automatically renders every weekly meeting in the calendar. Never use create_calendar_event for a course, lecture, seminar, class section, or recurring semester meeting.
 - Course tool results include isFull and openSeats. When isFull is true, state that the section is full and discuss waitlist or alternatives; never describe it as having open seats.
@@ -248,7 +250,7 @@ function lastUserQuery(messages) {
     .join(" ")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(-128);
+    .slice(-600);
 }
 
 async function deepSeekWebSearch(apiKey, query) {
@@ -323,7 +325,7 @@ function publicHttpUrl(value) {
 }
 
 function searchNeeded(query) {
-  return /(联网|上网|网上搜|网页搜索|最新|实时|新闻|公告|官网|教师主页|教授主页|个人主页|外部资料|外部评价|课程评价|口碑|政策更新|search the web|web search|internet|online sources?|latest|current news|official (?:website|page)|faculty (?:page|homepage)|professor (?:page|homepage)|external reviews?|policy update)/i
+  return /(联网|上网|网上搜|网页搜索|最新|实时|新闻|公告|官网|教师主页|教授主页|个人主页|外部资料|外部评价|课程评价|口碑|政策更新|search the web|web search|internet|online sources?|latest|current news|official (?:website|page)|faculty (?:page|homepage|directory)|professor (?:page|homepage)|external reviews?|policy update)/i
     .test(String(query || ""));
 }
 
@@ -377,14 +379,15 @@ async function duckDuckGoSearch(query) {
 }
 
 async function publicWebSearch(query) {
-  const searches = [bingRssSearch, duckDuckGoSearch];
-  for (const search of searches) {
-    try {
-      const results = await search(query);
-      if (results.length) return results;
-    } catch {}
+  const searches = [bingRssSearch, duckDuckGoSearch].map((search) =>
+    search(query)
+      .then((results) => results.length ? results : Promise.reject(new Error("No results")))
+      .catch(() => Promise.reject(new Error("No results"))));
+  try {
+    return await Promise.any(searches);
+  } catch {
+    return [];
   }
-  return [];
 }
 
 async function publicFetchUrl(url) {

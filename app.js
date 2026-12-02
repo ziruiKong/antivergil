@@ -6593,11 +6593,29 @@ function aiRemoveCourse({ code = "", classId = "" } = {}) {
   return JSON.stringify({ removed: aiCourseSummary(target) });
 }
 
-function aiOpenInstructorPage(name) {
-  const instructor = String(name || "").replace(/\s+/g, " ").trim().slice(0, 120);
-  if (!instructor) throw new Error("An instructor name is required.");
-  openInstructor(instructor);
-  return `Opened the instructor page for ${instructor}.`;
+function aiOpenInstructorPage(input = {}) {
+  const requested = typeof input === "string" ? input : input?.name;
+  let instructor = String(requested || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!instructor) instructor = String(state.instructorName || state.searchInstructor || "").trim();
+  if (!instructor && (document.body.dataset.view || "") === "instructor") {
+    instructor = String(document.querySelector("#instructor-page h1")?.textContent || "").replace(/\s+/g, " ").trim();
+  }
+  if (!instructor) {
+    const visibleInstructors = [...document.querySelectorAll("#modal:not([hidden]) [data-instructor], .view:not([hidden]) [data-instructor]")]
+      .map((node) => String(node.dataset.instructor || "").trim())
+      .filter(Boolean);
+    if (visibleInstructors.length === 1) instructor = visibleInstructors[0];
+  }
+  if (!instructor) throw new Error("No instructor is resolved. Open the course first or provide the full instructor name.");
+  const alreadyOpen = (document.body.dataset.view || "") === "instructor"
+    && normalizeSearchText(state.instructorName) === normalizeSearchText(instructor);
+  if (!alreadyOpen) openInstructor(instructor);
+  return JSON.stringify({
+    opened: !alreadyOpen,
+    alreadyOpen,
+    instructor,
+    path: `/instructor/${routeSlug(instructor)}`,
+  });
 }
 
 window.AntivergilSiteAI = {
