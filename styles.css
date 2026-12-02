@@ -23357,3 +23357,24 @@ body.auth-authenticated[data-view="points"] .points-page {
     min-height: 34px;
   }
 }
+
+body.auth-authenticated .topbar-term {
+  border: 0;
+  background: #e9e8e2;
+  box-shadow:
+    4px 4px 10px rgba(42, 43, 37, 0.09),
+    -4px -4px 10px rgba(255, 255, 255, 0.8);
+}
+
+body.auth-authenticated .topbar-term .term-menu-btn {
+  border-radius: 999px;
+  background: #efeee8;
+}
+
+body.auth-authenticated .topbar-term .topbar-points-chip {
+  border-left: 1px solid rgba(42, 43, 37, 0.1);
+  background: #e4e3dd;
+  box-shadow:
+    inset 2px 2px 5px rgba(42, 43, 37, 0.055),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.72);
+}
