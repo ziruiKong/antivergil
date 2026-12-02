@@ -8878,8 +8878,7 @@ function renderMyPage() {
   const titleForCode = (code) => currentCourses.find((course) => course.code === code)?.title || "Course";
   const friendCode = String(window.CampusSocial?.getFriendCode?.() || "");
   const friendCodePending = !friendCode && Boolean(authUser.sub) && Boolean(window.AntivergilScheduleCloud?.social);
-  const points = Math.max(0, Number(window.CampusSocial?.getPoints?.()) || 0);
-  const level = pointLevel(points);
+  const level = pointLevel(0);
   const profile = currentProfile();
   const selectedAvatar = String(profile?.avatarUrl || authUser.avatarUrl || "");
   const avatarUrl = allowedAvatar(selectedAvatar) ? selectedAvatar : "";
@@ -8928,7 +8927,7 @@ function renderMyPage() {
                 <code>${esc(friendCode || (friendCodePending ? "Loading…" : "Unavailable"))}</code>
               </button>
             </span>
-            <a class="my-points-badge" href="/points/" data-profile-points aria-label="View point activity"><span>Points</span><b>${points}</b></a>
+            <a class="my-points-badge is-loading" href="/points/" data-profile-points aria-label="Loading Antivergil points"><span>Points</span><b>—</b></a>
           </div>
         </div>
       </header>
@@ -9539,6 +9538,45 @@ async function chooseProfileAvatar(avatarUrl) {
   }
 }
 
+function applyProfilePoints(points) {
+  const total = Math.max(0, Number(points) || 0);
+  document.querySelectorAll("[data-profile-points]").forEach((badge) => {
+    const value = badge.querySelector("b");
+    if (value) value.textContent = String(total);
+    badge.classList.remove("is-loading");
+    badge.setAttribute("aria-label", `${total} Antivergil points`);
+  });
+  const level = pointLevel(total);
+  const profilePage = $("#my-page");
+  if (profilePage) profilePage.dataset.pointLevel = level.id;
+  document.querySelectorAll("[data-profile-level]").forEach((badge) => {
+    const levelLabel = badge.querySelector("span");
+    if (levelLabel) levelLabel.textContent = `Lv.${level.level}`;
+    badge.title = `Level ${level.level} · ${level.label}`;
+  });
+}
+
+let profilePointsRequest = 0;
+async function refreshProfilePoints() {
+  const badges = [...document.querySelectorAll("[data-profile-points]")];
+  if (!badges.length) return;
+  const requestId = ++profilePointsRequest;
+  badges.forEach((badge) => {
+    badge.classList.add("is-loading");
+    badge.setAttribute("aria-label", "Loading Antivergil points");
+  });
+  const cloud = window.AntivergilScheduleCloud;
+  if (!authUser?.sub || !cloud?.enabled || typeof cloud.points !== "function") return;
+  try {
+    const result = await cloud.points(authUser);
+    if (requestId === profilePointsRequest) applyProfilePoints(result?.points);
+  } catch {
+    if (requestId === profilePointsRequest) {
+      badges.forEach((badge) => badge.classList.remove("is-loading"));
+    }
+  }
+}
+
 function syncProfileRecord(detail) {
   const code = String((detail?.code ?? window.CampusSocial?.getFriendCode?.()) || "");
   const codePending = !detail && !code && Boolean(authUser?.sub) && Boolean(window.AntivergilScheduleCloud?.social);
@@ -9549,20 +9587,7 @@ function syncProfileRecord(detail) {
     const button = root.querySelector("button");
     if (button) button.disabled = !code;
   });
-  const points = Math.max(0, Number(detail?.points ?? window.CampusSocial?.getPoints?.()) || 0);
-  document.querySelectorAll("[data-profile-points]").forEach((badge) => {
-    const value = badge.querySelector("b");
-    if (value) value.textContent = String(points);
-    badge.setAttribute("aria-label", `${points} Antivergil points`);
-  });
-  const level = pointLevel(points);
-  const profilePage = $("#my-page");
-  if (profilePage) profilePage.dataset.pointLevel = level.id;
-  document.querySelectorAll("[data-profile-level]").forEach((badge) => {
-    const levelLabel = badge.querySelector("span");
-    if (levelLabel) levelLabel.textContent = `Lv.${level.level}`;
-    badge.title = `Level ${level.level} · ${level.label}`;
-  });
+  if (Number.isFinite(Number(detail?.points))) applyProfilePoints(detail.points);
 }
 
 document.addEventListener("antivergil-profile-record-updated", (event) => {
@@ -10247,7 +10272,10 @@ function applySuggestion(it) {
     if (state.school === "miami") openSearch(it.value);
     else openInstructor(it.value);
   } else {
-    openSearch(it.value);
+    const searchInput = $("#search");
+    if (searchInput) searchInput.value = it.value;
+    hideSearchSuggestions();
+    openCourse(it.value, it.sectionId || "");
   }
 }
 
@@ -10746,6 +10774,7 @@ async function init() {
   restoreAcademicRecord();
   window.CampusSocial?.setAccount(authUser, state.term);
   syncProfileRecord();
+  refreshProfilePoints();
   if (window.AntivergilScheduleCloud?.enabled) {
     const refreshVisibleSchedule = () => {
       if (!document.hidden && ["calendar", "map", "me"].includes(document.body.dataset.view)) refreshCloudSchedule();

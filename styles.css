@@ -23008,3 +23008,19 @@ body[data-view="search"] .search-ai-table-wrap {
 body[data-view="search"] .search-ai-table th {
   background: #f2f1ec;
 }
+
+/* Search keeps the content column centered, while its navigation spans the full viewport. */
+body.auth-authenticated[data-view="search"] .main-wrap > .topbar {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+body[data-view="search"] .search-ai-overview {
+  width: min(1182px, 100%);
+  margin-inline: auto;
+}
+
+[data-profile-points].is-loading b {
+  opacity: .58;
+}
