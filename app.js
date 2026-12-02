@@ -1904,8 +1904,9 @@ function fuzzyWordMatch(term, haystack) {
   if (!term || !haystack) return false;
   if (haystack.includes(term) || term.includes(haystack)) return true;
   if (term.length < 4) return false;
+  const prefixLength = Math.min(term.length, Math.max(6, term.length - 3));
   return haystack.split(/\s+/).some((word) =>
-    word.length >= 4 && (word.startsWith(term.slice(0, 4)) || courseSearchDistance(word, term) <= 1));
+    word.length >= 4 && (word.startsWith(term.slice(0, prefixLength)) || courseSearchDistance(word, term) <= 1));
 }
 
 function expandedCourseSearch(query) {
