@@ -3293,7 +3293,7 @@ function bindCourseCommunity(host, course, section, files) {
     const file = field.files[0];
     status.textContent = "";
     status.removeAttribute("data-state");
-    fileName.textContent = file?.name || "No file selected";
+    fileName.textContent = file?.name || "";
     fileName.title = file?.name || "";
     fileTitle.value = file ? file.name.replace(/\.pdf$/i, "").slice(0, 145) : "";
     submit.disabled = !file || !fileTitle.value.trim();
@@ -3320,7 +3320,7 @@ function bindCourseCommunity(host, course, section, files) {
         });
         pointResult = await call("PUT", { name: `${cleanTitle}.pdf`, content: data });
         form.reset();
-        fileName.textContent = "No file selected";
+        fileName.textContent = "";
         fileName.title = "";
       } else {
         const rating = Number(form.elements.rating.value) || null;
@@ -3607,12 +3607,12 @@ function openCourse(code, sectionId = "") {
           </header>
           <div id="course-files">
             <form class="course-files-upload" hidden>
+              <label class="course-file-title-label"><span>Display title</span><input data-file-title type="text" maxlength="145" autocomplete="off" placeholder="Enter a clear file title" required></label>
               <label class="course-file-picker">
                 <span>Choose PDF</span>
                 <input id="course-file" name="entry" type="file" accept=".pdf,application/pdf" aria-label="Choose PDF" required>
               </label>
-              <span class="course-file-selected" data-file-name aria-live="polite" title="">No file selected</span>
-              <label class="course-file-title-label"><span>Display title</span><input data-file-title type="text" maxlength="145" autocomplete="off" placeholder="Enter a clear file title" required></label>
+              <span class="course-file-selected" data-file-name aria-live="polite" title=""></span>
               <button class="btn primary" type="submit" disabled>Upload</button>
             </form>
             <div role="status" aria-live="polite"></div>

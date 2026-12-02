@@ -16133,7 +16133,6 @@ body.auth-authenticated .my-page {
     text-align: center;
   }
 }
-
 @media (max-width: 560px) {
   .modal-backdrop:has(.m-folder-tabs) {
     align-items: stretch;
@@ -24113,6 +24112,7 @@ body[data-view="community"] #community-enrollment-root .daily-head {
 }
 
 body.auth-authenticated .course-files-upload:not([hidden]) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
   padding: 12px 0;
   margin-top: 12px;
   border: 0;
@@ -24123,7 +24123,15 @@ body.auth-authenticated .course-files-upload:not([hidden]) {
   box-shadow: none;
 }
 
+body.auth-authenticated .course-files-upload .course-file-title-label {
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-columns: 82px minmax(0, 1fr);
+}
+
 body.auth-authenticated .course-file-section .course-file-picker {
+  grid-column: 2;
+  grid-row: 1;
   min-height: 32px;
   padding: 6px 10px;
   border: 1px solid #aaa79b;
@@ -24131,6 +24139,17 @@ body.auth-authenticated .course-file-section .course-file-picker {
   background: transparent;
   box-shadow: none;
   transform: none;
+}
+
+body.auth-authenticated .course-files-upload .course-file-selected {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 body.auth-authenticated .course-file-section .course-file-picker:hover,
@@ -24158,6 +24177,8 @@ body.auth-authenticated .course-file-title-label input:focus-visible {
 }
 
 body.auth-authenticated .course-files-upload .btn {
+  grid-column: 3;
+  grid-row: 1;
   min-height: 34px;
   padding: 6px 11px;
   border: 0;
@@ -24241,7 +24262,23 @@ body.auth-authenticated .course-files-upload .btn:disabled {
 }
 
 @media (max-width: 620px) {
+  body.auth-authenticated .course-files-upload:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  body.auth-authenticated .course-files-upload .course-file-title-label {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  body.auth-authenticated .course-file-section .course-file-picker {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
   .course-files-upload .btn {
-    grid-row: 3;
+    grid-column: 3;
+    grid-row: 2;
   }
 }
+
