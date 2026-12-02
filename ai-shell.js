@@ -3785,8 +3785,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       if (cached) return { text: cached, cached: true };
     } catch {}
     const officialMode = true;
-    if (!sessionToken() || !state.official?.available
-      || Number(state.official.points) < Number(state.official.costPoints || 1)) {
+    if (!sessionToken() || !state.official?.available) {
       return null;
     }
     const requestId = crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;

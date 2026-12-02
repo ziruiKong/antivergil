@@ -2204,3 +2204,117 @@ html[data-av-ai-theme="on"] .search-suggest {
     padding-inline: 16px;
   }
 }
+
+#antivergil-ai .av-ai-activity {
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid rgba(25, 25, 23, 0.16);
+  border-radius: 9px;
+  background: rgba(255, 253, 247, 0.96);
+  box-shadow:
+    3px 3px 8px rgba(25, 25, 23, 0.07),
+    -2px -2px 6px rgba(255, 255, 255, 0.82);
+  color: #5d5950;
+  font-size: 9px;
+}
+
+#antivergil-ai .av-ai-activity i {
+  width: 16px;
+  height: 4px;
+  flex-basis: 16px;
+  border-radius: 0;
+  background:
+    radial-gradient(circle, currentColor 1.7px, transparent 1.9px) 0 50% / 6px 4px repeat-x;
+  animation: av-ai-thinking-dots 760ms steps(3, end) infinite;
+}
+
+@keyframes av-ai-thinking-dots {
+  from { opacity: .32; transform: translateX(-1px); }
+  to { opacity: 1; transform: translateX(1px); }
+}
+
+/* Final floating-stage treatment: the stage is fixed in place, but every visible surface keeps the original transparent composition. */
+#antivergil-ai .av-ai-panel {
+  position: fixed;
+  inset: auto 22px 88px auto;
+  width: min(640px, calc(100vw - 36px));
+  height: auto;
+  max-height: calc(100vh - 108px);
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: av-ai-layer-in 180ms cubic-bezier(.2, .8, .2, 1);
+}
+
+#antivergil-ai:has(.av-ai-panel:not([hidden])) .av-ai-launcher {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#antivergil-ai .av-ai-head {
+  order: 1;
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 0;
+  align-self: flex-end;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid rgba(25, 25, 23, 0.2);
+  border-radius: 25px 27px 23px 28px;
+  background: rgba(250, 247, 238, 0.94);
+  box-shadow: 2px 3px 0 rgba(25, 25, 23, 0.07), 0 12px 32px rgba(25, 25, 23, 0.1);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+
+#antivergil-ai .av-ai-transcript {
+  order: 3;
+  flex: 0 1 auto;
+  min-height: 90px;
+  max-height: min(1200px, calc(100vh - 190px));
+  gap: 6px;
+  padding: 2px 2px 0;
+  overflow-y: auto;
+  background: transparent;
+}
+
+#antivergil-ai .av-ai-attachments {
+  order: 4;
+  width: auto;
+  max-width: 640px;
+  align-self: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#antivergil-ai .av-ai-composer {
+  order: 5;
+  width: min(100%, 640px);
+  max-width: 640px;
+  min-height: 50px;
+  align-self: flex-end;
+  padding: 7px 7px 7px 12px;
+  border: 1.5px solid #1b1b19;
+  border-top: 1.5px solid #1b1b19;
+  border-radius: 24px 22px 8px 22px;
+  background: rgba(255, 253, 247, 0.96);
+  box-shadow: 3px 4px 0 rgba(25, 25, 23, 0.07), 0 16px 38px rgba(25, 25, 23, 0.12);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+
+#antivergil-ai .av-ai-panel.is-settings-only .av-ai-transcript,
+#antivergil-ai .av-ai-panel.is-history-only .av-ai-transcript {
+  order: 3;
+  min-height: 90px;
+  overflow-y: auto;
+}
+
+@media (max-width: 760px) {
+  #antivergil-ai .av-ai-panel {
+    inset: auto 12px 84px auto;
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 96px);
+  }
+}

@@ -821,13 +821,20 @@ export default async function ai(request) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
         return send({ error: "Official AI needs a valid request ID." }, 400);
       }
-      const charge = await chargeOfficialRequest(
-        sql,
-        subject,
-        requestId,
-        config.provider,
-        config.model,
-      );
+      const charge = action === "overview"
+        ? await sql`SELECT points FROM campus_people WHERE subject = ${subject}`
+          .then(([account]) => ({
+            ok: true,
+            charged: false,
+            pointsRemaining: Number(account?.points) || 0,
+          }))
+        : await chargeOfficialRequest(
+          sql,
+          subject,
+          requestId,
+          config.provider,
+          config.model,
+        );
       if (!charge.ok) {
         return send({
           error: "Not enough points. Official AI costs 1 point per message.",

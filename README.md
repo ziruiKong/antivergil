@@ -40,6 +40,7 @@ The assistant supports two connection modes:
 
 - **Official AI** uses a server-managed provider key and costs one Antivergil point per user message. Internal tool steps reuse the same request ID and are not charged repeatedly.
 - **Your API** keeps using the encrypted user-owned provider key.
+- **Search AI Overview** is a separate, free official capability. Natural-language course searches use the official model without consuming points, and the cards below are filtered by the same verified query conditions.
 
 Configure Official AI in the Netlify project environment:
 

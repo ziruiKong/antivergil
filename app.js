@@ -2433,6 +2433,7 @@ function interpretCourseSearch(query) {
 function searchOverviewData(query, rows) {
   const courseMap = new Map();
   const instructors = new Set();
+  const compact = (value, limit) => String(value || "").replace(/\s+/g, " ").trim().slice(0, limit);
   for (const row of rows) {
     const section = row.section || row;
     const code = String(row.code || section.code || "").trim();
@@ -2447,6 +2448,12 @@ function searchOverviewData(query, rows) {
         instructors: new Set(),
         enrolled: 0,
         capacity: 0,
+        description: "",
+        prerequisites: [],
+        prerequisiteText: "",
+        restrictions: new Set(),
+        approvals: "",
+        openTo: new Set(),
       };
       courseMap.set(code, course);
     }
@@ -2460,6 +2467,27 @@ function searchOverviewData(query, rows) {
     const capacity = Number(section.capacity);
     if (Number.isFinite(enrolled)) course.enrolled += enrolled;
     if (Number.isFinite(capacity)) course.capacity += capacity;
+    if (!course.description) {
+      course.description = compact(section.desc || row.desc || eligibilityMetadata(section)?.description, 900);
+    }
+    const prereqText = compact(catalogPrerequisiteText(section)?.text, 360);
+    if (!course.prerequisiteText && prereqText) course.prerequisiteText = prereqText;
+    for (const group of Array.isArray(section.prereqs) ? section.prereqs : []) {
+      for (const prerequisite of Array.isArray(group) ? group : [group]) {
+        const value = compact(prerequisite, 80);
+        if (value && !course.prerequisites.includes(value)) course.prerequisites.push(value);
+      }
+    }
+    for (const evidence of catalogRestrictionEvidence(section)) {
+      const value = compact(`${evidence.label}: ${evidence.text}`, 420);
+      if (value) course.restrictions.add(value);
+    }
+    const approvals = compact(approvalRequirementText(section), 260);
+    if (!course.approvals && approvals) course.approvals = approvals;
+    for (const value of Array.isArray(section.openTo) ? section.openTo : []) {
+      const openTo = compact(value, 120);
+      if (openTo) course.openTo.add(openTo);
+    }
   }
   const courses = [...courseMap.values()]
     .map((course) => ({
@@ -2470,6 +2498,12 @@ function searchOverviewData(query, rows) {
       instructors: [...course.instructors],
       enrolled: course.enrolled,
       capacity: course.capacity,
+      description: course.description,
+      prerequisites: course.prerequisites.slice(0, 20),
+      prerequisiteText: course.prerequisiteText,
+      restrictions: [...course.restrictions].slice(0, 8),
+      approvals: course.approvals,
+      openTo: [...course.openTo].slice(0, 12),
     }))
     .sort((left, right) => left.code.localeCompare(right.code));
   return {
@@ -2488,8 +2522,17 @@ function searchOverviewData(query, rows) {
         days: Array.isArray(section.days) ? section.days : [],
         start: String(section.startLabel || "").trim(),
         end: String(section.endLabel || "").trim(),
+        enrolled: Number.isFinite(Number(section.enrolled)) ? Number(section.enrolled) : null,
+        capacity: Number.isFinite(Number(section.capacity)) ? Number(section.capacity) : null,
         location: String(section.location || "").trim(),
         meeting: String(section.meetingRaw || "").trim(),
+        description: compact(section.desc || row.desc || eligibilityMetadata(section)?.description, 600),
+        prerequisites: Array.isArray(section.prereqs) ? section.prereqs.slice(0, 10) : [],
+        prerequisiteText: compact(catalogPrerequisiteText(section)?.text, 280),
+        restrictions: catalogRestrictionEvidence(section).slice(0, 5).map((item) =>
+          compact(`${item.label}: ${item.text}`, 320)),
+        approvals: compact(approvalRequirementText(section), 220),
+        openTo: Array.isArray(section.openTo) ? section.openTo.slice(0, 10) : [],
       };
     }),
   };
@@ -2521,6 +2564,56 @@ function searchOverviewHTML(text) {
   return blocks.join("");
 }
 
+function searchOverviewThinking(label, detail = "") {
+  return `<div class="search-ai-thinking">
+    <span class="search-ai-thinking-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span><b>${esc(label)}</b>${detail ? `<small>${esc(detail)}</small>` : ""}</span>
+  </div>`;
+}
+
+function searchOverviewTable(data) {
+  const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const rows = data.meetings.slice(0, 10);
+  if (!rows.length) return "";
+  return `<div class="search-ai-table-wrap">
+    <table class="search-ai-table">
+      <thead><tr><th>Course</th><th>Instructor</th><th>Meeting</th><th>Enrollment</th></tr></thead>
+      <tbody>${rows.map((meeting) => {
+        const days = meeting.days.map((day) => weekdayLabels[Number(day)]).filter(Boolean).join("/");
+        const time = [meeting.start, meeting.end].filter(Boolean).join("–");
+        const enrollment = meeting.capacity > 0
+          ? `${meeting.enrolled ?? 0} / ${meeting.capacity}`
+          : meeting.meeting || "—";
+        return `<tr>
+          <td><b>${esc(meeting.code)}</b><span>${esc(meeting.title)}</span></td>
+          <td>${esc(meeting.instructor || "Staff")}</td>
+          <td>${esc(days || meeting.meeting || "TBA")}${time ? `<span>${esc(time)}</span>` : ""}${meeting.location ? `<small>${esc(meeting.location)}</small>` : ""}</td>
+          <td>${esc(enrollment)}</td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table>
+  </div>`;
+}
+
+function typeSearchOverviewText(container, text, requestId) {
+  if (!container) return;
+  const clean = String(text || "").trim().slice(0, 5000);
+  if (!clean) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    container.innerHTML = searchOverviewHTML(clean);
+    return;
+  }
+  let index = 0;
+  container.innerHTML = searchOverviewHTML(clean.slice(0, 1));
+  const tick = () => {
+    if (requestId !== searchOverviewRequestId) return;
+    index = Math.min(clean.length, index + 8);
+    container.innerHTML = searchOverviewHTML(clean.slice(0, index));
+    if (index < clean.length) window.setTimeout(tick, 16);
+  };
+  window.setTimeout(tick, 16);
+}
+
 function renderSearchOverview(query, rows) {
   const host = $("#search-ai-overview");
   if (!host) return;
@@ -2531,40 +2624,37 @@ function renderSearchOverview(query, rows) {
     return;
   }
   const requestId = ++searchOverviewRequestId;
-  const topCourses = data.courses.slice(0, 4);
-  const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const meetingLines = data.meetings
-    .filter((meeting) => meeting.code)
-    .slice(0, 6)
-    .map((meeting) => {
-      const meetingDays = meeting.days.map((day) => weekdayLabels[Number(day)]).filter(Boolean).join("/");
-      const time = [meeting.start, meeting.end].filter(Boolean).join("–");
-      return `<li><strong>${esc(meeting.code)}</strong> ${meetingDays || esc(meeting.meeting)}${time ? ` · ${esc(time)}` : ""}${meeting.instructor ? ` · ${esc(meeting.instructor)}` : ""}${meeting.location ? ` · ${esc(meeting.location)}` : ""}</li>`;
-    }).join("");
-  const localSummary = `<p><strong>${data.sectionCount}</strong> matching ${data.sectionCount === 1 ? "section" : "sections"} across <strong>${data.courseCount}</strong> ${data.courseCount === 1 ? "course" : "courses"}${data.instructorCount ? `, taught by ${data.instructorCount} listed ${data.instructorCount === 1 ? "instructor" : "instructors"}` : ""}.</p>
-    <ul>${meetingLines || topCourses.map((course) => `<li><strong>${esc(course.code)}</strong> ${esc(course.title)} · ${course.sections} ${course.sections === 1 ? "section" : "sections"}${course.instructors.length ? ` · ${esc(course.instructors.join(", "))}` : ""}</li>`).join("")}</ul>`;
+  const localSummary = `<p><strong>${data.sectionCount}</strong> matching ${data.sectionCount === 1 ? "section" : "sections"} across <strong>${data.courseCount}</strong> ${data.courseCount === 1 ? "course" : "courses"}${data.instructorCount ? `, taught by ${data.instructorCount} listed ${data.instructorCount === 1 ? "instructor" : "instructors"}` : ""}. The verified matching sections are listed below.</p>`;
   host.hidden = false;
   host.innerHTML = `<section class="search-ai-overview-card">
     <header>
       <div><span>AI OVERVIEW</span><b>What matches “${esc(query)}”</b></div>
-      <span class="search-ai-official">Official AI · 1 point</span>
     </header>
-    <div class="search-ai-overview-body" data-search-ai-overview-body>${localSummary}</div>
+    <div class="search-ai-overview-body" data-search-ai-overview-body>${searchOverviewThinking("Understanding your search", `Reviewing ${data.sectionCount} matching sections and their real meeting times…`)}</div>
+    ${searchOverviewTable(data)}
   </section>`;
   const ai = window.AntivergilAI?.searchOverview;
   if (typeof ai !== "function") {
+    const body = host.querySelector("[data-search-ai-overview-body]");
+    if (body) body.innerHTML = localSummary;
     return;
   }
   Promise.resolve(ai({ query, results: data }))
     .then((result) => {
       if (requestId !== searchOverviewRequestId) return;
       const text = typeof result === "string" ? result : result?.text;
-      if (!text) return;
+      if (!text) {
+        const body = host.querySelector("[data-search-ai-overview-body]");
+        if (body) body.innerHTML = localSummary;
+        return;
+      }
       const body = host.querySelector("[data-search-ai-overview-body]");
-      if (body) body.innerHTML = searchOverviewHTML(text);
+      if (body) typeSearchOverviewText(body, text, requestId);
     })
     .catch(() => {
       if (requestId !== searchOverviewRequestId) return;
+      const body = host.querySelector("[data-search-ai-overview-body]");
+      if (body) body.innerHTML = localSummary;
     });
 }
 

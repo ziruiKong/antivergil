@@ -6965,16 +6965,32 @@ body:not([data-view="browse"]) .filter-panel {
   margin: 16px 0 18px;
 }
 
+html:has(body[data-view="search"]),
+body[data-view="search"] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html:has(body[data-view="search"])::-webkit-scrollbar,
+body[data-view="search"]::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .search-ai-overview-card {
   display: grid;
   gap: 13px;
   width: 100%;
-  padding: 16px 18px;
-  border: 1px solid #d2d2ca;
-  border-radius: 8px;
-  background: #f2f1eb;
+  padding: 18px 20px;
+  border: 1px solid rgba(36, 38, 32, 0.11);
+  border-radius: 14px;
+  background: #efeee8;
   color: #252722;
-  box-shadow: none;
+  box-shadow:
+    8px 8px 18px rgba(42, 43, 37, 0.09),
+    -7px -7px 16px rgba(255, 255, 255, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
 }
 
 .search-ai-overview-card > header {
@@ -7001,17 +7017,6 @@ body:not([data-view="browse"]) .filter-panel {
   font-size: 18px;
   font-weight: 680;
   letter-spacing: -.025em;
-}
-
-.search-ai-official {
-  flex: none;
-  padding: 5px 7px;
-  border: 1px solid #d4b9aa;
-  border-radius: 999px;
-  background: #f4e6dc;
-  color: #7a503d !important;
-  font: 650 7.5px/1 "DM Mono", ui-monospace, monospace !important;
-  letter-spacing: .05em !important;
 }
 
 .search-ai-overview-card > header button {
@@ -7042,6 +7047,61 @@ body:not([data-view="browse"]) .filter-panel {
   letter-spacing: -.004em;
 }
 
+.search-ai-thinking {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 36px;
+  color: #4f524b;
+}
+
+.search-ai-thinking > span:last-child {
+  display: grid;
+  gap: 3px;
+}
+
+.search-ai-thinking b {
+  color: #282a25;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.search-ai-thinking small {
+  color: #777b72;
+  font: 500 8px/1.35 "DM Mono", ui-monospace, monospace;
+}
+
+.search-ai-thinking-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  justify-content: center;
+  border-radius: 50%;
+  background: #efeee8;
+  box-shadow:
+    inset 3px 3px 6px rgba(42, 43, 37, 0.1),
+    inset -3px -3px 6px rgba(255, 255, 255, 0.8);
+}
+
+.search-ai-thinking-mark i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #6b7066;
+  animation: search-ai-thinking 900ms ease-in-out infinite alternate;
+}
+
+.search-ai-thinking-mark i:nth-child(2) { animation-delay: 140ms; }
+.search-ai-thinking-mark i:nth-child(3) { animation-delay: 280ms; }
+
+@keyframes search-ai-thinking {
+  from { opacity: .25; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(-2px); }
+}
+
 .search-ai-overview-body p,
 .search-ai-overview-body ul {
   margin: 0;
@@ -7056,6 +7116,72 @@ body:not([data-view="browse"]) .filter-panel {
 .search-ai-overview-body :is(strong, b) {
   color: #11120f;
   font-weight: 700;
+}
+
+.search-ai-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #d9d8d1;
+  border-radius: 9px;
+  background: #f4f3ed;
+  scrollbar-width: none;
+}
+
+.search-ai-table-wrap::-webkit-scrollbar { display: none; }
+
+.search-ai-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  color: #252722;
+  font-family: var(--font);
+  font-size: 11px;
+}
+
+.search-ai-table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid #d5d4cd;
+  color: #72766d;
+  font: 650 7px/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.search-ai-table td {
+  padding: 10px;
+  border-bottom: 1px solid #e2e1da;
+  vertical-align: top;
+}
+
+.search-ai-table tr:last-child td { border-bottom: 0; }
+
+.search-ai-table td:first-child {
+  width: 30%;
+}
+
+.search-ai-table td b,
+.search-ai-table td span,
+.search-ai-table td small {
+  display: block;
+}
+
+.search-ai-table td b {
+  color: #151613;
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.search-ai-table td span {
+  margin-top: 2px;
+  color: #4e524b;
+  line-height: 1.4;
+}
+
+.search-ai-table td small {
+  margin-top: 3px;
+  color: #81847c;
+  font-size: 8px;
 }
 
 @media (max-width: 640px) {
