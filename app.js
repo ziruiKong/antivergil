@@ -2836,9 +2836,29 @@ function searchOverviewThinking(label, detail = "") {
   </div>`;
 }
 
-function searchOverviewTable(data) {
+function searchOverviewMentionedCodes(text) {
+  const codes = [];
+  const seen = new Set();
+  for (const match of String(text || "").matchAll(/\b([A-Z]{2,5})\s*([A-Z]?\d{3,4})\b/g)) {
+    const code = `${match[1]} ${match[2]}`.trim();
+    const key = code.replace(/\s+/g, "").toUpperCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    codes.push(code);
+  }
+  return codes;
+}
+
+function searchOverviewTable(data, preferredCodes = []) {
   const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const rows = data.meetings.slice(0, 6);
+  const meetingByCode = new Map(data.meetings.map((meeting) => [
+    String(meeting.code || "").replace(/\s+/g, "").toUpperCase(),
+    meeting,
+  ]));
+  const preferredRows = preferredCodes
+    .map((code) => meetingByCode.get(String(code).replace(/\s+/g, "").toUpperCase()))
+    .filter(Boolean);
+  const rows = (preferredRows.length ? preferredRows : data.meetings).slice(0, 6);
   if (!rows.length) return "";
   return `<div class="search-ai-table-wrap">
     <table class="search-ai-table">
@@ -2904,11 +2924,11 @@ function renderSearchOverview(query, rows, onSettled) {
     <div class="search-ai-overview-body" data-search-ai-overview-body>${searchOverviewThinking("Understanding your search", `Reviewing ${data.sectionCount} matching sections and their real meeting times…`)}</div>
     <div class="search-ai-table-stage" data-search-ai-table></div>
   </section>`;
-  const showTable = (overviewData) => {
+  const showTable = (overviewData, preferredCodes = []) => {
     if (requestId !== searchOverviewRequestId) return;
     const tableHost = host.querySelector("[data-search-ai-table]");
     if (!tableHost) return;
-    tableHost.innerHTML = searchOverviewTable(overviewData);
+    tableHost.innerHTML = searchOverviewTable(overviewData, preferredCodes);
     requestAnimationFrame(() => tableHost.classList.add("is-visible"));
     settle();
   };
@@ -2936,7 +2956,7 @@ function renderSearchOverview(query, rows, onSettled) {
           return;
         }
         if (body) typeSearchOverviewText(body, text, requestId);
-        window.setTimeout(() => showTable(overviewData), 260);
+        window.setTimeout(() => showTable(overviewData, searchOverviewMentionedCodes(text)), 260);
       })
       .catch(() => {
         if (requestId !== searchOverviewRequestId) return;
