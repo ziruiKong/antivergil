@@ -322,7 +322,7 @@
 
   function topicsMarkup() {
     return `<button type="button" data-plaza-topic="all" class="${activeTopic === "all" ? "is-active" : ""}"><span>All posts</span><em>${posts.length}</em></button>${topicCounts().map(({ topic, count }) =>
-      `<button type="button" data-plaza-topic="${esc(topic)}" class="${activeTopic === topic ? "is-active" : ""}"><span>${esc(topicLabel(topic))}</span><em>${count}</em></button>`).join("")}`;
+      `<button type="button" data-plaza-topic="${esc(topic)}" class="${activeTopic === topic ? "is-active" : ""}"><span>#${esc(topicLabel(topic))}</span><em>${count}</em></button>`).join("")}`;
   }
 
   function courseCatalog() {

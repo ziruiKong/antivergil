@@ -23740,11 +23740,11 @@ body[data-view="community"] #community-enrollment-root {
   height: 28px;
   place-items: center;
   padding: 0;
-  border: 1px solid #c8cac2;
+  border: 0;
   border-radius: 50%;
-  background: #f8f8f4;
+  background: #eaeae4;
   color: #4e524b;
-  box-shadow: 0 4px 12px rgb(28 30 26 / 12%);
+  box-shadow: none;
   cursor: pointer;
   transform: translateX(-50%);
   transition: left 180ms ease, background 140ms ease;
@@ -23936,7 +23936,7 @@ body.auth-authenticated[data-view="points"] .topbar-term .topbar-points-chip {
 .enrollment-sidebar-toggle:hover,
 .enrollment-sidebar-toggle:focus-visible {
   outline: none;
-  background: #fff;
+  background: #e0e0da;
   color: #1f211d;
 }
 
@@ -24645,10 +24645,10 @@ body.auth-authenticated .course-files-upload .btn:disabled {
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 7px 9px;
-  border: 1px solid #d7d7d0;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.34);
+  padding: 7px 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
   color: #30322c;
   text-align: left;
   cursor: pointer;
@@ -24658,8 +24658,7 @@ body.auth-authenticated .course-files-upload .btn:disabled {
 .plaza-updates-entry:focus-visible,
 .plaza-updates-entry.has-unread {
   outline: none;
-  border-color: #bfc3b9;
-  background: #f8f7f2;
+  background: #e0e0da;
 }
 
 .plaza-updates-symbol {
@@ -24667,9 +24666,9 @@ body.auth-authenticated .course-files-upload .btn:disabled {
   width: 24px;
   height: 24px;
   place-items: center;
-  border: 1px solid #c9cbc3;
-  border-radius: 7px;
-  background: #f4f3ee;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
   color: #2f322c;
 }
 
