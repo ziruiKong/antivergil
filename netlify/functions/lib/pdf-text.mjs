@@ -1,9 +1,5 @@
+import "../../../assets/pdf.worker.min.mjs";
 import * as pdfjs from "../../../assets/pdf.min.mjs";
-
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  "../../../assets/pdf.worker.min.mjs",
-  import.meta.url,
-).href;
 
 const MAX_PDF_BYTES = 1048576;
 const MAX_TEXT_CHARACTERS = 120000;
