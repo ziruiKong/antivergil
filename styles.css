@@ -24076,13 +24076,6 @@ body.auth-authenticated .topbar-term .topbar-points-chip {
   border-radius: 0 999px 999px 0;
 }
 
-body.auth-authenticated .topbar-term .topbar-points-chip::before {
-  content: "·";
-  margin-right: 1px;
-  color: #a0a098;
-  font: 600 12px/1 var(--font);
-}
-
 body.auth-authenticated .topbar-term .term-menu-btn:hover,
 body.auth-authenticated .topbar-term .term-menu-btn:focus-visible,
 body.auth-authenticated .topbar-term .topbar-points-chip:hover,
@@ -24117,4 +24110,62 @@ body[data-view="community"] #community-enrollment-root .enrollment-sidebar-contr
 
 body[data-view="community"] #community-enrollment-root .daily-head {
   display: none;
+}
+
+body.auth-authenticated .course-files-upload:not([hidden]) {
+  padding: 12px 0;
+  margin-top: 12px;
+  border: 0;
+  border-top: 1px solid #d3d1c8;
+  border-bottom: 1px solid #d3d1c8;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.auth-authenticated .course-file-section .course-file-picker {
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid #aaa79b;
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+body.auth-authenticated .course-file-section .course-file-picker:hover,
+body.auth-authenticated .course-file-section .course-file-picker:focus-within {
+  border-color: #2b2c27;
+  background: #f8f7f2;
+  box-shadow: none;
+  outline: 1px solid #2b2c27;
+  outline-offset: 1px;
+  transform: none;
+}
+
+body.auth-authenticated .course-file-title-label input {
+  padding: 7px 9px;
+  border: 1px solid #c3c0b6;
+  border-radius: 3px;
+  background: #fffdf9;
+  box-shadow: none;
+}
+
+body.auth-authenticated .course-file-title-label input:focus-visible {
+  outline: 1px solid #2b2c27;
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+body.auth-authenticated .course-files-upload .btn {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+body.auth-authenticated .course-files-upload .btn:disabled {
+  opacity: 0.55;
+  box-shadow: none;
 }
