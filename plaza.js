@@ -153,8 +153,11 @@
   let query = "";
   let selectedPostId = null;
   let editingPostId = null;
-  let plazaSidebarCollapsed = false;
-  try { plazaSidebarCollapsed = localStorage.getItem("antivergil-plaza-sidebar-collapsed") === "true"; } catch {}
+  const plazaNarrowLayout = window.matchMedia("(max-width: 780px)");
+  let plazaSidebarPreference = null;
+  try { plazaSidebarPreference = localStorage.getItem("antivergil-plaza-sidebar-collapsed"); } catch {}
+  let plazaSidebarUserSet = false;
+  let plazaSidebarCollapsed = plazaNarrowLayout.matches || plazaSidebarPreference === "true";
   let toastTimer;
   let backendTopicCounts = [];
   let composeCourses = [];
@@ -740,6 +743,25 @@
     host.closest(".community-app")?.classList.toggle("is-sidebar-collapsed", plazaSidebarCollapsed);
   }
 
+  function applyPlazaSidebarState() {
+    const layout = host.querySelector(".plaza-layout");
+    const toggle = host.querySelector("[data-plaza-sidebar-toggle]");
+    layout?.classList.toggle("is-sidebar-collapsed", plazaSidebarCollapsed);
+    syncVisibleSidebarState();
+    if (!toggle) return;
+    toggle.setAttribute("aria-expanded", String(!plazaSidebarCollapsed));
+    toggle.setAttribute("aria-label", plazaSidebarCollapsed ? "Show topic sidebar" : "Hide topic sidebar");
+    toggle.title = plazaSidebarCollapsed ? "Show sidebar" : "Hide sidebar";
+    const path = toggle.querySelector("path");
+    if (path) path.setAttribute("d", plazaSidebarCollapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5");
+  }
+
+  plazaNarrowLayout.addEventListener?.("change", (event) => {
+    if (plazaSidebarUserSet) return;
+    plazaSidebarCollapsed = event.matches;
+    applyPlazaSidebarState();
+  });
+
   function commentMarkup(comment) {
     const menuOpen = openCommentMenuId === String(comment.id);
     return `<article class="plaza-inline-comment">
@@ -1121,18 +1143,9 @@
     host.addEventListener("click", (event) => {
       if (event.target.closest("[data-plaza-sidebar-toggle]")) {
         plazaSidebarCollapsed = !plazaSidebarCollapsed;
+        plazaSidebarUserSet = true;
         try { localStorage.setItem("antivergil-plaza-sidebar-collapsed", String(plazaSidebarCollapsed)); } catch {}
-        const layout = host.querySelector(".plaza-layout");
-        const toggle = host.querySelector("[data-plaza-sidebar-toggle]");
-        layout?.classList.toggle("is-sidebar-collapsed", plazaSidebarCollapsed);
-        syncVisibleSidebarState();
-        if (toggle) {
-          toggle.setAttribute("aria-expanded", String(!plazaSidebarCollapsed));
-          toggle.setAttribute("aria-label", plazaSidebarCollapsed ? "Show topic sidebar" : "Hide topic sidebar");
-          toggle.title = plazaSidebarCollapsed ? "Show sidebar" : "Hide sidebar";
-          const path = toggle.querySelector("path");
-          if (path) path.setAttribute("d", plazaSidebarCollapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5");
-        }
+        applyPlazaSidebarState();
         return;
       }
       if (event.target.closest("[data-plaza-open-updates]")) {
