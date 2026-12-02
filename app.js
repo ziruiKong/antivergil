@@ -8616,9 +8616,7 @@ async function hydrateProfilePlazaActivity() {
       .slice(0, 8);
     list.innerHTML = activity.length
       ? activity.map((item) => `<a class="my-plaza-activity" href="/plaza/#post-${encodeURIComponent(item.postId)}">
-          <span class="my-plaza-kind">${item.kind === "post" ? "Posted" : "Replied"}</span>
-          <span class="my-plaza-copy"><b>${esc(item.title || "Plaza discussion")}</b><small>${esc(String(item.excerpt || "").slice(0, 150))}${String(item.excerpt || "").length > 150 ? "…" : ""}</small></span>
-          <time>${esc(item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "")}</time>
+          <b>${esc(item.title || "Plaza discussion")}</b>
         </a>`).join("")
       : '<div class="my-panel-empty">No Plaza posts or replies yet.</div>';
   } catch {

@@ -22944,3 +22944,43 @@ body.auth-authenticated .topbar-term .term-menu {
     display: none;
   }
 }
+
+/* Activity uses the same inset cell as the Courses panel, with the title as its only content. */
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-plaza-activity-list {
+  gap: 4px;
+  overflow-y: auto;
+  padding: 0 !important;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-plaza-activity {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  padding: 5px 9px;
+  overflow: hidden;
+  border: 1px solid rgba(39, 41, 35, 0.08);
+  border-radius: 2px;
+  background: #f4f3ed;
+  box-shadow:
+    inset 2px 2px 5px rgba(42, 43, 37, 0.045),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.75);
+  color: #30332e;
+  text-decoration: none;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-plaza-activity:hover,
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-plaza-activity:focus-visible {
+  outline: none;
+  border-color: rgba(39, 41, 35, 0.16);
+  background: #faf9f4;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-plaza-activity > b {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: #30332e;
+  font: 650 10.5px/1.25 var(--font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
