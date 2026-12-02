@@ -2345,6 +2345,7 @@ function openSearch(query = "", options = {}) {
 }
 
 let searchOverviewRequestId = 0;
+let searchResultsRequestId = 0;
 
 function interpretCourseSearch(query) {
   const source = String(query || "").replace(/\s+/g, " ").trim();
@@ -2355,6 +2356,14 @@ function interpretCourseSearch(query) {
   let startAfter = null;
   let startBefore = null;
   let modality = "";
+  let instructorRank = "";
+  if (/(?:(?:最低分|评分最低|教学分最低)(?:的)?(?:老师|教师)|最差(?:的)?(?:老师|教师))(?:的)?(?:课|课程)?/i.test(source)
+    || /\b(?:lowest|worst)[ -]?(?:rated|score|scoring|teacher|instructor)/i.test(source)) {
+    instructorRank = "lowest";
+  } else if (/(?:(?:最高分|评分最高|教学分最高)(?:的)?(?:老师|教师)|最好(?:的)?(?:老师|教师))(?:的)?(?:课|课程)?/i.test(source)
+    || /\b(?:highest|best)[ -]?(?:rated|score|scoring|teacher|instructor)/i.test(source)) {
+    instructorRank = "highest";
+  }
   const parseClock = (hour, minute, meridiem, context = "") => {
     let value = Number(hour);
     const minuteValue = Number(minute) || 0;
@@ -2416,6 +2425,8 @@ function interpretCourseSearch(query) {
   cleaned = cleaned
     .replace(/(?:开(?:设|课)?的?课程|开的课|上课的?课程|有课的?课程|课程|上课|开课|开设)/g, " ")
     .replace(/\b(?:courses?|classes?|sections?|offered|meeting|meets?|on|during|that|which|are|is)\b/gi, " ")
+    .replace(/(?:(?:最低分|评分最低|教学分最低|最高分|评分最高|教学分最高|最差|最好)(?:的)?(?:老师|教师))(?:的)?(?:课|课程)?/g, " ")
+    .replace(/\b(?:lowest|worst|highest|best)[ -]?(?:rated|score|scoring|teacher|instructor)(?:'s)?\s+(?:courses?|classes?)?/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
   return {
@@ -2427,6 +2438,7 @@ function interpretCourseSearch(query) {
     startAfter,
     startBefore,
     modality,
+    instructorRank,
   };
 }
 
@@ -2748,7 +2760,8 @@ function renderSearchOverview(query, rows, onSettled) {
     .catch(() => generate(data));
 }
 
-function renderSearchResults() {
+async function renderSearchResults() {
+  const requestId = ++searchResultsRequestId;
   const q = String(state.searchQuery || "").trim();
   const instructor = String(state.searchInstructor || "").trim();
   const department = state.searchDepartment || "all";
@@ -2756,13 +2769,15 @@ function renderSearchResults() {
   const listEl = $("#search-results");
   const more = $("#search-more");
   if (!listEl) return;
+  listEl.hidden = true;
+  if (more) more.hidden = true;
   syncSearchFields();
   const hasQuery = Boolean(q || instructor || department !== "all");
   const interpreted = interpretCourseSearch(q);
   const baseList = hasQuery
     ? searchCoursesByFields({ course: interpreted.query || q, department, instructor })
     : [];
-  const list = baseList.filter((row) => {
+  let list = baseList.filter((row) => {
       const section = row.section || row;
       const days = Array.isArray(row.section?.days) ? row.section.days.map(Number) : [];
       const start = Number(section.start);
@@ -2778,6 +2793,35 @@ function renderSearchResults() {
       if (interpreted.modality === "in-person" && /online|web|remote|asynchronous/i.test(method)) return false;
       return true;
     });
+  if (interpreted.instructorRank && list.length) {
+    try {
+      const index = await loadInstructorIndex();
+      if (requestId !== searchResultsRequestId) return;
+      const scoreByName = new Map();
+      for (const row of list) {
+        const section = row.section || row;
+        const name = String(section.instructor || row.instructor || "").trim();
+        if (!name || name === "Staff" || scoreByName.has(name)) continue;
+        const profile = index?.instructors?.[name];
+        if (!profile) continue;
+        const rawScore = instructorMetrics(instructorOfferings(profile), profile).score;
+        if (rawScore == null) continue;
+        const score = Number(rawScore);
+        if (Number.isFinite(score)) scoreByName.set(name, score);
+      }
+      const ranked = [...scoreByName.entries()]
+        .sort((left, right) => interpreted.instructorRank === "lowest"
+          ? left[1] - right[1]
+          : right[1] - left[1]);
+      const targetInstructors = new Set(ranked.slice(0, 2).map(([name]) => name));
+      if (targetInstructors.size) {
+        list = list.filter((row) => {
+          const section = row.section || row;
+          return targetInstructors.has(String(section.instructor || row.instructor || "").trim());
+        });
+      }
+    } catch {}
+  }
   if (sub) {
     const labels = [];
     if (q) labels.push(`<span class="search-query">“${esc(q)}”</span>`);
@@ -2798,8 +2842,6 @@ function renderSearchResults() {
     fitCourseCardTitles();
     scheduleStampCardLayout();
   };
-  listEl.hidden = true;
-  if (more) more.hidden = true;
   listEl.innerHTML = list.slice(0, limit).map((c) => cardHTML(c)).join("")
     || `<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>`;
   renderSearchOverview(q || instructor || department, list, revealResults);
