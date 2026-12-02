@@ -8705,7 +8705,6 @@ function academicSummaryCardMarkup() {
       <span><b>GPA</b><small>${summary.gpaCredits} graded credits</small></span>
     </span>
     <span class="my-academic-summary-meta"><span>${summary.totalCourses} courses</span><span>${summary.earnedCredits} credits</span></span>
-    <span class="my-academic-summary-link">Open record <span aria-hidden="true">→</span></span>
   </a>`;
 }
 
@@ -8878,19 +8877,11 @@ function renderMyPage() {
     : `<span>${esc(initialsOf(authUser))}</span>`;
   const profileSummary = profile
     ? `<section class="my-profile-section" aria-label="Study profile">
-        <details class="my-profile-summary">
-          <summary>
-            <span class="my-profile-overline">Study profile</span>
-            <span class="my-profile-title">${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")} · ${esc(window.AntivergilProfile.majorLabel(profile))}</span>
-            <span class="my-profile-toggle">Details <span aria-hidden="true">＋</span></span>
-          </summary>
-          <div class="my-profile-expanded">
-            <div class="my-profile-copy">
-              <p><span>${esc(window.AntivergilProfile.schoolLabel(profile))}</span><i>·</i><span>${esc(profile.startYear)}–${esc(profile.graduationYear)}</span><i>·</i><span>${esc(window.AntivergilProfile.WORKLOAD_OPTIONS.find((item) => item.id === profile.workload)?.label || "Balanced")}</span></p>
-              <div class="my-profile-tags">${window.AntivergilProfile.interestLabels(profile).map((label) => `<span>${esc(label)}</span>`).join("")}</div>
-            </div>
-          </div>
-        </details>
+        <div class="my-profile-summary">
+          <span class="my-profile-overline">Study profile</span>
+          <span class="my-profile-stage">${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")}</span>
+          <span class="my-profile-title">${esc(window.AntivergilProfile.majorLabel(profile))}</span>
+        </div>
         <a class="my-edit-profile" href="/onboarding/?edit=1"><span>Edit profile</span></a>
       </section>`
     : "";
@@ -8942,21 +8933,20 @@ function renderMyPage() {
           : '<div class="dept-empty my-empty"><b>No scheduled courses.</b></div>'}
       </section>
       <section class="my-panel my-comments-panel">
-        <div class="my-panel-head"><h2 aria-label="Plaza activity">Activity</h2></div>
-        <a class="my-comments-open" href="/posts/">Manage posts</a>
+        <div class="my-panel-head"><h2 aria-label="Plaza activity"><a href="/posts/">Activity</a></h2></div>
         <div id="plaza-activity-list" class="my-plaza-activity-list" aria-live="polite"></div>
       </section>
       <section class="my-panel my-plan-panel">
         <div class="my-panel-head"><h2>Plan</h2></div>
         ${plannedCodes.length ? `<div class="my-course-list">${plannedCodes.map((code) =>
           `<button type="button" data-my-course="${esc(code)}"><b>${esc(code)}</b><span>${esc(titleForCode(code))}</span></button>`).join("")}</div>`
-          : `<div class="dept-empty my-empty"><b>No courses yet.</b></div>`}
+          : `<div class="dept-empty my-empty is-centered"><b>No courses yet.</b></div>`}
       </section>
       <section class="my-panel my-ratings-panel">
         <div class="my-panel-head"><h2>Ratings</h2></div>
         ${ratings.length ? `<div class="my-rating-list">${ratings.map((item) =>
           `<button type="button" data-my-course="${esc(item.code)}"><b>${esc(item.code)}</b><span>${"★".repeat(item.value)}${"☆".repeat(5 - item.value)}</span></button>`).join("")}</div>`
-          : `<div class="dept-empty my-empty"><b>No ratings yet.</b></div>`}
+          : `<div class="dept-empty my-empty is-centered"><b>No ratings yet.</b></div>`}
       </section>
     </div>
     <div class="my-footer-actions">
@@ -9552,6 +9542,7 @@ function syncProfileRecord(detail) {
   document.querySelectorAll("[data-profile-points]").forEach((badge) => {
     const value = badge.querySelector("b");
     if (value) value.textContent = String(points);
+    badge.setAttribute("aria-label", `${points} Antivergil points`);
   });
   const level = pointLevel(points);
   const profilePage = $("#my-page");
@@ -10743,6 +10734,7 @@ async function init() {
   await activateSchool(studentSchool(), { initial: true });
   restoreAcademicRecord();
   window.CampusSocial?.setAccount(authUser, state.term);
+  syncProfileRecord();
   if (window.AntivergilScheduleCloud?.enabled) {
     const refreshVisibleSchedule = () => {
       if (!document.hidden && ["calendar", "map", "me"].includes(document.body.dataset.view)) refreshCloudSchedule();

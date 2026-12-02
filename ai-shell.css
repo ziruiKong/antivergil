@@ -740,7 +740,8 @@
 .av-ai-menu-popover {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 12px);
+  top: calc(100% + 8px);
+  bottom: auto;
   z-index: 6;
   display: grid;
   width: 184px;
@@ -2317,4 +2318,42 @@ html[data-av-ai-theme="on"] .search-suggest {
     width: calc(100vw - 24px);
     max-height: calc(100vh - 96px);
   }
+}
+
+/* Keep the assistant menu reachable from the open card, not only by long-pressing the avatar. */
+#antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-head {
+  position: relative;
+  display: flex;
+  width: auto;
+  min-height: 34px;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 4px;
+  border-radius: 999px;
+}
+
+#antivergil-ai .av-ai-head-actions {
+  gap: 0;
+}
+
+#antivergil-ai .av-ai-menu-button {
+  width: 26px;
+  height: 26px;
+  padding: 0 0 5px;
+  border: 1px solid rgba(25, 25, 23, 0.18);
+  background: rgba(255, 253, 247, 0.9);
+  color: #252520;
+  font: 700 16px/1 var(--font);
+}
+
+#antivergil-ai .av-ai-menu-button:hover,
+#antivergil-ai .av-ai-menu-button:focus-visible,
+#antivergil-ai .av-ai-menu-button[aria-expanded="true"] {
+  border-color: rgba(25, 25, 23, 0.42);
+  outline: none;
+  background: #ebe8df;
+}
+
+#antivergil-ai .av-ai-head > .av-ai-menu-popover {
+  top: calc(100% + 6px);
 }

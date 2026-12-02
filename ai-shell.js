@@ -1817,8 +1817,14 @@
       <section class="av-ai-panel" data-ai-panel hidden role="dialog" aria-modal="false" aria-label="Antivergil assistant">
         <header class="av-ai-head">
           <div class="av-ai-head-actions">
-            <button class="av-ai-text-button" type="button" data-ai-settings>API</button>
-            <button class="av-ai-text-button" type="button" data-ai-close aria-label="Close assistant">Close</button>
+            <button class="av-ai-menu-button" type="button" data-ai-menu-button aria-label="Assistant menu" aria-expanded="false" aria-controls="av-ai-menu-popover">⋯</button>
+          </div>
+          <div class="av-ai-menu-popover" id="av-ai-menu-popover" data-ai-menu-popover hidden>
+            <button type="button" data-ai-new-chat>New chat</button>
+            <button type="button" data-ai-history>Chat history</button>
+            <button type="button" data-ai-skills>Skills</button>
+            <button type="button" data-ai-menu-settings>API settings</button>
+            <button type="button" data-ai-close>Close assistant</button>
           </div>
         </header>
         <div class="av-ai-transcript" data-ai-transcript aria-live="polite">
@@ -1844,12 +1850,6 @@
         <span data-ai-initials aria-hidden="true"></span>
         <i class="av-ai-launcher-nib" aria-hidden="true"></i>
       </button>
-      <div class="av-ai-menu-popover" data-ai-menu-popover hidden>
-        <button type="button" data-ai-new-chat>New chat</button>
-        <button type="button" data-ai-history>Chat history</button>
-        <button type="button" data-ai-skills>Skills</button>
-        <button type="button" data-ai-menu-settings>API settings</button>
-      </div>
     </div>`;
   document.body.append(host);
 
@@ -1867,6 +1867,7 @@
   const input = host.querySelector("[data-ai-input]");
   const send = host.querySelector(".av-ai-send");
   const menuPopover = host.querySelector("[data-ai-menu-popover]");
+  const menuButton = host.querySelector("[data-ai-menu-button]");
   const launcher = host.querySelector("[data-ai-launcher]");
   const head = host.querySelector(".av-ai-head");
   const avatarImage = host.querySelector("[data-ai-avatar]");
@@ -2664,12 +2665,14 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   function hideMenu() {
     menuPinnedByLongPress = false;
     menuPopover.hidden = true;
+    menuButton?.setAttribute("aria-expanded", "false");
   }
 
   function showAvatarMenu({ fromLongPress = false } = {}) {
-    if (!state.open || state.setup) return;
+    if (!state.open) return;
     if (dragState && !fromLongPress) return;
     menuPopover.hidden = false;
+    menuButton?.setAttribute("aria-expanded", "true");
   }
 
   function providerOptions(selected) {
@@ -4043,7 +4046,11 @@ Do not mention that you are an AI model.`,
     if (!state.open) openPanel();
   });
   host.querySelector("[data-ai-close]").addEventListener("click", closePanel);
-  host.querySelector("[data-ai-settings]").addEventListener("click", () => {
+  menuButton.addEventListener("click", () => {
+    if (menuPopover.hidden) showAvatarMenu();
+    else hideMenu();
+  });
+  host.querySelector("[data-ai-settings]")?.addEventListener("click", () => {
     hideMenu();
     state.pinned = true;
     if (state.setup) leaveSettings();

@@ -3316,6 +3316,269 @@ body.auth-authenticated[data-view="me"] #my-page .my-friend-code code {
   letter-spacing: .03em;
 }
 
+/* Final profile and points pass: flat geometry, compact rows, and predictable targets. */
+body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-section > .my-edit-profile,
+body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-section > .my-edit-profile:hover {
+  min-width: 104px;
+  min-height: 34px;
+  justify-self: end;
+  margin-top: auto;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #e9e8e2;
+  color: #242620;
+  box-shadow:
+    4px 4px 9px rgba(42, 43, 37, 0.08),
+    -4px -4px 9px rgba(255, 255, 255, 0.8);
+  font: 620 10px/1 var(--font);
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-panel-head {
+  padding: 8px 3px !important;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-panel-head h2 a {
+  display: grid;
+  min-height: 38px;
+  place-items: center;
+  color: #30332d;
+  text-decoration: none;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-panel-head h2 a:hover,
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-panel-head h2 a:focus-visible {
+  outline: none;
+  color: #000;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-plaza-activity-list {
+  padding-top: 0;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-plaza-kind {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-open {
+  display: none !important;
+}
+
+/* Points is intentionally a single flat document, not a stack of cards. */
+body.auth-authenticated[data-view="points"] .points-page {
+  width: min(1120px, 100%);
+  padding: 10px 12px 44px;
+}
+
+body.auth-authenticated[data-view="points"] .points-workspace {
+  overflow: hidden;
+  border: 1px solid #d4d3cc;
+  border-radius: 3px;
+  background: #f8f7f3;
+  box-shadow: none;
+}
+
+body.auth-authenticated[data-view="points"] .points-hero {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 30px;
+  align-items: end;
+  padding: 18px 20px 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+body.auth-authenticated[data-view="points"] .points-back {
+  grid-column: 1 / -1;
+  min-height: 0;
+  width: fit-content;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: #55584f;
+  font: 600 10px/1.2 var(--font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  transform: none;
+}
+
+body.auth-authenticated[data-view="points"] .points-back:hover,
+body.auth-authenticated[data-view="points"] .points-back:focus-visible {
+  background: transparent;
+  color: #11130f;
+  transform: none;
+}
+
+body.auth-authenticated[data-view="points"] .points-heading h1 {
+  margin-bottom: 5px;
+  font-size: clamp(28px, 3.5vw, 42px);
+}
+
+body.auth-authenticated[data-view="points"] .points-heading p {
+  max-width: 690px;
+  color: #4f524a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+body.auth-authenticated[data-view="points"] .points-total {
+  min-width: 144px;
+  padding: 0 0 2px 20px;
+  border: 0;
+  border-left: 1px solid #d4d3cc;
+  border-radius: 0;
+  background: transparent;
+}
+
+body.auth-authenticated[data-view="points"] .points-total b {
+  font-size: 36px;
+}
+
+body.auth-authenticated[data-view="points"] .points-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid #d4d3cc;
+  border-bottom: 1px solid #d4d3cc;
+}
+
+body.auth-authenticated[data-view="points"] .points-summary > div {
+  min-height: 50px;
+  padding: 13px 20px;
+  border-radius: 0;
+  background: transparent;
+}
+
+body.auth-authenticated[data-view="points"] .points-summary > div + div {
+  border-left: 1px solid #d4d3cc;
+}
+
+body.auth-authenticated[data-view="points"] .points-summary b {
+  font-size: 18px;
+}
+
+body.auth-authenticated[data-view="points"] .points-content {
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
+  gap: 0;
+}
+
+body.auth-authenticated[data-view="points"] .points-activity,
+body.auth-authenticated[data-view="points"] .points-leaderboard {
+  border-radius: 0;
+  background: transparent;
+}
+
+body.auth-authenticated[data-view="points"] .points-activity > header {
+  min-height: 54px;
+  padding: 14px 20px 11px;
+  border-bottom: 1px solid #d4d3cc;
+}
+
+body.auth-authenticated[data-view="points"] .points-activity h2,
+body.auth-authenticated[data-view="points"] .points-leaderboard h2 {
+  font-size: 17px;
+}
+
+body.auth-authenticated[data-view="points"] .points-synced {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #6c6e66;
+}
+
+body.auth-authenticated[data-view="points"] .point-event {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 11px 20px;
+  border-top: 1px solid #e0dfd9;
+  background: transparent;
+}
+
+body.auth-authenticated[data-view="points"] .point-event-mark {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #c7c6bf;
+  border-radius: 50%;
+  background: transparent;
+  color: #444740;
+  font-size: 12px;
+}
+
+body.auth-authenticated[data-view="points"] .point-event.is-negative .point-event-mark {
+  border-color: #d5b9bf;
+  background: transparent;
+  color: #8c4051;
+}
+
+body.auth-authenticated[data-view="points"] .point-event-copy b {
+  font-size: 12px;
+}
+
+body.auth-authenticated[data-view="points"] .point-event-meta b,
+body.auth-authenticated[data-view="points"] .point-event.is-negative .point-event-meta b {
+  color: #34372f;
+}
+
+body.auth-authenticated[data-view="points"] .points-leaderboard {
+  border-left: 1px solid #d4d3cc;
+}
+
+body.auth-authenticated[data-view="points"] .points-leaderboard > header {
+  min-height: 54px;
+  padding: 14px 18px 11px;
+  border-bottom: 1px solid #d4d3cc;
+}
+
+body.auth-authenticated[data-view="points"] .point-rank {
+  padding: 10px 18px;
+  border-top: 1px solid #e0dfd9;
+}
+
+body.auth-authenticated[data-view="points"] .point-rank.is-mine {
+  background: #efeee8;
+  box-shadow: inset 2px 0 #33362f;
+}
+
+body.auth-authenticated[data-view="points"] .points-empty,
+body.auth-authenticated[data-view="points"] .points-loading {
+  border-top: 0;
+}
+
+@media (max-width: 640px) {
+  body.auth-authenticated[data-view="points"] .points-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.auth-authenticated[data-view="points"] .points-total {
+    justify-items: start;
+    padding: 12px 0 0;
+    border-top: 1px solid #d4d3cc;
+    border-left: 0;
+    text-align: left;
+  }
+
+  body.auth-authenticated[data-view="points"] .points-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.auth-authenticated[data-view="points"] .points-summary > div + div {
+    border-top: 1px solid #d4d3cc;
+    border-left: 0;
+  }
+
+  body.auth-authenticated[data-view="points"] .points-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.auth-authenticated[data-view="points"] .points-leaderboard {
+    border-top: 1px solid #d4d3cc;
+    border-left: 0;
+  }
+}
+
 /* Profile workspace modules use one restrained neumorphic surface system. */
 body.auth-authenticated[data-view="me"] #my-page :is(
   .my-hero,
@@ -3362,6 +3625,145 @@ body.auth-authenticated[data-view="me"] #my-page :is(
   box-shadow:
     inset 2px 2px 4px rgba(42, 43, 37, 0.055),
     inset -2px -2px 4px rgba(255, 255, 255, 0.68);
+}
+
+/* Compact profile metadata, activity rows, and centered empty module states. */
+body.auth-authenticated[data-view="me"] #my-page .my-identity-meta {
+  gap: 6px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page :is(
+  .my-identity-field,
+  .my-friend-code,
+  .my-points-badge
+) {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #e9e8e2;
+  box-shadow:
+    inset 2px 2px 4px rgba(42, 43, 37, 0.055),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.7);
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-identity-field > :is(span, b) {
+  font-size: 10px;
+  line-height: 1;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-identity-field > span {
+  color: #74776f;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-identity-field > b {
+  color: #252722;
+  font-weight: 620;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel {
+  padding: 14px 16px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-plaza-activity-list {
+  padding-top: 0;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-plaza-activity {
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  min-height: 31px;
+  gap: 7px;
+  padding: 4px 2px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-plaza-kind {
+  min-width: 38px;
+  padding: 3px 5px;
+  font-size: 7px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-plaza-copy {
+  gap: 1px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-plaza-copy b {
+  font-size: 10.5px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-plaza-copy small {
+  font-size: 9.5px;
+  line-height: 1.2;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head h2 a:hover,
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head h2 a:focus-visible {
+  color: #2f5f3a;
+  outline: none;
+}
+
+body.auth-authenticated[data-view="me"] #my-page :is(.my-plan-panel, .my-ratings-panel) {
+  display: flex;
+  min-height: 150px;
+  flex-direction: column;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-empty.is-centered {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+  align-content: center;
+  padding: 0;
+  text-align: center;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-profile-summary {
+  display: grid;
+  gap: 6px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-profile-stage {
+  color: #6d7168;
+  font: 650 9px/1.2 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-profile-title {
+  color: #20221e;
+  font-size: 18px;
+  font-weight: 670;
+  line-height: 1.3;
+  letter-spacing: -.03em;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-profile-section > .my-edit-profile,
+body.auth-authenticated[data-view="me"] #my-page .my-profile-section > .my-edit-profile:hover {
+  min-width: 104px;
+  min-height: 34px;
+  justify-self: end;
+  margin-top: auto;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #e9e8e2;
+  color: #2a2c27;
+  box-shadow:
+    4px 4px 9px rgba(42, 43, 37, 0.08),
+    -4px -4px 9px rgba(255, 255, 255, 0.8);
+  font: 620 10px/1 var(--font);
+  text-decoration: none;
 }
 
 /* Reserve room below fixed workspace frames so the rounded bottom border is never clipped. */
@@ -22436,4 +22838,109 @@ body.auth-authenticated[data-view="me"] #my-page .my-friend-code button {
 body.auth-authenticated[data-view="me"] #my-page .my-friend-code code {
   font: 650 10.5px/1 var(--font);
   letter-spacing: .03em;
+}
+
+/* These declarations intentionally close out the older profile cascade above. */
+body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-section > .my-edit-profile {
+  justify-self: end !important;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel {
+  padding: 14px 16px !important;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-plaza-activity-list {
+  padding-top: 0 !important;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-panel-head h2 a {
+  color: #30332d;
+}
+
+/* Term selection and the read-only point balance form one compact capsule. */
+body.auth-authenticated .topbar-term {
+  display: inline-flex;
+  height: 34px;
+  min-height: 34px;
+  align-items: stretch;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid #2d2f28;
+  border-radius: 999px;
+  background: #f4f2eb;
+  box-shadow: none;
+}
+
+body.auth-authenticated .topbar-term .term-menu-btn {
+  display: inline-flex;
+  width: auto;
+  min-width: 84px;
+  height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px 0 0 999px;
+  background: transparent;
+  color: #22241f;
+  font: 700 11px/1 var(--font);
+  letter-spacing: .04em;
+}
+
+body.auth-authenticated .topbar-term .term-menu-btn:hover,
+body.auth-authenticated .topbar-term .term-menu-btn:focus-visible {
+  outline: none;
+  background: #e8e6df;
+}
+
+body.auth-authenticated .topbar-term .topbar-points-chip {
+  display: inline-flex;
+  min-width: 48px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 9px;
+  border-left: 1px solid #2d2f28;
+  border-radius: 0 999px 999px 0;
+  color: #34372f;
+  cursor: default;
+  pointer-events: none;
+  user-select: none;
+}
+
+body.auth-authenticated .topbar-term .topbar-points-chip span {
+  color: #777a71;
+  font: 650 7px/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .08em;
+}
+
+body.auth-authenticated .topbar-term .topbar-points-chip b {
+  color: #1f211d;
+  font: 750 12px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+body.auth-authenticated .topbar-term .term-menu {
+  top: calc(100% + 7px);
+  right: 0;
+  left: auto;
+}
+
+@media (max-width: 640px) {
+  body.auth-authenticated .topbar-term .term-menu-btn {
+    min-width: 72px;
+    padding-inline: 9px;
+    font-size: 10px;
+  }
+
+  body.auth-authenticated .topbar-term .topbar-points-chip {
+    min-width: 40px;
+    padding-inline: 7px;
+  }
+
+  body.auth-authenticated .topbar-term .topbar-points-chip span {
+    display: none;
+  }
 }
