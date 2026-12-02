@@ -1844,6 +1844,15 @@ const COURSE_SEARCH_CONCEPTS = [
     expansions: ["design", "prototyp", "studio", "visual", "product", "interface"],
   },
   {
+    id: "music",
+    kind: "domain",
+    departmentCodes: ["MUSI"],
+    triggers: ["music", "musical", "song", "songs", "sound", "audio", "音乐", "歌曲", "声音", "音频", "作曲", "声乐", "演奏"],
+    expansions: ["music", "musical", "song", "sound", "audio", "composition", "ensemble", "orchestra", "jazz", "opera", "sonic"],
+  },
+  {
+    id: "fun",
+    kind: "modifier",
     triggers: ["fun", "interesting", "easy", "light", "轻松", "有趣", "好玩", "水课"],
     expansions: ["creative", "storytelling", "fiction", "film", "cinema", "music", "theater", "theatre", "art", "design", "media", "culture", "recreation", "sport"],
   },
@@ -1918,7 +1927,7 @@ function fuzzyWordMatch(term, haystack) {
     word.length >= 4 && (word.startsWith(term.slice(0, prefixLength)) || courseSearchDistance(word, term) <= 1));
 }
 
-function expandedCourseSearch(query) {
+function courseSearchPlan(query) {
   const normalized = courseSearchText(query);
   const terms = new Set(normalized.split(/\s+/).filter(Boolean));
   const matches = COURSE_SEARCH_CONCEPTS
@@ -1930,26 +1939,42 @@ function expandedCourseSearch(query) {
         .map((trigger) => trigger.length)),
     }))
     .filter((match) => match.triggerLength > 0);
-  if (matches.length) {
-    const strongest = Math.max(...matches.map((match) => match.triggerLength));
-    const relevant = matches.filter((match) => match.triggerLength >= strongest - 1);
+  const domains = matches.filter(({ concept }) => concept.kind !== "modifier");
+  const modifiers = matches.filter(({ concept }) => concept.kind === "modifier");
+  const eligible = domains.length ? domains : modifiers;
+  let relevant = [];
+  if (eligible.length) {
+    const strongest = Math.max(...eligible.map((match) => match.triggerLength));
+    relevant = eligible.filter((match) => match.triggerLength >= strongest - 1);
     for (const { concept } of relevant) {
       concept.expansions.forEach((term) => terms.add(courseSearchText(term)));
     }
   }
-  return [...terms];
+  return {
+    terms: [...terms].filter(Boolean),
+    domains: domains.map(({ concept }) => concept.id).filter(Boolean),
+    modifiers: modifiers.map(({ concept }) => concept.id).filter(Boolean),
+    departmentCodes: [...new Set(relevant.flatMap(({ concept }) => concept.departmentCodes || []))],
+    hasDomainIntent: domains.length > 0,
+  };
 }
 
-function scoreFuzzyCourse(record, terms, phrase) {
+function expandedCourseSearch(query) {
+  return courseSearchPlan(query).terms;
+}
+
+function scoreFuzzyCourse(record, terms, phrase, departmentCodes = []) {
   const title = courseSearchText(record.title);
   const code = courseSearchText(record.code);
   const instructor = courseSearchText(record.instructor || record.section?.instructor || "");
   const department = courseSearchText(`${record.dept || ""} ${record.deptCode || ""}`);
   const description = courseSearchText(record.desc || record.section?.desc || "");
+  const deptCode = String(record.deptCode || record.section?.deptCode || "").toUpperCase();
   let score = 0;
   if (phrase && title.includes(phrase)) score += 120;
   if (phrase && code.includes(phrase)) score += 140;
   if (phrase && description.includes(phrase)) score += 45;
+  if (departmentCodes.includes(deptCode)) score += 55;
   for (const term of terms) {
     if (title.includes(term)) score += 38;
     if (code.includes(term)) score += 34;
@@ -1965,9 +1990,9 @@ function scoreFuzzyCourse(record, terms, phrase) {
 function fuzzyCourseRanking(records, query, limit = Infinity) {
   const phrase = courseSearchText(query);
   if (!phrase) return records.slice(0, limit);
-  const terms = expandedCourseSearch(query);
+  const plan = courseSearchPlan(query);
   return records
-    .map((record) => ({ record, score: scoreFuzzyCourse(record, terms, phrase) }))
+    .map((record) => ({ record, score: scoreFuzzyCourse(record, plan.terms, phrase, plan.departmentCodes) }))
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score || a.record.code.localeCompare(b.record.code))
     .slice(0, limit)
@@ -1995,6 +2020,20 @@ function searchCoursesByFields({ course = "", department = "all", instructor = "
     return true;
   });
   return courseNeedle ? fuzzyCourseRanking(candidates, courseNeedle) : candidates;
+}
+
+function diversifySearchRows(rows, limit = 18, perCourse = 2) {
+  const counts = new Map();
+  const selected = [];
+  for (const row of rows) {
+    const code = String(row.code || row.section?.code || "").trim();
+    const seen = counts.get(code) || 0;
+    if (code && seen >= perCourse) continue;
+    selected.push(row);
+    if (code) counts.set(code, seen + 1);
+    if (selected.length >= limit) break;
+  }
+  return selected;
 }
 
 function titleCaseLabel(value) {
@@ -2641,15 +2680,24 @@ function searchOverviewData(query, rows) {
       restrictions: [...course.restrictions].slice(0, 8),
       approvals: course.approvals,
       openTo: [...course.openTo].slice(0, 12),
-    }))
-    .sort((left, right) => left.code.localeCompare(right.code));
+    }));
+  const meetingRows = [];
+  const seenMeetingCourses = new Set();
+  for (const row of rows) {
+    const section = row.section || row;
+    const code = String(row.code || section.code || "").trim();
+    if (!code || seenMeetingCourses.has(code)) continue;
+    seenMeetingCourses.add(code);
+    meetingRows.push(row);
+    if (meetingRows.length >= 6) break;
+  }
   return {
     query,
     sectionCount: rows.length,
     courseCount: courses.length,
     instructorCount: instructors.size,
-    courses: courses.slice(0, 10),
-    meetings: rows.slice(0, 30).map((row) => {
+    courses: courses.slice(0, 6),
+    meetings: meetingRows.map((row) => {
       const section = row.section || row;
       return {
         code: String(row.code || section.code || "").trim(),
@@ -2944,6 +2992,8 @@ async function renderSearchResults() {
       }
     } catch {}
   }
+  const aiAssisted = isAiAssistedSearchQuery(q);
+  if (aiAssisted && list.length) list = diversifySearchRows(list, 18, 2);
   if (sub) {
     const labels = [];
     if (q) labels.push(`<span class="search-query">“${esc(q)}”</span>`);
@@ -2964,7 +3014,7 @@ async function renderSearchResults() {
     fitCourseCardTitles();
     scheduleStampCardLayout();
   };
-  const emptyMessage = isAiAssistedSearchQuery(q)
+  const emptyMessage = aiAssisted
     ? ""
     : '<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>';
   listEl.innerHTML = list.slice(0, limit).map((c) => cardHTML(c)).join("") || emptyMessage;
