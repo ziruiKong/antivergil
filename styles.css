@@ -23017,8 +23017,8 @@ body.auth-authenticated[data-view="search"] .main-wrap > .topbar {
 }
 
 body[data-view="search"] .search-ai-overview {
-  width: min(1182px, 100%);
-  margin-inline: auto;
+  width: 100%;
+  margin-inline: 0;
 }
 
 [data-profile-points].is-loading b {
