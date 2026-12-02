@@ -24174,6 +24174,12 @@ body.auth-authenticated .course-files-upload .btn:disabled {
   margin-top: 12px;
 }
 
+#course-files > [data-community-list] {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #d3d1c8;
+}
+
 .course-status-card {
   display: grid;
   gap: 4px;
