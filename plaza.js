@@ -247,43 +247,8 @@
   }
 
   function openCoursePreview(course) {
-    const dialog = host.querySelector(".plaza-course-preview-dialog");
-    if (!dialog || !course?.code) return;
-    const detail = courseCatalog().find((item) =>
-      String(item.code || "").toUpperCase() === String(course.code || "").toUpperCase()
-      && (!course.instructor || String(item.instructor || "") === course.instructor)
-      && (!course.termLabel || String(item.termLabel || "") === course.termLabel)
-      && (!course.classId || String(item.classId || "") === course.classId)) || course;
-    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const meeting = [
-      Array.isArray(detail.days) ? detail.days.map((day) => days[Number(day)]).filter(Boolean).join("/") : "",
-      [detail.startLabel, detail.endLabel].filter(Boolean).join("–"),
-    ].filter(Boolean).join(" · ");
-    const enrollment = Number.isFinite(Number(detail.enrolled)) && Number.isFinite(Number(detail.capacity))
-      ? `${Number(detail.enrolled)} / ${Number(detail.capacity)} enrolled`
-      : "";
-    const meta = [
-      detail.instructor || course.instructor,
-      detail.termLabel || course.termLabel,
-      detail.pointsLabel ? `${detail.pointsLabel} credits` : "",
-      meeting,
-      detail.location || "",
-      enrollment,
-    ].filter(Boolean);
-    dialog.querySelector("[data-course-preview-code]").textContent = String(detail.code || course.code);
-    dialog.querySelector("[data-course-preview-title]").textContent = String(detail.title || course.title || "");
-    dialog.querySelector("[data-course-preview-meta]").innerHTML = meta.map((item) => `<span>${esc(item)}</span>`).join("");
-    dialog.querySelector("[data-course-preview-description]").textContent =
-      String(detail.desc || "").trim() || "No course description is available in the verified catalog.";
-    const details = [
-      detail.classId ? `Section ${detail.classId}` : "",
-      Array.isArray(detail.prereqs) && detail.prereqs.length ? `Prerequisites: ${detail.prereqs.map((group) => Array.isArray(group) ? group.join(" / ") : group).join(" · ")}` : "",
-      Array.isArray(detail.openTo) && detail.openTo.length ? `Open to: ${detail.openTo.join(", ")}` : "",
-    ].filter(Boolean);
-    const detailsHost = dialog.querySelector("[data-course-preview-details]");
-    detailsHost.innerHTML = details.map((item) => `<p>${esc(item)}</p>`).join("");
-    detailsHost.hidden = !details.length;
-    dialog.showModal?.() || (dialog.open = true);
+    if (!course?.code || typeof window.openCourse !== "function") return;
+    window.openCourse(course.code, course.classId || "");
   }
 
   function renderComposeTags() {
@@ -756,18 +721,6 @@
         </div>
         <footer class="plaza-compose-foot"><div><span>Clear questions get better answers.</span><span data-plaza-character-count>0 / 6,000</span></div><button type="submit">Publish</button></footer>
       </form>
-    </dialog>
-    <dialog class="plaza-dialog plaza-course-preview-dialog" aria-labelledby="plaza-course-preview-title">
-      <section class="plaza-course-preview">
-        <header><span>Course details</span><button type="button" data-plaza-close aria-label="Close course details">×</button></header>
-        <div class="plaza-course-preview-copy">
-          <b data-course-preview-code></b>
-          <h2 id="plaza-course-preview-title" data-course-preview-title></h2>
-          <div class="plaza-course-preview-meta" data-course-preview-meta></div>
-          <p class="plaza-course-preview-description" data-course-preview-description></p>
-          <div class="plaza-course-preview-details" data-course-preview-details></div>
-        </div>
-      </section>
     </dialog>
     <dialog class="plaza-dialog plaza-updates-dialog" aria-label="Plaza updates">
       <section class="plaza-updates-center">
