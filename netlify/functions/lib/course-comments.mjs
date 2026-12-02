@@ -3,6 +3,10 @@ import { randomUUID } from "node:crypto";
 const blockedModerationCategories = new Set([
   "political_sensitive",
   "profanity_abuse",
+  "sexual_content",
+  "gambling",
+  "drug_abuse",
+  "violence",
   "harassment_hate",
   "credible_threats",
   "sexual_exploitation",
@@ -66,12 +70,13 @@ async function reviewCoursePdf(request, name, content) {
     || /political|propaganda|abuse|profan|harass|hate|threat|sexual|doxx|privacy|malware|illegal|self.?harm/.test(category)
   ));
   if (verdict?.allowed !== true || blocked.length) {
-    const error = new Error(
-      String(verdict?.reason || "This PDF contains content that cannot be shared in the Antivergil community.").slice(0, 300),
-    );
+    console.warn("Course PDF blocked by community guidelines", {
+      categories: blocked.slice(0, 8),
+      reviewedCharacters: Number(verdict?.reviewedCharacters) || 0,
+    });
+    const error = new Error("This file conflicts with the Antivergil Community Guidelines and was not uploaded.");
     error.status = 422;
     error.code = "FILE_BLOCKED";
-    error.categories = blocked.slice(0, 5);
     throw error;
   }
 }
@@ -177,7 +182,6 @@ async function courseFiles(request, send, sql, subject, course, id) {
     return send({
       error: error?.message || "The official file safety review failed. The file was not uploaded.",
       code: error?.code || "FILE_REVIEW_UNAVAILABLE",
-      ...(error?.categories?.length ? { categories: error.categories } : {}),
     }, Number(error?.status) || 502);
   }
   const [saved] = await sql`WITH inserted AS (

@@ -24169,3 +24169,73 @@ body.auth-authenticated .course-files-upload .btn:disabled {
   opacity: 0.55;
   box-shadow: none;
 }
+
+#course-files > [role="status"] {
+  margin-top: 12px;
+}
+
+.course-status-card {
+  display: grid;
+  gap: 4px;
+  padding: 11px 13px 12px;
+  border: 1px solid #d4d1c8;
+  border-left-width: 3px;
+  border-radius: 4px;
+  background: #f8f7f2;
+  color: #2c2d28;
+}
+
+.course-status-card strong {
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0.015em;
+}
+
+.course-status-card span {
+  color: #4c4d46;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.course-status-card small {
+  color: #77776f;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.course-status-card a {
+  width: fit-content;
+  margin-top: 3px;
+  color: #2a2b27;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-underline-offset: 3px;
+}
+
+.course-status-card a:hover,
+.course-status-card a:focus-visible {
+  color: #000;
+}
+
+#course-files > [role="status"][data-state="error"] .course-status-card {
+  border-color: #d9c7c2;
+  border-left-color: #9b3d31;
+  background: #fbf6f3;
+}
+
+#course-files > [role="status"][data-state="success"] .course-status-card {
+  border-color: #cbd8ce;
+  border-left-color: #3f7251;
+  background: #f4f9f5;
+}
+
+#course-files > [role="status"][data-state="busy"] .course-status-card {
+  border-left-color: #797b73;
+}
+
+@media (max-width: 620px) {
+  .course-files-upload .btn {
+    grid-row: 3;
+  }
+}

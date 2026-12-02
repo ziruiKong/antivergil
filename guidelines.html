@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
+  <meta name="theme-color" content="#efeee8">
+  <title>Community Guidelines · Antivergil</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #efeee8;
+      --surface: #f8f7f2;
+      --ink: #252621;
+      --muted: #696a62;
+      --line: #cfcdc3;
+      --accent: #30312b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    a { color: inherit; }
+    .shell {
+      width: min(900px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 36px 0 72px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 750;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .brand img { width: 34px; height: 34px; border-radius: 50%; }
+    .back { color: var(--muted); font-size: 12px; text-underline-offset: 3px; }
+    main { padding: clamp(34px, 7vw, 72px) clamp(22px, 6vw, 64px); }
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 720px;
+      margin: 0;
+      font-size: clamp(38px, 7vw, 68px);
+      line-height: .98;
+      letter-spacing: -.055em;
+    }
+    .lead {
+      max-width: 690px;
+      margin: 22px 0 0;
+      color: #55564f;
+      font-size: clamp(16px, 2.2vw, 19px);
+      line-height: 1.65;
+    }
+    .quick-cn {
+      margin: 32px 0 0;
+      padding: 14px 16px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      color: #4f5049;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .rules {
+      margin-top: 42px;
+      border-top: 1px solid var(--line);
+    }
+    .rule {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 24px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .rule h2 { margin: 0; font-size: 14px; line-height: 1.4; }
+    .rule p { margin: 0; color: #55564f; font-size: 13px; line-height: 1.65; }
+    .note {
+      margin-top: 36px;
+      display: grid;
+      gap: 8px;
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .note strong { font-size: 13px; }
+    .note p { margin: 0; color: #5d5e56; font-size: 12px; line-height: 1.7; }
+    footer {
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 20px, 900px); padding-top: 18px; }
+      main { padding: 30px 18px 42px; }
+      .rule { grid-template-columns: 1fr; gap: 7px; padding: 17px 0; }
+      header { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="brand" href="/browse/" aria-label="Antivergil">
+        <img src="/assets/favicon.png" alt="">
+        <span>Antivergil</span>
+      </a>
+      <a class="back" href="/browse/">Back to Antivergil</a>
+    </header>
+    <main>
+      <p class="eyebrow">Community standards</p>
+      <h1>Keep shared material useful, safe, and relevant.</h1>
+      <p class="lead">These rules apply to course PDFs, Plaza posts, course reviews, messages, and other material shared through Antivergil.</p>
+      <p class="quick-cn">社区材料应当与学习相关、合法且不伤害他人。学术讨论可以分析敏感议题，但不得借材料宣传、组织行动或提供实施伤害的方法。</p>
+
+      <section class="rules" aria-label="Prohibited content">
+        <div class="rule">
+          <h2>Sexual content</h2>
+          <p>No pornography, sexual services, sexual exploitation, non-consensual intimate material, or content intended primarily for sexual use.</p>
+        </div>
+        <div class="rule">
+          <h2>Gambling</h2>
+          <p>No betting systems, casino or sportsbook promotion, wagering solicitation, or practical instructions for facilitating gambling.</p>
+        </div>
+        <div class="rule">
+          <h2>Drugs</h2>
+          <p>No sale, trafficking, manufacture, promotion, or practical instruction for illicit drug use.</p>
+        </div>
+        <div class="rule">
+          <h2>Violence and threats</h2>
+          <p>No credible threats, incitement, instructions for harming people, graphic glorification of violence, or promotion of violent extremism.</p>
+        </div>
+        <div class="rule">
+          <h2>Political manipulation</h2>
+          <p>No partisan campaigning, political propaganda, election manipulation, calls to collective political action, or targeted political attacks. Neutral academic and public-policy analysis is allowed.</p>
+        </div>
+        <div class="rule">
+          <h2>Abuse and harassment</h2>
+          <p>No insults, degrading slurs, targeted harassment, hate, humiliation, or threats directed at a person or group.</p>
+        </div>
+        <div class="rule">
+          <h2>Privacy and safety</h2>
+          <p>No doxxing, private records, malware, self-harm instructions, or material that enables serious wrongdoing.</p>
+        </div>
+      </section>
+
+      <div class="note">
+        <strong>Neutral coursework and quotations</strong>
+        <p>Academic material may discuss law, history, politics, violence, health, or language. A work is allowed only when it explains or analyzes the topic without promoting it, targeting people, or providing actionable harmful instructions.</p>
+      </div>
+      <div class="note" style="margin-top:12px">
+        <strong>Enforcement</strong>
+        <p style="margin:0">Uploaded PDFs are checked before publication. A file that cannot be verified or conflicts with these rules is not uploaded. Existing material may be removed when it violates these standards.</p>
+      </div>
+      <footer>Last updated December 1, 2026 · Questions: zk2332@columbia.edu</footer>
+    </main>
+  </div>
+</body>
+</html>

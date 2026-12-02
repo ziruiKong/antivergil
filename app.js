@@ -3212,9 +3212,38 @@ function bindCourseCommunity(host, course, section, files) {
   const submit = form.querySelector("[type=submit]");
   let own = null;
   let downloadUnlocked = true;
+  function courseStatus(state, title, message = "", detail = "", link = null) {
+    if (!files) {
+      status.textContent = message || title;
+      return;
+    }
+    status.dataset.state = state;
+    status.innerHTML = `<div class="course-status-card">
+      <strong>${esc(title)}</strong>
+      ${message ? `<span>${esc(message)}</span>` : ""}
+      ${detail ? `<small>${esc(detail)}</small>` : ""}
+      ${link ? `<a href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.label)}</a>` : ""}
+    </div>`;
+  }
   function failure(error) {
     if (files && error.status === 401) { signIn(); return; }
-    status.textContent = error.status === 401 ? "Reconnect Google to use this section." : error.message;
+    const message = error.status === 401 ? "Reconnect Google to use this section." : error.message;
+    if (files) {
+      const blocked = error.code === "FILE_BLOCKED";
+      if (blocked) {
+        courseStatus(
+          "error",
+          "File not uploaded",
+          "This file conflicts with the Antivergil Community Guidelines and was not published.",
+          "",
+          { href: "/guidelines/", label: "View Community Guidelines" },
+        );
+      } else {
+        courseStatus("error", "Upload failed", message, "Nothing was added to this course.");
+      }
+    } else {
+      status.textContent = message;
+    }
     if (error.status === 401) {
       const link = document.createElement("a");
       link.href = "/login/?next=" + encodeURIComponent(coursePermalink(code, state.term, section));
@@ -3237,7 +3266,7 @@ function bindCourseCommunity(host, course, section, files) {
         </li>`;
       }).join("") || '<li class="course-files-empty">No files shared yet</li>';
       if (!downloadUnlocked) {
-        status.textContent = "Earn 1 point by uploading a course PDF to unlock downloads. Points are not consumed.";
+        courseStatus("info", "Downloads locked", "Upload a course PDF to unlock downloads. Uploading does not consume points.");
       }
       form.hidden = false;
     } else {
@@ -3262,6 +3291,8 @@ function bindCourseCommunity(host, course, section, files) {
   const fileTitle = files ? form.querySelector("[data-file-title]") : null;
   if (files) field.addEventListener("change", () => {
     const file = field.files[0];
+    status.textContent = "";
+    status.removeAttribute("data-state");
     fileName.textContent = file?.name || "No file selected";
     fileName.title = file?.name || "";
     fileTitle.value = file ? file.name.replace(/\.pdf$/i, "").slice(0, 145) : "";
@@ -3280,7 +3311,7 @@ function bindCourseCommunity(host, course, section, files) {
         if (!file || file.size > 1048576) throw new Error("Choose a PDF up to 1 MB.");
         const cleanTitle = fileTitle.value.trim().replace(/[\\/\x00-\x1f]/g, "-").replace(/\.pdf$/i, "").slice(0, 145).trim();
         if (!cleanTitle) throw new Error("Enter a title for this PDF.");
-        status.textContent = "Reading every PDF page and running the official Antivergil AI safety review…";
+        courseStatus("busy", "Reviewing PDF", "Reading every page and checking community safety. No points are used.");
         const data = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result).split(",")[1]);
@@ -3297,9 +3328,11 @@ function bindCourseCommunity(host, course, section, files) {
         setCourseRating(code, rating);
       }
       await load();
-      status.textContent = files
-        ? `PDF uploaded. +1 point${Number.isFinite(pointResult?.points) ? ` · ${pointResult.points} total` : ""}.`
-        : "Review saved.";
+      if (files) {
+        courseStatus("success", "PDF uploaded", `+1 point${Number.isFinite(pointResult?.points) ? ` · ${pointResult.points} total` : ""}.`);
+      } else {
+        status.textContent = "Review saved.";
+      }
     } catch (error) { failure(error); submit.disabled = false; }
   });
   host.addEventListener("click", async (event) => {
@@ -3311,9 +3344,11 @@ function bindCourseCommunity(host, course, section, files) {
         const pointResult = await call("DELETE", undefined, action.dataset.remove || undefined);
         if (!files) { setCourseRating(code, null); field.value = ""; }
         await load();
-        status.textContent = files
-          ? `File removed.${pointResult?.reversed ? " Same-day upload reversed: −1 point." : ""}${Number.isFinite(pointResult?.points) ? ` ${pointResult.points} total.` : ""}`
-          : "Review removed.";
+        if (files) {
+          courseStatus("success", "File removed", `${pointResult?.reversed ? "Same-day upload reversed: −1 point. " : ""}${Number.isFinite(pointResult?.points) ? `${pointResult.points} total.` : ""}`);
+        } else {
+          status.textContent = "Review removed.";
+        }
       } else {
         const file = await call("GET", undefined, action.dataset.download);
         const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(file.content), (char) => char.charCodeAt(0))], { type: "application/pdf" }));
@@ -3578,10 +3613,9 @@ function openCourse(code, sectionId = "") {
               </label>
               <span class="course-file-selected" data-file-name aria-live="polite" title="">No file selected</span>
               <label class="course-file-title-label"><span>Display title</span><input data-file-title type="text" maxlength="145" autocomplete="off" placeholder="Enter a clear file title" required></label>
-              <span class="course-file-ai-note">Official AI reads all pages before upload · no points used</span>
               <button class="btn primary" type="submit" disabled>Upload</button>
             </form>
-            <p role="status"></p>
+            <div role="status" aria-live="polite"></div>
             <ul data-community-list></ul>
           </div>
         </section>

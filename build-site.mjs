@@ -13,6 +13,7 @@ const runtimeFiles = [
   "academic.html",
   "academic.css",
   "academic.js",
+  "guidelines.html",
   "skills.html",
   "skills.css",
   "skills.js",
@@ -96,6 +97,7 @@ await writeRoute("login", "login.html");
 await writeRoute("onboarding", "profile.html");
 await writeRoute("api-docs", "api-docs.html");
 await writeRoute("academic", "academic.html");
+await writeRoute("guidelines", "guidelines.html");
 await writeRoute("skills", "skills.html");
 await writeRoute("posts", "posts.html");
 await Promise.all(appRoutes.map((route) => writeRoute(route, "index.html")));
