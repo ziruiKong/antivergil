@@ -11217,7 +11217,10 @@ const ticketResizeObserver = new ResizeObserver((entries) => {
     const width = entry.contentRect.width;
     const narrow = window.matchMedia("(max-width: 827px)").matches;
     const gap = Number.parseFloat(getComputedStyle(entry.target).columnGap) || 0;
-    const columns = narrow ? 1 : Math.max(1, Math.min(3, Math.floor((width + gap) / (394 + gap))));
+    const isBrowse = entry.target.id === "course-list";
+    const columns = isBrowse
+      ? window.innerWidth >= 1120 ? 4 : window.innerWidth >= 760 ? 3 : window.innerWidth >= 520 ? 2 : 1
+      : narrow ? 1 : Math.max(1, Math.min(3, Math.floor((width + gap) / (394 + gap))));
     const scale = (width - (columns - 1) * gap) / (columns * 394);
     entry.target.style.setProperty("--ticket-scale", String(scale));
   }

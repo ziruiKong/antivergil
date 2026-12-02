@@ -19502,6 +19502,55 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
   }
 }
 
+/* Browse separates the postage tickets and scales each card as one unit. */
+body[data-view="browse"] #course-list {
+  max-width: 1460px;
+  overflow: visible;
+}
+
+@media (min-width: 1120px) {
+  body[data-view="browse"] #course-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 18px;
+    row-gap: 20px;
+  }
+}
+
+@media (min-width: 760px) and (max-width: 1119px) {
+  body[data-view="browse"] #course-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 18px;
+  }
+}
+
+@media (min-width: 520px) and (max-width: 759px) {
+  body[data-view="browse"] #course-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+    row-gap: 16px;
+  }
+}
+
+@media (max-width: 519px) {
+  body[data-view="browse"] #course-list {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+}
+
+body[data-view="browse"] #course-list > .course-card > .stamp-shape {
+  filter:
+    drop-shadow(0 0 0.9px rgba(36, 36, 34, 0.52))
+    drop-shadow(0 5px 8px rgba(36, 36, 34, 0.11));
+}
+
+body[data-view="browse"] #course-list > .course-card:hover > .stamp-shape {
+  filter:
+    drop-shadow(0 0 1.1px rgba(36, 36, 34, 0.62))
+    drop-shadow(0 8px 12px rgba(36, 36, 34, 0.14));
+}
+
 .avatar-picker-toolbar {
   display: flex;
   align-items: center;
