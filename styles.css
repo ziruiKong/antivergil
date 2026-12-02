@@ -23337,9 +23337,31 @@ body.auth-authenticated[data-view="points"] .points-page {
 }
 
 .points-activity.is-history-expanded .point-events {
-  max-height: min(430px, 52vh);
-  overflow-y: auto;
+  max-height: min(360px, 45vh);
+  overflow-y: auto !important;
   scrollbar-width: thin;
+}
+
+.points-activity.is-history-expanded {
+  min-height: 0;
+}
+
+.points-activity.is-history-expanded .point-events::-webkit-scrollbar {
+  width: 7px;
+}
+
+.points-activity.is-history-expanded .point-events::-webkit-scrollbar-thumb {
+  border: 2px solid #f2f1eb;
+  border-radius: 999px;
+  background: #b9bab3;
+}
+
+.points-activity.is-history-expanded .point-events::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.points-activity.is-history-expanded .point-events {
+  overflow-y: auto;
 }
 
 .topbar .topbar-icon.is-user {
@@ -23482,7 +23504,7 @@ body[data-view="community"] #community-enrollment-root {
   min-height: 0;
   flex-direction: column;
   gap: 20px;
-  padding: 58px 16px 20px;
+  padding: 52px 16px 20px;
   overflow-y: auto;
   border-right: 1px solid #d8d8d1;
   background: #eaeae4;
@@ -23531,7 +23553,7 @@ body[data-view="community"] #community-enrollment-root {
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
-  padding: 58px 20px 24px;
+  padding: 16px 20px 24px;
   overflow-y: auto;
   background: var(--sa-bg);
   scrollbar-width: none;
@@ -23568,6 +23590,16 @@ body[data-view="community"] #community-enrollment-root {
   color: #1f211d;
 }
 
+.enrollment-sidebar-toggle svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .enrollment-layout.is-sidebar-collapsed {
   grid-template-columns: 34px minmax(0, 1fr);
 }
@@ -23587,6 +23619,18 @@ body[data-view="community"] #community-enrollment-root {
 
 .enrollment-layout.is-sidebar-collapsed .enrollment-content {
   padding-top: 18px;
+}
+
+body[data-view="community"] #community-enrollment-root .analysis-overview .daily-card {
+  margin-top: 0;
+}
+
+body[data-view="community"] #community-enrollment-root .daily-head {
+  margin-bottom: 10px;
+}
+
+body[data-view="community"] #community-enrollment-root .analysis-table-head {
+  margin-top: 12px;
 }
 
 body[data-view="community"] .community-app:has(.enrollment-layout.is-sidebar-collapsed) .community-mode-tabs {
@@ -23649,4 +23693,24 @@ body.auth-authenticated[data-view="points"] .topbar-term .topbar-points-chip {
   box-shadow:
     inset 2px 2px 5px rgba(42, 43, 37, 0.06),
     inset -2px -2px 5px rgba(255, 255, 255, 0.72);
+}
+
+body.auth-authenticated .topbar-term {
+  background: #eeede7;
+  box-shadow:
+    5px 6px 13px rgba(42, 43, 37, 0.12),
+    -5px -5px 12px rgba(255, 255, 255, 0.88),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.82);
+}
+
+body.auth-authenticated .topbar-term .term-menu-btn {
+  background: linear-gradient(145deg, #f7f6f1, #e7e6e0);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.85),
+    inset -1px -1px 0 rgba(42, 43, 37, 0.035);
+}
+
+body.auth-authenticated .topbar-term .term-menu-btn:hover,
+body.auth-authenticated .topbar-term .term-menu-btn:focus-visible {
+  background: linear-gradient(145deg, #fbfaf6, #ebeae4);
 }

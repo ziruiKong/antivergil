@@ -1041,7 +1041,7 @@ function mountCommunityEnrollment() {
       </div>
       <div class="enrollment-sidebar-controls"></div>
     </aside>
-    <button class="enrollment-sidebar-toggle" type="button" data-enrollment-sidebar-toggle aria-expanded="true" aria-label="Hide enrollment sidebar" title="Hide enrollment sidebar"><span aria-hidden="true">‹</span></button>
+    <button class="enrollment-sidebar-toggle" type="button" data-enrollment-sidebar-toggle aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5"/></svg></button>
     <section class="enrollment-content"></section>
   </div>`;
   const content = root.querySelector(".enrollment-content");
@@ -1056,9 +1056,9 @@ function mountCommunityEnrollment() {
     collapsed = next;
     layout.classList.toggle("is-sidebar-collapsed", collapsed);
     toggle.setAttribute("aria-expanded", String(!collapsed));
-    toggle.setAttribute("aria-label", collapsed ? "Show enrollment sidebar" : "Hide enrollment sidebar");
-    toggle.title = collapsed ? "Show enrollment sidebar" : "Hide enrollment sidebar";
-    toggle.querySelector("span").textContent = collapsed ? "›" : "‹";
+    toggle.setAttribute("aria-label", collapsed ? "Show sidebar" : "Hide sidebar");
+    toggle.title = collapsed ? "Show sidebar" : "Hide sidebar";
+    toggle.querySelector("path")?.setAttribute("d", collapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5");
   };
   setCollapsed(collapsed);
   toggle.addEventListener("click", () => {
