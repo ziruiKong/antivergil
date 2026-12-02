@@ -1873,6 +1873,35 @@
   const avatarImage = host.querySelector("[data-ai-avatar]");
   const avatarInitials = host.querySelector("[data-ai-initials]");
 
+  function userAvatarElement(avatar = avatarSnapshot()) {
+    const root = document.createElement("span");
+    root.className = "av-ai-user-avatar";
+    root.setAttribute("aria-hidden", "true");
+    root.style.backgroundColor = avatar.url && avatar.frame.background && avatar.frame.background !== "transparent"
+      ? avatar.frame.background
+      : "#f2efe6";
+    if (avatar.url) {
+      const image = document.createElement("img");
+      image.src = avatar.url;
+      image.alt = "";
+      image.referrerPolicy = "no-referrer";
+      image.style.transform = `translate(${avatar.frame.x}%, ${avatar.frame.y}%)`;
+      image.addEventListener("error", () => {
+        root.replaceChildren(document.createTextNode(avatar.initials));
+      }, { once: true });
+      root.append(image);
+    } else {
+      root.textContent = avatar.initials;
+    }
+    return root;
+  }
+
+  function refreshUserAvatars(avatar = avatarSnapshot()) {
+    transcript.querySelectorAll(".av-ai-user-avatar").forEach((node) => {
+      node.replaceWith(userAvatarElement(avatar));
+    });
+  }
+
   function refreshAvatar() {
     const avatar = avatarSnapshot();
     avatarImage.hidden = !avatar.url;
@@ -1894,6 +1923,7 @@
       ? avatar.frame.background
       : "#f2efe6";
     launcher.style.backgroundColor = avatarBackground;
+    refreshUserAvatars(avatar);
   }
 
   function positionStorageKey() {
@@ -2129,6 +2159,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       if (note) body.append(note);
     }
     message.append(body);
+    if (role === "user") message.append(userAvatarElement());
     transcript.append(message);
     scrollTranscript(role === "assistant" ? message : null);
     if (state.open) requestAnimationFrame(positionPanel);

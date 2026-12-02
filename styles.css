@@ -23024,3 +23024,158 @@ body[data-view="search"] .search-ai-overview {
 [data-profile-points].is-loading b {
   opacity: .58;
 }
+
+/* Plaza uses the recovered width for a third feed column and a quieter expansion control. */
+body[data-view="community"] #view-community #community-plaza-root .plaza-expand-body {
+  display: flex;
+  width: fit-content;
+  margin: -1px 0 10px auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #72766d;
+  font: 600 9px/1.4 var(--font);
+}
+
+body[data-view="community"] #view-community #community-plaza-root .plaza-expand-body:hover,
+body[data-view="community"] #view-community #community-plaza-root .plaza-expand-body:focus-visible {
+  outline: none;
+  color: #20221e;
+}
+
+@media (min-width: 1050px) {
+  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-posts {
+    column-count: 3;
+    column-gap: 12px;
+  }
+
+  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-post {
+    margin-bottom: 12px;
+  }
+}
+
+/* Points uses soft neumorphic grouping with fewer decorative symbols. */
+body.auth-authenticated[data-view="points"] .points-workspace {
+  border: 1px solid rgba(39, 41, 35, 0.1);
+  border-radius: 16px;
+  background: #eeede7;
+  box-shadow:
+    10px 10px 24px rgba(42, 43, 37, 0.08),
+    -9px -9px 22px rgba(255, 255, 255, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+body.auth-authenticated[data-view="points"] .points-hero {
+  background: transparent;
+}
+
+body.auth-authenticated[data-view="points"] .points-summary {
+  gap: 9px;
+  padding: 0 20px 14px;
+  border: 0;
+}
+
+body.auth-authenticated[data-view="points"] .points-summary > div {
+  border: 0 !important;
+  border-radius: 10px;
+  background: #e8e7e1;
+  box-shadow:
+    inset 2px 2px 5px rgba(42, 43, 37, 0.05),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.72);
+}
+
+body.auth-authenticated[data-view="points"] .points-content {
+  gap: 14px;
+  padding: 0 14px 14px;
+}
+
+body.auth-authenticated[data-view="points"] .points-activity,
+body.auth-authenticated[data-view="points"] .points-leaderboard {
+  overflow: hidden;
+  border: 1px solid rgba(39, 41, 35, 0.08);
+  border-radius: 12px;
+  background: #f2f1eb;
+  box-shadow:
+    4px 4px 10px rgba(42, 43, 37, 0.06),
+    -4px -4px 10px rgba(255, 255, 255, 0.7);
+}
+
+body.auth-authenticated[data-view="points"] .points-leaderboard {
+  border-left: 1px solid rgba(39, 41, 35, 0.08);
+}
+
+body.auth-authenticated[data-view="points"] .point-event {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+body.auth-authenticated[data-view="points"] .point-event-mark {
+  display: none;
+}
+
+body.auth-authenticated[data-view="points"] .point-event:hover {
+  background: rgba(255, 255, 255, 0.44);
+}
+
+body.auth-authenticated[data-view="points"] .points-total {
+  border-left: 0;
+}
+
+/* The assistant configuration surface follows the same quiet raised/inset system. */
+#antivergil-ai .av-ai-setup {
+  border: 1px solid rgba(25, 25, 23, 0.09);
+  border-radius: 18px;
+  background: #efeee8;
+  box-shadow:
+    9px 9px 22px rgba(35, 36, 31, 0.1),
+    -8px -8px 20px rgba(255, 255, 255, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.76);
+}
+
+#antivergil-ai .av-ai-mode-switch {
+  border: 0;
+  border-radius: 12px;
+  background: #e5e4de;
+  box-shadow:
+    inset 2px 2px 5px rgba(42, 43, 37, 0.05),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.72);
+}
+
+#antivergil-ai .av-ai-mode-switch button.is-active {
+  border: 0;
+  background: #f6f5ef;
+  box-shadow:
+    3px 3px 7px rgba(42, 43, 37, 0.07),
+    -3px -3px 7px rgba(255, 255, 255, 0.78);
+}
+
+#antivergil-ai .av-ai-official-panel,
+#antivergil-ai .av-ai-toggle-card,
+#antivergil-ai .av-ai-field input,
+#antivergil-ai .av-ai-field select {
+  border: 0;
+  background: #e9e8e2;
+  box-shadow:
+    inset 2px 2px 5px rgba(42, 43, 37, 0.05),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.72);
+}
+
+#antivergil-ai .av-ai-official-panel {
+  background: #ece9e2;
+}
+
+#antivergil-ai .av-ai-field input:focus,
+#antivergil-ai .av-ai-field select:focus {
+  box-shadow:
+    inset 2px 2px 5px rgba(42, 43, 37, 0.07),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.78),
+    0 0 0 2px rgba(53, 55, 49, 0.09);
+}
+
+#antivergil-ai .av-ai-primary {
+  border: 0;
+  border-radius: 9px;
+  background: #292a26;
+  box-shadow:
+    4px 4px 9px rgba(29, 30, 26, 0.13),
+    -2px -2px 5px rgba(255, 255, 255, 0.25);
+}
