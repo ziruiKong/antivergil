@@ -2263,10 +2263,10 @@ html[data-av-ai-theme="on"] .search-suggest {
 /* Final floating-stage treatment: the stage is fixed in place, but every visible surface keeps the original transparent composition. */
 #antivergil-ai .av-ai-panel {
   position: fixed;
-  inset: auto 22px 88px auto;
+  inset: auto 22px 12px auto;
   width: min(640px, calc(100vw - 36px));
   height: auto;
-  max-height: calc(100vh - 108px);
+  max-height: calc(100dvh - 28px);
   overflow: visible;
   border: 0;
   background: transparent;
@@ -2298,7 +2298,7 @@ html[data-av-ai-theme="on"] .search-suggest {
   order: 3;
   flex: 0 1 auto;
   min-height: 90px;
-  max-height: min(1200px, calc(100vh - 190px));
+  max-height: min(1200px, calc(100dvh - 116px));
   gap: 6px;
   padding: 2px 2px 0;
   overflow-y: auto;
@@ -2340,9 +2340,9 @@ html[data-av-ai-theme="on"] .search-suggest {
 
 @media (max-width: 760px) {
   #antivergil-ai .av-ai-panel {
-    inset: auto 12px 84px auto;
+    inset: auto 12px 10px auto;
     width: calc(100vw - 24px);
-    max-height: calc(100vh - 96px);
+    max-height: calc(100dvh - 20px);
   }
 }
 
