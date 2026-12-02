@@ -1,3 +1,81 @@
+import { randomUUID } from "node:crypto";
+
+const blockedModerationCategories = new Set([
+  "political_sensitive",
+  "profanity_abuse",
+  "harassment_hate",
+  "credible_threats",
+  "sexual_exploitation",
+  "non_consensual_intimate_content",
+  "privacy_doxxing",
+  "self_harm_instruction",
+  "malware",
+  "serious_illegal_instruction",
+]);
+
+function moderationFailure(message = "The official file safety review is temporarily unavailable. The file was not uploaded.", code = "FILE_REVIEW_UNAVAILABLE") {
+  const error = new Error(message);
+  error.status = 502;
+  error.code = code;
+  return error;
+}
+
+async function reviewCoursePdf(request, name, content) {
+  const authorization = request.headers.get("authorization") || "";
+  if (!authorization) throw moderationFailure("Sign in again before uploading a PDF.", "FILE_REVIEW_UNAUTHORIZED");
+
+  const response = await fetch(new URL("/api/ai", request.url), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: authorization,
+    },
+    body: JSON.stringify({
+      action: "moderate",
+      useOfficial: true,
+      officialRequestId: randomUUID(),
+      messages: [{ role: "user", content: "Review this uploaded course PDF in full." }],
+      document: { name, content },
+    }),
+    signal: AbortSignal.timeout(55000),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw moderationFailure(
+      result?.error || "The official file safety review could not complete. The file was not uploaded.",
+      "FILE_REVIEW_UNAVAILABLE",
+    );
+  }
+
+  const match = String(result?.text || "").match(/\{[\s\S]*\}/);
+  if (!match) {
+    throw moderationFailure("The official file safety review returned an unverifiable result. The file was not uploaded.");
+  }
+  let verdict;
+  try {
+    verdict = JSON.parse(match[0]);
+  } catch {
+    throw moderationFailure("The official file safety review returned an unverifiable result. The file was not uploaded.");
+  }
+
+  const categories = Array.isArray(verdict?.categories)
+    ? verdict.categories.map((category) => String(category || "").trim().toLowerCase()).filter(Boolean)
+    : [];
+  const blocked = categories.filter((category) => (
+    blockedModerationCategories.has(category)
+    || /political|propaganda|abuse|profan|harass|hate|threat|sexual|doxx|privacy|malware|illegal|self.?harm/.test(category)
+  ));
+  if (verdict?.allowed !== true || blocked.length) {
+    const error = new Error(
+      String(verdict?.reason || "This PDF contains content that cannot be shared in the Antivergil community.").slice(0, 300),
+    );
+    error.status = 422;
+    error.code = "FILE_BLOCKED";
+    error.categories = blocked.slice(0, 5);
+    throw error;
+  }
+}
+
 export async function courseComments(request, send, sql, subject) {
   const params = new URL(request.url).searchParams;
   const course = params.get("reviews");
@@ -92,6 +170,15 @@ async function courseFiles(request, send, sql, subject, course, id) {
   const bytes = Buffer.from(content, "base64");
   if (bytes.length > 1048576 || bytes.subarray(0, 5).toString() !== "%PDF-") {
     return send({ error: "Choose a valid PDF up to 1 MB." }, 400);
+  }
+  try {
+    await reviewCoursePdf(request, name, content);
+  } catch (error) {
+    return send({
+      error: error?.message || "The official file safety review failed. The file was not uploaded.",
+      code: error?.code || "FILE_REVIEW_UNAVAILABLE",
+      ...(error?.categories?.length ? { categories: error.categories } : {}),
+    }, Number(error?.status) || 502);
   }
   const [saved] = await sql`WITH inserted AS (
       INSERT INTO course_files (subject, course, name, content)

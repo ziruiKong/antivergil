@@ -11,7 +11,7 @@
     catch { return fallback; }
   }
 
-  async function request(method, body, token, url = endpoint) {
+  async function request(method, body, token, url = endpoint, timeoutMs = 8000) {
     const response = await fetch(url, {
       method,
       headers: {
@@ -19,7 +19,7 @@
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const result = await response.json();
     if (!response.ok) {
@@ -151,7 +151,8 @@
       url.searchParams.set("reviews", code);
       if (files) url.searchParams.set("files", "1");
       if (id) url.searchParams.set("file", id);
-      return request(method, body, session(user), url);
+      const timeoutMs = files && method === "PUT" ? 65000 : 8000;
+      return request(method, body, session(user), url, timeoutMs);
     },
     courseAlerts(user, body) {
       const url = new URL(endpoint, location.href);

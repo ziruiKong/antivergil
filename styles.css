@@ -23934,50 +23934,93 @@ body.auth-authenticated .topbar-term .term-menu-btn:focus-visible {
 }
 
 body.auth-authenticated .course-files-upload:not([hidden]) {
-  padding: 11px 0;
+  padding: 16px;
+  margin-top: 14px;
   border: 0;
-  border-top: 1px solid #d3d1c8;
-  border-bottom: 1px solid #d3d1c8;
-  border-radius: 0;
-  background: transparent;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #f8f7f2, #e7e5dd);
+  box-shadow:
+    9px 9px 22px rgba(72, 69, 59, 0.13),
+    -9px -9px 22px rgba(255, 255, 255, 0.82),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 body.auth-authenticated .course-file-section .course-file-picker {
-  padding: 6px 9px;
-  border: 1px solid #a9a69a;
-  border-radius: 3px;
-  background: transparent;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #f7f6f1, #dfddd4);
+  color: #292925;
   font-size: 11px;
+  box-shadow:
+    4px 4px 9px rgba(72, 69, 59, 0.14),
+    -4px -4px 9px rgba(255, 255, 255, 0.86),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.7);
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+
+body.auth-authenticated .course-file-section .course-file-picker:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    5px 6px 12px rgba(72, 69, 59, 0.17),
+    -5px -5px 12px rgba(255, 255, 255, 0.9),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.76);
+}
+
+body.auth-authenticated .course-file-section .course-file-picker:focus-within {
+  outline: none;
+  box-shadow:
+    3px 3px 7px rgba(72, 69, 59, 0.14),
+    -3px -3px 7px rgba(255, 255, 255, 0.82),
+    0 0 0 2px rgba(41, 41, 37, 0.78);
 }
 
 body.auth-authenticated .course-file-title-label input {
-  padding: 6px 0;
+  padding: 9px 11px;
   border: 0;
-  border-bottom: 1px solid #bcbab0;
-  border-radius: 0;
-  background: transparent;
+  border-radius: 8px;
+  background: #e7e5de;
+  box-shadow:
+    inset 3px 3px 7px rgba(72, 69, 59, 0.13),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.78);
   font-size: 12px;
 }
 
 body.auth-authenticated .course-file-title-label input:focus-visible {
   outline: none;
-  border-bottom-color: #242520;
+  box-shadow:
+    inset 2px 2px 5px rgba(72, 69, 59, 0.15),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.72),
+    0 0 0 2px rgba(41, 41, 37, 0.7);
 }
 
 body.auth-authenticated .course-files-upload .btn {
-  min-height: 34px;
-  padding: 6px 11px;
-  border-radius: 3px;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 8px;
   font-size: 11px;
+  box-shadow:
+    4px 4px 9px rgba(50, 49, 44, 0.23),
+    -3px -3px 8px rgba(255, 255, 255, 0.66);
+}
+
+body.auth-authenticated .course-files-upload .btn:disabled {
+  opacity: 0.5;
+  box-shadow:
+    inset 2px 2px 5px rgba(72, 69, 59, 0.12),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.6);
 }
 
 .course-file-ai-note {
   grid-column: 1 / -1;
   grid-row: 3;
-  color: #777a72;
-  font: 600 8px/1.3 "DM Mono", ui-monospace, monospace;
-  letter-spacing: .035em;
-  text-transform: uppercase;
+  padding-top: 2px;
+  color: #5e5e56;
+  font: 600 9.5px/1.35 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .025em;
+  text-transform: none;
 }
 
 body.auth-authenticated #calendar-sidebar .cloud-schedule-status {
@@ -23992,4 +24035,74 @@ body.auth-authenticated #calendar-sidebar .cloud-schedule-status {
   body.auth-authenticated .course-files-upload .btn {
     grid-row: 4;
   }
+}
+
+/* Keep the top-right term and points balance together as one quiet control. */
+body.auth-authenticated .topbar-term {
+  display: inline-flex;
+  height: 32px;
+  min-height: 32px;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid rgba(43, 44, 38, 0.2);
+  border-radius: 999px;
+  background: #f1f0ea;
+  box-shadow:
+    3px 3px 8px rgba(55, 54, 48, 0.08),
+    -3px -3px 8px rgba(255, 255, 255, 0.74);
+}
+
+body.auth-authenticated .topbar-term .term-menu-btn,
+body.auth-authenticated .topbar-term .topbar-points-chip {
+  height: 30px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.auth-authenticated .topbar-term .term-menu-btn {
+  padding: 0 7px 0 11px;
+  border-radius: 999px 0 0 999px;
+  font-size: 10px;
+  letter-spacing: 0.035em;
+}
+
+body.auth-authenticated .topbar-term .topbar-points-chip {
+  gap: 3px;
+  padding: 0 10px 0 6px;
+  border-radius: 0 999px 999px 0;
+}
+
+body.auth-authenticated .topbar-term .topbar-points-chip::before {
+  content: "·";
+  margin-right: 1px;
+  color: #a0a098;
+  font: 600 12px/1 var(--font);
+}
+
+body.auth-authenticated .topbar-term .term-menu-btn:hover,
+body.auth-authenticated .topbar-term .term-menu-btn:focus-visible,
+body.auth-authenticated .topbar-term .topbar-points-chip:hover,
+body.auth-authenticated .topbar-term .topbar-points-chip:focus-visible {
+  background: #e8e6df;
+  box-shadow: none;
+}
+
+body.auth-authenticated[data-view="points"] .topbar-term .topbar-points-chip {
+  background: transparent;
+  box-shadow: none;
+}
+
+.enrollment-sidebar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.enrollment-sidebar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
