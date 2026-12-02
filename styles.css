@@ -19645,18 +19645,18 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
 
 /* Narrow Plaza layouts stack the rail above the feed only when opened. */
 @media (max-width: 780px) {
-  body[data-view="community"] #view-community #community-plaza-root .plaza-layout {
+  body[data-view="community"] #view-community .community-app .plaza-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     min-height: 0;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed {
+  body[data-view="community"] #view-community .community-app .plaza-layout.is-sidebar-collapsed {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-layout:not(.is-sidebar-collapsed) .plaza-rail {
+  body[data-view="community"] #view-community .community-app .plaza-layout:not(.is-sidebar-collapsed) .plaza-rail {
     display: flex;
     width: auto;
     max-height: 36vh;
@@ -19668,53 +19668,53 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
     pointer-events: auto;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-rail {
+  body[data-view="community"] #view-community .community-app .plaza-layout.is-sidebar-collapsed .plaza-rail {
     display: none;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-sidebar-toggle {
+  body[data-view="community"] #view-community .community-app .plaza-sidebar-toggle {
     top: 9px;
     right: 9px;
     left: auto;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-sidebar-toggle {
+  body[data-view="community"] #view-community .community-app .plaza-layout.is-sidebar-collapsed .plaza-sidebar-toggle {
     top: 9px;
     right: auto;
     left: 9px;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-feed {
+  body[data-view="community"] #view-community .community-app .plaza-feed {
     width: 100%;
     padding: 12px 12px 24px;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-posts {
+  body[data-view="community"] #view-community .community-app .plaza-posts {
     width: 100%;
     column-count: 1;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-post {
+  body[data-view="community"] #view-community .community-app .plaza-post {
     width: 100%;
     margin-bottom: 12px;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-inline-thread {
+  body[data-view="community"] #view-community .community-app .plaza-inline-thread {
     margin: 16px -12px -18px;
     padding: 14px 12px 18px;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-inline-comments {
+  body[data-view="community"] #view-community .community-app .plaza-inline-comments {
     margin-left: 0;
     padding-left: 0;
     border-left: 0;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-inline-empty {
+  body[data-view="community"] #view-community .community-app .plaza-inline-empty {
     padding-left: 0;
   }
 
-  body[data-view="community"] #view-community #community-plaza-root .plaza-inline-reply {
+  body[data-view="community"] #view-community .community-app .plaza-inline-reply {
     width: 100%;
     margin-left: 0;
   }
