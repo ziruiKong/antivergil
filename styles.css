@@ -24111,6 +24111,10 @@ body[data-view="community"] #community-enrollment-root .daily-head {
   display: none;
 }
 
+body[data-view="community"] #community-enrollment-root .flow-panel .pulse-panel-head > div:first-child {
+  display: none;
+}
+
 body.auth-authenticated .course-files-upload:not([hidden]) {
   grid-template-columns: minmax(0, 1fr) auto auto;
   padding: 12px 0;
