@@ -1161,7 +1161,7 @@
   border: 1px solid rgba(25, 25, 23, 0.16);
   border-radius: 12px;
   background:
-    linear-gradient(135deg, rgba(225, 232, 218, 0.72), rgba(247, 245, 237, 0.96) 62%);
+    linear-gradient(135deg, rgba(241, 220, 207, 0.88), rgba(251, 245, 237, 0.97) 62%);
 }
 
 .av-ai-official-copy {
@@ -1171,13 +1171,13 @@
 }
 
 .av-ai-official-copy > span {
-  color: #687260;
+  color: #865a43;
   font: 650 7px/1 "DM Mono", ui-monospace, monospace;
   letter-spacing: .13em;
 }
 
 .av-ai-official-copy > b {
-  color: #252820;
+  color: #2d211b;
   font-size: 12px;
   font-weight: 680;
   line-height: 1.35;
@@ -1186,7 +1186,7 @@
 .av-ai-official-copy p {
   max-width: 40ch;
   margin: 0;
-  color: #65695f;
+  color: #6f5b50;
   font-size: 9px;
   line-height: 1.55;
 }
@@ -2066,5 +2066,141 @@ html[data-av-ai-theme="on"] .search-suggest {
     width: 6px;
     height: 6px;
     min-width: 6px;
+  }
+}
+
+/* Full-height right drawer. The avatar remains the launcher, but the panel no longer floats or drags. */
+#antivergil-ai .av-ai-shell {
+  left: auto;
+  top: auto;
+  right: 22px;
+  bottom: 18px;
+}
+
+#antivergil-ai .av-ai-launcher {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#antivergil-ai .av-ai-launcher.is-dragging {
+  cursor: pointer;
+  transform: none;
+}
+
+#antivergil-ai .av-ai-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(760px, 96vw);
+  height: 100dvh;
+  max-height: none;
+  overflow: hidden;
+  border-left: 1px solid #d6d4cc;
+  background: #f8f7f2;
+  box-shadow: -20px 0 54px rgb(29 30 26 / 16%);
+  animation: av-ai-drawer-in 220ms cubic-bezier(.2, .8, .2, 1);
+}
+
+#antivergil-ai .av-ai-panel.is-hover-only {
+  width: min(300px, calc(100vw - 28px));
+  height: auto;
+  inset: auto 0 86px auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#antivergil-ai:has(.av-ai-panel:not([hidden])) .av-ai-launcher {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#antivergil-ai .av-ai-head {
+  order: 0;
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 58px;
+  align-self: stretch;
+  padding: 13px 18px 13px 22px;
+  border: 0;
+  border-bottom: 1px solid #d8d6cf;
+  border-radius: 0;
+  background: #f3f1ea;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#antivergil-ai .av-ai-transcript {
+  order: 1;
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 auto;
+  gap: 11px;
+  padding: 22px;
+  overflow-y: auto;
+  background: #fbfaf6;
+}
+
+#antivergil-ai .av-ai-attachments {
+  order: 2;
+  width: 100%;
+  max-width: none;
+  align-self: stretch;
+  padding: 9px 20px 0;
+  border-top: 1px solid #dedcd5;
+  background: #f3f1ea;
+}
+
+#antivergil-ai .av-ai-composer {
+  order: 3;
+  width: 100%;
+  max-width: none;
+  align-self: stretch;
+  min-height: 76px;
+  padding: 13px 20px calc(13px + env(safe-area-inset-bottom));
+  border: 0;
+  border-top: 1px solid #d8d6cf;
+  border-radius: 0;
+  background: #f3f1ea;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#antivergil-ai .av-ai-message {
+  max-width: min(88%, 620px);
+}
+
+#antivergil-ai .av-ai-settings-only .av-ai-transcript,
+#antivergil-ai .av-ai-panel.is-settings-only .av-ai-transcript,
+#antivergil-ai .av-ai-panel.is-history-only .av-ai-transcript {
+  order: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@keyframes av-ai-drawer-in {
+  from {
+    opacity: .72;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 760px) {
+  #antivergil-ai .av-ai-panel {
+    width: 100vw;
+    border-left: 0;
+  }
+
+  #antivergil-ai .av-ai-transcript {
+    padding: 17px 14px;
+  }
+
+  #antivergil-ai .av-ai-head {
+    padding-inline: 16px;
   }
 }

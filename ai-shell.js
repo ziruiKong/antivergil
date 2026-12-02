@@ -1913,10 +1913,8 @@
   }
 
   function restorePosition() {
-    const saved = readJson(positionStorageKey(), null);
-    if (Number.isFinite(saved?.left) && Number.isFinite(saved?.top)) {
-      placeShell(saved.left, saved.top);
-    }
+    shell.removeAttribute("style");
+    try { localStorage.removeItem(positionStorageKey()); } catch {}
   }
 
   function updateLocation() {
@@ -2430,44 +2428,12 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   }
 
   function positionPanel() {
-    if (panel.hidden) return;
-    const launcherRect = shell.getBoundingClientRect();
-    const margin = 10;
-    const anchorGap = 8;
-    const rightSpace = window.innerWidth - launcherRect.right - anchorGap - margin;
-    const leftSpace = launcherRect.left - anchorGap - margin;
-    const useSide = window.innerWidth >= 760 && Math.max(leftSpace, rightSpace) >= 340;
-    const sideRight = useSide && rightSpace > leftSpace;
-    panel.classList.toggle("is-side-right", sideRight);
-    panel.classList.toggle("is-side-left", useSide && !sideRight);
-    panel.classList.toggle("is-below", !useSide && launcherRect.top < Math.min(430, window.innerHeight * 0.54));
-
-    if (useSide) {
-      const width = Math.min(640, Math.max(340, sideRight ? rightSpace : leftSpace));
-      const height = panel.offsetHeight;
-      const targetLeft = sideRight
-        ? launcherRect.right + anchorGap
-        : launcherRect.left - anchorGap - width;
-      const targetTop = Math.max(margin, Math.min(window.innerHeight - height - margin, launcherRect.bottom - height));
-      panel.style.width = `${width}px`;
-      panel.style.left = `${targetLeft - launcherRect.left}px`;
-      panel.style.top = `${targetTop - launcherRect.top}px`;
-      panel.style.right = "auto";
-      panel.style.bottom = "auto";
-      return;
-    }
-
-    const width = Math.min(640, window.innerWidth - 20);
-    const preferredLeft = launcherRect.right - width;
-    const visibleLeft = Math.max(margin, Math.min(window.innerWidth - width - margin, preferredLeft));
-    const launcherCenter = launcherRect.left + launcherRect.width / 2;
-    const tailX = Math.max(28, Math.min(width - 28, launcherCenter - visibleLeft));
-    panel.style.width = `${width}px`;
-    panel.style.left = `${visibleLeft - launcherRect.left}px`;
-    panel.style.top = "";
-    panel.style.right = "auto";
-    panel.style.bottom = "";
-    panel.style.setProperty("--av-ai-tail-right", `${width - tailX}px`);
+    panel.classList.remove("is-side-right", "is-side-left", "is-below");
+    panel.style.removeProperty("width");
+    panel.style.removeProperty("left");
+    panel.style.removeProperty("top");
+    panel.style.removeProperty("right");
+    panel.style.removeProperty("bottom");
   }
 
   function dockLauncher() {
@@ -3807,9 +3773,6 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     const cacheKey = [
       "antivergil-ai-search-overview",
       userScope,
-      state.settings.mode,
-      state.settings.provider,
-      state.settings.model,
       cleanQuery,
       results.sectionCount,
       (results.courses || []).map((course) => course.code).join(","),
@@ -3818,15 +3781,12 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) return { text: cached, cached: true };
     } catch {}
-    const officialMode = state.settings.mode === "official";
-    if (officialMode && (!sessionToken() || !state.official?.available
-      || Number(state.official.points) < Number(state.official.costPoints || 1))) {
+    const officialMode = true;
+    if (!sessionToken() || !state.official?.available
+      || Number(state.official.points) < Number(state.official.costPoints || 1)) {
       return null;
     }
-    if (!officialMode && !state.apiKey && !state.hasServerKey && !sessionToken()) return null;
-    const requestId = officialMode
-      ? (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`)
-      : "";
+    const requestId = crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     const text = await requestChat(
       `${AI_RULES}
 You are Antivergil's search-results overview.
@@ -4147,10 +4107,6 @@ Do not mention that you are an AI model.`,
     const dx = event.clientX - dragState.startX;
     const dy = event.clientY - dragState.startY;
     if (Math.hypot(dx, dy) > 4) dragState.moved = true;
-    if (!dragState.moved) return;
-    if (state.open) closePanel();
-    launcher.classList.add("is-dragging");
-    placeShell(dragState.left + dx, dragState.top + dy);
   }
 
   function finishDrag(event) {
@@ -4159,11 +4115,6 @@ Do not mention that you are an AI model.`,
     const moved = dragState.moved;
     const longPressTriggered = dragState.longPressTriggered;
     const wasOpen = dragState.wasOpen;
-    if (moved) {
-      const rect = shell.getBoundingClientRect();
-      localStorage.setItem(positionStorageKey(), JSON.stringify({ left: rect.left, top: rect.top }));
-    }
-    launcher.classList.remove("is-dragging");
     dragState = null;
     suppressLauncherClick = true;
     setTimeout(() => { suppressLauncherClick = false; }, 80);
@@ -4254,8 +4205,6 @@ Do not mention that you are an AI model.`,
     schedulePageInsight(650);
   });
   window.addEventListener("resize", () => {
-    const rect = shell.getBoundingClientRect();
-    if (shell.style.left) placeShell(rect.left, rect.top);
     positionPanel();
   });
   window.addEventListener("pagehide", () => {

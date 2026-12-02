@@ -2346,6 +2346,90 @@ function openSearch(query = "", options = {}) {
 
 let searchOverviewRequestId = 0;
 
+function interpretCourseSearch(query) {
+  const source = String(query || "").replace(/\s+/g, " ").trim();
+  const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const days = new Set();
+  let cleaned = source;
+  let timeOfDay = "";
+  let startAfter = null;
+  let startBefore = null;
+  let modality = "";
+  const parseClock = (hour, minute, meridiem, context = "") => {
+    let value = Number(hour);
+    const minuteValue = Number(minute) || 0;
+    const marker = String(meridiem || "").toLowerCase();
+    if (marker === "pm" || /下午|晚上|傍晚/.test(context)) {
+      if (value < 12) value += 12;
+    } else if (marker === "am" || /上午|早上|凌晨/.test(context)) {
+      if (value === 12) value = 0;
+    } else if (/中午/.test(context) && value < 11) {
+      value += 12;
+    }
+    return value * 60 + minuteValue;
+  };
+  const englishTime = source.match(/\b(after|before|from|around)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
+  if (englishTime) {
+    const minutes = parseClock(englishTime[2], englishTime[3], englishTime[4]);
+    if (englishTime[1].toLowerCase() === "before") startBefore = minutes;
+    else if (englishTime[1].toLowerCase() === "around") {
+      startAfter = minutes - 60;
+      startBefore = minutes + 60;
+    } else startAfter = minutes;
+  }
+  const chineseTime = source.match(/(上午|早上|中午|下午|晚上|傍晚)?\s*(\d{1,2})(?:[:点](\d{1,2}))?\s*(?:点)?\s*(以后|之后|后|以前|之前|前)/);
+  if (chineseTime) {
+    const minutes = parseClock(chineseTime[2], chineseTime[3], "", chineseTime[1] || "");
+    if (/前/.test(chineseTime[4])) startBefore = minutes;
+    else startAfter = minutes;
+  }
+  if (/(?:上午|早上|早晨|morning)/i.test(source)) timeOfDay = "morning";
+  else if (/(?:中午|noon)/i.test(source)) timeOfDay = "noon";
+  else if (/(?:下午|afternoon)/i.test(source)) timeOfDay = "afternoon";
+  else if (/(?:晚上|傍晚|evening|night)/i.test(source)) timeOfDay = "evening";
+  if (/(?:线上|网课|online|remote)/i.test(source)) modality = "online";
+  else if (/(?:线下|面授|in[ -]?person|on campus)/i.test(source)) modality = "in-person";
+  cleaned = cleaned
+    .replace(/\b(?:after|before|from|around)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b/gi, " ")
+    .replace(/(?:上午|早上|中午|下午|晚上|傍晚)?\s*\d{1,2}(?:[:点]\d{1,2})?\s*(?:点)?\s*(?:以后|之后|后|以前|之前|前)/g, " ")
+    .replace(/(?:上午|早上|早晨|中午|下午|晚上|傍晚|线上|网课|线下|面授)/g, " ")
+    .replace(/\b(?:morning|noon|afternoon|evening|night|online|remote|in[ -]?person|on campus)\b/gi, " ");
+  const chineseDays = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 日: 0, 天: 0 };
+  cleaned = cleaned.replace(/(?:周|星期|礼拜)([一二三四五六日天])/g, (_, day) => {
+    days.add(chineseDays[day]);
+    return " ";
+  });
+  const englishDays = {
+    sunday: 0, sun: 0,
+    monday: 1, mon: 1,
+    tuesday: 2, tue: 2, tues: 2,
+    wednesday: 3, wed: 3,
+    thursday: 4, thu: 4, thur: 4, thurs: 4,
+    friday: 5, fri: 5,
+    saturday: 6, sat: 6,
+  };
+  cleaned = cleaned.replace(/\b(?:sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b/gi, (match) => {
+    const day = englishDays[match.toLowerCase()];
+    if (Number.isInteger(day)) days.add(day);
+    return " ";
+  });
+  cleaned = cleaned
+    .replace(/(?:开(?:设|课)?的?课程|开的课|上课的?课程|有课的?课程|课程|上课|开课|开设)/g, " ")
+    .replace(/\b(?:courses?|classes?|sections?|offered|meeting|meets?|on|during|that|which|are|is)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return {
+    source,
+    query: cleaned,
+    days: [...days].sort(),
+    dayLabels: [...days].sort().map((day) => dayNames[day]),
+    timeOfDay,
+    startAfter,
+    startBefore,
+    modality,
+  };
+}
+
 function searchOverviewData(query, rows) {
   const courseMap = new Map();
   const instructors = new Set();
@@ -2394,6 +2478,20 @@ function searchOverviewData(query, rows) {
     courseCount: courses.length,
     instructorCount: instructors.size,
     courses: courses.slice(0, 10),
+    meetings: rows.slice(0, 30).map((row) => {
+      const section = row.section || row;
+      return {
+        code: String(row.code || section.code || "").trim(),
+        title: String(row.title || section.title || "").trim(),
+        section: String(section.section || section.sectionLabel || "").trim(),
+        instructor: String(section.instructor || "").trim(),
+        days: Array.isArray(section.days) ? section.days : [],
+        start: String(section.startLabel || "").trim(),
+        end: String(section.endLabel || "").trim(),
+        location: String(section.location || "").trim(),
+        meeting: String(section.meetingRaw || "").trim(),
+      };
+    }),
   };
 }
 
@@ -2434,28 +2532,27 @@ function renderSearchOverview(query, rows) {
   }
   const requestId = ++searchOverviewRequestId;
   const topCourses = data.courses.slice(0, 4);
+  const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const meetingLines = data.meetings
+    .filter((meeting) => meeting.code)
+    .slice(0, 6)
+    .map((meeting) => {
+      const meetingDays = meeting.days.map((day) => weekdayLabels[Number(day)]).filter(Boolean).join("/");
+      const time = [meeting.start, meeting.end].filter(Boolean).join("–");
+      return `<li><strong>${esc(meeting.code)}</strong> ${meetingDays || esc(meeting.meeting)}${time ? ` · ${esc(time)}` : ""}${meeting.instructor ? ` · ${esc(meeting.instructor)}` : ""}${meeting.location ? ` · ${esc(meeting.location)}` : ""}</li>`;
+    }).join("");
   const localSummary = `<p><strong>${data.sectionCount}</strong> matching ${data.sectionCount === 1 ? "section" : "sections"} across <strong>${data.courseCount}</strong> ${data.courseCount === 1 ? "course" : "courses"}${data.instructorCount ? `, taught by ${data.instructorCount} listed ${data.instructorCount === 1 ? "instructor" : "instructors"}` : ""}.</p>
-    <ul>${topCourses.map((course) => `<li><strong>${esc(course.code)}</strong> ${esc(course.title)} · ${course.sections} ${course.sections === 1 ? "section" : "sections"}${course.instructors.length ? ` · ${esc(course.instructors.join(", "))}` : ""}</li>`).join("")}</ul>`;
+    <ul>${meetingLines || topCourses.map((course) => `<li><strong>${esc(course.code)}</strong> ${esc(course.title)} · ${course.sections} ${course.sections === 1 ? "section" : "sections"}${course.instructors.length ? ` · ${esc(course.instructors.join(", "))}` : ""}</li>`).join("")}</ul>`;
   host.hidden = false;
   host.innerHTML = `<section class="search-ai-overview-card">
     <header>
       <div><span>AI OVERVIEW</span><b>What matches “${esc(query)}”</b></div>
-      <button type="button" data-search-ai-ask>Ask AI</button>
+      <span class="search-ai-official">Official AI · 1 point</span>
     </header>
     <div class="search-ai-overview-body" data-search-ai-overview-body>${localSummary}</div>
-    <footer>
-      <span>${data.courseCount} courses · ${data.sectionCount} sections · verified Antivergil results</span>
-      <span data-search-ai-overview-status>Preparing a concise comparison…</span>
-    </footer>
   </section>`;
-  host.querySelector("[data-search-ai-ask]")?.addEventListener("click", () => {
-    window.AntivergilAI?.open({ focus: true, pin: true });
-    window.AntivergilAI?.ask(`Help me compare these search results for "${query}". Use the current page results and tell me the practical differences in instructor, schedule, workload signals, and enrollment.`);
-  });
   const ai = window.AntivergilAI?.searchOverview;
   if (typeof ai !== "function") {
-    const status = host.querySelector("[data-search-ai-overview-status]");
-    if (status) status.textContent = "Quick overview · AI enhancement will appear when connected";
     return;
   }
   Promise.resolve(ai({ query, results: data }))
@@ -2464,14 +2561,10 @@ function renderSearchOverview(query, rows) {
       const text = typeof result === "string" ? result : result?.text;
       if (!text) return;
       const body = host.querySelector("[data-search-ai-overview-body]");
-      const status = host.querySelector("[data-search-ai-overview-status]");
       if (body) body.innerHTML = searchOverviewHTML(text);
-      if (status) status.textContent = result?.cached ? "Cached AI overview" : "Generated from verified search results";
     })
     .catch(() => {
       if (requestId !== searchOverviewRequestId) return;
-      const status = host.querySelector("[data-search-ai-overview-status]");
-      if (status) status.textContent = "Quick overview · AI detail unavailable right now";
     });
 }
 
@@ -2485,7 +2578,26 @@ function renderSearchResults() {
   if (!listEl) return;
   syncSearchFields();
   const hasQuery = Boolean(q || instructor || department !== "all");
-  const list = hasQuery ? searchCoursesByFields({ course: q, department, instructor }) : [];
+  const interpreted = interpretCourseSearch(q);
+  const baseList = hasQuery
+    ? searchCoursesByFields({ course: interpreted.query || q, department, instructor })
+    : [];
+  const list = baseList.filter((row) => {
+      const section = row.section || row;
+      const days = Array.isArray(row.section?.days) ? row.section.days.map(Number) : [];
+      const start = Number(section.start);
+      const method = String(section.method || row.method || "");
+      if (interpreted.days.length && !days.some((day) => interpreted.days.includes(day))) return false;
+      if (Number.isFinite(interpreted.startAfter) && (!Number.isFinite(start) || start < interpreted.startAfter)) return false;
+      if (Number.isFinite(interpreted.startBefore) && (!Number.isFinite(start) || start > interpreted.startBefore)) return false;
+      if (interpreted.timeOfDay === "morning" && (!Number.isFinite(start) || start >= 12 * 60)) return false;
+      if (interpreted.timeOfDay === "noon" && (!Number.isFinite(start) || start < 11 * 60 || start >= 14 * 60)) return false;
+      if (interpreted.timeOfDay === "afternoon" && (!Number.isFinite(start) || start < 12 * 60 || start >= 17 * 60)) return false;
+      if (interpreted.timeOfDay === "evening" && (!Number.isFinite(start) || start < 17 * 60)) return false;
+      if (interpreted.modality === "online" && !/online|web|remote|hybrid|asynchronous/i.test(method)) return false;
+      if (interpreted.modality === "in-person" && /online|web|remote|asynchronous/i.test(method)) return false;
+      return true;
+    });
   if (sub) {
     const labels = [];
     if (q) labels.push(`<span class="search-query">“${esc(q)}”</span>`);

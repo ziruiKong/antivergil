@@ -6996,9 +6996,22 @@ body:not([data-view="browse"]) .filter-panel {
 }
 
 .search-ai-overview-card > header b {
-  font-size: 16px;
-  font-weight: 650;
+  color: #171816;
+  font-family: var(--font);
+  font-size: 18px;
+  font-weight: 680;
   letter-spacing: -.025em;
+}
+
+.search-ai-official {
+  flex: none;
+  padding: 5px 7px;
+  border: 1px solid #d4b9aa;
+  border-radius: 999px;
+  background: #f4e6dc;
+  color: #7a503d !important;
+  font: 650 7.5px/1 "DM Mono", ui-monospace, monospace !important;
+  letter-spacing: .05em !important;
 }
 
 .search-ai-overview-card > header button {
@@ -7021,10 +7034,12 @@ body:not([data-view="browse"]) .filter-panel {
 
 .search-ai-overview-body {
   display: grid;
-  gap: 8px;
-  color: #4e524b;
-  font-size: 11px;
-  line-height: 1.55;
+  gap: 10px;
+  color: #1c1e1a;
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.65;
+  letter-spacing: -.004em;
 }
 
 .search-ai-overview-body p,
@@ -7039,18 +7054,8 @@ body:not([data-view="browse"]) .filter-panel {
 }
 
 .search-ai-overview-body :is(strong, b) {
-  color: #252722;
-  font-weight: 680;
-}
-
-.search-ai-overview-card > footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  padding-top: 10px;
-  border-top: 1px solid #dcdcd4;
-  color: #797c74;
-  font: 500 8px/1.35 "DM Mono", ui-monospace, monospace;
+  color: #11120f;
+  font-weight: 700;
 }
 
 @media (max-width: 640px) {
@@ -7058,8 +7063,7 @@ body:not([data-view="browse"]) .filter-panel {
     padding: 14px;
   }
 
-  .search-ai-overview-card > header,
-  .search-ai-overview-card > footer {
+  .search-ai-overview-card > header {
     align-items: flex-start;
     flex-direction: column;
   }
