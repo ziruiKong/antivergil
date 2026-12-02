@@ -9841,9 +9841,12 @@ function pointsPageMarkup({ total = 0, lifetimePoints = null, eventCount = null,
   return `<section class="points-workspace">
     <header class="points-hero">
       <div class="points-heading"><h1>Points</h1></div>
-      <div class="points-total" aria-label="${total} current points, ${lifetime} lifetime points"><b>${total}</b><span>Current balance</span><em>Lv. ${level.level} · ${esc(level.label)} from ${lifetime} lifetime</em></div>
     </header>
     <div class="points-summary">
+      <div class="points-balance-summary" aria-label="${total} current points, ${lifetime} lifetime points">
+        <span>Current balance</span><b>${total}</b>
+        <em>Lv. ${level.level} · ${esc(level.label)} · ${lifetime} lifetime</em>
+      </div>
       <div><span>Lifetime earned</span><b>${lifetime}</b></div>
       <div><span>Spent / adjusted</span><b>${adjusted}</b></div>
       <div><span>Entries</span><b>${Number(eventCount) || events.length}</b></div>

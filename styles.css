@@ -24791,3 +24791,165 @@ body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-s
   margin: 0;
 }
 
+/* Points fills the viewport; only the two data modules scroll internally. */
+body.auth-authenticated[data-view="points"] {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="points"] .app-shell,
+body.auth-authenticated[data-view="points"] .main-wrap {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="points"] .main-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+body.auth-authenticated[data-view="points"] .topbar {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+body.auth-authenticated[data-view="points"] .main-wrap > main {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 10px 32px 12px;
+}
+
+body.auth-authenticated[data-view="points"] #view-points:not([hidden]) {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+body.auth-authenticated[data-view="points"] .points-page {
+  box-sizing: border-box;
+  width: min(1360px, 100%);
+  height: 100%;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0 12px 8px;
+}
+
+body.auth-authenticated[data-view="points"] .points-workspace {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 10px;
+}
+
+body.auth-authenticated[data-view="points"] .points-hero {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 12px 20px 14px;
+}
+
+body.auth-authenticated[data-view="points"] .points-heading h1 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 38px);
+}
+
+body.auth-authenticated[data-view="points"] .points-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+body.auth-authenticated[data-view="points"] .points-summary > div {
+  min-height: 56px;
+  padding: 10px 18px;
+}
+
+body.auth-authenticated[data-view="points"] .points-balance-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+}
+
+body.auth-authenticated[data-view="points"] .points-balance-summary span {
+  grid-column: 1;
+}
+
+body.auth-authenticated[data-view="points"] .points-balance-summary b {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-size: 24px;
+}
+
+body.auth-authenticated[data-view="points"] .points-balance-summary em {
+  grid-column: 1;
+  color: #777970;
+  font: 500 9px/1.25 var(--font);
+  font-style: normal;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+}
+
+body.auth-authenticated[data-view="points"] .points-content {
+  min-height: 0;
+  overflow: hidden;
+  align-items: stretch;
+  gap: 0;
+}
+
+body.auth-authenticated[data-view="points"] .points-activity,
+body.auth-authenticated[data-view="points"] .points-leaderboard {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="points"] .points-activity .point-events,
+body.auth-authenticated[data-view="points"] .point-rankings {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+body.auth-authenticated[data-view="points"] .points-activity.is-history-expanded .point-events {
+  max-height: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+body.auth-authenticated[data-view="points"] .point-events::-webkit-scrollbar,
+body.auth-authenticated[data-view="points"] .point-rankings::-webkit-scrollbar,
+body.auth-authenticated[data-view="points"] .points-page::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+@media (max-width: 840px) {
+  body.auth-authenticated[data-view="points"] .main-wrap > main {
+    padding-inline: 14px;
+  }
+
+  body.auth-authenticated[data-view="points"] .points-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.auth-authenticated[data-view="points"] .points-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  body.auth-authenticated[data-view="points"] .points-leaderboard {
+    min-height: 160px;
+    border-top: 1px solid #d4d3cc;
+    border-left: 0;
+  }
+}
+

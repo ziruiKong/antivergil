@@ -2,7 +2,7 @@
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
 
-  const VERSION = "1.9.1";
+  const VERSION = "1.9.2";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
@@ -180,71 +180,49 @@
   const userScope = normalizeUserScope(user?.email);
 
   const ASSISTANT_TEXT = {
-    zh: {
-      hostLabel: "Antivergil 站内智能助手",
-      dismiss: "关闭提示",
-      panelLabel: "Antivergil 助手",
-      menu: "助手菜单",
-      newChat: "新对话",
-      history: "历史对话",
-      skills: "技能",
-      apiSettings: "API 设置",
-      close: "关闭助手",
-      attach: "添加文件",
-      placeholder: "告诉我你想做什么…",
-      inputLabel: "向 Antivergil 提问",
-      send: "发送",
-      open: "打开 Antivergil 助手",
-      welcome: "我是 Antivergil AI，可以帮你搜索课程、读取已保存的成绩和 GPA、规划课表与日历、使用 Plaza、浏览站内页面，也能调整网站主题。直接告诉我你想完成什么。",
-      languageLabel: "回复语言",
-      languageHint: "自动模式会跟随浏览器语言；中文环境默认使用中文。",
-      auto: "自动（跟随浏览器）",
-      chinese: "简体中文",
-      english: "English",
-    },
-    en: {
-      hostLabel: "Antivergil site intelligence",
-      dismiss: "Dismiss tip",
-      panelLabel: "Antivergil assistant",
-      menu: "Assistant menu",
-      newChat: "New chat",
-      history: "Chat history",
-      skills: "Skills",
-      apiSettings: "API settings",
-      close: "Close assistant",
-      attach: "Attach a file",
-      placeholder: "Write what you need…",
-      inputLabel: "Ask Antivergil",
-      send: "Send",
-      open: "Open Antivergil assistant",
-      welcome: "I’m Antivergil AI. I can search courses, read your saved grades and GPA, plan schedules and calendar events, use Plaza, navigate the site, and customize its theme. Tell me what you want to accomplish.",
-      languageLabel: "Response language",
-      languageHint: "Auto follows your browser language; Chinese browsers default to Chinese.",
-      auto: "Auto (follow browser)",
-      chinese: "简体中文",
-      english: "English",
-    },
+    hostLabel: "Antivergil site intelligence",
+    dismiss: "Dismiss tip",
+    panelLabel: "Antivergil assistant",
+    menu: "Assistant menu",
+    newChat: "New chat",
+    history: "Chat history",
+    skills: "Skills",
+    apiSettings: "API settings",
+    close: "Close assistant",
+    attach: "Attach a file",
+    placeholder: "Write what you need…",
+    inputLabel: "Ask Antivergil",
+    send: "Send",
+    open: "Open Antivergil assistant",
+    welcome: "I’m Antivergil AI. I can search courses, read your saved grades and GPA, plan schedules and calendar events, use Plaza, navigate the site, and customize its theme. Tell me what you want to accomplish.",
   };
 
-  function normalizeAssistantLanguage(value) {
-    return ["zh", "en"].includes(value) ? value : "auto";
-  }
-
-  function assistantLanguage() {
-    if (state.settings.language === "zh" || state.settings.language === "en") {
-      return state.settings.language;
-    }
-    return String(navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
-  }
-
   function assistantText() {
-    return ASSISTANT_TEXT[assistantLanguage()];
+    return ASSISTANT_TEXT;
+  }
+
+  function assistantResponseLanguage() {
+    const latest = [...state.messages]
+      .reverse()
+      .find((message) => message.role === "user")
+      ?.content;
+    const latestText = Array.isArray(latest)
+      ? latest.map((part) => part?.type === "text" ? part.text : "").join(" ")
+      : String(latest || "");
+    return /[\p{Script=Han}]/u.test(latestText)
+      ? "Simplified Chinese"
+      : "English";
+  }
+
+  function replyText(english, chinese) {
+    return assistantResponseLanguage() === "Simplified Chinese" ? chinese : english;
   }
 
   function errorFallback() {
-    return assistantLanguage() === "zh"
-      ? "AI 暂时无法完成这个请求，请检查模型设置后重试。"
-      : "The AI layer could not complete that request. Check your provider settings and try again.";
+    return replyText(
+      "The AI layer could not complete that request. Check your provider settings and try again.",
+      "AI 暂时无法完成这个请求，请检查模型设置后重试。",
+    );
   }
 
   function readJson(key, fallback = null) {
@@ -376,7 +354,6 @@
       endpoint: String(saved.endpoint || "").slice(0, 500),
       allowWebSearch: true,
       mode: saved.mode === "official" ? "official" : "personal",
-      language: normalizeAssistantLanguage(saved.language),
     };
   }
 
@@ -388,7 +365,6 @@
       endpoint: String(next.endpoint || "").trim().slice(0, 500),
       allowWebSearch: true,
       mode: next.mode === "official" ? "official" : "personal",
-      language: normalizeAssistantLanguage(next.language),
     };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
   }
@@ -1967,16 +1943,6 @@
       const button = host.querySelector(selector);
       if (button) button.textContent = label;
     }
-    const languageSetting = transcript.querySelector("[data-ai-language-setting]");
-    if (languageSetting) {
-      const label = languageSetting.querySelector("[data-ai-language-label]");
-      const hint = languageSetting.querySelector("[data-ai-language-hint]");
-      const select = languageSetting.querySelector("select[name=language]");
-      if (label) label.textContent = text.languageLabel;
-      if (hint) hint.textContent = text.languageHint;
-      if (select) select.innerHTML = languageOptions(select.value);
-      languageSetting.setAttribute("aria-label", text.languageLabel);
-    }
     const welcome = transcript.querySelector(".av-ai-message.is-welcome .av-ai-message-body");
     if (welcome) setMessageBody(welcome, text.welcome);
   }
@@ -2670,7 +2636,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   function idleNudgeMessages() {
     const section = location.pathname.split("/").filter(Boolean)[0] || "default";
     const pack = IDLE_NUDGE_COPY[section] || IDLE_NUDGE_COPY.default;
-    const lang = assistantLanguage();
+    const lang = "en";
     return pack[lang] || pack.en;
   }
 
@@ -2755,7 +2721,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     } catch {}
 
     try {
-      const language = assistantLanguage() === "zh" ? "Chinese" : "English";
+      const language = "English";
       const text = await requestChat(
         `${AI_RULES}
 You are proactively orienting a user on a new Antivergil page.
@@ -2833,7 +2799,7 @@ Do not expose private messages. Use only information present in the context.`,
     } catch {}
     if (state.settings.mode === "official" || (!state.apiKey && !state.hasServerKey && !sessionToken())) return;
     try {
-      const language = assistantLanguage() === "zh" ? "Chinese" : "English";
+      const language = "English";
       const text = await requestChat(
         `${AI_RULES}
 You are Antivergil's real-time action-aware guide.
@@ -2926,16 +2892,6 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     return models.map((model) => `<option value="${escapeHtml(model)}"></option>`).join("");
   }
 
-  function languageOptions(selected) {
-    const text = assistantText();
-    return [
-      ["auto", text.auto],
-      ["zh", text.chinese],
-      ["en", text.english],
-    ].map(([value, label]) =>
-      `<option value="${value}"${value === selected ? " selected" : ""}>${escapeHtml(label)}</option>`).join("");
-  }
-
   function safeEndpoint(value) {
     try {
       const url = new URL(String(value || ""));
@@ -2960,7 +2916,6 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     launcher.setAttribute("aria-expanded", "true");
     clearTranscript();
     const saved = state.settings;
-    const copy = assistantText();
     const official = state.official || { available: false, costPoints: 1, points: 0 };
     const isOfficial = saved.mode === "official";
     const officialReady = Boolean(sessionToken() && official.available
@@ -2984,13 +2939,6 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         <button type="button" role="tab" data-ai-mode="official" class="${isOfficial ? "is-active" : ""}" aria-selected="${isOfficial}"><b>Official AI</b><small>${Number(official.costPoints)} point / message</small></button>
         <button type="button" role="tab" data-ai-mode="personal" class="${isOfficial ? "" : "is-active"}" aria-selected="${!isOfficial}"><b>Your API</b><small>Use your own key</small></button>
       </div>
-      <section class="av-ai-language-setting" data-ai-language-setting aria-label="${escapeHtml(copy.languageLabel)}">
-        <label class="av-ai-field">
-          <span class="av-ai-field-label" data-ai-language-label>${escapeHtml(copy.languageLabel)}</span>
-          <select name="language">${languageOptions(saved.language)}</select>
-        </label>
-        <p data-ai-language-hint>${escapeHtml(copy.languageHint)}</p>
-      </section>
       <section class="profile-ai-activity is-settings-card" data-ai-usage-activity aria-label="API usage activity" hidden></section>
       <section class="av-ai-official-panel" data-ai-official-panel${isOfficial ? "" : " hidden"}>
         <div class="av-ai-official-copy">
@@ -3103,11 +3051,6 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     transcript.querySelector("[data-ai-setup]").addEventListener("submit", async (event) => {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
-      const language = normalizeAssistantLanguage(fields.get("language"));
-      if (language !== state.settings.language) {
-        saveSettings({ ...state.settings, language });
-        applyLanguageUi();
-      }
       if (state.settings.mode === "official") {
         if (!sessionToken()) {
           const status = transcript.querySelector(".av-ai-status");
@@ -3176,7 +3119,6 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         endpoint,
         allowWebSearch: true,
         mode: "personal",
-        language,
       });
       state.setup = false;
       panel.classList.remove("is-settings-only");
@@ -3192,13 +3134,6 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         saveSettings({ ...state.settings, mode });
         applyModePresentation(mode);
       });
-    });
-    transcript.querySelector("select[name=language]").addEventListener("change", (event) => {
-      saveSettings({
-        ...state.settings,
-        language: normalizeAssistantLanguage(event.currentTarget.value),
-      });
-      applyLanguageUi();
     });
     transcript.querySelector("select[name=provider]").addEventListener("change", (event) => {
       const provider = event.currentTarget.value;
@@ -3786,7 +3721,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   }
 
   function systemPrompt() {
-    const responseLanguage = assistantLanguage() === "zh" ? "Simplified Chinese" : "English";
+    const responseLanguage = assistantResponseLanguage();
     return `You are Antivergil's global site intelligence. You are the only assistant interface across the entire site.
 Your name is Antivergil AI. You are the assistant behind the user's selected floating profile avatar. When the user asks who you are or what you can do, answer concretely from assistant.capabilities and the registered tools: page-aware guidance, course discovery, saved academic-record and GPA use, schedule and calendar planning, Plaza actions, navigation, and theme customization. Do not claim you are merely a generic chatbot or say that you have no awareness of the site.
 
@@ -3794,8 +3729,8 @@ ${AI_RULES}
 
 Guide the user, answer from the supplied page context, and operate the site through registered tools. Prefer doing the useful action when the user's intent is clear. Never invent course facts, enrollment numbers, user records, community messages, or unavailable actions.
 
-Answer in the user's language. Read pageEvidence as visible page data and use its concrete course names, figures, labels, and controls whenever they answer the question. Be concise but proactive: identify the likely goal, give the next useful step, and use a tool when an action directly satisfies the request. If pageEvidence is insufficient, say exactly what is missing instead of guessing.
-Language policy: the user's configured assistant language is ${responseLanguage}. If the latest user message clearly switches language, follow that message; otherwise respond in ${responseLanguage}. Use Simplified Chinese whenever the configured language is Chinese. Do not answer in English merely because these system instructions are written in English.
+Read pageEvidence as visible page data and use its concrete course names, figures, labels, and controls whenever they answer the question. Be concise but proactive: identify the likely goal, give the next useful step, and use a tool when an action directly satisfies the request. If pageEvidence is insufficient, say exactly what is missing instead of guessing.
+Language policy: use English by default. If the latest user message contains Chinese text, respond to that message in Simplified Chinese. Do not choose the response language from the browser locale, prior messages, or these English system instructions.
 Never reject a normal request with a generic "cannot understand" or "cannot process" response. Restate the concrete goal in one short sentence and either take the smallest useful tool action, answer from available evidence, or ask one specific question about the single missing detail (for example the course, term, post, or date). Do not ask for details already present in the conversation or page context.
 
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
@@ -3894,7 +3829,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         messages,
         context: JSON.stringify(context || {}),
         tools: action === "chat" ? toolDescriptors() : [],
-        locale: assistantLanguage() === "zh" ? "zh-CN" : "en",
+        locale: assistantResponseLanguage() === "Simplified Chinese" ? "zh-CN" : "en",
         useWebSearch: options.webSearch === true,
         ...(options.official === true ? {
           useOfficial: true,
@@ -4262,15 +4197,21 @@ Do not mention that you are an AI model.`,
       try {
         runLocalThemeIntent(localTheme);
         addMessage("assistant", localTheme.preset === "original"
-          ? "I restored the original look."
-          : `I changed the site to ${THEME_PRESETS[localTheme.preset].label.toLowerCase()}.`);
+          ? replyText("I restored the original look.", "已恢复原始主题。")
+          : replyText(
+              `I changed the site to ${THEME_PRESETS[localTheme.preset].label.toLowerCase()}.`,
+              `已将网站主题切换为 ${THEME_PRESETS[localTheme.preset].label}。`,
+            ));
         state.messages.push(
           { role: "user", content: clean },
           {
             role: "assistant",
             content: localTheme.preset === "original"
-              ? "I restored the original look."
-              : `I changed the site to ${THEME_PRESETS[localTheme.preset].label.toLowerCase()}.`,
+              ? replyText("I restored the original look.", "已恢复原始主题。")
+              : replyText(
+                  `I changed the site to ${THEME_PRESETS[localTheme.preset].label.toLowerCase()}.`,
+                  `已将网站主题切换为 ${THEME_PRESETS[localTheme.preset].label}。`,
+                ),
           },
         );
         persistConversation();
