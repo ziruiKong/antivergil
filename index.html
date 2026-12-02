@@ -1,6 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="app-booting">
 <head>
+  <style>
+    html.app-booting body{visibility:hidden}
+    body > #app-boot-screen{display:none}
+    html.app-booting body > #app-boot-screen{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;visibility:visible;background:#f7f6f1;color:#171713;font-family:ui-monospace,"DM Mono",monospace}
+    #app-boot-wordmark{position:relative;color:#d8d7d0;font-size:clamp(52px,11vw,156px);font-weight:800;line-height:.9;letter-spacing:-.075em;white-space:nowrap}
+    #app-boot-wordmark span{display:block}
+    #app-boot-wordmark .is-progress{position:absolute;inset:0;color:#171713;overflow:hidden;clip-path:inset(0 100% 0 0);animation:app-boot-fill 1.25s cubic-bezier(.2,.7,.2,1) forwards}
+    @keyframes app-boot-fill{to{clip-path:inset(0 0 0 0)}}
+    @media(prefers-reduced-motion:reduce){#app-boot-wordmark .is-progress{animation:none;clip-path:inset(0 0 0 0)}}
+  </style>
+  <script>
+    window.__antivergilBootStart = performance.now();
+    window.__antivergilFinishBoot = () => {
+      const remaining = Math.max(0, 1250 - (performance.now() - window.__antivergilBootStart));
+      window.setTimeout(() => document.documentElement.classList.remove("app-booting"), remaining);
+    };
+  </script>
   <script>
     (() => {
     let cachedAuthUser = null;
@@ -41,6 +58,7 @@
       }
     }
     })();
+    window.setTimeout(() => document.documentElement.classList.remove("app-booting"), 5000);
   </script>
   <base href="/" />
   <meta charset="UTF-8" />
@@ -48,10 +66,16 @@
   <title>Antivergil</title>
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-<link rel="stylesheet" href="styles.css?v=term-neu-19" />
+<link rel="stylesheet" href="styles.css?v=academic-layout-24" />
 <link rel="stylesheet" href="ai-shell.css?v=assistant-avatar-68" />
 </head>
 <body>
+  <div id="app-boot-screen" role="status" aria-label="Loading Antivergil">
+    <div id="app-boot-wordmark" aria-hidden="true">
+      <span>ANTIVERGIL</span>
+      <span class="is-progress">ANTIVERGIL</span>
+    </div>
+  </div>
   <svg class="ink-filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
       <filter id="nav-pencil-edge" x="-8%" y="-12%" width="116%" height="124%">
@@ -149,9 +173,11 @@
         <nav class="community-mode-tabs" aria-label="Community sections">
           <button type="button" data-community-mode="messages" class="is-active" aria-selected="true">Messages</button>
           <button type="button" data-community-mode="plaza" aria-selected="false">Plaza</button>
+          <button type="button" data-community-mode="enrollment" aria-selected="false">Enrollment</button>
         </nav>
         <section id="community-chat-root" class="campus-friends" aria-label="Community messages"></section>
         <section id="community-plaza-root" aria-label="Community plaza" hidden></section>
+        <section id="community-enrollment-root" class="community-enrollment-root" aria-label="Enrollment analytics" hidden></section>
       </div>
     </section>
 
@@ -423,7 +449,7 @@
 <script src="plaza.js?v=plaza-sidebar-2"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
 <script src="campus-social.js?v=community-tabs-fold-2"></script>
-<script src="app.js?v=search-relevance-18"></script>
+<script src="app.js?v=boot-animation-25"></script>
   <script src="tour.js?v=tour-cloud-4" defer></script>
 <script src="ai-shell.js?v=assistant-avatar-103" defer></script>
 </body>
