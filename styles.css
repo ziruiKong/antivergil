@@ -24835,6 +24835,12 @@ body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-s
   margin: 0;
 }
 
+body:has(#modal:not([hidden])) .topbar {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Points fills the viewport; only the two data modules scroll internally. */
 body.auth-authenticated[data-view="points"] {
   height: 100dvh;
