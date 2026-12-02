@@ -1963,6 +1963,14 @@ function expandedCourseSearch(query) {
   return courseSearchPlan(query).terms;
 }
 
+function courseTextHasTerm(haystack, term) {
+  if (!haystack || !term) return false;
+  if (/[\p{Script=Han}]/u.test(term) || term.includes(" ")) return haystack.includes(term);
+  if (term.length > 3) return haystack.includes(term);
+  const words = haystack.split(/\s+/);
+  return words.some((word) => word === term || word === `${term}s`);
+}
+
 function scoreFuzzyCourse(record, terms, phrase, departmentCodes = []) {
   const title = courseSearchText(record.title);
   const code = courseSearchText(record.code);
@@ -1976,11 +1984,11 @@ function scoreFuzzyCourse(record, terms, phrase, departmentCodes = []) {
   if (phrase && description.includes(phrase)) score += 45;
   if (departmentCodes.includes(deptCode)) score += 55;
   for (const term of terms) {
-    if (title.includes(term)) score += 38;
-    if (code.includes(term)) score += 34;
-    if (department.includes(term)) score += 22;
-    if (instructor.includes(term)) score += 16;
-    if (description.includes(term)) score += 13;
+    if (courseTextHasTerm(title, term)) score += 38;
+    if (courseTextHasTerm(code, term)) score += 34;
+    if (courseTextHasTerm(department, term)) score += 22;
+    if (courseTextHasTerm(instructor, term)) score += 16;
+    if (courseTextHasTerm(description, term)) score += 13;
     else if (fuzzyWordMatch(term, title)) score += 18;
     else if (fuzzyWordMatch(term, description)) score += 7;
   }
