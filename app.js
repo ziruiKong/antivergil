@@ -2431,7 +2431,7 @@ function cardHTML(course, opts = {}) {
             : ""}
           ${course.culpa ? `<span class="chip warn">CULPA ${course.culpa}</span>` : ""}
           <span class="chip term">${esc(termShort(state.term))}</span>
-          ${one.type ? `<span class="chip">${esc(titleCaseLabel(one.type))}</span>` : ""}
+          ${one.type ? `<span class="chip">${esc(titleCaseLabel(one.type).replace(/\bLaboratory\b/g, "Lab"))}</span>` : ""}
           ${credits != null && String(credits).trim() ? `<span class="chip credits" title="${esc(credits)} credits">${esc(credits)} cr</span>` : ""}
         </div>
         <div class="cc-days-row">
@@ -11219,7 +11219,7 @@ const ticketResizeObserver = new ResizeObserver((entries) => {
     const gap = Number.parseFloat(getComputedStyle(entry.target).columnGap) || 0;
     const isBrowse = entry.target.id === "course-list";
     const columns = isBrowse
-      ? window.innerWidth >= 1120 ? 4 : window.innerWidth >= 760 ? 3 : window.innerWidth >= 520 ? 2 : 1
+      ? window.innerWidth >= 760 ? 3 : window.innerWidth >= 520 ? 2 : 1
       : narrow ? 1 : Math.max(1, Math.min(3, Math.floor((width + gap) / (394 + gap))));
     const scale = (width - (columns - 1) * gap) / (columns * 394);
     entry.target.style.setProperty("--ticket-scale", String(scale));
