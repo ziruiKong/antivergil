@@ -1078,6 +1078,12 @@ function arrangeEnrollmentSidebar() {
     filters.classList.add("enrollment-sidebar-filters");
     controls.prepend(filters);
   }
+  const search = controls?.querySelector(".analysis-search");
+  const sidebar = controls?.closest(".enrollment-sidebar");
+  if (search && sidebar) {
+    search.classList.add("enrollment-sidebar-search");
+    sidebar.prepend(search);
+  }
 }
 
 function setCommunityMode(mode) {
