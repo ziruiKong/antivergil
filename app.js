@@ -1836,7 +1836,7 @@ const COURSE_SEARCH_CONCEPTS = [
   },
   {
     triggers: ["accounting", "accountancy", "会计", "会计学", "财会", "审计", "税务"],
-    expansions: ["accounting", "accountancy", "audit", "tax", "financial reporting", "assurance", "business"],
+    expansions: ["accounting", "accountancy", "audit", "tax", "financial reporting", "assurance"],
   },
   {
     triggers: ["design", "prototype", "prototyping", "设计", "原型", "产品设计"],
