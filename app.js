@@ -1811,40 +1811,72 @@ function sortCourses(list) {
 
 const COURSE_SEARCH_CONCEPTS = [
   {
-    triggers: ["hci", "human computer interaction", "human-computer interaction", "ux", "user experience", "usability", "interaction design"],
+    triggers: ["hci", "human computer interaction", "human-computer interaction", "ux", "user experience", "usability", "interaction design", "人机交互", "用户体验", "界面设计"],
     expansions: ["human computer interaction", "interaction", "interface", "usability", "user experience", "ux", "prototyp", "design"],
   },
   {
-    triggers: ["ai", "artificial intelligence", "machine learning", "ml", "deep learning"],
+    triggers: ["ai", "artificial intelligence", "machine learning", "ml", "deep learning", "人工智能", "机器学习", "深度学习"],
     expansions: ["artificial intelligence", "machine learning", "deep learning", "neural", "model", "intelligent"],
   },
   {
-    triggers: ["cs", "computer science", "computing", "software engineering"],
+    triggers: ["cs", "computer science", "computing", "software engineering", "计算机科学", "软件工程", "编程"],
     expansions: ["computer science", "computing", "software", "programming", "algorithm", "systems"],
   },
   {
-    triggers: ["cognitive science", "cogs", "cognition"],
+    triggers: ["cognitive science", "cogs", "cognition", "认知科学", "认知", "心理学"],
     expansions: ["cognitive", "cognition", "psychology", "behavior", "neuroscience", "language"],
   },
   {
-    triggers: ["data", "data science", "analytics", "statistics"],
+    triggers: ["data", "data science", "analytics", "statistics", "数据", "数据科学", "数据分析", "统计", "定量"],
     expansions: ["data", "analytics", "statistics", "statistical", "quantitative", "modeling"],
   },
   {
-    triggers: ["finance", "financial", "fintech"],
+    triggers: ["finance", "financial", "fintech", "金融", "财务", "投资", "估值"],
     expansions: ["finance", "financial", "market", "investment", "valuation", "risk"],
   },
   {
-    triggers: ["design", "prototype", "prototyping"],
+    triggers: ["design", "prototype", "prototyping", "设计", "原型", "产品设计"],
     expansions: ["design", "prototyp", "studio", "visual", "product", "interface"],
   },
   {
-    triggers: ["policy", "public policy"],
+    triggers: ["policy", "public policy", "政策", "公共政策", "治理"],
     expansions: ["policy", "governance", "public affairs", "regulation"],
   },
   {
-    triggers: ["climate", "environment", "sustainability"],
+    triggers: ["climate", "environment", "sustainability", "气候", "环境", "可持续"],
     expansions: ["climate", "environment", "sustainability", "energy", "ecology"],
+  },
+  {
+    triggers: ["data visualization", "visualization", "visual analytics", "数据可视化", "可视化"],
+    expansions: ["data visualization", "visualization", "visual analytics", "visual", "graphics"],
+  },
+  {
+    triggers: ["social network analysis", "social networks", "社会网络分析", "社交网络分析", "网络分析"],
+    expansions: ["social network", "social networks", "network analysis", "graph", "networks"],
+  },
+  {
+    triggers: ["bayesian statistics", "bayesian", "贝叶斯统计", "贝叶斯"],
+    expansions: ["bayesian", "probability", "statistics", "statistical"],
+  },
+  {
+    triggers: ["natural language processing", "nlp", "自然语言处理", "自然语言"],
+    expansions: ["natural language", "language processing", "linguistics", "nlp"],
+  },
+  {
+    triggers: ["causal inference", "因果推断", "因果分析"],
+    expansions: ["causal inference", "causal", "inference", "statistics"],
+  },
+  {
+    triggers: ["financial engineering", "金融工程"],
+    expansions: ["financial engineering", "finance", "financial", "quantitative"],
+  },
+  {
+    triggers: ["operations research", "运筹学"],
+    expansions: ["operations research", "optimization", "stochastic", "simulation"],
+  },
+  {
+    triggers: ["probability", "概率", "概率论"],
+    expansions: ["probability", "statistics", "statistical", "stochastic"],
   },
 ];
 
@@ -9685,15 +9717,17 @@ async function chooseProfileAvatar(avatarUrl) {
   }
 }
 
-function applyProfilePoints(points) {
+function applyProfilePoints(points, lifetimePoints = points) {
   const total = Math.max(0, Number(points) || 0);
+  const lifetime = Math.max(total, Number(lifetimePoints) || 0);
   document.querySelectorAll("[data-profile-points]").forEach((badge) => {
     const value = badge.querySelector("b");
     if (value) value.textContent = String(total);
     badge.classList.remove("is-loading");
-    badge.setAttribute("aria-label", `${total} Antivergil points`);
+    badge.setAttribute("aria-label", `${total} current Antivergil points, ${lifetime} lifetime points`);
+    badge.title = `Current balance: ${total} · Lifetime earned: ${lifetime}`;
   });
-  const level = pointLevel(total);
+  const level = pointLevel(lifetime);
   const profilePage = $("#my-page");
   if (profilePage) profilePage.dataset.pointLevel = level.id;
   document.querySelectorAll("[data-profile-level]").forEach((badge) => {
@@ -9716,7 +9750,7 @@ async function refreshProfilePoints() {
   if (!authUser?.sub || !cloud?.enabled || typeof cloud.points !== "function") return;
   try {
     const result = await cloud.points(authUser);
-    if (requestId === profilePointsRequest) applyProfilePoints(result?.points);
+    if (requestId === profilePointsRequest) applyProfilePoints(result?.points, result?.lifetimePoints);
   } catch {
     if (requestId === profilePointsRequest) {
       badges.forEach((badge) => badge.classList.remove("is-loading"));
@@ -9751,10 +9785,11 @@ function pointEventLabel(reason) {
   })[reason] || "Point adjustment";
 }
 
-function pointsPageMarkup({ total = 0, events = [], leaderboard = [], error = "", loading = false, synced = true }) {
+function pointsPageMarkup({ total = 0, lifetimePoints = null, eventCount = null, events = [], leaderboard = [], error = "", loading = false, synced = true }) {
   const earned = events.filter((event) => Number(event.delta) > 0).reduce((sum, event) => sum + Number(event.delta || 0), 0);
-  const adjusted = events.filter((event) => Number(event.delta) < 0).reduce((sum, event) => sum + Number(event.delta || 0), 0);
-  const level = pointLevel(total);
+  const lifetime = Math.max(total, Number(lifetimePoints) || earned);
+  const adjusted = Math.max(0, lifetime - total);
+  const level = pointLevel(lifetime);
   const rows = events.map((event) => {
     const delta = Number(event.delta) || 0;
     const date = new Date(event.createdAt);
@@ -9775,22 +9810,24 @@ function pointsPageMarkup({ total = 0, events = [], leaderboard = [], error = ""
     </li>`;
   }).join("");
   const leaderboardRows = leaderboard.map((person, index) => {
-    const personLevel = pointLevel(Math.max(0, Number(person.points) || 0));
+    const currentPoints = Math.max(0, Number(person.currentPoints ?? person.points) || 0);
+    const personLifetime = Math.max(currentPoints, Number(person.lifetimePoints) || 0);
+    const personLevel = pointLevel(personLifetime);
     return `<li class="point-rank ${person.mine ? "is-mine" : ""}">
       <span class="point-rank-number">${String(index + 1).padStart(2, "0")}</span>
       <span class="point-rank-copy"><b>${esc(person.name || "Student")}</b><small>Lv. ${personLevel.level} · ${esc(personLevel.label)}</small></span>
-      <strong>${Math.max(0, Number(person.points) || 0)}</strong>
+      <span class="point-rank-score"><strong>${personLifetime}</strong><small>Balance ${currentPoints}</small></span>
     </li>`;
   }).join("");
   return `<section class="points-workspace">
     <header class="points-hero">
       <div class="points-heading"><h1>Points</h1></div>
-      <div class="points-total" aria-label="${total} points"><b>${total}</b><span>Current balance</span><em>Lv. ${level.level} · ${esc(level.label)}</em></div>
+      <div class="points-total" aria-label="${total} current points, ${lifetime} lifetime points"><b>${total}</b><span>Current balance</span><em>Lv. ${level.level} · ${esc(level.label)} from ${lifetime} lifetime</em></div>
     </header>
     <div class="points-summary">
-      <div><span>Earned</span><b>${earned > 0 ? "+" : ""}${earned}</b></div>
-      <div><span>Adjusted</span><b>${adjusted}</b></div>
-      <div><span>Entries</span><b>${events.length}</b></div>
+      <div><span>Lifetime earned</span><b>${lifetime}</b></div>
+      <div><span>Spent / adjusted</span><b>${adjusted}</b></div>
+      <div><span>Entries</span><b>${Number(eventCount) || events.length}</b></div>
     </div>
     <div class="points-content">
       <section class="points-activity">
@@ -9808,7 +9845,7 @@ function pointsPageMarkup({ total = 0, events = [], leaderboard = [], error = ""
             : '<div class="points-empty"><b>No point activity yet.</b><span>Upload a course PDF or contribute to Plaza to earn your first point.</span></div>'}
       </section>
       <aside class="points-leaderboard" aria-labelledby="points-leaderboard-title">
-        <header><h2 id="points-leaderboard-title">Contribution leaderboard</h2></header>
+        <header><h2 id="points-leaderboard-title">Lifetime leaderboard</h2><p>Ranked by lifetime earned points. Spending points does not lower rank or level.</p></header>
         ${leaderboardRows ? `<ol class="point-rankings">${leaderboardRows}</ol>` : '<p class="points-rank-empty">The leaderboard appears after the first contribution.</p>'}
       </aside>
     </div>
@@ -9848,6 +9885,8 @@ async function renderPointsPage() {
     const result = await cloud.points(authUser);
     host.innerHTML = pointsPageMarkup({
       total: Math.max(0, Number(result.points) || 0),
+      lifetimePoints: Math.max(0, Number(result.lifetimePoints) || 0),
+      eventCount: Number(result.eventCount) || 0,
       events: Array.isArray(result.events) ? result.events : [],
       leaderboard: Array.isArray(result.leaderboard) ? result.leaderboard : [],
     });
@@ -10284,6 +10323,7 @@ function searchSuggestions(query) {
   if (!q) return { courses: [], departments: [], instructors: [] };
   const qTokens = q.split(" ").filter(Boolean);
   const qCompact = q.replace(/\s+/g, "");
+  const expandedTerms = expandedCourseSearch(query).filter((term) => !/[\p{Script=Han}]/u.test(term));
   const sections = getSections();
   const courses = new Map();
   const departments = new Map();
@@ -10320,13 +10360,16 @@ function searchSuggestions(query) {
     else if (titleN.startsWith(q)) score = 2;
     else if (titleN.includes(q)) score = 3;
     else if (qTokens.every((t) => tokenMatches(t, hay, words))) score = 4;
+    else if (expandedTerms.some((term) => titleN.includes(term) || fuzzyWordMatch(term, titleN))) score = 4;
     if (score >= 0) courseOut.push({ type: "course", label: info.code, sub: info.title, value: info.code, sectionId: info.sectionId, score });
   }
   const departmentOut = [];
   for (const dept of departments.values()) {
     const deptN = normalizeSearchText(`${dept.code} ${dept.name}`);
     const deptWords = deptN.split(" ").filter(Boolean);
-    if (deptN.includes(q) || qTokens.every((token) => tokenMatches(token, deptN, deptWords))) {
+    if (deptN.includes(q)
+      || qTokens.every((token) => tokenMatches(token, deptN, deptWords))
+      || expandedTerms.some((term) => deptN.includes(term))) {
       departmentOut.push({
         type: "department",
         label: dept.code,

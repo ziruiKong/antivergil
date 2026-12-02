@@ -53,6 +53,40 @@ function cleanCourses(value, legacyCourse = null) {
   return courses;
 }
 
+async function notifyPlazaPost(sql, actor, postId) {
+  try {
+    await sql`INSERT INTO campus_plaza_notifications (recipient, actor, kind, post_id)
+      SELECT recipient.subject, ${actor}, 'post', ${postId}
+      FROM campus_people recipient
+      WHERE recipient.subject <> ${actor}
+        AND recipient.subject <> 'official:antivergil'
+      ON CONFLICT DO NOTHING`;
+  } catch (error) {
+    console.error("Plaza post notifications could not be created", error?.message || "unknown");
+  }
+}
+
+async function notifyPlazaReply(sql, actor, postId, commentId) {
+  try {
+    await sql`INSERT INTO campus_plaza_notifications (recipient, actor, kind, post_id, comment_id)
+      SELECT DISTINCT recipient.subject, ${actor}, 'reply', ${postId}, ${commentId}
+      FROM (
+        SELECT post.author AS subject
+        FROM campus_plaza_posts post
+        WHERE post.id = ${postId}
+        UNION
+        SELECT reply.author AS subject
+        FROM campus_plaza_comments reply
+        WHERE reply.post_id = ${postId}
+      ) recipient
+      WHERE recipient.subject <> ${actor}
+        AND recipient.subject <> 'official:antivergil'
+      ON CONFLICT DO NOTHING`;
+  } catch (error) {
+    console.error("Plaza reply notifications could not be created", error?.message || "unknown");
+  }
+}
+
 export async function campusPlaza(request, send, sql, subject) {
   const isAdmin = adminSubjects.has(subject);
   if (request.method === "GET") {
@@ -80,6 +114,7 @@ export async function campusPlaza(request, send, sql, subject) {
           COALESCE(votes.score, 0)::int AS score,
           COALESCE(votes.mine, 0)::int AS "myVote",
           (post.author = ${subject} OR ${isAdmin}) AS "canDelete",
+          (post.author = ${subject} OR ${isAdmin}) AS "canEdit",
           (SELECT count(*)::int FROM campus_plaza_comments comment
             WHERE comment.post_id = post.id) AS "commentCount"
         FROM campus_plaza_posts post
@@ -151,6 +186,7 @@ export async function campusPlaza(request, send, sql, subject) {
         COALESCE(votes.score, 0)::int AS score,
         COALESCE(votes.mine, 0)::int AS "myVote",
         (post.author = ${subject} OR ${isAdmin}) AS "canDelete",
+        (post.author = ${subject} OR ${isAdmin}) AS "canEdit",
         (SELECT count(*)::int FROM campus_plaza_comments comment
           WHERE comment.post_id = post.id) AS "commentCount"
       FROM campus_plaza_posts post
@@ -242,6 +278,7 @@ export async function campusPlaza(request, send, sql, subject) {
         EXISTS(SELECT 1 FROM recorded) AS awarded
       FROM inserted`;
     const { points, awarded, ...post } = saved;
+    if (post?.id) await notifyPlazaPost(sql, subject, post.id);
     return send({ post, points: Number(points) || 0, awarded: Boolean(awarded) });
   }
 
@@ -274,6 +311,7 @@ export async function campusPlaza(request, send, sql, subject) {
       FROM inserted`;
     if (!saved) return send({ error: "Post unavailable." }, 404);
     const { points, awarded, ...comment } = saved;
+    if (comment?.id) await notifyPlazaReply(sql, subject, validPostId, comment.id);
     return send({ comment, points: Number(points) || 0, awarded: Boolean(awarded) });
   }
 
@@ -306,6 +344,37 @@ export async function campusPlaza(request, send, sql, subject) {
     }
     await sql`DELETE FROM campus_plaza_posts WHERE id = ${validPostId}`;
     return send({ ok: true, deleted: true });
+  }
+
+  if (action === "post-update") {
+    const validPostId = String(postId || "");
+    const cleanTagValues = cleanTags(tags, topic);
+    const cleanTitle = cleanText(title, 140);
+    const cleanBody = cleanText(body, 6000);
+    const cleanCourseValues = cleanCourses(courses, course);
+    const primaryCourse = cleanCourseValues[0] || null;
+    if (!/^\d{1,19}$/.test(validPostId)) return send({ error: "Post unavailable." }, 400);
+    if (!cleanTagValues.length) return send({ error: "Add at least one tag." }, 400);
+    if (cleanTitle.length < 3) return send({ error: "Enter a title with at least 3 characters." }, 400);
+    if (!cleanBody) return send({ error: "Write something in your post." }, 400);
+    const [existing] = await sql`SELECT author FROM campus_plaza_posts WHERE id = ${validPostId}`;
+    if (!existing) return send({ error: "Post unavailable." }, 404);
+    if (existing.author !== subject && !isAdmin) {
+      return send({ error: "Only the author or an administrator can edit this post." }, 403);
+    }
+    const tagsJson = JSON.stringify(cleanTagValues);
+    const [post] = await sql`UPDATE campus_plaza_posts
+      SET topic = ${cleanTagValues[0]},
+        tags = ARRAY(SELECT jsonb_array_elements_text(${tagsJson}::jsonb)),
+        title = ${cleanTitle},
+        body = ${cleanBody},
+        course = ${primaryCourse ? JSON.stringify(primaryCourse) : null}::jsonb,
+        courses = ${JSON.stringify(cleanCourseValues)}::jsonb,
+        updated_at = now()
+      WHERE id = ${validPostId}
+      RETURNING id::text AS id, topic, tags, title, body, course, courses,
+        created_at AS "createdAt", updated_at AS "updatedAt"`;
+    return send({ post });
   }
 
   if (action === "comment-delete") {

@@ -150,6 +150,7 @@
   let activeSort = "hot";
   let query = "";
   let selectedPostId = null;
+  let editingPostId = null;
   let plazaSidebarCollapsed = false;
   try { plazaSidebarCollapsed = localStorage.getItem("antivergil-plaza-sidebar-collapsed") === "true"; } catch {}
   let toastTimer;
@@ -695,13 +696,12 @@
       <div class="plaza-post-main">
         <div class="plaza-post-meta">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span><div class="plaza-post-menu-wrap">
           <button type="button" class="plaza-post-menu-trigger" data-plaza-post-menu="${esc(post.id)}" aria-label="Post actions" aria-expanded="${postMenuOpen}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.35"/><circle cx="10" cy="10" r="1.35"/><circle cx="16" cy="10" r="1.35"/></svg></button>
-          ${postMenuOpen ? `<div class="plaza-mini-menu" role="menu">${post.canDelete ? `<button type="button" role="menuitem" data-plaza-post-action="delete" data-post-id="${esc(post.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-post-action="share" data-post-id="${esc(post.id)}">Share</button><button type="button" role="menuitem" data-plaza-post-action="copy" data-post-id="${esc(post.id)}">Copy</button></div>` : ""}
+          ${postMenuOpen ? `<div class="plaza-mini-menu" role="menu">${(post.canEdit || post.canDelete) ? `<button type="button" role="menuitem" data-plaza-post-action="edit" data-post-id="${esc(post.id)}">Edit</button>` : ""}${post.canDelete ? `<button type="button" role="menuitem" data-plaza-post-action="delete" data-post-id="${esc(post.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-post-action="share" data-post-id="${esc(post.id)}">Share</button><button type="button" role="menuitem" data-plaza-post-action="copy" data-post-id="${esc(post.id)}">Copy</button></div>` : ""}
         </div></div>
         <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
         <div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyExpanded ? bodyText : bodyText.slice(0, bodyPreviewLimit))}${!bodyExpanded && canExpandBody ? "<p>…</p>" : ""}</div>
-        ${canExpandBody ? `<button type="button" class="plaza-expand-body" data-plaza-expand-body="${esc(post.id)}" aria-expanded="${bodyExpanded}">${bodyExpanded ? "Show less" : "Read full post"}</button>` : ""}
+        ${canExpandBody ? `<button type="button" class="plaza-expand-body${bodyExpanded ? " is-expanded" : ""}" data-plaza-expand-body="${esc(post.id)}" aria-expanded="${bodyExpanded}" aria-label="${bodyExpanded ? "Show less" : "Read full post"}" title="${bodyExpanded ? "Show less" : "Read full post"}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>` : ""}
         <div class="plaza-post-quick-actions">
-          <a class="plaza-post-permalink" href="/plaza/#post-${esc(post.id)}" aria-label="Open permalink to post ${esc(post.id)}">#post-${esc(post.id)}</a>
           <button type="button" data-plaza-copy-post="${esc(post.id)}">Copy</button>
           <button type="button" data-plaza-copy-post-link="${esc(post.id)}">Copy link</button>
           <button type="button" data-plaza-quote-post="${esc(post.id)}">Quote</button>
@@ -775,18 +775,37 @@
     if (!dialog.open) dialog.showModal?.() || (dialog.open = true);
   }
 
-  function openCreate() {
+  function openCreate(editId = "") {
     const dialog = host.querySelector(".plaza-create-dialog");
-    composeTags = [];
+    const post = editId ? posts.find((item) => String(item.id) === String(editId)) : null;
+    editingPostId = post ? String(post.id) : null;
+    composeTags = post ? [...postTags(post)] : [];
     renderComposeTags();
     showComposeMessage("");
-    composeCourses = [];
+    composeCourses = post
+      ? (Array.isArray(post.courses) && post.courses.length ? post.courses : post.course ? [post.course] : [])
+        .map(normalizeCourse)
+        .filter(Boolean)
+        .slice(0, maxCourses)
+      : [];
     courseResults = [];
     renderCoursePicker("");
+    const form = dialog.querySelector("[data-plaza-create-form]");
+    const title = form?.querySelector('input[name="title"]');
+    const body = form?.querySelector('textarea[name="body"]');
+    const tagInput = form?.querySelector("[data-plaza-tag-input]");
+    if (title) title.value = post?.title || "";
+    if (body) body.value = post?.body || "";
+    if (tagInput) tagInput.value = "";
+    const count = form?.querySelector("[data-plaza-character-count]");
+    if (count) count.textContent = `${String(post?.body || "").length.toLocaleString()} / 6,000`;
+    const submit = form?.querySelector('[type="submit"]');
+    if (submit) submit.textContent = editingPostId ? "Save changes" : "Publish";
+    dialog.setAttribute("aria-label", editingPostId ? "Edit discussion" : "Start a discussion");
     const search = dialog.querySelector("[data-plaza-course-search]");
     if (search) search.value = "";
     dialog.showModal?.() || (dialog.open = true);
-    dialog.querySelector('input[name="title"]')?.focus();
+    title?.focus();
   }
 
   function openPost(id) {
@@ -816,7 +835,7 @@
   }
 
   async function previewCall(body) {
-    if (["post-create", "comment-create", "vote"].includes(body?.action)) {
+    if (["post-create", "post-update", "comment-create", "vote"].includes(body?.action)) {
       return { ok: true };
     }
     return { posts: structuredClone(previewPosts), comments: structuredClone(previewComments) };
@@ -1113,6 +1132,7 @@
         const action = postAction.dataset.plazaPostAction;
         openPostMenuId = null;
         render();
+        if (action === "edit") openCreate(postAction.dataset.postId);
         if (action === "delete") deletePost(postAction.dataset.postId);
         if (action === "share") sharePost(post);
         if (action === "copy") copyText(`${location.href.split("#")[0]}#post-${postAction.dataset.postId}`, "Discussion link copied.");
@@ -1219,8 +1239,10 @@
           commitComposeTag();
           if (!composeTags.length) throw new Error("Add at least one tag.");
           const data = new FormData(createForm);
+          const wasEditing = Boolean(editingPostId);
           const result = await call({
-            action: "post-create",
+            action: wasEditing ? "post-update" : "post-create",
+            ...(wasEditing ? { postId: editingPostId } : {}),
             tags: [...composeTags],
             title: data.get("title"),
             body: data.get("body"),
@@ -1228,28 +1250,46 @@
             courses: composeCourses,
           });
           if (previewMode) {
-            previewPosts.unshift({
-              id: `preview-${Date.now()}`, tags: [...composeTags], topic: composeTags[0], title: String(data.get("title")).trim(),
-              body: String(data.get("body")).trim(), score: 1, myVote: 1, commentCount: 0,
-              createdAt: new Date().toISOString(), code: "preview", name: user?.name || "Preview Student",
-              points: 0, avatarUrl: String(user?.avatarUrl || ""), course: composeCourses[0] || null,
-              courses: [...composeCourses], canDelete: true,
-            });
+            if (wasEditing) {
+              const existing = previewPosts.find((post) => String(post.id) === String(editingPostId));
+              if (existing) Object.assign(existing, {
+                tags: [...composeTags],
+                topic: composeTags[0],
+                title: String(data.get("title")).trim(),
+                body: String(data.get("body")).trim(),
+                course: composeCourses[0] || null,
+                courses: [...composeCourses],
+                updatedAt: new Date().toISOString(),
+              });
+            } else {
+              previewPosts.unshift({
+                id: `preview-${Date.now()}`, tags: [...composeTags], topic: composeTags[0], title: String(data.get("title")).trim(),
+                body: String(data.get("body")).trim(), score: 1, myVote: 1, commentCount: 0,
+                createdAt: new Date().toISOString(), code: "preview", name: user?.name || "Preview Student",
+                points: 0, avatarUrl: String(user?.avatarUrl || ""), course: composeCourses[0] || null,
+                courses: [...composeCourses], canDelete: true, canEdit: true,
+              });
+            }
           }
+          editingPostId = null;
           composeTags = [];
           renderComposeTags();
           composeCourses = [];
           renderCoursePicker("");
           createForm.closest("dialog").close();
           createForm.reset();
+          const submit = createForm.querySelector('[type="submit"]');
+          if (submit) submit.textContent = "Publish";
           const count = host.querySelector("[data-plaza-character-count]");
           if (count) count.textContent = "0 / 6,000";
           await load(true);
-          if (result?.post) {
+          if (result?.post && !wasEditing) {
             showToast(result?.awarded ? "Discussion published. +1 point." : "Discussion published.");
             if (Number.isFinite(Number(result?.points))) {
               window.dispatchEvent(new CustomEvent("antivergil-points-updated", { detail: { points: Number(result.points) } }));
             }
+          } else if (wasEditing) {
+            showToast("Discussion updated.");
           }
         } else {
           const postId = commentForm.dataset.postId;

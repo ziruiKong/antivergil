@@ -34,13 +34,18 @@ export async function campusSocial(request, send, sql, subject) {
   }
   if (request.method === "GET") {
     const [person] = await sql`SELECT p.invite_code AS code, p.display_name AS name,
-        p.points, p.display_name_change_count AS "nameChangeCount",
+        p.points,
+        COALESCE((SELECT SUM(CASE WHEN event.delta > 0 THEN event.delta ELSE 0 END)
+          FROM campus_point_events event WHERE event.subject = p.subject), p.points, 0)::int AS "lifetimePoints",
+        p.display_name_change_count AS "nameChangeCount",
         pr.profile->>'avatarUrl' AS "avatarUrl"
       FROM campus_people p
       LEFT JOIN campus_profiles pr ON pr.subject = p.subject
       WHERE p.subject = ${subject}`;
     if (!person) return send({ error: "Reconnect your Google account to use Friends." }, 401);
     const friends = await sql`SELECT p.invite_code AS code, p.display_name AS name, p.points,
+        COALESCE((SELECT SUM(CASE WHEN event.delta > 0 THEN event.delta ELSE 0 END)
+          FROM campus_point_events event WHERE event.subject = p.subject), p.points, 0)::int AS "lifetimePoints",
         pr.profile->>'avatarUrl' AS "avatarUrl", f.accepted,
         f.requested_by = ${subject} AS outgoing,
         (SELECT count(*) FROM campus_messages m
@@ -53,6 +58,8 @@ export async function campusSocial(request, send, sql, subject) {
       LEFT JOIN campus_profiles pr ON pr.subject = p.subject
       WHERE f.person_a = ${subject} OR f.person_b = ${subject} ORDER BY p.display_name`;
     const [official] = await sql`SELECT p.invite_code AS code, p.display_name AS name, p.points,
+        COALESCE((SELECT SUM(CASE WHEN event.delta > 0 THEN event.delta ELSE 0 END)
+          FROM campus_point_events event WHERE event.subject = p.subject), p.points, 0)::int AS "lifetimePoints",
         pr.profile->>'avatarUrl' AS "avatarUrl",
         true AS accepted, false AS outgoing, true AS official,
         (SELECT count(*) FROM campus_messages m
@@ -122,6 +129,22 @@ export async function campusSocial(request, send, sql, subject) {
       FROM campus_chat_pins
       WHERE subject = ${subject}
       ORDER BY created_at`;
+    const plazaNotifications = await sql`SELECT notification.id::text AS id,
+        notification.kind, notification.post_id::text AS "postId",
+        notification.comment_id::text AS "commentId",
+        notification.created_at AS "createdAt", notification.read_at AS "readAt",
+        post.title,
+        actor.display_name AS "actorName",
+        actor_profile.profile->>'avatarUrl' AS "actorAvatarUrl",
+        reply.body AS "replyPreview"
+      FROM campus_plaza_notifications notification
+      JOIN campus_plaza_posts post ON post.id = notification.post_id
+      JOIN campus_people actor ON actor.subject = notification.actor
+      LEFT JOIN campus_profiles actor_profile ON actor_profile.subject = notification.actor
+      LEFT JOIN campus_plaza_comments reply ON reply.id = notification.comment_id
+      WHERE notification.recipient = ${subject}
+      ORDER BY notification.created_at DESC, notification.id DESC
+      LIMIT 40`;
     return send({
       code: person.code,
       name: person.name,
@@ -138,13 +161,22 @@ export async function campusSocial(request, send, sql, subject) {
       })),
       groupMessages: groupMessages.reverse(),
       pins,
+      plazaNotifications,
+      plazaUnread: plazaNotifications.filter((notification) => !notification.readAt).length,
       officialAdmin,
       points: Number(person.points) || 0,
+      lifetimePoints: Number(person.lifetimePoints) || Number(person.points) || 0,
     });
   }
   if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
   if (Number(request.headers.get("content-length")) > 2850000) return send({ error: "Request is too large." }, 413);
   const { action, code, groupId, members, term, latitude, longitude, body, data, name, mime, pinKind, targetId } = await request.json();
+  if (action === "plaza-notifications-read") {
+    await sql`UPDATE campus_plaza_notifications
+      SET read_at = now()
+      WHERE recipient = ${subject} AND read_at IS NULL`;
+    return send({ ok: true });
+  }
   if (action === "broadcast") {
     if (typeof body !== "string" || !body.trim() || body.trim().length > 2000) {
       return send({ error: "Enter an announcement of up to 2,000 characters." }, 400);
