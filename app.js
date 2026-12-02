@@ -1911,8 +1911,19 @@ function fuzzyWordMatch(term, haystack) {
 function expandedCourseSearch(query) {
   const normalized = courseSearchText(query);
   const terms = new Set(normalized.split(/\s+/).filter(Boolean));
-  for (const concept of COURSE_SEARCH_CONCEPTS) {
-    if (concept.triggers.some((trigger) => normalized === trigger || normalized.includes(trigger))) {
+  const matches = COURSE_SEARCH_CONCEPTS
+    .map((concept) => ({
+      concept,
+      triggerLength: Math.max(0, ...concept.triggers
+        .map((trigger) => courseSearchText(trigger))
+        .filter((trigger) => trigger && (normalized === trigger || normalized.includes(trigger)))
+        .map((trigger) => trigger.length)),
+    }))
+    .filter((match) => match.triggerLength > 0);
+  if (matches.length) {
+    const strongest = Math.max(...matches.map((match) => match.triggerLength));
+    const relevant = matches.filter((match) => match.triggerLength >= strongest - 1);
+    for (const { concept } of relevant) {
       concept.expansions.forEach((term) => terms.add(courseSearchText(term)));
     }
   }
