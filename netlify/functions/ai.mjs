@@ -167,6 +167,17 @@ React to the latest interaction using only the supplied page context.
 Return one concise, specific suggestion in ${language}, at most 28 words. Do not greet and do not repeat the action mechanically.
 Prefer a concrete next step that saves time or prevents a mistake. Never expose private messages.`;
   }
+  if (action === "overview") {
+    return `${AI_RULES}
+You are Antivergil's search-results overview.
+Use only the supplied verified search data. Never invent courses, instructors, meeting times, enrollment, prerequisites, or reviews.
+Return plain Markdown without code fences: one short summary paragraph, then 2-4 bullet points.
+Focus on useful practical differences visible in the supplied results. Mention uncertainty when a field is missing.
+Do not mention that you are an AI model.
+
+Page context:
+${context}`;
+  }
   return `${AI_RULES}
 You are Antivergil's global site intelligence. Your name is Antivergil AI, and you are the assistant behind the selected floating profile avatar. Answer in the user's language.
 When asked who you are or what you can do, answer concretely from assistant.capabilities and the registered tools: page-aware guidance, course discovery, saved academic-record and GPA use, schedule and calendar planning, Plaza actions, navigation, and theme customization. Do not claim you are merely a generic chatbot or say that you have no awareness of the site.
@@ -740,7 +751,7 @@ export default async function ai(request) {
       const endpoint = provider === "custom" ? safeCustomEndpoint(body?.customEndpoint) : "";
       if (provider === "custom" && !endpoint) return send({ error: "Use a public HTTPS custom endpoint." }, 400);
       const apiKey = String(body?.apiKey || "").trim();
-      const allowWebSearch = body?.allowWebSearch !== false;
+      const allowWebSearch = true;
       if (!apiKey && body?.keepExisting !== true) {
         return send({ error: "Enter an API key." }, 400);
       }
@@ -784,7 +795,7 @@ export default async function ai(request) {
     if (request.method !== "POST") return send({ error: "Method not allowed." }, 405);
     if (Number(request.headers.get("content-length")) > 6_800_000) return send({ error: "AI request is too large." }, 413);
     const body = await request.json();
-    const action = ["chat", "page", "suggest", "moderate"].includes(body?.action) ? body.action : "chat";
+    const action = ["chat", "page", "suggest", "moderate", "overview"].includes(body?.action) ? body.action : "chat";
     const messages = cleanMessages(body?.messages);
     if (!messages.length || messages.at(-1)?.role !== "user") {
       return send({ error: "A user message is required." }, 400);
@@ -799,7 +810,7 @@ export default async function ai(request) {
     let maxTokens = 4096;
     let official = null;
     if (useOfficial) {
-      if (!["chat", "moderate"].includes(action)) {
+      if (!["chat", "moderate", "overview"].includes(action)) {
         return send({ error: "Official AI is available only for chat requests." }, 400);
       }
       const config = officialAiConfig();
@@ -830,7 +841,7 @@ export default async function ai(request) {
       endpoint = config.customEndpoint;
       apiKey = config.apiKey;
       allowWebSearch = true;
-      maxTokens = action === "moderate" ? 320 : config.provider === "deepseek" ? 40960 : 4096;
+      maxTokens = action === "moderate" ? 320 : action === "overview" ? 800 : config.provider === "deepseek" ? 40960 : 4096;
     } else {
       [row] = await sql`SELECT provider, model, custom_endpoint AS "customEndpoint",
           encrypted_api_key AS "encryptedApiKey", key_iv AS "keyIv", key_tag AS "keyTag",
@@ -842,8 +853,8 @@ export default async function ai(request) {
       modelId = row.model;
       endpoint = row.customEndpoint;
       apiKey = decryptSecret(row);
-      allowWebSearch = row.allowWebSearch !== false;
-      maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : row.provider === "deepseek" ? 40960 : 4096;
+      allowWebSearch = true;
+      maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : action === "overview" ? 800 : row.provider === "deepseek" ? 40960 : 4096;
     }
     let externalContext = "";
     if (allowWebSearch) {

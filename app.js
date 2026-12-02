@@ -2344,6 +2344,137 @@ function openSearch(query = "", options = {}) {
   switchView("search", { q: state.searchQuery });
 }
 
+let searchOverviewRequestId = 0;
+
+function searchOverviewData(query, rows) {
+  const courseMap = new Map();
+  const instructors = new Set();
+  for (const row of rows) {
+    const section = row.section || row;
+    const code = String(row.code || section.code || "").trim();
+    if (!code) continue;
+    let course = courseMap.get(code);
+    if (!course) {
+      course = {
+        code,
+        title: String(row.title || section.title || "").trim(),
+        department: String(row.dept || section.dept || "").trim(),
+        sections: 0,
+        instructors: new Set(),
+        enrolled: 0,
+        capacity: 0,
+      };
+      courseMap.set(code, course);
+    }
+    course.sections += 1;
+    const instructor = String(section.instructor || row.instructor || "").trim();
+    if (instructor && instructor !== "Staff") {
+      course.instructors.add(instructor);
+      instructors.add(instructor);
+    }
+    const enrolled = Number(section.enrolled);
+    const capacity = Number(section.capacity);
+    if (Number.isFinite(enrolled)) course.enrolled += enrolled;
+    if (Number.isFinite(capacity)) course.capacity += capacity;
+  }
+  const courses = [...courseMap.values()]
+    .map((course) => ({
+      code: course.code,
+      title: course.title,
+      department: course.department,
+      sections: course.sections,
+      instructors: [...course.instructors],
+      enrolled: course.enrolled,
+      capacity: course.capacity,
+    }))
+    .sort((left, right) => left.code.localeCompare(right.code));
+  return {
+    query,
+    sectionCount: rows.length,
+    courseCount: courses.length,
+    instructorCount: instructors.size,
+    courses: courses.slice(0, 10),
+  };
+}
+
+function searchOverviewHTML(text) {
+  const lines = String(text || "").replace(/\r\n?/g, "\n").trim().split("\n");
+  const blocks = [];
+  let list = [];
+  const flushList = () => {
+    if (!list.length) return;
+    blocks.push(`<ul>${list.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`);
+    list = [];
+  };
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushList();
+      continue;
+    }
+    if (/^[-*]\s+/.test(trimmed)) {
+      list.push(trimmed.replace(/^[-*]\s+/, "").replace(/\*\*(.+?)\*\*/g, "$1"));
+      continue;
+    }
+    flushList();
+    blocks.push(`<p>${esc(trimmed).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</p>`);
+  }
+  flushList();
+  return blocks.join("");
+}
+
+function renderSearchOverview(query, rows) {
+  const host = $("#search-ai-overview");
+  if (!host) return;
+  const data = searchOverviewData(query, rows);
+  if (!query || !data.sectionCount) {
+    host.hidden = true;
+    host.innerHTML = "";
+    return;
+  }
+  const requestId = ++searchOverviewRequestId;
+  const topCourses = data.courses.slice(0, 4);
+  const localSummary = `<p><strong>${data.sectionCount}</strong> matching ${data.sectionCount === 1 ? "section" : "sections"} across <strong>${data.courseCount}</strong> ${data.courseCount === 1 ? "course" : "courses"}${data.instructorCount ? `, taught by ${data.instructorCount} listed ${data.instructorCount === 1 ? "instructor" : "instructors"}` : ""}.</p>
+    <ul>${topCourses.map((course) => `<li><strong>${esc(course.code)}</strong> ${esc(course.title)} · ${course.sections} ${course.sections === 1 ? "section" : "sections"}${course.instructors.length ? ` · ${esc(course.instructors.join(", "))}` : ""}</li>`).join("")}</ul>`;
+  host.hidden = false;
+  host.innerHTML = `<section class="search-ai-overview-card">
+    <header>
+      <div><span>AI OVERVIEW</span><b>What matches “${esc(query)}”</b></div>
+      <button type="button" data-search-ai-ask>Ask AI</button>
+    </header>
+    <div class="search-ai-overview-body" data-search-ai-overview-body>${localSummary}</div>
+    <footer>
+      <span>${data.courseCount} courses · ${data.sectionCount} sections · verified Antivergil results</span>
+      <span data-search-ai-overview-status>Preparing a concise comparison…</span>
+    </footer>
+  </section>`;
+  host.querySelector("[data-search-ai-ask]")?.addEventListener("click", () => {
+    window.AntivergilAI?.open({ focus: true, pin: true });
+    window.AntivergilAI?.ask(`Help me compare these search results for "${query}". Use the current page results and tell me the practical differences in instructor, schedule, workload signals, and enrollment.`);
+  });
+  const ai = window.AntivergilAI?.searchOverview;
+  if (typeof ai !== "function") {
+    const status = host.querySelector("[data-search-ai-overview-status]");
+    if (status) status.textContent = "Quick overview · AI enhancement will appear when connected";
+    return;
+  }
+  Promise.resolve(ai({ query, results: data }))
+    .then((result) => {
+      if (requestId !== searchOverviewRequestId) return;
+      const text = typeof result === "string" ? result : result?.text;
+      if (!text) return;
+      const body = host.querySelector("[data-search-ai-overview-body]");
+      const status = host.querySelector("[data-search-ai-overview-status]");
+      if (body) body.innerHTML = searchOverviewHTML(text);
+      if (status) status.textContent = result?.cached ? "Cached AI overview" : "Generated from verified search results";
+    })
+    .catch(() => {
+      if (requestId !== searchOverviewRequestId) return;
+      const status = host.querySelector("[data-search-ai-overview-status]");
+      if (status) status.textContent = "Quick overview · AI detail unavailable right now";
+    });
+}
+
 function renderSearchResults() {
   const q = String(state.searchQuery || "").trim();
   const instructor = String(state.searchInstructor || "").trim();
@@ -2368,10 +2499,15 @@ function renderSearchResults() {
   const limit = Math.min(list.length, (state.searchPage + 1) * state.pageSize);
   listEl.innerHTML = list.slice(0, limit).map((c) => cardHTML(c)).join("")
     || `<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>`;
+  renderSearchOverview(q || instructor || department, list);
   fitCourseCardTitles();
   scheduleStampCardLayout();
   if (more) more.hidden = limit >= list.length;
 }
+
+document.addEventListener("antivergil-ai-ready", () => {
+  if ((document.body.dataset.view || "") === "search") renderSearchResults();
+});
 
 function sparklineSVG(series, w = 600, h = 100, key = "s", interactive = false) {
   if (!series || series.length < 2) return "";

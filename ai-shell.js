@@ -307,7 +307,7 @@
       provider,
       model: String(legacyDeepSeek ? "deepseek-flash" : saved.model || PROVIDERS[provider].models[0]).slice(0, 120),
       endpoint: String(saved.endpoint || "").slice(0, 500),
-      allowWebSearch: saved.allowWebSearch !== false,
+      allowWebSearch: true,
       mode: saved.mode === "official" ? "official" : "personal",
     };
   }
@@ -318,7 +318,7 @@
       provider,
       model: String(next.model || "").trim().slice(0, 120) || PROVIDERS[provider].models[0],
       endpoint: String(next.endpoint || "").trim().slice(0, 500),
-      allowWebSearch: next.allowWebSearch !== false,
+      allowWebSearch: true,
       mode: next.mode === "official" ? "official" : "personal",
     };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
@@ -370,7 +370,7 @@
       state.settings.model = legacyDeepSeek ? "deepseek-flash" : String(profile.model).slice(0, 120);
     }
     state.settings.endpoint = String(profile.customEndpoint || "").slice(0, 500);
-    if (typeof profile.allowWebSearch === "boolean") state.settings.allowWebSearch = profile.allowWebSearch;
+    state.settings.allowWebSearch = true;
     state.hasServerKey = Boolean(profile.hasKey);
     state.usage = profile.usage || null;
     saveSettings(state.settings);
@@ -2750,9 +2750,9 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     transcript.insertAdjacentHTML("beforeend", `<form class="av-ai-setup" data-ai-setup>
       <header class="av-ai-setup-head">
         <div class="av-ai-setup-title">
-          <div class="av-ai-setup-kicker"><span>MODEL GATEWAY</span><span class="av-ai-connection-state${isConnected ? " is-connected" : ""}">${isConnected ? (isOfficial ? "Official ready" : "Connected") : "Setup needed"}</span></div>
+          <div class="av-ai-setup-kicker"><span>MODEL GATEWAY</span><span class="av-ai-connection-state${isConnected ? " is-connected" : ""}" data-ai-connection-state>${isConnected ? (isOfficial ? "Official ready" : "Connected") : "Setup needed"}</span></div>
           <h2>Choose how to connect</h2>
-          <p>${escapeHtml(storageCopy)}</p>
+          <p data-ai-gateway-copy>${escapeHtml(storageCopy)}</p>
           <a class="av-ai-docs-link" href="/api-docs/" target="_blank" rel="noopener">API &amp; tools documentation ↗</a>
         </div>
       </header>
@@ -2790,10 +2790,6 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           <span class="av-ai-field-label">Custom endpoint</span>
           <input name="endpoint" type="url" value="${escapeHtml(saved.endpoint)}" placeholder="https://your-provider.example/v1/chat/completions" autocomplete="off" spellcheck="false">
         </label>
-        <label class="av-ai-toggle-card is-wide" data-ai-web-search>
-          <span class="av-ai-toggle-copy"><b>Web research</b><small>Use cited public web sources when site data is insufficient or current information is requested.</small></span>
-          <span class="av-ai-switch"><input name="allowWebSearch" type="checkbox"${saved.allowWebSearch !== false ? " checked" : ""}><i aria-hidden="true"></i></span>
-        </label>
         <label class="av-ai-field is-wide">
           <span class="av-ai-field-label"><span>API key</span><small>${state.hasServerKey ? "Encrypted at rest" : "Private to this session"}</small></span>
           <input name="apiKey" type="password" value="" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="${state.apiKey || state.hasServerKey ? "Saved securely — paste a new key to replace it" : "Paste your provider API key"}">
@@ -2803,7 +2799,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       <div class="av-ai-setup-actions">
         <div class="av-ai-setup-note">
           <i class="av-ai-status-dot${isConnected ? " is-ready" : ""}" aria-hidden="true"></i>
-          <span class="av-ai-status">${escapeHtml(message || (isOfficial
+          <span class="av-ai-status" data-ai-status-copy>${escapeHtml(message || (isOfficial
             ? official.available
               ? `${Number(official.points).toLocaleString()} points available.`
               : "Official AI is not available."
@@ -2814,11 +2810,65 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
                 : "No key connected."))}</span>
           <button class="av-ai-forget" type="button" data-ai-forget${state.apiKey || state.hasServerKey ? "" : " hidden"}>Remove</button>
         </div>
-        <button class="av-ai-primary" type="submit"${isOfficial && !officialReady ? " disabled" : ""}>${isOfficial ? (officialReady ? "Use official AI" : "Official AI unavailable") : (isConnected ? "Save changes" : "Connect model")}</button>
+        <button class="av-ai-primary" type="submit" data-ai-submit${isOfficial && !officialReady ? " disabled" : ""}>${isOfficial ? (officialReady ? "Use official AI" : "Official AI unavailable") : (isConnected ? "Save changes" : "Connect model")}</button>
       </div>
     </form>`);
     renderUsageActivity();
     requestAnimationFrame(positionPanel);
+    function applyModePresentation(mode) {
+      const officialMode = mode === "official";
+      const currentOfficial = state.official || { available: false, costPoints: 1, points: 0 };
+      const currentReady = Boolean(sessionToken() && currentOfficial.available
+        && Number(currentOfficial.points) >= Number(currentOfficial.costPoints));
+      const currentConnected = officialMode
+        ? currentReady
+        : Boolean(state.hasServerKey || state.apiKey);
+      transcript.querySelectorAll("[data-ai-mode]").forEach((button) => {
+        const active = button.dataset.aiMode === mode;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-selected", String(active));
+      });
+      const officialPanel = transcript.querySelector("[data-ai-official-panel]");
+      const personalPanel = transcript.querySelector("[data-ai-personal-panel]");
+      if (officialPanel) officialPanel.hidden = !officialMode;
+      if (personalPanel) personalPanel.hidden = officialMode;
+      const connectionState = transcript.querySelector("[data-ai-connection-state]");
+      if (connectionState) {
+        connectionState.textContent = currentConnected
+          ? officialMode ? "Official ready" : "Connected"
+          : "Setup needed";
+        connectionState.classList.toggle("is-connected", currentConnected);
+      }
+      const copy = transcript.querySelector("[data-ai-gateway-copy]");
+      if (copy) {
+        copy.textContent = officialMode
+          ? `Managed by Antivergil. ${Number(currentOfficial.points).toLocaleString()} points available · ${Number(currentOfficial.costPoints)} point per message.`
+          : sessionToken()
+            ? "Encrypted in your AI profile and routed through the protected gateway. Usage is recorded automatically."
+            : "Encrypted for this tab only. Sign in to save the key to your profile and record usage.";
+      }
+      const status = transcript.querySelector("[data-ai-status-copy]");
+      if (status) {
+        status.textContent = officialMode
+          ? currentOfficial.available
+            ? `${Number(currentOfficial.points).toLocaleString()} points available.`
+            : "Official AI is not available."
+          : state.hasServerKey
+            ? "Key saved to your profile."
+            : state.apiKey
+              ? "Key available in this tab."
+              : "No key connected.";
+      }
+      const forget = transcript.querySelector("[data-ai-forget]");
+      if (forget) forget.hidden = officialMode || (!state.apiKey && !state.hasServerKey);
+      const submit = transcript.querySelector("[data-ai-submit]");
+      if (submit) {
+        submit.disabled = officialMode && !currentReady;
+        submit.textContent = officialMode
+          ? currentReady ? "Use official AI" : "Official AI unavailable"
+          : currentConnected ? "Save changes" : "Connect model";
+      }
+    }
     transcript.querySelector("[data-ai-setup]").addEventListener("submit", async (event) => {
       event.preventDefault();
       if (state.settings.mode === "official") {
@@ -2850,7 +2900,6 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       const provider = String(fields.get("provider") || "openai");
       const model = String(fields.get("model") || "").trim();
       const endpoint = String(fields.get("endpoint") || "").trim();
-      const allowWebSearch = fields.get("allowWebSearch") === "on";
       if (provider === "custom" && !safeEndpoint(endpoint)) {
         const status = transcript.querySelector(".av-ai-status");
         if (status) status.textContent = "Enter a valid HTTPS chat-completions endpoint.";
@@ -2871,7 +2920,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
             provider,
             model,
             customEndpoint: endpoint,
-            allowWebSearch,
+            allowWebSearch: true,
             keepExisting: !keyToSave,
           });
           applyAiProfile(result.profile);
@@ -2889,7 +2938,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         provider,
         model,
         endpoint,
-        allowWebSearch,
+        allowWebSearch: true,
         mode: "personal",
       });
       state.setup = false;
@@ -2904,7 +2953,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         const mode = button.dataset.aiMode === "official" ? "official" : "personal";
         if (mode === state.settings.mode) return;
         saveSettings({ ...state.settings, mode });
-        showSettings("", { sync: false });
+        applyModePresentation(mode);
       });
     });
     transcript.querySelector("select[name=provider]").addEventListener("change", (event) => {
@@ -2912,11 +2961,9 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       const modelField = transcript.querySelector("input[name=model]");
       const list = transcript.querySelector("#av-ai-model-presets");
       const endpoint = transcript.querySelector("[data-ai-custom-endpoint]");
-      const webSearch = transcript.querySelector("[data-ai-web-search]");
       if (modelField && PROVIDERS[provider]) modelField.value = PROVIDERS[provider].models[0];
       if (list) list.innerHTML = modelOptions(provider);
       if (endpoint) endpoint.hidden = provider !== "custom";
-      if (webSearch) webSearch.hidden = false;
     });
     transcript.querySelector("[data-ai-forget]")?.addEventListener("click", async () => {
       state.apiKey = "";
@@ -3754,6 +3801,54 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       .test(`${latestUserText()} ${recentUserText}`);
   }
 
+  async function generateSearchOverview({ query = "", results = null } = {}) {
+    const cleanQuery = String(query || "").replace(/\s+/g, " ").trim().slice(0, 220);
+    if (!cleanQuery || !results) return null;
+    const cacheKey = [
+      "antivergil-ai-search-overview",
+      userScope,
+      state.settings.mode,
+      state.settings.provider,
+      state.settings.model,
+      cleanQuery,
+      results.sectionCount,
+      (results.courses || []).map((course) => course.code).join(","),
+    ].join(":");
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) return { text: cached, cached: true };
+    } catch {}
+    const officialMode = state.settings.mode === "official";
+    if (officialMode && (!sessionToken() || !state.official?.available
+      || Number(state.official.points) < Number(state.official.costPoints || 1))) {
+      return null;
+    }
+    if (!officialMode && !state.apiKey && !state.hasServerKey && !sessionToken()) return null;
+    const requestId = officialMode
+      ? (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`)
+      : "";
+    const text = await requestChat(
+      `${AI_RULES}
+You are Antivergil's search-results overview.
+Use only the supplied verified search data. Never invent courses, instructors, meeting times, enrollment, prerequisites, or reviews.
+Return plain Markdown without code fences: one short summary paragraph, then 2-4 bullet points.
+Focus on useful practical differences visible in the supplied results. Mention uncertainty when a field is missing.
+Do not mention that you are an AI model.`,
+      [{ role: "user", content: JSON.stringify({ query: cleanQuery, results }) }],
+      700,
+      "overview",
+      { path: "/search/", query: cleanQuery, searchOverview: results },
+      {
+        official: officialMode,
+        officialRequestId: requestId,
+      },
+    );
+    const clean = String(text || "").trim().slice(0, 5000);
+    if (!clean) return null;
+    try { sessionStorage.setItem(cacheKey, clean); } catch {}
+    return { text: clean, cached: false };
+  }
+
   async function runAgent(officialRequestId = "") {
     let workingMessages = state.messages.slice(-HISTORY_LIMIT);
     const useWebSearch = shouldUseWebSearch();
@@ -4204,9 +4299,11 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     open: (options) => openPanel(options),
     close: closePanel,
     ask: submitMessage,
+    searchOverview: generateSearchOverview,
     renderUsageActivity,
     applyTheme,
     resetTheme,
     presets: () => Object.keys(THEME_PRESETS),
   };
+  document.dispatchEvent(new CustomEvent("antivergil-ai-ready"));
 })();

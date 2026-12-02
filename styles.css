@@ -6960,6 +6960,111 @@ body:not([data-view="browse"]) .filter-panel {
 .search-hint { font-family: var(--sa-font); }
 .search-query { color: var(--sa-green); }
 
+.search-ai-overview {
+  width: 100%;
+  margin: 16px 0 18px;
+}
+
+.search-ai-overview-card {
+  display: grid;
+  gap: 13px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid #d2d2ca;
+  border-radius: 8px;
+  background: #f2f1eb;
+  color: #252722;
+  box-shadow: none;
+}
+
+.search-ai-overview-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.search-ai-overview-card > header > div {
+  display: grid;
+  gap: 4px;
+}
+
+.search-ai-overview-card > header span {
+  color: #74786f;
+  font: 650 8px/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .12em;
+}
+
+.search-ai-overview-card > header b {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+
+.search-ai-overview-card > header button {
+  flex: none;
+  padding: 7px 10px;
+  border: 1px solid #343731;
+  border-radius: 4px;
+  background: transparent;
+  color: #2b2e29;
+  font: 600 9px/1 var(--font);
+  cursor: pointer;
+}
+
+.search-ai-overview-card > header button:hover,
+.search-ai-overview-card > header button:focus-visible {
+  background: #2b2e29;
+  color: #fff;
+  outline: none;
+}
+
+.search-ai-overview-body {
+  display: grid;
+  gap: 8px;
+  color: #4e524b;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.search-ai-overview-body p,
+.search-ai-overview-body ul {
+  margin: 0;
+}
+
+.search-ai-overview-body ul {
+  display: grid;
+  gap: 5px;
+  padding-left: 18px;
+}
+
+.search-ai-overview-body :is(strong, b) {
+  color: #252722;
+  font-weight: 680;
+}
+
+.search-ai-overview-card > footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #dcdcd4;
+  color: #797c74;
+  font: 500 8px/1.35 "DM Mono", ui-monospace, monospace;
+}
+
+@media (max-width: 640px) {
+  .search-ai-overview-card {
+    padding: 14px;
+  }
+
+  .search-ai-overview-card > header,
+  .search-ai-overview-card > footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 .btn,
 .select,
 .input,
