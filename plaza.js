@@ -243,7 +243,22 @@
     const courses = Array.isArray(post) ? post.map(normalizeCourse).filter(Boolean).slice(0, maxCourses) : postCourses(post);
     if (!courses.length) return "";
     return `<div class="plaza-attached-courses${detail ? " is-detail" : ""}">${courses.map((course) =>
-      `<div class="plaza-attached-course"><b>${esc(course.code)}</b><em>${esc(course.title || "")}</em></div>`).join("")}</div>`;
+      `<a class="plaza-attached-course" href="${esc(courseDetailHref(course))}"><b>${esc(course.code)}</b><em>${esc(course.title || "")}</em></a>`).join("")}</div>`;
+  }
+
+  function courseDetailHref(course) {
+    const termMatch = String(course.termLabel || "").match(/\b(Spring|Summer|Fall|Winter)\s+(\d{4})\b/i);
+    const term = termMatch
+      ? `${termMatch[2]}-${titleCaseTerm(termMatch[1])}`
+      : "2027-Spring";
+    const slug = String(course.code || "").trim().toLowerCase().replace(/\s+/g, "-");
+    const params = new URLSearchParams({ term });
+    if (course.classId) params.set("section", course.classId);
+    return `/course/${encodeURIComponent(slug)}/?${params}`;
+  }
+
+  function titleCaseTerm(value) {
+    return String(value || "").charAt(0).toUpperCase() + String(value || "").slice(1).toLowerCase();
   }
 
   function renderComposeTags() {
@@ -777,9 +792,8 @@
         </div></div>
         <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
         <div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyExpanded ? bodyText : bodyText.slice(0, bodyPreviewLimit))}${!bodyExpanded && canExpandBody ? "<p>…</p>" : ""}</div>
-        ${canExpandBody ? `<button type="button" class="plaza-expand-body${bodyExpanded ? " is-expanded" : ""}" data-plaza-expand-body="${esc(post.id)}" aria-expanded="${bodyExpanded}" aria-label="${bodyExpanded ? "Show less" : "Read full post"}" title="${bodyExpanded ? "Show less" : "Read full post"}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>` : ""}
         ${attachedCoursesMarkup(post)}
-        <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div></div>
+        <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div>${canExpandBody ? `<button type="button" class="plaza-expand-body${bodyExpanded ? " is-expanded" : ""}" data-plaza-expand-body="${esc(post.id)}" aria-expanded="${bodyExpanded}" aria-label="${bodyExpanded ? "Show less" : "Read full post"}" title="${bodyExpanded ? "Show less" : "Read full post"}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>` : ""}</div>
         <footer class="plaza-post-actions">
           <div class="plaza-votes" aria-label="Post score">
             <button type="button" data-plaza-vote="1" class="${post.myVote === 1 ? "is-active" : ""}" aria-label="Upvote" title="Upvote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg></button>

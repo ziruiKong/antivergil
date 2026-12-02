@@ -21977,7 +21977,11 @@ body[data-view="community"] #community-plaza-root .plaza-comment p {
   border-radius: 5px;
   background: transparent;
   color: #1b1b19;
+  text-decoration: none;
+  cursor: pointer;
 }
+.plaza-attached-course:hover,
+.plaza-attached-course:focus-visible { outline: none; background: #f2f1ec; }
 .plaza-attached-courses {
   display: flex;
   flex-wrap: wrap;
@@ -22132,10 +22136,13 @@ body[data-view="community"] #view-community #community-plaza-root .plaza-sidebar
   left: calc(clamp(220px, 22%, 260px) - 15px);
 }
 body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed {
-  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-sidebar-toggle {
   left: 3px;
+}
+body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-rail {
+  display: none;
 }
 body[data-view="community"] #view-community #community-chat-root .community-sidebar,
 body[data-view="community"] #view-community #community-chat-root .community-conversations {
@@ -24596,6 +24603,15 @@ body.auth-authenticated .course-files-upload .btn:disabled {
 
 .plaza-expand-body.is-expanded svg {
   transform: rotate(180deg);
+}
+
+.plaza-post-label-row .plaza-expand-body {
+  width: auto;
+  min-height: 24px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  place-items: center;
 }
 
 .points-leaderboard > header p {
