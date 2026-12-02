@@ -521,6 +521,9 @@
       }
       state.dailyUsage = Array.isArray(result.dailyUsage) ? result.dailyUsage : [];
       renderUsageActivity();
+      if (result.official) {
+        document.dispatchEvent(new CustomEvent("antivergil-ai-profile-ready"));
+      }
       return result.profile;
     } catch {
       state.dailyUsage = [];

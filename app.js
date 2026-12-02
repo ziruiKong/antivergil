@@ -2617,9 +2617,11 @@ function renderSearchResults() {
   if (more) more.hidden = limit >= list.length;
 }
 
-document.addEventListener("antivergil-ai-ready", () => {
+const rerenderSearchForAi = () => {
   if ((document.body.dataset.view || "") === "search") renderSearchResults();
-});
+};
+document.addEventListener("antivergil-ai-ready", rerenderSearchForAi);
+document.addEventListener("antivergil-ai-profile-ready", rerenderSearchForAi);
 
 function sparklineSVG(series, w = 600, h = 100, key = "s", interactive = false) {
   if (!series || series.length < 2) return "";
