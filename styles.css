@@ -23179,3 +23179,127 @@ body.auth-authenticated[data-view="points"] .points-total {
     4px 4px 9px rgba(29, 30, 26, 0.13),
     -2px -2px 5px rgba(255, 255, 255, 0.25);
 }
+
+body.auth-authenticated[data-view="me"] #my-page .my-profile-summary {
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-profile-section > .my-edit-profile,
+body.auth-authenticated[data-view="me"] #my-page .my-profile-section > .my-edit-profile:hover {
+  min-width: 76px;
+  min-height: 28px;
+  justify-self: center !important;
+  padding: 5px 9px;
+  font-size: 9px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-academic-summary-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: end;
+  gap: 8px 12px;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-academic-summary-card > .my-profile-overline {
+  grid-column: 1 / -1;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-academic-summary-main {
+  align-self: center;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-academic-summary-meta {
+  grid-column: 2;
+  justify-content: flex-end;
+  align-self: end;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-name-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-name-button:hover,
+body.auth-authenticated[data-view="me"] #my-page .my-name-button:focus-visible {
+  outline: none;
+  text-decoration-thickness: 2px;
+}
+
+/* The account-name dialog uses the same soft raised and inset surfaces as the workspace. */
+#modal > .modal:has(.profile-name-editor) {
+  border: 1px solid rgba(39, 41, 35, 0.1);
+  border-radius: 18px;
+  background: #efeee8;
+  box-shadow:
+    12px 12px 28px rgba(35, 36, 31, 0.13),
+    -9px -9px 23px rgba(255, 255, 255, 0.82);
+}
+
+#modal > .modal:has(.profile-name-editor) .modal-close,
+#modal > .modal:has(.profile-name-editor) .profile-name-editor > header button {
+  border: 0;
+  background: #e8e7e1;
+  box-shadow:
+    3px 3px 8px rgba(42, 43, 37, 0.08),
+    -3px -3px 8px rgba(255, 255, 255, 0.78);
+}
+
+.profile-name-field input {
+  border: 0;
+  border-radius: 9px;
+  background: #e8e7e1;
+  box-shadow:
+    inset 3px 3px 7px rgba(42, 43, 37, 0.06),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.76);
+}
+
+.profile-name-field input:focus {
+  box-shadow:
+    inset 3px 3px 7px rgba(42, 43, 37, 0.08),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.8),
+    0 0 0 2px rgba(51, 53, 47, 0.08);
+}
+
+.profile-name-rule {
+  border: 0;
+  border-radius: 8px;
+  background: #e8e7e1;
+  box-shadow:
+    inset 2px 2px 5px rgba(42, 43, 37, 0.05),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.72);
+}
+
+.profile-name-editor footer button {
+  border: 0;
+  border-radius: 8px;
+  background: #ecebe5;
+  box-shadow:
+    3px 3px 8px rgba(42, 43, 37, 0.08),
+    -3px -3px 8px rgba(255, 255, 255, 0.78);
+}
+
+.profile-name-editor footer button.is-primary {
+  background: #292a26;
+  color: #fff;
+  box-shadow:
+    4px 4px 9px rgba(29, 30, 26, 0.16),
+    -2px -2px 5px rgba(255, 255, 255, 0.22);
+}
+
+/* Collapsing either conversation or Plaza sidebar must also remove the mode switch rail. */
+body[data-view="community"] .community-app:has(.plaza-layout.is-sidebar-collapsed, .community-layout.is-sidebar-collapsed) .community-mode-tabs {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-105%);
+}

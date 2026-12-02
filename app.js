@@ -8913,10 +8913,7 @@ function renderMyPage() {
           </span>
           <div class="my-identity-copy">
             <div class="my-name-row">
-              <h1>${esc(authUser.name || "Antivergil user")}</h1>
-              <button class="my-name-edit" type="button" data-edit-display-name aria-label="Change display name" title="Change display name">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 11.8-.5 1.7 1.7-.5 7.4-7.4-1.2-1.2L3 11.8Z"/><path d="m9.7 5.1 1.2 1.2"/></svg>
-              </button>
+              <h1><button class="my-name-button" type="button" data-edit-display-name aria-label="Change display name" title="Change display name">${esc(authUser.name || "Antivergil user")}</button></h1>
               <span class="my-level-icon" data-profile-level title="Level ${level.level} · ${esc(level.label)}"><span>Lv.${level.level}</span></span>
             </div>
           </div>
