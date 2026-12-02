@@ -613,6 +613,66 @@ function publicProfile(row) {
   };
 }
 
+function officialAiConfig() {
+  const provider = cleanProvider(process.env.ANTIVERGIL_AI_PROVIDER || "deepseek");
+  const model = cleanModel(process.env.ANTIVERGIL_AI_MODEL || "deepseek-flash");
+  const rawEndpoint = String(process.env.ANTIVERGIL_AI_ENDPOINT || "").trim();
+  const customEndpoint = provider === "custom" ? safeCustomEndpoint(rawEndpoint) : "";
+  const apiKey = String(process.env.ANTIVERGIL_AI_API_KEY || "").trim();
+  return {
+    provider,
+    model,
+    customEndpoint,
+    apiKey,
+    costPoints: 1,
+    available: Boolean(apiKey && provider && model
+      && (provider !== "custom" || customEndpoint)),
+  };
+}
+
+async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
+  const [charged] = await sql`WITH inserted AS (
+      INSERT INTO campus_ai_official_charges
+        (subject, request_id, cost_points, provider, model)
+      SELECT ${subject}, ${requestId}::uuid, 1, ${provider}, ${model}
+      WHERE EXISTS (
+        SELECT 1 FROM campus_people
+        WHERE subject = ${subject} AND points >= 1
+      )
+      ON CONFLICT (subject, request_id) DO NOTHING
+      RETURNING subject, request_id
+    ), deducted AS (
+      UPDATE campus_people person
+      SET points = person.points - 1
+      FROM inserted
+      WHERE person.subject = inserted.subject
+      RETURNING person.points
+    ), recorded AS (
+      INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
+      SELECT inserted.subject, -1, 'official_ai_message', inserted.request_id, 'Antivergil Official AI'
+      FROM inserted
+    )
+    SELECT EXISTS(SELECT 1 FROM inserted) AS charged,
+      (SELECT points FROM deducted) AS "pointsRemaining"`;
+  if (charged?.charged) {
+    return {
+      ok: true,
+      charged: true,
+      pointsRemaining: Number(charged.pointsRemaining) || 0,
+    };
+  }
+  const [existing] = await sql`SELECT 1
+    FROM campus_ai_official_charges
+    WHERE subject = ${subject} AND request_id = ${requestId}::uuid`;
+  const [account] = await sql`SELECT points
+    FROM campus_people WHERE subject = ${subject}`;
+  return {
+    ok: Boolean(existing),
+    charged: false,
+    pointsRemaining: Number(account?.points) || 0,
+  };
+}
+
 export default async function ai(request) {
   const origin = request.headers.get("origin");
   const requestOrigin = new URL(request.url).origin;
@@ -645,7 +705,30 @@ export default async function ai(request) {
           AND created_at >= date_trunc('day', now()) - interval '370 days'
         GROUP BY 1
         ORDER BY 1`;
-      return send({ profile: publicProfile(row), dailyUsage });
+      const [usageTotals] = await sql`SELECT
+          COALESCE(SUM(input_tokens), 0)::int AS "inputTokens",
+          COALESCE(SUM(output_tokens), 0)::int AS "outputTokens",
+          COUNT(*)::int AS requests
+        FROM campus_ai_usage WHERE subject = ${subject}`;
+      const [account] = await sql`SELECT points
+        FROM campus_people WHERE subject = ${subject}`;
+      const official = officialAiConfig();
+      const profile = publicProfile(row);
+      profile.usage = {
+        inputTokens: Number(usageTotals?.inputTokens) || 0,
+        outputTokens: Number(usageTotals?.outputTokens) || 0,
+        totalTokens: (Number(usageTotals?.inputTokens) || 0) + (Number(usageTotals?.outputTokens) || 0),
+        requests: Number(usageTotals?.requests) || 0,
+      };
+      return send({
+        profile,
+        dailyUsage,
+        official: {
+          available: official.available,
+          costPoints: official.costPoints,
+          points: Number(account?.points) || 0,
+        },
+      });
     }
 
     if (request.method === "PUT") {
@@ -706,21 +789,69 @@ export default async function ai(request) {
     if (!messages.length || messages.at(-1)?.role !== "user") {
       return send({ error: "A user message is required." }, 400);
     }
-    const [row] = await sql`SELECT provider, model, custom_endpoint AS "customEndpoint",
-        encrypted_api_key AS "encryptedApiKey", key_iv AS "keyIv", key_tag AS "keyTag",
-        input_tokens AS "inputTokens", output_tokens AS "outputTokens",
-        request_count AS "requestCount", allow_web_search AS "allowWebSearch"
-      FROM campus_ai_profiles WHERE subject = ${subject}`;
-    if (!row?.encryptedApiKey) return send({ error: "Save your API key in AI settings first.", hasKey: false }, 409);
-    const maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : row.provider === "deepseek" ? 40960 : 4096;
-    const apiKey = decryptSecret(row);
+    const useOfficial = body?.useOfficial === true;
+    let row = null;
+    let providerId = "";
+    let modelId = "";
+    let endpoint = "";
+    let apiKey = "";
+    let allowWebSearch = true;
+    let maxTokens = 4096;
+    let official = null;
+    if (useOfficial) {
+      if (!["chat", "moderate"].includes(action)) {
+        return send({ error: "Official AI is available only for chat requests." }, 400);
+      }
+      const config = officialAiConfig();
+      if (!config.available) {
+        return send({ error: "Official AI is not configured yet.", code: "OFFICIAL_AI_UNAVAILABLE" }, 503);
+      }
+      const requestId = String(body?.officialRequestId || "").trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return send({ error: "Official AI needs a valid request ID." }, 400);
+      }
+      const charge = await chargeOfficialRequest(
+        sql,
+        subject,
+        requestId,
+        config.provider,
+        config.model,
+      );
+      if (!charge.ok) {
+        return send({
+          error: "Not enough points. Official AI costs 1 point per message.",
+          code: "OFFICIAL_AI_INSUFFICIENT_POINTS",
+          points: charge.pointsRemaining,
+        }, 402);
+      }
+      official = { ...config, requestId, pointsRemaining: charge.pointsRemaining };
+      providerId = config.provider;
+      modelId = config.model;
+      endpoint = config.customEndpoint;
+      apiKey = config.apiKey;
+      allowWebSearch = true;
+      maxTokens = action === "moderate" ? 320 : config.provider === "deepseek" ? 40960 : 4096;
+    } else {
+      [row] = await sql`SELECT provider, model, custom_endpoint AS "customEndpoint",
+          encrypted_api_key AS "encryptedApiKey", key_iv AS "keyIv", key_tag AS "keyTag",
+          input_tokens AS "inputTokens", output_tokens AS "outputTokens",
+          request_count AS "requestCount", allow_web_search AS "allowWebSearch"
+        FROM campus_ai_profiles WHERE subject = ${subject}`;
+      if (!row?.encryptedApiKey) return send({ error: "Save your API key in AI settings first.", hasKey: false }, 409);
+      providerId = row.provider;
+      modelId = row.model;
+      endpoint = row.customEndpoint;
+      apiKey = decryptSecret(row);
+      allowWebSearch = row.allowWebSearch !== false;
+      maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : row.provider === "deepseek" ? 40960 : 4096;
+    }
     let externalContext = "";
-    if (row.allowWebSearch !== false) {
+    if (allowWebSearch) {
       const urls = userUrls(messages);
       if (urls.length) {
         const pages = await Promise.all(urls.map(async (url) => {
           const page = await publicFetchUrl(url);
-          if (page.error && row.provider === "deepseek") {
+          if (page.error && providerId === "deepseek") {
             return deepSeekFetchUrl(apiKey, url).catch(() => page);
           }
           return page;
@@ -729,20 +860,20 @@ export default async function ai(request) {
       }
     }
     const latestQuery = lastUserQuery(messages);
-    if (row.allowWebSearch !== false && (body?.useWebSearch === true || searchNeeded(latestQuery))) {
+    if (allowWebSearch && (body?.useWebSearch === true || searchNeeded(latestQuery))) {
       const query = latestQuery;
       if (query) {
         let searchResults = await publicWebSearch(query);
-        if (!searchResults.length && row.provider === "deepseek") {
+        if (!searchResults.length && providerId === "deepseek") {
           searchResults = await deepSeekWebSearch(apiKey, query).catch(() => []);
         }
         externalContext += webSearchContext(searchResults);
       }
     }
     const result = await callProvider(
-      row.provider,
-      row.model,
-      row.customEndpoint,
+      providerId,
+      modelId,
+      endpoint,
       apiKey,
       systemFor(action, String(body?.context || "{}"), cleanTools(body?.tools), body?.locale) + externalContext,
       messages,
@@ -751,20 +882,26 @@ export default async function ai(request) {
     );
     const inputTokens = Math.max(0, Math.min(10_000_000, result.usage.input));
     const outputTokens = Math.max(0, Math.min(10_000_000, result.usage.output));
-    const [usage] = await sql`UPDATE campus_ai_profiles
-      SET input_tokens = input_tokens + ${inputTokens},
-          output_tokens = output_tokens + ${outputTokens},
-          request_count = request_count + 1, updated_at = now()
-      WHERE subject = ${subject}
-      RETURNING input_tokens AS "inputTokens", output_tokens AS "outputTokens",
-        request_count AS "requestCount"`;
+    if (!useOfficial) {
+      await sql`UPDATE campus_ai_profiles
+        SET input_tokens = input_tokens + ${inputTokens},
+            output_tokens = output_tokens + ${outputTokens},
+            request_count = request_count + 1, updated_at = now()
+        WHERE subject = ${subject}`;
+    }
     try {
       await sql`INSERT INTO campus_ai_usage
           (subject, provider, model, action, input_tokens, output_tokens)
-        VALUES (${subject}, ${row.provider}, ${row.model}, ${action}, ${inputTokens}, ${outputTokens})`;
+        VALUES (${subject}, ${useOfficial ? "antivergil-official" : row.provider},
+          ${modelId}, ${action}, ${inputTokens}, ${outputTokens})`;
     } catch (error) {
       console.error("AI usage event could not be recorded", error?.message || "unknown");
     }
+    const [usage] = await sql`SELECT
+        COALESCE(SUM(input_tokens), 0)::int AS "inputTokens",
+        COALESCE(SUM(output_tokens), 0)::int AS "outputTokens",
+        COUNT(*)::int AS "requestCount"
+      FROM campus_ai_usage WHERE subject = ${subject}`;
     if (!String(result.text || "").trim()) {
       return send({
         error: "The provider returned no final answer. It may have exhausted its output budget or blocked the response.",
@@ -784,6 +921,12 @@ export default async function ai(request) {
           requests: Number(usage.requestCount) || 0,
         },
       },
+      ...(official ? {
+        official: {
+          pointsRemaining: official.pointsRemaining,
+          costPoints: 1,
+        },
+      } : {}),
     });
   } catch (error) {
     if (error instanceof SyntaxError) return send({ error: "Invalid JSON." }, 400);

@@ -53,6 +53,40 @@
       `<option value="${esc(grade.id)}"${grade.id === selected ? " selected" : ""}>${esc(grade.id)}${grade.points == null ? " · no GPA" : ""}</option>`).join("");
   }
 
+  function termOptions(selected = "") {
+    const profile = store.read(user.email) || {};
+    const currentYear = new Date().getFullYear();
+    const firstYear = Math.max(2000, Number(profile.startYear) || currentYear - 4);
+    const lastYear = Math.max(
+      firstYear,
+      Number(profile.graduationYear) || currentYear,
+      currentYear,
+    );
+    const terms = new Set();
+    for (let year = firstYear; year <= lastYear; year += 1) {
+      for (const season of ["Spring", "Summer", "Fall"]) terms.add(`${year}-${season}`);
+    }
+    for (const semester of Array.isArray(window.SEMESTERS) ? window.SEMESTERS : []) {
+      if (semester?.term) terms.add(String(semester.term));
+    }
+    for (const course of courses) {
+      if (course?.term) terms.add(String(course.term));
+    }
+    const seasonRank = { Winter: 4, Fall: 3, Summer: 2, Spring: 1 };
+    const sorted = [...terms]
+      .map((term) => {
+        const match = /^(\d{4})-(Spring|Summer|Fall|Winter)$/i.exec(term);
+        return {
+          term,
+          year: match ? Number(match[1]) : 0,
+          season: match ? seasonRank[match[2][0].toUpperCase() + match[2].slice(1).toLowerCase()] || 0 : 0,
+        };
+      })
+      .sort((left, right) => right.year - left.year || right.season - left.season || right.term.localeCompare(left.term));
+    return `<option value="">Select term</option>${sorted.map(({ term }) =>
+      `<option value="${esc(term)}"${term === selected ? " selected" : ""}>${esc(term)}</option>`).join("")}`;
+  }
+
   function academicPanel() {
     const summary = store.academicSummary(courses);
     return `<section class="my-academic-panel">
@@ -77,7 +111,7 @@
         <label>Course title<input name="title" maxlength="180" placeholder="Optional title"></label>
         <label>Grade<select name="grade">${gradeOptions()}</select></label>
         <label>Credits<input name="credits" type="number" min="0" max="12" step="0.5" value="3" required></label>
-        <label>Term<input name="term" maxlength="32" placeholder="e.g. 2025-Fall"></label>
+        <label>Term<select name="term">${termOptions()}</select></label>
         <button type="submit">Add course</button>
       </form>
       <p class="my-academic-message" data-academic-message role="status" hidden></p>

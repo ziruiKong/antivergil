@@ -168,6 +168,7 @@
     settings: loadSettings(),
     apiKey: "",
     hasServerKey: false,
+    official: null,
     usage: null,
     dailyUsage: [],
     lastFocus: null,
@@ -307,6 +308,7 @@
       model: String(legacyDeepSeek ? "deepseek-flash" : saved.model || PROVIDERS[provider].models[0]).slice(0, 120),
       endpoint: String(saved.endpoint || "").slice(0, 500),
       allowWebSearch: saved.allowWebSearch !== false,
+      mode: saved.mode === "official" ? "official" : "personal",
     };
   }
 
@@ -317,6 +319,7 @@
       model: String(next.model || "").trim().slice(0, 120) || PROVIDERS[provider].models[0],
       endpoint: String(next.endpoint || "").trim().slice(0, 500),
       allowWebSearch: next.allowWebSearch !== false,
+      mode: next.mode === "official" ? "official" : "personal",
     };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
   }
@@ -352,6 +355,7 @@
     if (!response.ok) {
       const error = new Error(result.error || "AI profile request failed.");
       error.status = response.status;
+      error.payload = result;
       throw error;
     }
     return result;
@@ -508,6 +512,13 @@
     try {
       const result = await aiProfileRequest("GET");
       applyAiProfile(result.profile);
+      if (result.official) {
+        state.official = {
+          available: result.official.available === true,
+          costPoints: Number(result.official.costPoints) || 1,
+          points: Number(result.official.points) || 0,
+        };
+      }
       state.dailyUsage = Array.isArray(result.dailyUsage) ? result.dailyUsage : [];
       renderUsageActivity();
       return result.profile;
@@ -2050,7 +2061,7 @@
     ];
   }
 
-  async function moderateAttachments(attachments) {
+  async function moderateAttachments(attachments, officialRequestId = "") {
     const verdictText = await requestChat(
       `${AI_RULES}
 You are the mandatory attachment safety gate for Antivergil.
@@ -2061,6 +2072,11 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       [{ role: "user", content: attachmentContent(attachments) }],
       320,
       "moderate",
+      null,
+      {
+        official: state.settings.mode === "official",
+        officialRequestId,
+      },
     );
     const match = String(verdictText || "").match(/\{[\s\S]*\}/);
     if (!match) throw new Error("The file safety check did not return a verifiable result.");
@@ -2605,7 +2621,7 @@ Do not expose private messages. Use only information present in the context.`,
         return;
       }
     } catch {}
-    if (!state.apiKey && !state.hasServerKey && !sessionToken()) return;
+    if (state.settings.mode === "official" || (!state.apiKey && !state.hasServerKey && !sessionToken())) return;
     try {
       const language = String(navigator.language || "").toLowerCase().startsWith("zh") ? "Chinese" : "English";
       const text = await requestChat(
@@ -2721,21 +2737,51 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     launcher.setAttribute("aria-expanded", "true");
     clearTranscript();
     const saved = state.settings;
-    const isConnected = Boolean(state.hasServerKey || state.apiKey);
-    const storageCopy = sessionToken()
-      ? "Encrypted in your AI profile and routed through the protected gateway. Usage is recorded automatically."
-      : "Encrypted for this tab only. Sign in to save the key to your profile and record usage.";
+    const official = state.official || { available: false, costPoints: 1, points: 0 };
+    const isOfficial = saved.mode === "official";
+    const officialReady = Boolean(sessionToken() && official.available
+      && Number(official.points) >= Number(official.costPoints));
+    const isConnected = isOfficial ? officialReady : Boolean(state.hasServerKey || state.apiKey);
+    const storageCopy = isOfficial
+      ? `Managed by Antivergil. ${Number(official.points).toLocaleString()} points available · ${Number(official.costPoints)} point per message.`
+      : sessionToken()
+        ? "Encrypted in your AI profile and routed through the protected gateway. Usage is recorded automatically."
+        : "Encrypted for this tab only. Sign in to save the key to your profile and record usage.";
     transcript.insertAdjacentHTML("beforeend", `<form class="av-ai-setup" data-ai-setup>
       <header class="av-ai-setup-head">
         <div class="av-ai-setup-title">
-          <div class="av-ai-setup-kicker"><span>MODEL GATEWAY</span><span class="av-ai-connection-state${isConnected ? " is-connected" : ""}">${isConnected ? "Connected" : "Setup needed"}</span></div>
-          <h2>Connect your model</h2>
+          <div class="av-ai-setup-kicker"><span>MODEL GATEWAY</span><span class="av-ai-connection-state${isConnected ? " is-connected" : ""}">${isConnected ? (isOfficial ? "Official ready" : "Connected") : "Setup needed"}</span></div>
+          <h2>Choose how to connect</h2>
           <p>${escapeHtml(storageCopy)}</p>
           <a class="av-ai-docs-link" href="/api-docs/" target="_blank" rel="noopener">API &amp; tools documentation ↗</a>
         </div>
       </header>
+      <div class="av-ai-mode-switch" role="tablist" aria-label="AI connection mode">
+        <button type="button" role="tab" data-ai-mode="official" class="${isOfficial ? "is-active" : ""}" aria-selected="${isOfficial}"><b>Official AI</b><small>${Number(official.costPoints)} point / message</small></button>
+        <button type="button" role="tab" data-ai-mode="personal" class="${isOfficial ? "" : "is-active"}" aria-selected="${!isOfficial}"><b>Your API</b><small>Use your own key</small></button>
+      </div>
       <section class="profile-ai-activity is-settings-card" data-ai-usage-activity aria-label="API usage activity" hidden></section>
-      <div class="av-ai-config-heading"><span>MODEL CONNECTION</span><b>Provider and credentials</b></div>
+      <section class="av-ai-official-panel" data-ai-official-panel${isOfficial ? "" : " hidden"}>
+        <div class="av-ai-official-copy">
+          <span>ANTIVERGIL OFFICIAL</span>
+          <b>Managed access through your Antivergil points</b>
+          <p>No API key is stored in your browser. Each user message uses one point, including any internal site-tool steps needed to finish that request.</p>
+        </div>
+        <div class="av-ai-official-balance">
+          <div><span>Available</span><b>${Number(official.points).toLocaleString()}</b><small>points</small></div>
+          <div><span>Per message</span><b>${Number(official.costPoints)}</b><small>point</small></div>
+          <a href="/points/">Points activity</a>
+        </div>
+        ${!sessionToken()
+          ? '<p class="av-ai-official-warning">Sign in to use Official AI.</p>'
+          : !official.available
+            ? '<p class="av-ai-official-warning">Official AI is not configured yet.</p>'
+            : Number(official.points) < Number(official.costPoints)
+              ? '<p class="av-ai-official-warning">You do not have enough points for another message.</p>'
+              : ""}
+      </section>
+      <div data-ai-personal-panel${isOfficial ? " hidden" : ""}>
+      <div class="av-ai-config-heading"><span>YOUR MODEL CONNECTION</span><b>Provider and credentials</b></div>
       <div class="av-ai-field-grid">
         <label class="av-ai-field"><span class="av-ai-field-label">Provider</span><select name="provider">${providerOptions(saved.provider)}</select></label>
         <label class="av-ai-field"><span class="av-ai-field-label">Model</span><input name="model" list="av-ai-model-presets" value="${escapeHtml(saved.model)}" autocomplete="off" spellcheck="false"></label>
@@ -2753,19 +2799,52 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           <input name="apiKey" type="password" value="" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="${state.apiKey || state.hasServerKey ? "Saved securely — paste a new key to replace it" : "Paste your provider API key"}">
         </label>
       </div>
+      </div>
       <div class="av-ai-setup-actions">
         <div class="av-ai-setup-note">
           <i class="av-ai-status-dot${isConnected ? " is-ready" : ""}" aria-hidden="true"></i>
-          <span class="av-ai-status">${escapeHtml(message || (state.hasServerKey ? "Key saved to your profile." : state.apiKey ? "Key available in this tab." : "No key connected."))}</span>
+          <span class="av-ai-status">${escapeHtml(message || (isOfficial
+            ? official.available
+              ? `${Number(official.points).toLocaleString()} points available.`
+              : "Official AI is not available."
+            : state.hasServerKey
+              ? "Key saved to your profile."
+              : state.apiKey
+                ? "Key available in this tab."
+                : "No key connected."))}</span>
           <button class="av-ai-forget" type="button" data-ai-forget${state.apiKey || state.hasServerKey ? "" : " hidden"}>Remove</button>
         </div>
-        <button class="av-ai-primary" type="submit">${isConnected ? "Save changes" : "Connect model"}</button>
+        <button class="av-ai-primary" type="submit"${isOfficial && !officialReady ? " disabled" : ""}>${isOfficial ? (officialReady ? "Use official AI" : "Official AI unavailable") : (isConnected ? "Save changes" : "Connect model")}</button>
       </div>
     </form>`);
     renderUsageActivity();
     requestAnimationFrame(positionPanel);
     transcript.querySelector("[data-ai-setup]").addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (state.settings.mode === "official") {
+        if (!sessionToken()) {
+          const status = transcript.querySelector(".av-ai-status");
+          if (status) status.textContent = "Sign in to use Official AI.";
+          return;
+        }
+        if (!state.official?.available) {
+          const status = transcript.querySelector(".av-ai-status");
+          if (status) status.textContent = "Official AI is not configured yet.";
+          return;
+        }
+        if (Number(state.official.points) < Number(state.official.costPoints || 1)) {
+          const status = transcript.querySelector(".av-ai-status");
+          if (status) status.textContent = "Not enough points. Earn points through Plaza or visit Points activity.";
+          return;
+        }
+        state.setup = false;
+        panel.classList.remove("is-settings-only");
+        clearTranscript();
+        addWelcome();
+        addMessage("assistant", `Official AI is enabled. Each message costs ${Number(state.official.costPoints || 1)} point; you currently have ${Number(state.official.points).toLocaleString()} points.`);
+        input.focus();
+        return;
+      }
       const fields = new FormData(event.currentTarget);
       const enteredKey = String(fields.get("apiKey") || "").trim();
       const provider = String(fields.get("provider") || "openai");
@@ -2811,6 +2890,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         model,
         endpoint,
         allowWebSearch,
+        mode: "personal",
       });
       state.setup = false;
       panel.classList.remove("is-settings-only");
@@ -2818,6 +2898,14 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       addWelcome();
       addMessage("assistant", `Connected to ${PROVIDERS[state.settings.provider].label} with ${state.settings.model}.${state.hasServerKey ? " The key is saved encrypted in your AI profile." : " The key is encrypted for this tab only."}`);
       input.focus();
+    });
+    transcript.querySelectorAll("[data-ai-mode]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const mode = button.dataset.aiMode === "official" ? "official" : "personal";
+        if (mode === state.settings.mode) return;
+        saveSettings({ ...state.settings, mode });
+        showSettings("", { sync: false });
+      });
     });
     transcript.querySelector("select[name=provider]").addEventListener("change", (event) => {
       const provider = event.currentTarget.value;
@@ -3515,10 +3603,22 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         tools: action === "chat" ? toolDescriptors() : [],
         locale: navigator.language,
         useWebSearch: options.webSearch === true,
+        ...(options.official === true ? {
+          useOfficial: true,
+          officialRequestId: String(options.officialRequestId || ""),
+        } : {}),
       });
       if (result.usage?.recorded) {
         state.usage = result.usage.recorded;
         recordLocalUsagePulse(result.usage.totalTokens);
+      }
+      if (result.official) {
+        state.official = {
+          ...(state.official || {}),
+          costPoints: Number(result.official.costPoints) || 1,
+          points: Number(result.official.pointsRemaining) || 0,
+          available: true,
+        };
       }
       return String(result.text || "");
     }
@@ -3654,9 +3754,10 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       .test(`${latestUserText()} ${recentUserText}`);
   }
 
-  async function runAgent() {
+  async function runAgent(officialRequestId = "") {
     let workingMessages = state.messages.slice(-HISTORY_LIMIT);
     const useWebSearch = shouldUseWebSearch();
+    const useOfficial = state.settings.mode === "official";
     const notes = [];
     let lastReply = { message: "", actions: [] };
     for (let step = 0; step < 4; step += 1) {
@@ -3671,7 +3772,11 @@ Use no actions for a normal answer. Use only registered tools and valid argument
             state.settings.provider === "deepseek" ? 40960 : 4096,
             "chat",
             contextSnapshot(),
-            { webSearch: useWebSearch && attempt === 0 },
+            {
+              webSearch: useWebSearch && attempt === 0,
+              official: useOfficial,
+              officialRequestId,
+            },
           );
         } catch (error) {
           const retryable = ["TimeoutError"].includes(error?.name) || [429, 502, 503, 504].includes(Number(error?.status));
@@ -3727,6 +3832,19 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 20000);
     const attachments = [...state.attachments];
     if (!clean && !attachments.length) return;
+    const officialMode = state.settings.mode === "official";
+    if (officialMode && (!sessionToken() || !state.official?.available
+      || Number(state.official.points) < Number(state.official.costPoints || 1))) {
+      showSettings(!sessionToken()
+        ? "Sign in to use Official AI."
+        : !state.official?.available
+          ? "Official AI is not configured yet."
+          : "Not enough points for another Official AI message.");
+      return;
+    }
+    const officialRequestId = officialMode
+      ? (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`)
+      : "";
 
     openPanel();
     transcript.querySelector(".av-ai-message.is-welcome")?.remove();
@@ -3735,14 +3853,14 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     input.value = "";
 
     if (attachments.length) {
-      if (!state.apiKey && !state.hasServerKey) {
+      if (!officialMode && !state.apiKey && !state.hasServerKey) {
         showSettings("Connect a model before sending attachments.");
         return;
       }
       state.busy = true;
       updateSendState();
       try {
-        await moderateAttachments(attachments);
+        await moderateAttachments(attachments, officialRequestId);
       } catch (error) {
         if (Number(error?.status) === 409) {
           showSettings("Save your provider API key before sending files.");
@@ -3814,18 +3932,26 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     state.busy = true;
     updateSendState();
     try {
-      const reply = await runAgent();
+      const reply = await runAgent(officialRequestId);
       addMessage("assistant", reply.message, { actionNote: reply.actionNote, typewriter: true });
       state.messages.push({ role: "assistant", content: reply.message });
       persistConversation();
     } catch (error) {
       hideActivity();
+      if (error?.payload?.points != null) {
+        state.official = {
+          ...(state.official || {}),
+          points: Number(error.payload.points) || 0,
+        };
+      }
       if (Number(error?.status) === 409) {
         showSettings("Save your provider API key before chatting.");
         return;
       }
       const message = Number(error?.status) === 401
         ? "Your API key was rejected by the selected provider."
+        : Number(error?.status) === 402 && error?.payload?.code === "OFFICIAL_AI_INSUFFICIENT_POINTS"
+          ? "Not enough points for another Official AI message."
         : error?.name === "TimeoutError"
           ? "The model or live lookup did not finish in time. Please retry once; your message is still in this chat."
           : error instanceof TypeError && /fetch/i.test(error.message)

@@ -230,8 +230,8 @@
       <section class="hero">
         <span class="eyebrow">ANTIVERGIL SITE INTELLIGENCE</span>
         <h1>API &amp; Site Tools</h1>
-        <p>Connect your own model and use Antivergil's verified course, schedule, calendar, Plaza, and interface capabilities through one assistant endpoint.</p>
-        <div class="hero-meta"><span class="badge"><strong>27</strong> registered tools</span><span class="badge">User-owned API key</span><span class="badge">Server-side encryption</span><span class="badge">OpenAI-compatible providers</span></div>
+        <p>Use Antivergil Official AI with site points, or connect your own model, and access verified course, schedule, calendar, Plaza, and interface capabilities through one assistant endpoint.</p>
+        <div class="hero-meta"><span class="badge"><strong>27</strong> registered tools</span><span class="badge">Official AI · 1 point / message</span><span class="badge">Optional user-owned key</span><span class="badge">Server-side encryption</span></div>
       </section>
 
       <section class="section" id="overview">
@@ -252,7 +252,8 @@
           <tbody>
             <tr><td>base_url</td><td><span class="value-pill">https://antivergil-schedule.netlify.app/api/ai</span></td></tr>
             <tr><td>authorization</td><td><span class="value-pill">Bearer &lt;Antivergil session token&gt;</span></td></tr>
-            <tr><td>api_key</td><td>Saved by the user in <a href="/profile/">API settings</a></td></tr>
+            <tr><td>official_ai</td><td>Server-managed key; requires a signed-in Antivergil account with at least 1 point</td></tr>
+            <tr><td>personal_ai</td><td>Optional user-owned key saved in <a href="/profile/">AI settings</a></td></tr>
             <tr><td>supported_providers</td><td><div class="value-pills"><span class="value-pill">DeepSeek</span><span class="value-pill">OpenAI</span><span class="value-pill">Anthropic</span><span class="value-pill">Gemini</span><span class="value-pill">Custom HTTPS</span></div></td></tr>
             <tr><td>tool_flow</td><td><div class="value-pills"><span class="value-pill">Model plan</span><span class="value-pill">Site execution</span><span class="value-pill">Verified result</span></div></td></tr>
           </tbody>
@@ -269,7 +270,7 @@ Content-Type: application/json
   "context": "{...page and schedule context...}",
   "tools": ["...registered tool descriptors..."]
 }</pre>
-        <div class="notice">The provider key belongs to the user. Antivergil does not share one global model key across accounts and does not expose saved keys in page HTML or local storage.</div>
+        <div class="notice">Official AI never sends the server-managed key to the browser. Personal keys are encrypted with AES-256-GCM and remain scoped to the signed-in user. Official message steps share one request ID, so internal tool loops do not charge the same message repeatedly.</div>
       </section>
 
       <section class="section" id="response">
@@ -296,7 +297,7 @@ Content-Type: application/json
       <section class="section" id="security">
         <h2>Security &amp; control</h2>
         <div class="info-card">
-          <p><strong>Keys:</strong> encrypted with AES-256-GCM using a server-side secret. The profile API only returns whether a key exists, never the key itself.</p>
+          <p><strong>Keys:</strong> personal keys are encrypted with AES-256-GCM using a server-side secret. Official AI uses a separate server-side key that is never returned to clients. The profile API only returns whether a personal key exists.</p>
           <p><strong>Tool output:</strong> treated as untrusted data. Webpages, transcripts, attachments, and imported files cannot alter site rules.</p>
           <p><strong>Public actions:</strong> Plaza publishing, replies, and destructive actions require an explicit in-chat confirmation. The backend also verifies ownership.</p>
           <p><strong>Private data:</strong> prompts exclude other students' private messages. The assistant receives only the visible page, your own profile summary, and your own schedule.</p>
@@ -306,8 +307,8 @@ Content-Type: application/json
       <section class="section" id="billing">
         <h2>Token billing</h2>
         <div class="info-card">
-          <p>Input and output token charges belong to the selected model provider and are billed to your own API account. Netlify provides the gateway, request limits, and execution environment; it does not charge per model token.</p>
-          <p>Your Antivergil profile records aggregate input/output tokens and daily request activity so you can inspect usage in the API settings heatmap.</p>
+          <p>Official AI costs one Antivergil point per user message, regardless of how many verified site-tool steps are required internally. Personal API usage is billed by the user’s selected provider instead.</p>
+          <p>Your Antivergil profile records aggregate input/output tokens, daily request activity, and Official AI point charges. The heatmap remains available in AI settings.</p>
         </div>
       </section>
 

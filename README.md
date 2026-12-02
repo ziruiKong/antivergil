@@ -34,6 +34,24 @@
 - **纯前端改动**：提交信息以 `[skip netlify]` 开头，避免触发 Netlify；GitHub Pages 仍会正常部署。
 - **API 或数据库改动**：仅在修改 `netlify/`、`package.json`、`package-lock.json` 或 `netlify.toml` 时触发 Netlify 生产部署。
 
+### Official AI
+
+The assistant supports two connection modes:
+
+- **Official AI** uses a server-managed provider key and costs one Antivergil point per user message. Internal tool steps reuse the same request ID and are not charged repeatedly.
+- **Your API** keeps using the encrypted user-owned provider key.
+
+Configure Official AI in the Netlify project environment:
+
+```text
+ANTIVERGIL_AI_API_KEY=...
+ANTIVERGIL_AI_PROVIDER=deepseek
+ANTIVERGIL_AI_MODEL=deepseek-flash
+ANTIVERGIL_AI_ENDPOINT=           # only for a custom OpenAI-compatible provider
+```
+
+`ANTIVERGIL_AI_API_KEY` must remain server-only. Never place it in `data/auth-config.js`, browser JavaScript, or a committed environment file.
+
 每小时第 17 分钟由 `refresh-antivergil.yml` 刷新课程与选课数据，并在数据发生变化时重新部署 GitHub Pages。
 
 ## 快速开始

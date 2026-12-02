@@ -9148,6 +9148,7 @@ function pointEventLabel(reason) {
     same_day_file_delete: "Same-day file removal",
     plaza_post: "Published a Plaza discussion",
     plaza_reply: "Replied on Plaza",
+    official_ai_message: "Used Antivergil Official AI",
   })[reason] || "Point adjustment";
 }
 
