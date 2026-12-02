@@ -306,7 +306,8 @@ export default async function schedule(request) {
       if (request.method !== "GET") return send({ error: "Method not allowed." }, 405);
       const [person] = await sql`SELECT points FROM campus_people WHERE subject = ${id}`;
       const [totals] = await sql`SELECT
-          COALESCE(SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END), 0)::int AS "lifetimePoints",
+          (COALESCE((SELECT points FROM campus_people WHERE subject = ${id}), 0)
+            + COALESCE(SUM(CASE WHEN delta < 0 THEN -delta ELSE 0 END), 0))::int AS "lifetimePoints",
           count(*)::int AS "eventCount"
         FROM campus_point_events
         WHERE subject = ${id}`;
@@ -316,19 +317,19 @@ export default async function schedule(request) {
         WHERE subject = ${id}
         ORDER BY created_at DESC, id DESC
         LIMIT 200`;
-      const leaderboard = await sql`WITH earned AS (
+      const leaderboard = await sql`WITH spent AS (
           SELECT subject,
-            COALESCE(SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END), 0)::int AS lifetime_points
+            COALESCE(SUM(CASE WHEN delta < 0 THEN -delta ELSE 0 END), 0)::int AS spent_points
           FROM campus_point_events
           GROUP BY subject
         )
         SELECT person.display_name AS name,
           person.points AS "currentPoints",
-          COALESCE(earned.lifetime_points, person.points, 0)::int AS "lifetimePoints",
+          (person.points + COALESCE(spent.spent_points, 0))::int AS "lifetimePoints",
           person.subject = ${id} AS mine
         FROM campus_people person
-        LEFT JOIN earned ON earned.subject = person.subject
-        WHERE (person.points > 0 OR COALESCE(earned.lifetime_points, 0) > 0)
+        LEFT JOIN spent ON spent.subject = person.subject
+        WHERE person.points > 0
           AND person.subject <> 'official:antivergil'
         ORDER BY "lifetimePoints" DESC, person.points DESC, person.display_name ASC, person.subject ASC
         LIMIT 20`;

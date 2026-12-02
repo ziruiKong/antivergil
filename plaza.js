@@ -773,16 +773,11 @@
       <div class="plaza-post-main">
         <div class="plaza-post-meta">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span><div class="plaza-post-menu-wrap">
           <button type="button" class="plaza-post-menu-trigger" data-plaza-post-menu="${esc(post.id)}" aria-label="Post actions" aria-expanded="${postMenuOpen}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.35"/><circle cx="10" cy="10" r="1.35"/><circle cx="16" cy="10" r="1.35"/></svg></button>
-          ${postMenuOpen ? `<div class="plaza-mini-menu" role="menu">${(post.canEdit || post.canDelete) ? `<button type="button" role="menuitem" data-plaza-post-action="edit" data-post-id="${esc(post.id)}">Edit</button>` : ""}${post.canDelete ? `<button type="button" role="menuitem" data-plaza-post-action="delete" data-post-id="${esc(post.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-post-action="share" data-post-id="${esc(post.id)}">Share</button><button type="button" role="menuitem" data-plaza-post-action="copy" data-post-id="${esc(post.id)}">Copy</button></div>` : ""}
+          ${postMenuOpen ? `<div class="plaza-mini-menu" role="menu">${(post.canEdit || post.canDelete) ? `<button type="button" role="menuitem" data-plaza-post-action="edit" data-post-id="${esc(post.id)}">Edit</button>` : ""}${post.canDelete ? `<button type="button" role="menuitem" data-plaza-post-action="delete" data-post-id="${esc(post.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-post-action="share" data-post-id="${esc(post.id)}">Share</button><button type="button" role="menuitem" data-plaza-copy-post="${esc(post.id)}">Copy</button><button type="button" role="menuitem" data-plaza-copy-post-link="${esc(post.id)}">Copy link</button><button type="button" role="menuitem" data-plaza-quote-post="${esc(post.id)}">Quote</button></div>` : ""}
         </div></div>
         <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
         <div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyExpanded ? bodyText : bodyText.slice(0, bodyPreviewLimit))}${!bodyExpanded && canExpandBody ? "<p>…</p>" : ""}</div>
         ${canExpandBody ? `<button type="button" class="plaza-expand-body${bodyExpanded ? " is-expanded" : ""}" data-plaza-expand-body="${esc(post.id)}" aria-expanded="${bodyExpanded}" aria-label="${bodyExpanded ? "Show less" : "Read full post"}" title="${bodyExpanded ? "Show less" : "Read full post"}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>` : ""}
-        <div class="plaza-post-quick-actions">
-          <button type="button" data-plaza-copy-post="${esc(post.id)}">Copy</button>
-          <button type="button" data-plaza-copy-post-link="${esc(post.id)}">Copy link</button>
-          <button type="button" data-plaza-quote-post="${esc(post.id)}">Quote</button>
-        </div>
         ${attachedCoursesMarkup(post)}
         <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div></div>
         <footer class="plaza-post-actions">
@@ -1159,6 +1154,8 @@
         const post = posts.find((item) => String(item.id) === String(copyPost.dataset.plazaCopyPost));
         if (!post) return;
         copyText(`${post.title}\n\n${post.body}\n\n${location.origin}/plaza/#post-${post.id}`, "Post copied.");
+        openPostMenuId = null;
+        render();
         return;
       }
       const copyPostLink = event.target.closest("[data-plaza-copy-post-link]");
@@ -1166,10 +1163,13 @@
         const postId = copyPostLink.dataset.plazaCopyPostLink;
         if (!posts.some((item) => String(item.id) === String(postId))) return;
         copyText(`${location.origin}/plaza/#post-${postId}`, "Post link copied.");
+        openPostMenuId = null;
+        render();
         return;
       }
       const quote = event.target.closest("[data-plaza-quote-post]");
       if (quote) {
+        openPostMenuId = null;
         quotePost(quote.dataset.plazaQuotePost);
         return;
       }

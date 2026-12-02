@@ -1336,6 +1336,22 @@
   border-color: rgba(25, 25, 23, 0.4);
 }
 
+.av-ai-language-setting {
+  display: grid;
+  gap: 7px;
+  padding: 10px 11px;
+  border: 1px solid rgba(25, 25, 23, 0.13);
+  border-radius: 11px;
+  background: rgba(25, 25, 23, 0.025);
+}
+
+.av-ai-language-setting p {
+  margin: 0;
+  color: #837d73;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
 .av-ai-toggle-card {
   display: flex;
   align-items: center;
@@ -2337,13 +2353,15 @@ html[data-av-ai-theme="on"] .search-suggest {
   display: flex;
   width: auto;
   min-height: 34px;
-  justify-content: flex-end;
+  align-self: flex-start;
+  justify-content: flex-start;
   gap: 0;
   padding: 4px;
   border-radius: 999px;
 }
 
 #antivergil-ai .av-ai-head-actions {
+  justify-content: flex-start;
   gap: 0;
 }
 
@@ -2366,6 +2384,8 @@ html[data-av-ai-theme="on"] .search-suggest {
 }
 
 #antivergil-ai .av-ai-head > .av-ai-menu-popover {
+  right: auto;
+  left: 0;
   top: calc(100% + 6px);
   z-index: 30;
 }

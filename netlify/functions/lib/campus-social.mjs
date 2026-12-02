@@ -35,8 +35,8 @@ export async function campusSocial(request, send, sql, subject) {
   if (request.method === "GET") {
     const [person] = await sql`SELECT p.invite_code AS code, p.display_name AS name,
         p.points,
-        COALESCE((SELECT SUM(CASE WHEN event.delta > 0 THEN event.delta ELSE 0 END)
-          FROM campus_point_events event WHERE event.subject = p.subject), p.points, 0)::int AS "lifetimePoints",
+        (p.points + COALESCE((SELECT SUM(CASE WHEN event.delta < 0 THEN -event.delta ELSE 0 END)
+          FROM campus_point_events event WHERE event.subject = p.subject), 0))::int AS "lifetimePoints",
         p.display_name_change_count AS "nameChangeCount",
         pr.profile->>'avatarUrl' AS "avatarUrl"
       FROM campus_people p
@@ -44,8 +44,8 @@ export async function campusSocial(request, send, sql, subject) {
       WHERE p.subject = ${subject}`;
     if (!person) return send({ error: "Reconnect your Google account to use Friends." }, 401);
     const friends = await sql`SELECT p.invite_code AS code, p.display_name AS name, p.points,
-        COALESCE((SELECT SUM(CASE WHEN event.delta > 0 THEN event.delta ELSE 0 END)
-          FROM campus_point_events event WHERE event.subject = p.subject), p.points, 0)::int AS "lifetimePoints",
+        (p.points + COALESCE((SELECT SUM(CASE WHEN event.delta < 0 THEN -event.delta ELSE 0 END)
+          FROM campus_point_events event WHERE event.subject = p.subject), 0))::int AS "lifetimePoints",
         pr.profile->>'avatarUrl' AS "avatarUrl", f.accepted,
         f.requested_by = ${subject} AS outgoing,
         (SELECT count(*) FROM campus_messages m
@@ -58,8 +58,8 @@ export async function campusSocial(request, send, sql, subject) {
       LEFT JOIN campus_profiles pr ON pr.subject = p.subject
       WHERE f.person_a = ${subject} OR f.person_b = ${subject} ORDER BY p.display_name`;
     const [official] = await sql`SELECT p.invite_code AS code, p.display_name AS name, p.points,
-        COALESCE((SELECT SUM(CASE WHEN event.delta > 0 THEN event.delta ELSE 0 END)
-          FROM campus_point_events event WHERE event.subject = p.subject), p.points, 0)::int AS "lifetimePoints",
+        (p.points + COALESCE((SELECT SUM(CASE WHEN event.delta < 0 THEN -event.delta ELSE 0 END)
+          FROM campus_point_events event WHERE event.subject = p.subject), 0))::int AS "lifetimePoints",
         pr.profile->>'avatarUrl' AS "avatarUrl",
         true AS accepted, false AS outgoing, true AS official,
         (SELECT count(*) FROM campus_messages m

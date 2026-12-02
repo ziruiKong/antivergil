@@ -21377,6 +21377,13 @@ body[data-view="community"] #view-community #community-chat-root .community-layo
   background: transparent;
   color: var(--sa-ink);
   font: 12px/1.45 var(--font);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.plaza-inline-reply textarea::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 .plaza-inline-reply button {
   display: grid;
