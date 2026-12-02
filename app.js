@@ -2538,10 +2538,66 @@ function searchOverviewData(query, rows) {
   };
 }
 
+function enrichInstructorInsights(index, data) {
+  if (!index?.instructors) return data;
+  const insightCache = new Map();
+  const insightFor = (name) => {
+    if (!name || insightCache.has(name)) return insightCache.get(name);
+    const profile = index.instructors[name];
+    if (!profile) {
+      insightCache.set(name, null);
+      return null;
+    }
+    const offerings = instructorOfferings(profile);
+    const metrics = instructorMetrics(offerings, profile);
+    const insight = {
+      name,
+      teachingScore: metrics.score,
+      reviewRating: metrics.reviewRating,
+      reviewCount: metrics.reviewCount,
+      terms: metrics.terms.length,
+      courses: metrics.courses.length,
+      enrollments: metrics.totalEnrolled,
+    };
+    insightCache.set(name, insight);
+    return insight;
+  };
+  const departmentCodes = [...new Set(data.courses
+    .map((course) => departmentCodeForCourse(course.code))
+    .filter(Boolean))];
+  const departmentRanks = new Map();
+  for (const departmentCode of departmentCodes) {
+    const ranked = aggregateDepartment(index, departmentCode).instructors || [];
+    departmentRanks.set(departmentCode, new Map(ranked.map((row, position) => [
+      row.name,
+      { rank: position + 1, total: ranked.length },
+    ])));
+  }
+  for (const course of data.courses) {
+    const departmentCode = departmentCodeForCourse(course.code);
+    const rankings = departmentRanks.get(departmentCode);
+    course.instructorInsights = course.instructors
+      .map((name) => {
+        const insight = insightFor(name);
+        if (!insight) return null;
+        const rank = rankings?.get(name) || null;
+        return {
+          ...insight,
+          department: departmentCode,
+          departmentRank: rank?.rank || null,
+          departmentInstructorCount: rank?.total || null,
+        };
+      })
+      .filter(Boolean);
+  }
+  return data;
+}
+
 function searchOverviewHTML(text) {
   const lines = String(text || "").replace(/\r\n?/g, "\n").trim().split("\n");
   const blocks = [];
   let list = [];
+  let bulletCount = 0;
   const flushList = () => {
     if (!list.length) return;
     blocks.push(`<ul>${list.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`);
@@ -2554,7 +2610,9 @@ function searchOverviewHTML(text) {
       continue;
     }
     if (/^[-*]\s+/.test(trimmed)) {
-      list.push(trimmed.replace(/^[-*]\s+/, "").replace(/\*\*(.+?)\*\*/g, "$1"));
+      if (bulletCount >= 3) continue;
+      bulletCount += 1;
+      list.push(trimmed.replace(/^[-*]\s+/, "").replace(/\*\*(.+?)\*\*/g, "$1").slice(0, 190));
       continue;
     }
     flushList();
@@ -2581,12 +2639,17 @@ function searchOverviewTable(data) {
       <tbody>${rows.map((meeting) => {
         const days = meeting.days.map((day) => weekdayLabels[Number(day)]).filter(Boolean).join("/");
         const time = [meeting.start, meeting.end].filter(Boolean).join("–");
+        const course = data.courses.find((item) => item.code === meeting.code);
+        const instructorInsight = course?.instructorInsights?.find((item) =>
+          item.name === meeting.instructor);
         const enrollment = meeting.capacity > 0
           ? `${meeting.enrolled ?? 0} / ${meeting.capacity}`
           : meeting.meeting || "—";
         return `<tr>
           <td><b>${esc(meeting.code)}</b><span>${esc(meeting.title)}</span></td>
-          <td>${esc(meeting.instructor || "Staff")}</td>
+          <td><b>${esc(meeting.instructor || "Staff")}</b>${instructorInsight
+            ? `<small>${instructorInsight.teachingScore != null ? `Teaching ${instructorInsight.teachingScore}` : "Teaching —"}${instructorInsight.reviewRating != null ? ` · Reviews ${instructorInsight.reviewRating.toFixed(1)}/5` : " · Reviews —"}${instructorInsight.departmentRank ? ` · #${instructorInsight.departmentRank} in ${esc(instructorInsight.department)}` : ""}</small>`
+            : ""}</td>
           <td>${esc(days || meeting.meeting || "TBA")}${time ? `<span>${esc(time)}</span>` : ""}${meeting.location ? `<small>${esc(meeting.location)}</small>` : ""}</td>
           <td>${esc(enrollment)}</td>
         </tr>`;
@@ -2631,31 +2694,53 @@ function renderSearchOverview(query, rows) {
       <span>AI OVERVIEW</span>
     </header>
     <div class="search-ai-overview-body" data-search-ai-overview-body>${searchOverviewThinking("Understanding your search", `Reviewing ${data.sectionCount} matching sections and their real meeting times…`)}</div>
-    ${searchOverviewTable(data)}
+    <div class="search-ai-table-stage" data-search-ai-table></div>
   </section>`;
-  const ai = window.AntivergilAI?.searchOverview;
-  if (typeof ai !== "function") {
+  const showTable = (overviewData) => {
+    if (requestId !== searchOverviewRequestId) return;
+    const tableHost = host.querySelector("[data-search-ai-table]");
+    if (!tableHost) return;
+    tableHost.innerHTML = searchOverviewTable(overviewData);
+    requestAnimationFrame(() => tableHost.classList.add("is-visible"));
+  };
+  const generate = (overviewData) => {
     const body = host.querySelector("[data-search-ai-overview-body]");
-    if (body) body.innerHTML = localSummary;
-    return;
-  }
-  Promise.resolve(ai({ query, results: data }))
-    .then((result) => {
-      if (requestId !== searchOverviewRequestId) return;
-      const text = typeof result === "string" ? result : result?.text;
-      if (!text) {
-        const body = host.querySelector("[data-search-ai-overview-body]");
-        if (body) body.innerHTML = localSummary;
-        return;
-      }
-      const body = host.querySelector("[data-search-ai-overview-body]");
-      if (body) typeSearchOverviewText(body, text, requestId);
-    })
-    .catch(() => {
-      if (requestId !== searchOverviewRequestId) return;
-      const body = host.querySelector("[data-search-ai-overview-body]");
+    if (body) {
+      body.innerHTML = searchOverviewThinking(
+        "Comparing teaching quality and schedule fit",
+        `Reading instructor scores, department rankings, prerequisites and ${overviewData.sectionCount} matching sections…`,
+      );
+    }
+    const ai = window.AntivergilAI?.searchOverview;
+    if (typeof ai !== "function") {
       if (body) body.innerHTML = localSummary;
-    });
+      showTable(overviewData);
+      return;
+    }
+    Promise.resolve(ai({ query, results: overviewData }))
+      .then((result) => {
+        if (requestId !== searchOverviewRequestId) return;
+        const text = typeof result === "string" ? result : result?.text;
+        if (!text) {
+          if (body) body.innerHTML = localSummary;
+          showTable(overviewData);
+          return;
+        }
+        if (body) typeSearchOverviewText(body, text, requestId);
+        window.setTimeout(() => showTable(overviewData), 260);
+      })
+      .catch(() => {
+        if (requestId !== searchOverviewRequestId) return;
+        if (body) body.innerHTML = localSummary;
+        showTable(overviewData);
+      });
+  };
+  loadInstructorIndex()
+    .then((index) => {
+      if (requestId !== searchOverviewRequestId) return;
+      generate(enrichInstructorInsights(index, data));
+    })
+    .catch(() => generate(data));
 }
 
 function renderSearchResults() {

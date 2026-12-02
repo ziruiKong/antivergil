@@ -3774,7 +3774,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     const cleanQuery = String(query || "").replace(/\s+/g, " ").trim().slice(0, 220);
     if (!cleanQuery || !results) return null;
     const cacheKey = [
-      "antivergil-ai-search-overview",
+      "antivergil-ai-search-overview-v2",
       userScope,
       cleanQuery,
       results.sectionCount,
@@ -3795,6 +3795,7 @@ You are Antivergil's search-results overview.
 Use only the supplied verified search data. Never invent courses, instructors, meeting times, enrollment, prerequisites, or reviews.
 Return plain Markdown without code fences: one short summary paragraph, then at most 3 bullet points.
 Keep the total under 110 words. Use at most 3 bullets. Focus only on useful practical differences visible in the supplied results. Mention uncertainty when a field is missing.
+When instructorInsights is present, use teachingScore, reviewRating, reviewCount, and departmentRank to compare teachers. Label these as Antivergil teaching data and student review aggregates, not official university ratings.
 Answer in the same language as the user's query.
 Do not mention that you are an AI model.`,
       [{ role: "user", content: JSON.stringify({ query: cleanQuery, results }) }],
@@ -3806,7 +3807,7 @@ Do not mention that you are an AI model.`,
         officialRequestId: requestId,
       },
     );
-    const clean = String(text || "").trim().slice(0, 1400);
+    const clean = String(text || "").trim().slice(0, 1100);
     if (!clean) return null;
     try { sessionStorage.setItem(cacheKey, clean); } catch {}
     return { text: clean, cached: false };
