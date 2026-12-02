@@ -169,6 +169,7 @@
     hasServerKey: false,
     official: null,
     usage: null,
+    lastWebSearch: null,
     dailyUsage: [],
     lastFocus: null,
     pinned: false,
@@ -190,11 +191,11 @@
     apiSettings: "API settings",
     close: "Close assistant",
     attach: "Attach a file",
-    placeholder: "Write what you need…",
+    placeholder: "Ask anything, including current information…",
     inputLabel: "Ask Antivergil",
     send: "Send",
     open: "Open Antivergil assistant",
-    welcome: "I’m Antivergil AI. I can search courses, read your saved grades and GPA, plan schedules and calendar events, use Plaza, navigate the site, and customize its theme. Tell me what you want to accomplish.",
+    welcome: "I’m Antivergil AI. I can search courses, read your saved grades and GPA, plan schedules and calendar events, use Plaza, research current information on the live web, navigate the site, and customize its theme. Tell me what you want to accomplish.",
   };
 
   function assistantText() {
@@ -824,6 +825,7 @@
           "read saved completed courses, grades, credits, GPA, current schedules, and schedule history",
           "plan or update the course schedule and calendar",
           "read, publish, reply to, vote on, and manage Plaza discussions",
+          "research current external information on the live web and cite sources",
           "navigate the site and customize its visual theme",
         ],
         constraints: [
@@ -3848,6 +3850,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
           available: true,
         };
       }
+      if (result.web) state.lastWebSearch = result.web;
       return String(result.text || "");
     }
     let response;
@@ -3978,7 +3981,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       .slice(-4)
       .map((message) => message.content)
       .join(" ");
-    return /(联网|上网|网上搜|网页搜索|最新消息|实时信息|现在新闻|公告|教师主页|教授主页|个人主页|外部资料|外部评价|课程评价|教师评价|教授评价|政策更新|口碑|ratemyprofessor|search the web|web search|internet|online sources?|latest news|current news|official (?:website|page)|faculty (?:page|homepage|directory)|professor (?:page|homepage)|external reviews?|policy update)/i
+    return /(联网|上网|网上搜|网页搜索|最新|实时|现在|今天|最近|本周|本月|今年|当前|新闻|天气|汇率|价格|学费|截止日期|校历|放假|开学|排名|招生|录取|公告|教师主页|教授主页|个人主页|官网|网址|外部资料|外部评价|课程评价|教师评价|教授评价|政策更新|口碑|ratemyprofessor|search (?:the )?web|web search|internet|online sources?|latest|current|today|tonight|weather|exchange rate|tuition|deadline|academic calendar|ranking|admissions|official (?:website|page)|news|faculty (?:page|homepage|directory)|professor (?:page|homepage)|external reviews?|policy update)/i
       .test(`${latestUserText()} ${recentUserText}`);
   }
 
@@ -4074,9 +4077,14 @@ Do not mention that you are an AI model.`,
     const useWebSearch = shouldUseWebSearch();
     const useOfficial = state.settings.mode === "official";
     const notes = [];
+    state.lastWebSearch = null;
     let lastReply = { message: "", actions: [] };
     for (let step = 0; step < 4; step += 1) {
-      showActivity(step === 0 ? "Understanding the request and selecting site capabilities…" : "Reviewing verified site results…");
+      showActivity(step === 0 && useWebSearch
+        ? "Searching the live web and verifying sources…"
+        : step === 0
+          ? "Understanding the request and selecting site capabilities…"
+          : "Reviewing verified site results…");
       let raw;
       let attempt = 0;
       while (raw == null) {
@@ -4126,9 +4134,12 @@ Do not mention that you are an AI model.`,
       ].slice(-HISTORY_LIMIT);
     }
     hideActivity();
+    const webNote = state.lastWebSearch?.used
+      ? `Live web · ${Number(state.lastWebSearch.resultCount) || 0} source${Number(state.lastWebSearch.resultCount) === 1 ? "" : "s"} checked`
+      : "";
     return {
       message: lastReply.message || "I completed the site checks but could not form a final answer.",
-      actionNote: notes.filter(Boolean).slice(-3).join(" · "),
+      actionNote: [webNote, ...notes.filter(Boolean).slice(-3)].filter(Boolean).join(" · "),
     };
   }
 

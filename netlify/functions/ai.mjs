@@ -280,16 +280,36 @@ async function responseJson(response) {
 }
 
 function lastUserQuery(messages) {
-  return messages
+  const userMessages = messages
     .filter((message) => message.role === "user")
-    .slice(-3)
     .map((message) => typeof message.content === "string"
       ? message.content
       : (message.content || []).filter((part) => part.type === "text").map((part) => part.text).join(" "))
+    .map((text) => String(text || "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  return userMessages
+    .slice(-2)
     .join(" ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(-600);
+}
+
+function focusedWebQuery(query) {
+  const original = String(query || "").replace(/\s+/g, " ").trim();
+  if (!original) return "";
+  const cleaned = original
+    .replace(/\b(?:please|can you|could you|help me|for me)\b/gi, " ")
+    .replace(/^(?:请|麻烦|帮我|能不能|可以帮我|帮我查(?:一下)?|搜索一下|搜一下|查一下)\s*/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const subject = cleaned || original;
+  if (/columbia|barnard|antivergil/i.test(subject)) return subject.slice(-240);
+  if (/\b(?:course|catalog|professor|instructor|syllabus|semester|term|academic calendar)\b/i.test(subject)
+    || /课程|教授|教师|学期|校历|大纲|选课/.test(subject)) {
+    return `Columbia University ${subject}`.slice(-260);
+  }
+  return subject.slice(-240);
 }
 
 async function deepSeekWebSearch(apiKey, query) {
@@ -364,7 +384,7 @@ function publicHttpUrl(value) {
 }
 
 function searchNeeded(query) {
-  return /(联网|上网|网上搜|网页搜索|最新|实时|新闻|公告|官网|教师主页|教授主页|个人主页|外部资料|外部评价|课程评价|口碑|政策更新|search the web|web search|internet|online sources?|latest|current news|official (?:website|page)|faculty (?:page|homepage|directory)|professor (?:page|homepage)|external reviews?|policy update)/i
+  return /(联网|上网|网上搜|网页搜索|最新|实时|现在|今天|最近|本周|本月|今年|当前|新闻|天气|汇率|价格|学费|截止日期|校历|放假|开学|排名|招生|录取|公告|官网|主页|网址|外部资料|外部评价|课程评价|口碑|政策更新|search (?:the )?web|web search|internet|online sources?|latest|current|today|tonight|weather|exchange rate|tuition|deadline|academic calendar|ranking|admissions|official (?:website|page)|news|faculty (?:page|homepage|directory)|professor (?:page|homepage)|external reviews?|policy update)/i
     .test(String(query || ""));
 }
 
@@ -417,16 +437,43 @@ async function duckDuckGoSearch(query) {
   return results;
 }
 
+async function googleNewsSearch(query) {
+  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
+  const response = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0 Antivergil-Search/1.0", Accept: "application/rss+xml,text/xml" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error(`Google News search returned HTTP ${response.status}.`);
+  const xml = (await response.text()).slice(0, 500000);
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, 6).map((match) => {
+    const item = match[1];
+    const title = decodeHtml(item.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "");
+    const link = decodeHtml(item.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || "");
+    const description = decodeHtml(item.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || "");
+    return { title, url: link, site_name: publicHttpUrl(link)?.hostname || "", summary: description, content: description };
+  }).filter((item) => item.title && publicHttpUrl(item.url));
+}
+
 async function publicWebSearch(query) {
-  const searches = [bingRssSearch, duckDuckGoSearch].map((search) =>
-    search(query)
-      .then((results) => results.length ? results : Promise.reject(new Error("No results")))
-      .catch(() => Promise.reject(new Error("No results"))));
-  try {
-    return await Promise.any(searches);
-  } catch {
-    return [];
+  const settled = await Promise.allSettled([
+    bingRssSearch(query),
+    duckDuckGoSearch(query),
+    googleNewsSearch(query),
+  ]);
+  const merged = [];
+  const seen = new Set();
+  for (const item of settled) {
+    if (item.status !== "fulfilled" || !Array.isArray(item.value)) continue;
+    for (const result of item.value) {
+      const key = String(result?.url || "").replace(/#.*$/, "");
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(result);
+      if (merged.length >= 8) break;
+    }
+    if (merged.length >= 8) break;
   }
+  return merged;
 }
 
 async function publicFetchUrl(url) {
@@ -488,9 +535,11 @@ async function deepSeekFetchUrl(apiKey, url) {
   };
 }
 
-function webSearchContext(results) {
-  if (!results.length) return "\n\nLIVE WEB SEARCH RESULTS:\nNo results were found.";
-  return `\n\nLIVE WEB SEARCH RESULTS (use these as external evidence and cite their URLs):\n${JSON.stringify(
+function webSearchContext(results, query = "") {
+  if (!results.length) {
+    return `\n\nLIVE WEB SEARCH RESULTS${query ? ` FOR "${query}"` : ""}:\nNo results were found.`;
+  }
+  return `\n\nLIVE WEB SEARCH RESULTS${query ? ` FOR "${query}"` : ""} (use these as external evidence and cite their URLs):\n${JSON.stringify(
     results.map((result) => ({
       title: result.title,
       url: result.url,
@@ -927,14 +976,16 @@ export default async function ai(request) {
       }
     }
     const latestQuery = lastUserQuery(messages);
+    let webSearchMeta = { used: false, query: "", resultCount: 0 };
     if (allowWebSearch && (body?.useWebSearch === true || searchNeeded(latestQuery))) {
-      const query = latestQuery;
+      const query = focusedWebQuery(latestQuery);
       if (query) {
         let searchResults = await publicWebSearch(query);
         if (!searchResults.length && providerId === "deepseek") {
           searchResults = await deepSeekWebSearch(apiKey, query).catch(() => []);
         }
-        externalContext += webSearchContext(searchResults);
+        webSearchMeta = { used: true, query, resultCount: searchResults.length };
+        externalContext += webSearchContext(searchResults, query);
       }
     }
     const result = await callProvider(
@@ -994,6 +1045,7 @@ export default async function ai(request) {
           costPoints: action === "chat" ? 1 : 0,
         },
       } : {}),
+      web: webSearchMeta,
     });
   } catch (error) {
     if (error instanceof SyntaxError) return send({ error: "Invalid JSON." }, 400);

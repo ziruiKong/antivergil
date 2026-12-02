@@ -1826,36 +1826,52 @@ function sortCourses(list) {
 
 const COURSE_SEARCH_CONCEPTS = [
   {
+    id: "hci",
+    departmentCodes: ["COMS"],
     triggers: ["hci", "human computer interaction", "human-computer interaction", "ux", "user experience", "usability", "interaction design", "人机交互", "用户体验", "界面设计"],
     expansions: ["human computer interaction", "interaction", "interface", "usability", "user experience", "ux", "prototyp", "design"],
   },
   {
+    id: "ai",
+    departmentCodes: ["COMS", "STAT", "QMSS", "IEOR"],
     triggers: ["ai", "artificial intelligence", "machine learning", "ml", "deep learning", "人工智能", "机器学习", "深度学习"],
-    expansions: ["artificial intelligence", "machine learning", "deep learning", "neural", "model", "intelligent"],
+    expansions: ["artificial intelligence", "machine learning", "deep learning", "neural", "statistical learning"],
   },
   {
+    id: "computer-science",
+    departmentCodes: ["COMS"],
     triggers: ["cs", "computer science", "computing", "software engineering", "计算机科学", "软件工程", "编程"],
-    expansions: ["computer science", "computing", "software", "programming", "algorithm", "systems"],
+    expansions: ["computer science", "computing", "software", "programming", "algorithm", "computational"],
   },
   {
+    id: "cognitive-science",
+    departmentCodes: ["PSYC", "COGS", "NSBV"],
     triggers: ["cognitive science", "cogs", "cognition", "认知科学", "认知", "心理学"],
-    expansions: ["cognitive", "cognition", "psychology", "behavior", "neuroscience", "language"],
+    expansions: ["cognitive", "cognition", "psychology", "neuroscience"],
   },
   {
+    id: "data-science",
+    departmentCodes: ["STAT", "QMSS", "COMS", "IEOR"],
     triggers: ["data", "data science", "analytics", "statistics", "数据", "数据科学", "数据分析", "统计", "定量"],
     expansions: ["data", "analytics", "statistics", "statistical", "quantitative", "modeling"],
   },
   {
+    id: "finance",
+    departmentCodes: ["FINC", "ECON", "IEOR", "ACCT", "BUSI"],
     triggers: ["finance", "financial", "fintech", "金融", "财务", "投资", "估值"],
     expansions: ["finance", "financial", "market", "investment", "valuation", "risk"],
   },
   {
+    id: "accounting",
+    departmentCodes: ["ACCT", "BUSI"],
     triggers: ["accounting", "accountancy", "会计", "会计学", "财会", "审计", "税务"],
     expansions: ["accounting", "accountancy", "audit", "tax", "financial reporting", "assurance"],
   },
   {
+    id: "design",
+    departmentCodes: ["ARCH", "COMS", "VIAR"],
     triggers: ["design", "prototype", "prototyping", "设计", "原型", "产品设计"],
-    expansions: ["design", "prototyp", "studio", "visual", "product", "interface"],
+    expansions: ["design", "prototyp", "interface"],
   },
   {
     id: "music",
@@ -1871,46 +1887,195 @@ const COURSE_SEARCH_CONCEPTS = [
     expansions: ["creative", "storytelling", "fiction", "film", "cinema", "music", "theater", "theatre", "art", "design", "media", "culture", "recreation", "sport"],
   },
   {
+    id: "public-policy",
+    departmentCodes: ["POLS", "INAF", "PUAF", "URBS"],
     triggers: ["policy", "public policy", "政策", "公共政策", "治理"],
     expansions: ["policy", "governance", "public affairs", "regulation"],
   },
   {
+    id: "climate",
+    departmentCodes: ["EESC", "EAEE", "SDEV", "EEEB"],
     triggers: ["climate", "environment", "sustainability", "气候", "环境", "可持续"],
     expansions: ["climate", "environment", "sustainability", "energy", "ecology"],
   },
   {
+    id: "data-visualization",
+    departmentCodes: ["QMSS", "STAT", "COMS", "ARCH"],
     triggers: ["data visualization", "visualization", "visual analytics", "数据可视化", "可视化"],
     expansions: ["data visualization", "visualization", "visual analytics"],
   },
   {
+    id: "social-network-analysis",
+    departmentCodes: ["QMSS", "SOCI", "STAT", "COMS"],
     triggers: ["social network analysis", "social networks", "社会网络分析", "社交网络分析", "网络分析"],
     expansions: ["social network", "social networks", "network analysis", "graph", "networks"],
   },
   {
+    id: "bayesian",
+    departmentCodes: ["STAT", "QMSS"],
     triggers: ["bayesian statistics", "bayesian", "贝叶斯统计", "贝叶斯"],
     expansions: ["bayesian", "probability", "statistics", "statistical"],
   },
   {
+    id: "nlp",
+    departmentCodes: ["COMS", "LING", "QMSS"],
     triggers: ["natural language processing", "nlp", "自然语言处理", "自然语言"],
     expansions: ["natural language", "language processing", "linguistics", "nlp"],
   },
   {
+    id: "causal-inference",
+    departmentCodes: ["STAT", "QMSS", "EPID", "SOCI"],
     triggers: ["causal inference", "因果推断", "因果分析"],
     expansions: ["causal inference", "causal", "inference", "statistics"],
   },
   {
+    id: "financial-engineering",
+    departmentCodes: ["IEOR"],
     triggers: ["financial engineering", "金融工程"],
     expansions: ["financial engineering", "finance", "financial", "quantitative"],
   },
   {
+    id: "operations-research",
+    departmentCodes: ["IEOR"],
     triggers: ["operations research", "运筹学"],
     expansions: ["operations research", "optimization", "stochastic", "simulation"],
   },
   {
+    id: "probability",
+    departmentCodes: ["STAT", "MATH", "IEOR"],
     triggers: ["probability", "概率", "概率论"],
     expansions: ["probability", "statistics", "statistical", "stochastic"],
   },
 ];
+
+COURSE_SEARCH_CONCEPTS.push(
+  {
+    id: "economics",
+    departmentCodes: ["ECON"],
+    triggers: ["economics", "economic", "economy", "microeconomics", "macroeconomics", "econometrics", "经济", "经济学", "微观经济", "宏观经济", "计量经济"],
+    expansions: ["economics", "economic", "economy", "microeconomics", "macroeconomics", "econometrics"],
+  },
+  {
+    id: "psychology",
+    departmentCodes: ["PSYC", "COGS"],
+    triggers: ["psychology", "psychological", "behavioral science", "心理", "心理学", "行为科学"],
+    expansions: ["psychology", "psychological", "behavioral", "behavior", "cognition"],
+  },
+  {
+    id: "sociology",
+    departmentCodes: ["SOCI"],
+    triggers: ["sociology", "sociological", "社会学", "社会研究"],
+    expansions: ["sociology", "sociological", "society", "social theory", "social research"],
+  },
+  {
+    id: "political-science",
+    departmentCodes: ["POLS", "INAF", "PUAF"],
+    triggers: ["political science", "politics", "government", "international affairs", "政治", "政治学", "国际关系", "政府"],
+    expansions: ["political science", "politics", "political", "government", "international affairs", "public affairs"],
+  },
+  {
+    id: "history",
+    departmentCodes: ["HIST"],
+    triggers: ["history", "historical", "历史", "历史学"],
+    expansions: ["history", "historical", "archive", "archives", "empire"],
+  },
+  {
+    id: "philosophy",
+    departmentCodes: ["PHIL"],
+    triggers: ["philosophy", "philosophical", "哲学"],
+    expansions: ["philosophy", "philosophical", "ethics", "metaphysics", "epistemology"],
+  },
+  {
+    id: "literature-writing",
+    departmentCodes: ["ENGL", "CLEN", "CLLN", "WRIT"],
+    triggers: ["literature", "literary", "writing", "creative writing", "fiction", "poetry", "文学", "写作", "创意写作", "小说", "诗歌"],
+    expansions: ["literature", "literary", "writing", "fiction", "poetry", "novel", "narrative", "creative writing"],
+  },
+  {
+    id: "art-history",
+    departmentCodes: ["AHIS", "VIAR"],
+    triggers: ["art history", "art", "visual art", "visual arts", "艺术史", "艺术", "视觉艺术", "美术"],
+    expansions: ["art history", "art", "visual art", "painting", "sculpture", "museum"],
+  },
+  {
+    id: "film",
+    departmentCodes: ["FILM", "EAAS", "JPNS"],
+    triggers: ["film", "cinema", "movie", "movies", "电影", "影片", "影视"],
+    expansions: ["film", "cinema", "movie", "screen", "documentary"],
+  },
+  {
+    id: "theater",
+    departmentCodes: ["THTR", "EAAS"],
+    triggers: ["theater", "theatre", "drama", "performance", "戏剧", "剧场", "表演"],
+    expansions: ["theater", "theatre", "drama", "performance", "acting", "stage"],
+  },
+  {
+    id: "media-journalism",
+    departmentCodes: ["JOUR", "MDES", "COMS"],
+    triggers: ["media", "journalism", "communication", "新闻", "传媒", "媒体", "传播"],
+    expansions: ["media", "journalism", "communication", "reporting", "press", "digital media"],
+  },
+  {
+    id: "law",
+    departmentCodes: ["LAW"],
+    triggers: ["law", "legal", "法律", "法学", "司法"],
+    expansions: ["law", "legal", "constitutional", "regulation", "rights"],
+  },
+  {
+    id: "public-health",
+    departmentCodes: ["PUBH", "EPID", "NUTR"],
+    triggers: ["public health", "health", "epidemiology", "公共卫生", "健康", "流行病"],
+    expansions: ["public health", "health", "epidemiology", "nutrition", "global health", "policy"],
+  },
+  {
+    id: "biology",
+    departmentCodes: ["BIOL", "EEEB"],
+    triggers: ["biology", "biological", "生命科学", "生物", "生物学"],
+    expansions: ["biology", "biological", "cell", "genetics", "ecology", "organism"],
+  },
+  {
+    id: "chemistry",
+    departmentCodes: ["CHEM"],
+    triggers: ["chemistry", "chemical", "化学"],
+    expansions: ["chemistry", "chemical", "molecule", "organic", "physical chemistry"],
+  },
+  {
+    id: "physics",
+    departmentCodes: ["PHYS", "ASTR"],
+    triggers: ["physics", "astronomy", "astrophysics", "物理", "物理學", "天文", "天体物理"],
+    expansions: ["physics", "astronomy", "astrophysics", "quantum", "mechanics", "cosmology"],
+  },
+  {
+    id: "mathematics",
+    departmentCodes: ["MATH"],
+    triggers: ["mathematics", "mathematical", "math", "数学", "数学课"],
+    expansions: ["mathematics", "mathematical", "math", "algebra", "geometry"],
+  },
+  {
+    id: "engineering",
+    departmentCodes: ["IEOR", "COMS", "APMA", "BMEN", "CHEN", "ELEN", "MECE"],
+    triggers: ["engineering", "engineer", "工程", "工科"],
+    expansions: ["engineering", "mechanical", "electrical", "biomedical", "civil", "optimization"],
+  },
+  {
+    id: "architecture",
+    departmentCodes: ["ARCH"],
+    triggers: ["architecture", "architectural", "建筑", "建筑学"],
+    expansions: ["architecture", "architectural", "urban design", "built environment"],
+  },
+  {
+    id: "business",
+    departmentCodes: ["BUSI", "FINC", "ACCT", "BUEC"],
+    triggers: ["business", "management", "marketing", "entrepreneurship", "商科", "商业", "管理", "营销", "创业"],
+    expansions: ["business", "management", "marketing", "entrepreneurship", "strategy", "leadership"],
+  },
+  {
+    id: "east-asian-studies",
+    departmentCodes: ["EAAS", "EALC", "CHIN", "JPNS", "KORN"],
+    triggers: ["east asian studies", "east asia", "china studies", "japan studies", "korea studies", "东亚研究", "中国研究", "日本研究", "韩国研究", "东亚"],
+    expansions: ["east asian", "china", "chinese", "japan", "japanese", "korea", "korean"],
+  },
+);
 
 function courseSearchText(value) {
   return String(value || "").normalize("NFKD").toLowerCase()
@@ -1941,15 +2106,38 @@ function fuzzyWordMatch(term, haystack) {
     word.length >= 4 && (word.startsWith(term.slice(0, prefixLength)) || courseSearchDistance(word, term) <= 1));
 }
 
+function courseTriggerMatches(normalized, trigger) {
+  const term = courseSearchText(trigger);
+  if (!term) return false;
+  if (/[\p{Script=Han}]/u.test(term) || term.includes(" ")) return normalized.includes(term);
+  if (term.length <= 3) {
+    return normalized.split(/\s+/).some((word) => word === term || word === `${term}s`);
+  }
+  return normalized.includes(term);
+}
+
+function focusedCourseSearchQuery(query) {
+  const normalized = courseSearchText(query);
+  const focused = normalized
+    .replace(/\b(?:please|show me|find(?: me)?|looking for|i want|i need|recommend(?: me)?|suggest(?: me)?)\b/gi, " ")
+    .replace(/^(?:请|麻烦|帮我|我想要|我想选|我想|想找|想选|找几个|介绍几个|推荐一些|推荐几门|推荐|有没有|有哪些)\s*/, "")
+    .replace(/(?:适合我的|适合)$/, "")
+    .replace(/(?:\b(?:courses?|classes?)\b|(?:课程|课))$/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return focused.length >= 2 ? focused : normalized;
+}
+
 function courseSearchPlan(query) {
   const normalized = courseSearchText(query);
-  const terms = new Set(normalized.split(/\s+/).filter(Boolean));
+  const focused = focusedCourseSearchQuery(query);
+  const terms = new Set(focused.split(/\s+/).filter(Boolean));
   const matches = COURSE_SEARCH_CONCEPTS
     .map((concept) => ({
       concept,
       triggerLength: Math.max(0, ...concept.triggers
         .map((trigger) => courseSearchText(trigger))
-        .filter((trigger) => trigger && (normalized === trigger || normalized.includes(trigger)))
+        .filter((trigger) => trigger && courseTriggerMatches(focused, trigger))
         .map((trigger) => trigger.length)),
     }))
     .filter((match) => match.triggerLength > 0);
@@ -1993,20 +2181,57 @@ function scoreFuzzyCourse(record, terms, phrase, departmentCodes = []) {
   const description = courseSearchText(record.desc || record.section?.desc || "");
   const deptCode = String(record.deptCode || record.section?.deptCode || "").toUpperCase();
   let score = 0;
-  if (phrase && title.includes(phrase)) score += 120;
-  if (phrase && code.includes(phrase)) score += 140;
-  if (phrase && description.includes(phrase)) score += 45;
-  if (departmentCodes.includes(deptCode)) score += 55;
-  for (const term of terms) {
-    if (courseTextHasTerm(title, term)) score += 38;
-    if (courseTextHasTerm(code, term)) score += 34;
-    if (courseTextHasTerm(department, term)) score += 22;
-    if (courseTextHasTerm(instructor, term)) score += 16;
-    if (courseTextHasTerm(description, term)) score += 13;
-    else if (fuzzyWordMatch(term, title)) score += 18;
-    else if (fuzzyWordMatch(term, description)) score += 7;
+  let titleHits = 0;
+  let descriptionHits = 0;
+  let strongMatch = false;
+  if (phrase && title.includes(phrase)) {
+    score += 120;
+    titleHits += 1;
+    strongMatch = true;
   }
-  return score;
+  if (phrase && code.includes(phrase)) {
+    score += 140;
+    strongMatch = true;
+  }
+  if (phrase && description.includes(phrase)) {
+    score += 45;
+    descriptionHits += 1;
+  }
+  for (const term of terms) {
+    if (phrase && term === phrase) continue;
+    if (courseTextHasTerm(title, term)) {
+      score += 38;
+      titleHits += 1;
+      strongMatch = true;
+    }
+    if (courseTextHasTerm(code, term)) {
+      score += 34;
+      strongMatch = true;
+    }
+    if (courseTextHasTerm(department, term)) {
+      score += 22;
+      strongMatch = true;
+    }
+    if (courseTextHasTerm(instructor, term)) {
+      score += 16;
+      strongMatch = true;
+    }
+    if (courseTextHasTerm(description, term)) {
+      score += 13;
+      descriptionHits += 1;
+    } else if (fuzzyWordMatch(term, title)) {
+      score += 18;
+      titleHits += 1;
+      strongMatch = true;
+    } else if (fuzzyWordMatch(term, description)) {
+      score += 7;
+      descriptionHits += 1;
+    }
+  }
+  if (score > 0 && departmentCodes.includes(deptCode)) score += 55;
+  if (titleHits > 1) score += Math.min(48, (titleHits - 1) * 12);
+  if (descriptionHits > 2) score += Math.min(24, (descriptionHits - 2) * 6);
+  return { score, strongMatch, descriptionHits };
 }
 
 function fuzzyCourseRanking(records, query, limit = Infinity) {
@@ -2014,8 +2239,8 @@ function fuzzyCourseRanking(records, query, limit = Infinity) {
   if (!phrase) return records.slice(0, limit);
   const plan = courseSearchPlan(query);
   return records
-    .map((record) => ({ record, score: scoreFuzzyCourse(record, plan.terms, phrase, plan.departmentCodes) }))
-    .filter((item) => item.score > 0)
+    .map((record) => ({ record, ...scoreFuzzyCourse(record, plan.terms, phrase, plan.departmentCodes) }))
+    .filter((item) => item.score > 0 && (item.strongMatch || item.descriptionHits >= 2))
     .sort((a, b) => b.score - a.score || a.record.code.localeCompare(b.record.code))
     .slice(0, limit)
     .map((item) => item.record);
@@ -10430,6 +10655,8 @@ function editDistance(a, b) {
 
 function tokenMatches(token, hay, words) {
   if (!token) return false;
+  if (/[\p{Script=Han}]/u.test(token) || token.includes(" ")) return hay.includes(token);
+  if (token.length <= 3) return words.some((word) => word === token || word === `${token}s`);
   if (hay.includes(token)) return true;
   if (token.length < 4) return false;
   const maxD = token.length >= 7 ? 2 : 1;
@@ -10439,8 +10666,9 @@ function tokenMatches(token, hay, words) {
 function searchSuggestions(query) {
   const q = normalizeSearchText(query);
   if (!q) return { courses: [], departments: [], instructors: [] };
-  const qTokens = q.split(" ").filter(Boolean);
-  const qCompact = q.replace(/\s+/g, "");
+  const focused = focusedCourseSearchQuery(query);
+  const qTokens = focused.split(" ").filter(Boolean);
+  const qCompact = focused.replace(/\s+/g, "");
   const expandedTerms = expandedCourseSearch(query);
   const sections = getSections();
   const courses = new Map();
@@ -10449,11 +10677,18 @@ function searchSuggestions(query) {
   for (const c of sections) {
     let info = courses.get(c.code);
     if (!info) {
-      info = { code: c.code, title: c.title, sectionId: (c.section && c.section.classId) || "" };
+      info = {
+        code: c.code,
+        title: c.title,
+        sectionId: (c.section && c.section.classId) || "",
+        department: `${c.deptCode || ""} ${c.dept || ""}`.trim(),
+        instructor: "",
+      };
       courses.set(c.code, info);
     }
     const inst = c.section && c.section.instructor;
     if (inst) {
+      if (!info.instructor && inst !== "Staff") info.instructor = inst;
       const current = instructors.get(inst) || { name: inst, sections: 0, departments: new Set() };
       current.sections++;
       current.departments.add(c.deptCode);
@@ -10469,16 +10704,22 @@ function searchSuggestions(query) {
   for (const info of courses.values()) {
     const codeN = normalizeSearchText(info.code);
     const titleN = normalizeSearchText(info.title);
-    const hay = `${codeN} ${titleN}`;
+    const deptN = normalizeSearchText(info.department);
+    const instructorN = normalizeSearchText(info.instructor);
+    const hay = `${codeN} ${titleN} ${deptN} ${instructorN}`;
     const words = hay.split(" ").filter(Boolean);
     const codeCompact = codeN.replace(/\s+/g, "");
     let score = -1;
-    if (codeN.startsWith(q) || codeCompact.startsWith(qCompact)) score = 0;
-    else if (codeN.includes(q) || codeCompact.includes(qCompact)) score = 1;
-    else if (titleN.startsWith(q)) score = 2;
-    else if (titleN.includes(q)) score = 3;
+    if (codeN.startsWith(focused) || codeCompact.startsWith(qCompact)) score = 0;
+    else if (codeN.includes(focused) || codeCompact.includes(qCompact)) score = 1;
+    else if (titleN.startsWith(focused)) score = 2;
+    else if (titleN.includes(focused)) score = 3;
     else if (qTokens.every((t) => tokenMatches(t, hay, words))) score = 4;
-    else if (expandedTerms.some((term) => titleN.includes(term) || fuzzyWordMatch(term, titleN))) score = 4;
+    else if (expandedTerms.some((term) =>
+      courseTextHasTerm(titleN, term)
+      || courseTextHasTerm(deptN, term)
+      || courseTextHasTerm(instructorN, term)
+      || fuzzyWordMatch(term, titleN))) score = 4;
     if (score >= 0) courseOut.push({ type: "course", label: info.code, sub: info.title, value: info.code, sectionId: info.sectionId, score });
   }
   const departmentOut = [];
@@ -10524,7 +10765,11 @@ function searchSuggestions(query) {
 
 function isAiAssistedSearchQuery(query) {
   const text = String(query || "").trim();
-  return text.length >= 2 && /[\p{Script=Han}]/u.test(text);
+  if (text.length >= 2 && /[\p{Script=Han}]/u.test(text)) return true;
+  const normalized = normalizeSearchText(text);
+  const words = normalized.split(" ").filter(Boolean);
+  return words.length >= 3
+    || /\b(?:recommend|suggest|looking for|fun|interesting|easy|best|good|without|morning|afternoon|evening|online)\b/i.test(text);
 }
 
 function runAiSearch(query) {
