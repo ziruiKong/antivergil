@@ -10283,7 +10283,10 @@ let suggestItems = [];
 let suggestActive = -1;
 
 function normalizeSearchText(s) {
-  return String(s || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  return String(s || "").normalize("NFKD").toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function isSubsequence(needle, haystack) {
