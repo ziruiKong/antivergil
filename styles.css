@@ -23549,11 +23549,42 @@ body[data-view="community"] #community-enrollment-root {
   width: 100%;
 }
 
+.enrollment-sidebar-snapshot {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid rgba(42, 43, 37, 0.09);
+}
+
+.enrollment-sidebar-snapshot > span {
+  color: #7a7d75;
+  font: 650 8px/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.enrollment-sidebar-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.enrollment-sidebar-stats > * {
+  min-width: 0;
+  padding: 9px 8px;
+  border-radius: 8px;
+  background: #e5e4de;
+  box-shadow:
+    inset 2px 2px 5px rgba(42, 43, 37, 0.045),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.72);
+}
+
 .enrollment-content {
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
-  padding: 16px 20px 24px;
+  padding: 8px 20px 24px;
   overflow-y: auto;
   background: var(--sa-bg);
   scrollbar-width: none;

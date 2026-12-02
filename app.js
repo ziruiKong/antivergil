@@ -1040,6 +1040,10 @@ function mountCommunityEnrollment() {
         <p>Rank sections by enrollment or drop-off, then narrow the list.</p>
       </div>
       <div class="enrollment-sidebar-controls"></div>
+      <div class="enrollment-sidebar-snapshot">
+        <span>Live snapshot</span>
+        <div class="enrollment-sidebar-stats"></div>
+      </div>
     </aside>
     <button class="enrollment-sidebar-toggle" type="button" data-enrollment-sidebar-toggle aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5"/></svg></button>
     <section class="enrollment-content"></section>
@@ -1067,6 +1071,21 @@ function mountCommunityEnrollment() {
   });
 }
 
+function arrangeEnrollmentSidebar() {
+  const root = $("#community-enrollment-root");
+  if (!root) return;
+  const source = root.querySelector(".daily-stats.analysis-total-stats");
+  const target = root.querySelector(".enrollment-sidebar-stats");
+  if (!source || !target) return;
+  target.replaceChildren(...[...source.children].map((node) => {
+    const clone = node.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.querySelectorAll("[id]").forEach((child) => child.removeAttribute("id"));
+    clone.classList.add("enrollment-sidebar-stat");
+    return clone;
+  }));
+}
+
 function setCommunityMode(mode) {
   communityMode = ["plaza", "enrollment"].includes(mode) ? mode : "messages";
   const messages = $("#community-chat-root");
@@ -1087,6 +1106,7 @@ function setCommunityMode(mode) {
     document.querySelectorAll("#community-plaza-root dialog[open]").forEach((dialog) => dialog.close());
   }
   if (communityMode === "enrollment") renderAnalysis();
+  if (communityMode === "enrollment") requestAnimationFrame(arrangeEnrollmentSidebar);
 }
 
 function changeCommunityMode(mode) {
