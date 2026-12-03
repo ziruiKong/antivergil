@@ -10815,9 +10815,7 @@ function pointsPageMarkup({
       ? `<p class="points-shop-status">Checkout cancelled. No charge was made.</p>`
       : billingError
         ? `<p class="points-shop-status is-error">${esc(billingError)}</p>`
-        : !configured && billing
-          ? `<p class="points-shop-status">Checkout is not enabled yet. No payment can be started.</p>`
-          : "";
+        : "";
   return `<section class="points-workspace">
     <header class="points-hero">
       <div class="points-heading"><h1>Points</h1></div>
@@ -10837,7 +10835,7 @@ function pointsPageMarkup({
           <span>Official AI balance</span>
           <h2 id="points-shop-title">Add points</h2>
         </div>
-        <p>One point powers one Official AI message. Purchased points are stored in your account, and spending them does not lower your lifetime rank.</p>
+        <p>One point powers one Official AI message. Purchased points are stored in your account; Stripe handles payment and Antivergil never receives your card details.</p>
       </header>
       ${shopPacks
         ? `<div class="points-pack-grid">${shopPacks}</div>`
@@ -10845,7 +10843,6 @@ function pointsPageMarkup({
           ? '<div class="points-shop-unavailable">Point packages are unavailable right now.</div>'
           : '<div class="points-shop-loading">Loading available point packages…</div>'}
       ${shopStatus}
-      <small class="points-shop-note">Secure payment is handled by Stripe. Antivergil never receives your card details.</small>
     </section>
     <div class="points-content">
       <section class="points-activity">

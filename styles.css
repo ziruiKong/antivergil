@@ -18971,8 +18971,8 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
 
 .points-shop {
   display: grid;
-  gap: 15px;
-  padding: 22px;
+  gap: 10px;
+  padding: 16px 20px;
   border-radius: 4px;
   background: #eeeee8;
 }
@@ -19019,7 +19019,7 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
   grid-template-rows: auto auto auto;
   gap: 2px 14px;
   min-width: 0;
-  padding: 17px 18px;
+  padding: 11px 14px;
   border: 1px solid rgba(36, 36, 34, .2);
   border-radius: 4px;
   background: rgba(255, 255, 255, .56);
@@ -19047,9 +19047,9 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
 
 .points-pack > b {
   grid-column: 1;
-  margin-top: 6px;
+  margin-top: 4px;
   color: var(--sa-ink);
-  font: 680 32px/.95 var(--font);
+  font: 680 27px/.95 var(--font);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.055em;
 }
@@ -19071,8 +19071,8 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
 
 .points-pack > em {
   grid-column: 1 / -1;
-  margin-top: 13px;
-  padding-top: 9px;
+  margin-top: 7px;
+  padding-top: 6px;
   border-top: 1px solid rgba(36, 36, 34, .12);
   color: #676961;
   font: 500 10px/1.25 var(--font);
