@@ -19448,73 +19448,7 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
 
 .pricing-page {
   gap: 0;
-}
-
-.recharge-toolbar {
-  display: flex;
-  min-height: 58px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  border-bottom: 1px solid #deddd8;
-}
-
-.recharge-back {
-  display: inline-grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--sa-ink);
-  font: 500 26px/1 Georgia, "Times New Roman", serif;
-  text-decoration: none;
-}
-
-.recharge-back:hover,
-.recharge-back:focus-visible {
-  outline: none;
-  background: #f1f0eb;
-}
-
-.recharge-balance-pill {
-  color: #777970;
-  font: 500 11px/1.2 var(--font);
-}
-
-.recharge-balance-pill b {
-  color: var(--sa-ink);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-.recharge-intro {
-  width: min(780px, 100%);
-  margin: 0 auto;
-  padding: 54px 20px 32px;
-  text-align: center;
-}
-
-.recharge-intro > span {
-  display: block;
-  margin-bottom: 10px;
-  color: #777970;
-  font: 600 10px/1 var(--font);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-.recharge-intro h1 {
-  margin: 0;
-  color: var(--sa-ink);
-  font: 500 clamp(38px, 4.4vw, 60px)/1.04 Georgia, "Times New Roman", serif;
-  letter-spacing: -.045em;
-}
-
-.recharge-intro p {
-  max-width: 620px;
-  margin: 14px auto 0;
-  color: #5f625b;
-  font: 400 14px/1.55 var(--font);
+  padding-top: 28px;
 }
 
 .pricing-page .recharge-membership {
@@ -19718,10 +19652,7 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
     width: 100%;
     padding: 0 14px 34px;
   }
-  .recharge-toolbar { min-height: 50px; }
-  .recharge-intro { padding: 38px 6px 26px; }
-  .recharge-intro h1 { font-size: 38px; }
-  .recharge-intro p { font-size: 12px; }
+  .pricing-page { padding-top: 18px; }
   .pricing-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .pricing-card { min-height: 0; padding: 23px 21px 21px; }
   .pricing-card-copy { min-height: 0; }

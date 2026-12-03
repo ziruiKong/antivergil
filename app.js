@@ -10946,7 +10946,6 @@ function pointsPageMarkup({
 }
 
 function rechargePageMarkup({
-  balance = null,
   billing = null,
   billingError = "",
   checkoutStatus = "",
@@ -10967,15 +10966,6 @@ function rechargePageMarkup({
     <button type="button" data-manage-subscription>Manage membership</button>
   </div>` : "";
   return `<section class="recharge-workspace pricing-page">
-    <nav class="recharge-toolbar" aria-label="Points navigation">
-      <a class="recharge-back" href="/points/" aria-label="Back to Points">←</a>
-      <span class="recharge-balance-pill">Balance <b>${balance == null ? "—" : Number(balance).toLocaleString("en-US")}</b> points</span>
-    </nav>
-    <header class="recharge-intro">
-      <span>Official AI plans</span>
-      <h1>Plans that grow with you</h1>
-      <p>Choose a one-time balance or a monthly membership for 2,000 points every billing cycle.</p>
-    </header>
     ${membershipNotice}
     <section class="pricing-panel" aria-label="Official AI plans">
       ${pointsShopMarkup({ billing, billingError, checkoutStatus, subscription })}
@@ -11125,7 +11115,6 @@ async function renderRechargePage() {
     ]);
     if (billingResult.status !== "fulfilled") throw billingResult.reason;
     host.innerHTML = rechargePageMarkup({
-      balance: pointsResult.status === "fulfilled" ? Number(pointsResult.value?.points) || 0 : null,
       billing: billingResult.value,
       checkoutStatus,
       subscription: pointsResult.status === "fulfilled" ? pointsResult.value?.subscription || null : null,
