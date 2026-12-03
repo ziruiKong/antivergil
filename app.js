@@ -11976,7 +11976,14 @@ function enableTicketGrab(list) {
     const ticket = event.target.closest(".course-card");
     if (!ticket || ticket.classList.contains("ticket-returning")) return;
     const pointerId = event.pointerId;
-    hold = { ticket, pointerId, x: event.clientX, y: event.clientY, grabbed: false };
+    hold = {
+      ticket,
+      pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      browseLeft: document.querySelector("#view-browse")?.getBoundingClientRect().left ?? 0,
+      grabbed: false
+    };
     hold.timer = setTimeout(() => {
       if (hold?.pointerId !== pointerId) return;
       hold.ready = true;
@@ -12009,8 +12016,9 @@ function enableTicketGrab(list) {
       hold.ticket.style.setProperty("--tear-direction", tearAngle + "deg");
       hold.ticket.classList.add("ticket-loose");
     }
-    const travel = hold.loose ? 1 : 0.16;
-    hold.ticket.style.setProperty("--grab-x", dx * travel + "px");
+    const browse = document.querySelector("#view-browse");
+    const browseShift = browse ? browse.getBoundingClientRect().left - hold.browseLeft : 0;
+    hold.ticket.style.setProperty("--grab-x", (dx - browseShift) + "px");
     hold.ticket.style.setProperty("--grab-y", dy * travel + "px");
     const slot = document.querySelector("#validator-slot");
     if (slot) {

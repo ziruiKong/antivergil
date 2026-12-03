@@ -26150,7 +26150,8 @@ body.validator-open #course-list { transform:none !important; transition:none !i
 #view-browse::before { inset:-12px 0 0 -78px; }
 body.validator-open #view-browse { transform:translateX(34vw); }
 @media (max-width:700px) {
-  body.validator-open #view-browse { transform:translateX(83vw); }
+  .course-validator { left:3vw; width:44vw; min-width:0; max-width:none; }
+  body.validator-open #view-browse { transform:translateX(50vw); }
   body.validator-open #course-list { transform:none !important; }
 }
 @media (prefers-reduced-motion:reduce) { #view-browse { transition:none; } }
