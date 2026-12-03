@@ -26409,3 +26409,19 @@ body[data-view="browse"] #course-validator {
 #validator-panel {
   height:min(var(--case-room,72dvh),calc((var(--feed-width,31vw) + 48px) * 1.58));
 }
+/* Keep the Community mode switch aligned with the responsive Plaza rail. */
+body[data-view="community"][data-community-mode="plaza"] .community-app > .community-mode-tabs {
+  width: clamp(220px, 22%, 260px);
+}
+
+@media (max-width: 780px) {
+  body[data-view="community"][data-community-mode="plaza"] .community-app > .community-mode-tabs {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Keep the course feed visually separated from the search divider. */
+body[data-view="browse"] #view-browse #course-list {
+  padding-top: 24px !important;
+}
