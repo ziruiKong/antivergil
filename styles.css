@@ -19777,13 +19777,17 @@ body.auth-authenticated[data-view="recharge"] .pricing-page {
 body.auth-authenticated[data-view="recharge"] .pricing-panel {
   display: flex;
   flex: 1 1 auto;
+  align-items: center;
   min-height: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   overflow: hidden;
 }
 
 body.auth-authenticated[data-view="recharge"] .pricing-grid {
   width: 100%;
-  height: 100%;
+  height: min(500px, 100%);
   min-height: 0;
   max-height: 100%;
   max-width: 1240px;
@@ -19827,7 +19831,7 @@ body.auth-authenticated[data-view="recharge"] .pricing-card::before {
 }
 
 .pricing-card-head {
-  min-height: 50px;
+  min-height: 46px;
 }
 
 .pricing-icon {
@@ -19847,8 +19851,8 @@ body.auth-authenticated[data-view="recharge"] .pricing-card::before {
 }
 
 .pricing-card-copy {
-  min-height: 88px;
-  margin-top: 13px;
+  min-height: 76px;
+  margin-top: 8px;
 }
 
 .pricing-card-copy h2 {
@@ -19932,16 +19936,21 @@ body.auth-authenticated[data-view="recharge"] .pricing-card::before {
     -4px -4px 10px rgba(255, 255, 255, .3);
 }
 
+body.auth-authenticated[data-view="recharge"] .pricing-card > .pricing-action {
+  margin-top: auto;
+}
+
 .pricing-subaction {
   min-height: 22px;
   margin-top: 5px;
 }
 
 .pricing-features {
-  gap: 7px;
-  padding-top: 14px;
-  font-size: 10.5px;
-  line-height: 1.32;
+  gap: 8px;
+  margin-top: 0;
+  padding-top: 17px;
+  font-size: 11px;
+  line-height: 1.36;
 }
 
 .pricing-features li {

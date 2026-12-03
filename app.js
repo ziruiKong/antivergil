@@ -10805,6 +10805,7 @@ function pointsShopMarkup({
       <li>View schedules and Campus Map</li>
       <li>Access Community and Plaza</li>
       <li>5 starting points on signup</li>
+      <li>Browse course materials and reviews</li>
     </ul>
   </article>`;
   const pointsCard = `<article class="pricing-card is-points">
@@ -10828,6 +10829,7 @@ function pointsShopMarkup({
       <li>Credits stay in your balance</li>
       <li>No automatic renewal</li>
       <li>Purchased points do not affect leaderboard rank</li>
+      <li>Points do not expire while your account is active</li>
     </ul>
   </article>`;
   const membershipPrice = membershipPack ? formatPrice(membershipPack) : "";
@@ -10853,6 +10855,7 @@ function pointsShopMarkup({
         <li>Renews automatically each month</li>
         <li>Cancel anytime through Stripe</li>
         <li>Manage payment details</li>
+        <li>Support ongoing site development</li>
       </ul>
     </article>` : "";
   const shopPacks = `${freeCard}${oneTimePacks.length ? pointsCard : ""}${supporterCard}`;
