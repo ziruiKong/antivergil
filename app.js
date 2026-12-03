@@ -1035,9 +1035,7 @@ function mountCommunityEnrollment() {
   const source = $("#view-analysis");
   if (!root || !source || root.childElementCount) return;
   root.innerHTML = `<div class="enrollment-layout is-sidebar-removed">
-    <section class="enrollment-content">
-      <div class="enrollment-content-toolbar" aria-label="Enrollment filters"></div>
-    </section>
+    <section class="enrollment-content"></section>
   </div>`;
   const content = root.querySelector(".enrollment-content");
   content.append(...source.children);
@@ -1061,6 +1059,7 @@ function arrangeEnrollmentSidebar() {
 
 function setCommunityMode(mode) {
   communityMode = ["plaza", "enrollment"].includes(mode) ? mode : "messages";
+  document.body.dataset.communityMode = communityMode;
   const messages = $("#community-chat-root");
   const plaza = $("#community-plaza-root");
   const enrollment = $("#community-enrollment-root");
