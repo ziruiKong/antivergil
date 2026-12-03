@@ -19714,6 +19714,294 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
   .points-loading i { animation: none; }
 }
 
+/* AI plans: one fixed viewport, with only the card rail scrolling on narrow screens. */
+body.auth-authenticated[data-view="recharge"] {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="recharge"] .app-shell,
+body.auth-authenticated[data-view="recharge"] .main-wrap {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="recharge"] .main-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+body.auth-authenticated[data-view="recharge"] .topbar {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+body.auth-authenticated[data-view="recharge"] .main-wrap > main {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 32px 10px;
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="recharge"] #view-recharge:not([hidden]) {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="recharge"] .recharge-page {
+  width: min(1320px, 100%);
+  height: 100%;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="recharge"] .pricing-page {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: 12px;
+}
+
+body.auth-authenticated[data-view="recharge"] .pricing-panel {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="recharge"] .pricing-grid {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  max-width: 1240px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+body.auth-authenticated[data-view="recharge"] .pricing-card {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  padding: 22px 24px 20px;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 22px;
+  background: #f2f1ec;
+  box-shadow:
+    14px 14px 30px rgba(72, 68, 57, .13),
+    -12px -12px 26px rgba(255, 255, 255, .9);
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="recharge"] .pricing-card.is-membership {
+  border-color: rgba(255, 255, 255, .76);
+  background: #f3f2ed;
+  box-shadow:
+    15px 15px 32px rgba(72, 68, 57, .15),
+    -13px -13px 28px rgba(255, 255, 255, .94);
+}
+
+body.auth-authenticated[data-view="recharge"] .pricing-card.is-free {
+  background: #f2f1ec;
+}
+
+body.auth-authenticated[data-view="recharge"] .pricing-card::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .9);
+  content: "";
+  pointer-events: none;
+}
+
+.pricing-card-head {
+  min-height: 50px;
+}
+
+.pricing-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: #f1f0eb;
+  box-shadow:
+    inset 3px 3px 7px rgba(92, 87, 74, .12),
+    inset -3px -3px 7px rgba(255, 255, 255, .82);
+}
+
+.pricing-icon svg {
+  width: 48px;
+  height: 48px;
+  stroke-width: 2.15;
+}
+
+.pricing-card-copy {
+  min-height: 88px;
+  margin-top: 13px;
+}
+
+.pricing-card-copy h2 {
+  font-size: 31px;
+  font-weight: 620;
+  letter-spacing: -.045em;
+}
+
+.pricing-card-copy p {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.pricing-price {
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.pricing-price strong {
+  font-family: var(--font);
+  font-size: 36px;
+  font-weight: 650;
+  letter-spacing: -.05em;
+}
+
+.pricing-price span {
+  font-size: 9.5px;
+}
+
+.pricing-options {
+  gap: 3px;
+  margin-top: 3px;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: #e9e8e2;
+  box-shadow:
+    inset 3px 3px 7px rgba(72, 68, 57, .13),
+    inset -3px -3px 7px rgba(255, 255, 255, .82);
+}
+
+.pricing-option {
+  gap: 3px;
+  padding: 8px 5px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.pricing-option:hover,
+.pricing-option:focus-visible {
+  background: rgba(255, 255, 255, .55);
+}
+
+.pricing-option.is-selected {
+  border: 0;
+  background: #f7f6f2;
+  box-shadow:
+    4px 4px 9px rgba(72, 68, 57, .15),
+    -3px -3px 8px rgba(255, 255, 255, .92);
+}
+
+.pricing-option b {
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.pricing-option span {
+  font-size: 8px;
+}
+
+.pricing-action {
+  min-height: 42px;
+  margin-top: 14px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  box-shadow:
+    5px 5px 11px rgba(52, 50, 44, .2),
+    -4px -4px 10px rgba(255, 255, 255, .3);
+}
+
+.pricing-subaction {
+  min-height: 22px;
+  margin-top: 5px;
+}
+
+.pricing-features {
+  gap: 7px;
+  padding-top: 14px;
+  font-size: 10.5px;
+  line-height: 1.32;
+}
+
+.pricing-features li {
+  padding-left: 19px;
+}
+
+.pricing-footnote {
+  flex: 0 0 auto;
+  margin: auto auto 0;
+  padding-top: 10px;
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+@media (max-width: 1100px) {
+  body.auth-authenticated[data-view="recharge"] .pricing-grid {
+    grid-template-columns: repeat(3, minmax(310px, 1fr));
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  body.auth-authenticated[data-view="recharge"] .pricing-grid::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  body.auth-authenticated[data-view="recharge"] .main-wrap > main {
+    padding: 7px 12px 8px;
+  }
+
+  body.auth-authenticated[data-view="recharge"] .pricing-page {
+    padding-top: 5px;
+  }
+
+  body.auth-authenticated[data-view="recharge"] .pricing-grid {
+    grid-template-columns: repeat(3, minmax(270px, 1fr));
+    gap: 10px;
+  }
+
+  body.auth-authenticated[data-view="recharge"] .pricing-card {
+    height: 100%;
+    min-height: 0;
+    padding: 18px 18px 16px;
+  }
+
+  body.auth-authenticated[data-view="recharge"] .pricing-card-copy {
+    min-height: 76px;
+  }
+
+  body.auth-authenticated[data-view="recharge"] .pricing-card-copy h2 {
+    font-size: 28px;
+  }
+
+  body.auth-authenticated[data-view="recharge"] .pricing-footnote {
+    display: none;
+  }
+}
+
 body.auth-authenticated #my-page .my-name-row {
   display: flex;
   align-items: center;

@@ -10872,27 +10872,14 @@ function pointsShopMarkup({
 }
 
 function planIconMarkup(id = "") {
-  const branch = id === "free"
-    ? '<path d="M24 8v12M18 15h12M24 20v13"/>'
+  const artwork = id === "free"
+    ? '<path d="M9 13.5c5.8-2.2 10.4-1.3 15 1.9 4.6-3.2 9.2-4.1 15-1.9v23c-5.8-2.2-10.4-1.3-15 1.9-4.6-3.2-9.2-4.1-15-1.9z"/><path d="M24 15.4v23"/>'
     : id === "points"
-      ? '<path d="M24 8v18M24 17l-10 8M24 17l10 8M14 25v4M34 25v4"/>'
-      : id === "member"
-    ? '<path d="M24 8v17M24 16l-8 6M24 16l8 6M16 22v7M32 22v7M24 25v4"/>'
-    : id === "plus"
-      ? '<path d="M24 8v18M24 17l-9 7M24 17l9 7M15 24v5M33 24v5"/>'
-      : id === "starter"
-        ? '<path d="M24 8v20M24 18l-9 8M24 18l9 8"/>'
-        : '<path d="M24 8v23M18 17h12"/>';
+      ? '<circle cx="24" cy="24" r="13"/><path d="M24 16.5v15M16.5 24h15"/>'
+      : '<path d="M24 38S10 29.7 10 19.3A7.3 7.3 0 0 1 24 16a7.3 7.3 0 0 1 14 3.3C38 29.7 24 38 24 38Z"/>';
   return `<span class="pricing-icon" aria-hidden="true">
     <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="24" cy="8" r="3.5"/>
-      ${branch}
-      ${id === "free" ? '<circle cx="18" cy="15" r="3"/><circle cx="30" cy="15" r="3"/>' : ""}
-      ${id === "points" ? '<circle cx="14" cy="29" r="3"/><circle cx="34" cy="29" r="3"/>' : ""}
-      ${id === "member" ? '<circle cx="16" cy="30" r="3"/><circle cx="32" cy="30" r="3"/><circle cx="24" cy="33" r="3"/>' : ""}
-      ${id === "plus" ? '<circle cx="15" cy="30" r="3"/><circle cx="33" cy="30" r="3"/>' : ""}
-      ${id === "starter" ? '<circle cx="15" cy="27" r="3"/><circle cx="33" cy="27" r="3"/>' : ""}
-      ${id === "quick" ? '<circle cx="18" cy="18" r="3"/><circle cx="30" cy="18" r="3"/>' : ""}
+      ${artwork}
     </svg>
   </span>`;
 }
