@@ -398,8 +398,10 @@ function publicHttpUrl(value) {
 }
 
 function searchNeeded(query) {
-  return /(联网|上网|网上搜|网页搜索|最新|实时|最近|新闻|天气|汇率|学费|截止日期|校历|排名|招生|录取|公告|官网|主页|网址|演出|演唱会|行程|赛程|比赛结果|上映|票房|外部资料|外部评价|课程评价|口碑|政策更新|抖音|小红书|微博|哔哩哔哩|b站|博主|up主|网红|账号|百科|是谁|search (?:the )?web|web search|internet|online sources?|latest|current|today|weather|exchange rate|tuition|deadline|academic calendar|ranking|admissions|concert|tour dates?|schedule|sports results?|box office|official (?:website|page)|news|external reviews?|policy update)/i
-    .test(String(query || ""));
+  const text = String(query || "");
+  if (/(课程|选课|课表|教授|教师|老师|学期|专业|项目|购物车|成绩单|绩点)/i.test(text)) return false;
+  return /(联网|上网|网上搜|网页搜索|搜索|搜一下|查一下|查询|最新|实时|最近|新闻|天气|汇率|学费|截止日期|校历|排名|招生|录取|公告|官网|主页|网址|演出|演唱会|行程|赛程|比赛结果|上映|票房|外部资料|外部评价|课程评价|口碑|政策更新|抖音|小红书|微博|哔哩哔哩|b站|博主|up主|网红|账号|百科|是谁|search (?:the )?web|web search|internet|online sources?|latest|current|today|weather|exchange rate|tuition|deadline|academic calendar|ranking|admissions|concert|tour dates?|schedule|sports results?|box office|official (?:website|page)|news|external reviews?|policy update)/i
+    .test(text);
 }
 
 async function bingRssSearch(query) {
