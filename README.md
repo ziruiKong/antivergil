@@ -55,6 +55,26 @@ ANTIVERGIL_AI_ENDPOINT=           # only for a custom OpenAI-compatible provider
 
 每小时第 17 分钟由 `refresh-antivergil.yml` 刷新课程与选课数据，并在数据发生变化时重新部署 GitHub Pages。
 
+### Points checkout
+
+Points are sold through Stripe Checkout. The browser starts a server-created checkout session; points are credited only after a signed Stripe webhook confirms payment.
+
+Configure the Netlify production environment:
+
+```text
+STRIPE_SECRET_KEY=sk_live_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_POINTS_PACKS=[{"id":"starter","label":"Starter","points":20,"amountCents":500,"currency":"usd"}]
+```
+
+`STRIPE_POINTS_PACKS` is optional. It overrides the built-in 20 / 100 / 500 point packages. The webhook endpoint is:
+
+```text
+https://antivergil-schedule.netlify.app/api/stripe-webhook
+```
+
+Subscribe that endpoint to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `charge.refunded`. Checkout remains disabled when `STRIPE_SECRET_KEY` is unset.
+
 ## 快速开始
 
 需要 Node.js 18+。

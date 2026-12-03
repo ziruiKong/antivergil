@@ -307,10 +307,12 @@ export default async function schedule(request) {
       const [person] = await sql`SELECT points FROM campus_people WHERE subject = ${id}`;
       const [totals] = await sql`SELECT
           GREATEST(
-            COALESCE(SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_refund') THEN delta ELSE 0 END), 0),
             COALESCE((SELECT points FROM campus_people WHERE subject = ${id}), 0)
-              + COALESCE(SUM(CASE WHEN delta < 0 THEN -delta ELSE 0 END), 0)
+              - COALESCE(SUM(CASE WHEN reason IN ('points_purchase', 'points_refund') THEN delta ELSE 0 END), 0)
+              + COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_refund') THEN -delta ELSE 0 END), 0)
           )::int AS "lifetimePoints",
+          COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_refund') THEN -delta ELSE 0 END), 0)::int AS "spentPoints",
           count(*)::int AS "eventCount"
         FROM campus_point_events
         WHERE subject = ${id}`;
@@ -322,8 +324,9 @@ export default async function schedule(request) {
         LIMIT 200`;
       const leaderboard = await sql`WITH ledger AS (
           SELECT subject,
-            COALESCE(SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END), 0)::int AS earned_points,
-            COALESCE(SUM(CASE WHEN delta < 0 THEN -delta ELSE 0 END), 0)::int AS spent_points
+            COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_refund') THEN delta ELSE 0 END), 0)::int AS earned_points,
+            COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_refund') THEN -delta ELSE 0 END), 0)::int AS spent_points,
+            COALESCE(SUM(CASE WHEN reason IN ('points_purchase', 'points_refund') THEN delta ELSE 0 END), 0)::int AS purchased_balance
           FROM campus_point_events
           GROUP BY subject
         )
@@ -331,7 +334,7 @@ export default async function schedule(request) {
           person.points AS "currentPoints",
           GREATEST(
             COALESCE(ledger.earned_points, 0),
-            person.points + COALESCE(ledger.spent_points, 0)
+            person.points - COALESCE(ledger.purchased_balance, 0) + COALESCE(ledger.spent_points, 0)
           )::int AS "lifetimePoints",
           person.subject = ${id} AS mine
         FROM campus_people person
@@ -344,6 +347,7 @@ export default async function schedule(request) {
         points: Number(person?.points) || 0,
         lifetimePoints: Number(totals?.lifetimePoints) || Number(person?.points) || 0,
         eventCount: Number(totals?.eventCount) || 0,
+        spentPoints: Number(totals?.spentPoints) || 0,
         events,
         leaderboard,
       });

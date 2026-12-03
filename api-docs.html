@@ -310,6 +310,24 @@ Content-Type: application/json
           <p>Official AI costs one Antivergil point per multi-turn chat message, regardless of how many verified site-tool steps are required internally. The Search AI Overview is a separate free official feature and does not consume points. Personal API usage is billed by the user’s selected provider instead.</p>
           <p>Your Antivergil profile records aggregate input/output tokens, daily request activity, and Official AI point charges. The heatmap remains available in AI settings.</p>
         </div>
+        <table class="param-table" aria-label="Points checkout API">
+          <thead><tr><th>PARAM</th><th>VALUE</th></tr></thead>
+          <tbody>
+            <tr><td>config</td><td><span class="value-pill">GET /api/billing</span></td></tr>
+            <tr><td>checkout</td><td><span class="value-pill">POST /api/billing</span></td></tr>
+            <tr><td>webhook</td><td><span class="value-pill">POST /api/stripe-webhook</span></td></tr>
+            <tr><td>authorization</td><td><span class="value-pill">Required for checkout</span></td></tr>
+          </tbody>
+        </table>
+        <pre>POST https://antivergil-schedule.netlify.app/api/billing
+Authorization: Bearer &lt;Antivergil session token&gt;
+Content-Type: application/json
+
+{
+  "packId": "standard",
+  "requestId": "8b66f7a1-6f16-4e9e-a64b-611123456789"
+}</pre>
+        <div class="notice">Checkout prices and point quantities are chosen by the server. Points are credited only after the signed Stripe webhook confirms payment; the browser cannot add points directly.</div>
       </section>
 
       <footer class="footer">Antivergil · Site tools documentation · Updated December 2026</footer>

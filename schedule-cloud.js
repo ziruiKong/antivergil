@@ -2,6 +2,8 @@
   const calendarTerm = "_calendar";
   const sessionKey = "antivergil-schedule-session";
   const endpoint = window.COLUMBIA_AUTH?.scheduleApi;
+  const billingEndpoint = window.COLUMBIA_AUTH?.billingApi
+    || (endpoint ? endpoint.replace(/\/schedule\/?$/, "/billing") : "");
   let pending = Promise.resolve();
   const queueKey = (user) => `antivergil-schedule-outbox:${user.sub}`;
   const profileQueueKey = (user) => `antivergil-profile-outbox:${user.sub}`;
@@ -221,6 +223,10 @@
       const url = new URL(endpoint, location.href);
       url.searchParams.set("points", "1");
       return request("GET", null, session(user), url);
+    },
+    billing(user, body) {
+      if (!billingEndpoint) throw new Error("Points checkout is not configured.");
+      return request(body ? "POST" : "GET", body, session(user), billingEndpoint);
     },
     update(user, term, before, after) {
       enqueue(user, term, serialize(before), serialize(after), sectionKey);

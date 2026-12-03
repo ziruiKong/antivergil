@@ -10733,13 +10733,34 @@ function pointEventLabel(reason) {
     plaza_post: "Published a Plaza discussion",
     plaza_reply: "Replied on Plaza",
     official_ai_message: "Used Antivergil Official AI",
+    points_purchase: "Purchased Antivergil points",
+    points_refund: "Refunded point purchase",
   })[reason] || "Point adjustment";
 }
 
-function pointsPageMarkup({ total = 0, lifetimePoints = null, eventCount = null, events = [], leaderboard = [], error = "", loading = false, synced = true }) {
-  const earned = events.filter((event) => Number(event.delta) > 0).reduce((sum, event) => sum + Number(event.delta || 0), 0);
-  const lifetime = Math.max(total, Number(lifetimePoints) || earned);
-  const adjusted = Math.max(0, lifetime - total);
+function pointsPageMarkup({
+  total = 0,
+  lifetimePoints = null,
+  eventCount = null,
+  spentPoints = null,
+  events = [],
+  leaderboard = [],
+  error = "",
+  loading = false,
+  synced = true,
+  billing = null,
+  billingError = "",
+  checkoutStatus = "",
+}) {
+  const earned = events
+    .filter((event) => Number(event.delta) > 0 && event.reason !== "points_purchase")
+    .reduce((sum, event) => sum + Number(event.delta || 0), 0);
+  const lifetime = lifetimePoints == null ? Math.max(total, earned) : Math.max(0, Number(lifetimePoints) || 0);
+  const adjusted = spentPoints == null
+    ? events
+      .filter((event) => Number(event.delta) < 0 && !["points_purchase", "points_refund"].includes(event.reason))
+      .reduce((sum, event) => sum + Math.abs(Number(event.delta || 0)), 0)
+    : Math.max(0, Number(spentPoints) || 0);
   const level = pointLevel(lifetime);
   const rows = events.map((event) => {
     const delta = Number(event.delta) || 0;
@@ -10754,9 +10775,12 @@ function pointsPageMarkup({ total = 0, lifetimePoints = null, eventCount = null,
           minute: "2-digit",
           timeZone: "America/New_York",
         });
+    const eventDetail = ["points_purchase", "points_refund"].includes(event.reason)
+      ? "Secure checkout"
+      : event.course || "Course materials";
     return `<li class="point-event ${delta < 0 ? "is-negative" : "is-positive"}">
       <span class="point-event-mark" aria-hidden="true">${delta < 0 ? "−" : "+"}</span>
-      <span class="point-event-copy"><b>${esc(pointEventLabel(event.reason))}</b><span>${esc(event.course || "Course materials")}</span></span>
+      <span class="point-event-copy"><b>${esc(pointEventLabel(event.reason))}</b><span>${esc(eventDetail)}</span></span>
       <span class="point-event-meta"><b>${delta > 0 ? "+" : ""}${delta}</b><time datetime="${esc(event.createdAt || "")}">${esc(when)}</time></span>
     </li>`;
   }).join("");
@@ -10770,6 +10794,30 @@ function pointsPageMarkup({ total = 0, lifetimePoints = null, eventCount = null,
       <span class="point-rank-score"><strong>${personLifetime}</strong><small>Balance ${currentPoints}</small></span>
     </li>`;
   }).join("");
+  const packs = Array.isArray(billing?.packs) ? billing.packs : [];
+  const configured = billing?.configured === true;
+  const shopPacks = packs.map((pack) => {
+    const price = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: String(pack.currency || "usd").toUpperCase(),
+    }).format(Number(pack.amountCents || 0) / 100);
+    return `<button class="points-pack" type="button" data-buy-points="${esc(pack.id)}"${configured ? "" : " disabled"}>
+      <span>${esc(pack.label || "Points pack")}</span>
+      <b>${Number(pack.points).toLocaleString("en-US")}</b>
+      <small>points</small>
+      <strong>${esc(price)}</strong>
+      <em>${configured ? "Continue to secure checkout" : "Checkout setup pending"}</em>
+    </button>`;
+  }).join("");
+  const shopStatus = checkoutStatus === "success"
+    ? `<p class="points-shop-status is-success">Payment received. Points are credited after Stripe confirms the payment.</p>`
+    : checkoutStatus === "cancelled"
+      ? `<p class="points-shop-status">Checkout cancelled. No charge was made.</p>`
+      : billingError
+        ? `<p class="points-shop-status is-error">${esc(billingError)}</p>`
+        : !configured && billing
+          ? `<p class="points-shop-status">Checkout is not enabled yet. No payment can be started.</p>`
+          : "";
   return `<section class="points-workspace">
     <header class="points-hero">
       <div class="points-heading"><h1>Points</h1></div>
@@ -10783,6 +10831,22 @@ function pointsPageMarkup({ total = 0, lifetimePoints = null, eventCount = null,
       <div><span>Spent / adjusted</span><b>${adjusted}</b></div>
       <div><span>Entries</span><b>${Number(eventCount) || events.length}</b></div>
     </div>
+    <section class="points-shop" aria-labelledby="points-shop-title">
+      <header>
+        <div>
+          <span>Official AI balance</span>
+          <h2 id="points-shop-title">Add points</h2>
+        </div>
+        <p>One point powers one Official AI message. Purchased points are stored in your account, and spending them does not lower your lifetime rank.</p>
+      </header>
+      ${shopPacks
+        ? `<div class="points-pack-grid">${shopPacks}</div>`
+        : billing
+          ? '<div class="points-shop-unavailable">Point packages are unavailable right now.</div>'
+          : '<div class="points-shop-loading">Loading available point packages…</div>'}
+      ${shopStatus}
+      <small class="points-shop-note">Secure payment is handled by Stripe. Antivergil never receives your card details.</small>
+    </section>
     <div class="points-content">
       <section class="points-activity">
         <header>
@@ -10813,7 +10877,32 @@ async function renderPointsPage() {
     redirectToLogin("/points/");
     return;
   }
-  host.onclick = (event) => {
+  host.onclick = async (event) => {
+    const buyButton = event.target.closest("[data-buy-points]");
+    if (buyButton) {
+      if (buyButton.disabled || !authUser) return;
+      const cloud = window.AntivergilScheduleCloud;
+      if (!cloud?.billing) {
+        toast("Points checkout is not available yet.");
+        return;
+      }
+      const original = buyButton.innerHTML;
+      buyButton.disabled = true;
+      buyButton.textContent = "Opening secure checkout…";
+      try {
+        const result = await cloud.billing(authUser, {
+          packId: buyButton.dataset.buyPoints,
+          requestId: crypto.randomUUID(),
+        });
+        if (!result?.url) throw new Error("Checkout did not return a payment link.");
+        location.assign(result.url);
+      } catch (error) {
+        buyButton.disabled = false;
+        buyButton.innerHTML = original;
+        toast(error.message || "Secure checkout could not be started.");
+      }
+      return;
+    }
     const toggle = event.target.closest("[data-points-history-toggle]");
     if (toggle) {
       const activity = host.querySelector(".points-activity");
@@ -10826,29 +10915,67 @@ async function renderPointsPage() {
   };
   const cloud = window.AntivergilScheduleCloud;
   const cachedTotal = Math.max(0, Number(window.CampusSocial?.getPoints?.()) || 0);
+  const checkoutParams = new URLSearchParams(location.search);
+  const checkoutStatus = ["success", "cancelled"].includes(checkoutParams.get("checkout"))
+    ? checkoutParams.get("checkout")
+    : "";
+  if (checkoutStatus) {
+    checkoutParams.delete("checkout");
+    checkoutParams.delete("session_id");
+    const query = checkoutParams.toString();
+    history.replaceState(history.state, "", `${location.pathname}${query ? `?${query}` : ""}`);
+    if (checkoutStatus === "success") {
+      toast("Payment received. Your points will update after confirmation.");
+      window.setTimeout(() => {
+        if ((document.body.dataset.view || "") === "points") renderPointsPage();
+      }, 1600);
+    } else {
+      toast("Checkout cancelled. No charge was made.");
+    }
+  }
   host.innerHTML = pointsPageMarkup({ total: cachedTotal, loading: true });
   if (!cloud?.enabled || !cloud.points) {
     host.innerHTML = pointsPageMarkup({
       total: cachedTotal,
       synced: false,
       error: "Point history requires a connected cloud account.",
+      billing: { configured: false, packs: [] },
+      billingError: "Points checkout requires the connected cloud account.",
+      checkoutStatus,
     });
     return;
   }
   try {
-    const result = await cloud.points(authUser);
+    const [pointsResult, billingResult] = await Promise.allSettled([
+      cloud.points(authUser),
+      cloud.billing ? cloud.billing(authUser) : Promise.resolve({ configured: false, packs: [] }),
+    ]);
+    if (pointsResult.status !== "fulfilled") throw pointsResult.reason;
+    const result = pointsResult.value;
+    const billing = billingResult.status === "fulfilled"
+      ? billingResult.value
+      : { configured: false, packs: [] };
+    const billingError = billingResult.status === "rejected"
+      ? billingResult.reason?.message || "Points checkout is temporarily unavailable."
+      : "";
     host.innerHTML = pointsPageMarkup({
       total: Math.max(0, Number(result.points) || 0),
       lifetimePoints: Math.max(0, Number(result.lifetimePoints) || 0),
       eventCount: Number(result.eventCount) || 0,
+      spentPoints: Number(result.spentPoints) || 0,
       events: Array.isArray(result.events) ? result.events : [],
       leaderboard: Array.isArray(result.leaderboard) ? result.leaderboard : [],
+      billing,
+      billingError,
+      checkoutStatus,
     });
   } catch (error) {
     host.innerHTML = pointsPageMarkup({
       total: cachedTotal,
       synced: false,
       error: error.message || "Try again in a moment.",
+      billing: { configured: false, packs: [] },
+      checkoutStatus,
     });
   }
 }
