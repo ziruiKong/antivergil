@@ -1065,7 +1065,7 @@
     }, async () => JSON.stringify(window.AntivergilSiteAI.readAcademicRecord()));
 
     registerTool("add_course_to_schedule", {
-      description: "Add one course to the user's current Antivergil schedule. This automatically renders every weekly meeting in the course calendar. Use the batch tool when adding more than one course.",
+      description: "Add one course to the user's current Antivergil schedule immediately when they explicitly ask. Resolve a current-term section automatically when classId is absent or stale. This automatically renders every weekly meeting in the course calendar.",
       input: {
         type: "object",
         properties: {
@@ -1074,11 +1074,10 @@
         },
         required: ["code"],
       },
-      confirm: true,
     }, async (input) => window.AntivergilSiteAI.addCourse(input));
 
     registerTool("add_courses_to_schedule", {
-      description: "Add multiple courses to the user's current Antivergil schedule in one operation. This is the required tool for course planning and automatically renders all weekly course meetings in the calendar. Never create one calendar event per class meeting.",
+      description: "Add multiple courses to the user's current Antivergil schedule immediately when they explicitly ask. Resolve current-term sections automatically when classId is absent or stale. This automatically renders all weekly course meetings in the calendar. Never create one calendar event per class meeting.",
       input: {
         type: "object",
         properties: {
@@ -1098,7 +1097,6 @@
         },
         required: ["courses"],
       },
-      confirm: true,
     }, async ({ courses = [] } = {}) => {
       const added = [];
       const skipped = [];
@@ -3776,6 +3774,7 @@ Execution policy:
 - When the requested instructor profile is already visible in pageEvidence or matches current page context, answer from it or treat open_instructor_page as a no-op. When opening another instructor profile, pass the exact full name visible in the course or page; never call open_instructor_page with an empty name.
 - Treat academicRecord.completedCourses, grades, credits, GPA, schedule, and scheduleHistory as the user's saved planning evidence. Use them to check prerequisites, avoid redundant recommendations, and calibrate workload. Call read_academic_record when the supplied record is missing or potentially stale. Describe the GPA as a calculated estimate on a weighted 4.30 scale, never as an official transcript.
 - When the user wants to add one or more courses to their schedule or calendar, use add_course_to_schedule for one course or add_courses_to_schedule for multiple courses. Adding a course automatically renders every weekly meeting in the calendar. Never use create_calendar_event for a course, lecture, seminar, class section, or recurring semester meeting.
+- When the user explicitly says to add a course (for example “add it”, “先加上”, or “再试一次”), call the add tool immediately in the same turn. Do not ask a separate yes/no confirmation, and do not require the user to provide a section or class ID; the tool resolves the current-term offering automatically.
 - Course tool results include isFull and openSeats. When isFull is true, state that the section is full and discuss waitlist or alternatives; never describe it as having open seats.
 - For an explicit Plaza publishing request, compose the complete public post from supplied context and call publish_plaza_post. Choose 1-5 relevant tags when the user delegates tag selection. Do not claim Plaza publishing is unavailable or ask again for details already supplied.
 - A Plaza post may attach zero, one, or two relevant courses. Never request or submit more than two.

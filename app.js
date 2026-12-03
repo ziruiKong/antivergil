@@ -7073,16 +7073,21 @@ function addSectionsToSchedule(code, sectionId = "") {
   const pick = sections.filter((s) => s.start != null && s.days && s.days.length);
   const chosen = sections.find((s) => s.classId === sectionId) || pick[0] || sections[0];
   if (!chosen) return;
+  return commitScheduleSection(chosen);
+}
+
+function commitScheduleSection(chosen) {
   if (state.schedule.some((s) => s.classId === chosen.classId)) {
     toast("This section is already in your schedule.");
     window.dispatchEvent(new CustomEvent("antivergil-schedule-added"));
-    return;
+    return { alreadyScheduled: true, course: chosen };
   }
   state.schedule.push(chosen);
   window.dispatchEvent(new CustomEvent("antivergil-schedule-added"));
   toast(persistProfileSchedule() ? `Added to schedule: ${chosen.code}` : "Added for this session. Profile storage is unavailable.");
   renderCalendar();
   refreshMapPins();
+  return { added: true, course: chosen };
 }
 
 function removeFromSchedule(classId) {
@@ -8164,16 +8169,44 @@ function aiReadAcademicRecord() {
   };
 }
 
-function aiAddCourse({ code, classId = "" } = {}) {
-  const before = new Set(state.schedule.map((course) => course.classId));
-  addSectionsToSchedule(code, classId);
-  const added = state.schedule.filter((course) => !before.has(course.classId));
-  if (!added.length) {
-    const existing = state.schedule.find((course) => normCode(course.code) === normCode(code));
-    if (existing) return JSON.stringify({ alreadyScheduled: true, course: aiCourseSummary(existing) });
-    throw new Error("The course could not be added.");
+async function aiAddCourse({ code, classId = "" } = {}) {
+  const normalized = normCode(code);
+  if (!normalized) throw new Error("A course code is required.");
+  const requestedClassId = String(classId || "").trim();
+  const existing = state.schedule.find((course) =>
+    (requestedClassId && course.classId === requestedClassId)
+    || normCode(course.code) === normalized);
+  if (existing) {
+    return JSON.stringify({ alreadyScheduled: true, course: aiCourseSummary(existing) });
   }
-  return JSON.stringify({ alreadyScheduled: false, courses: added.map(aiCourseSummary) });
+
+  const matches = (rows) => (Array.isArray(rows) ? rows : [])
+    .filter((course) => profileAllowsCourse(course.code) && normCode(course.code) === normalized);
+  let sections = matches(state.courses);
+  if (!sections.some((section) => !requestedClassId || section.classId === requestedClassId)) {
+    const currentTermSections = matches(await loadTermBundle(state.term).catch(() => []));
+    if (currentTermSections.length) sections = currentTermSections;
+  }
+  const withTimes = sections.filter((section) => section.start != null && Array.isArray(section.days) && section.days.length);
+  const withSeats = withTimes.find((section) => {
+    const enrolled = Number(section.enrolled);
+    const capacity = Number(section.capacity);
+    return Number.isFinite(enrolled) && Number.isFinite(capacity) && capacity > 0 && enrolled < capacity;
+  });
+  const chosen = sections.find((section) => requestedClassId && section.classId === requestedClassId)
+    || withSeats
+    || withTimes[0]
+    || sections[0];
+  if (!chosen) {
+    throw new Error(`${normalized} is not offered in ${state.term}.`);
+  }
+  const result = commitScheduleSection(chosen);
+  return JSON.stringify({
+    alreadyScheduled: Boolean(result?.alreadyScheduled),
+    requestedClassIdMissing: Boolean(requestedClassId && requestedClassId !== chosen.classId),
+    courses: result?.added ? [aiCourseSummary(chosen)] : [],
+    course: result?.alreadyScheduled ? aiCourseSummary(chosen) : null,
+  });
 }
 
 function aiRemoveCourse({ code = "", classId = "" } = {}) {
