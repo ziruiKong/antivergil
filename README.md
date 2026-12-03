@@ -101,8 +101,9 @@ configuration. Opening the link verifies the email, creates the Antivergil
 session, and activates one 7-day membership grant for that account. Campaign
 links expire after 20 minutes and are rate-limited by email and requester IP.
 
-The campaign grants membership access but does not mint free AI points.
-Subscription points remain usable only while their Stripe membership is active.
+The campaign grants 2,000 membership points together with seven days of access.
+Membership points are consumed before permanent points and the unused balance is
+cleared when the membership expires.
 
 ## 快速开始
 

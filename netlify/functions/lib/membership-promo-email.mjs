@@ -16,8 +16,8 @@ export function membershipPromoEmail(activationUrl, accountName = "there") {
   const safeName = esc(String(accountName || "there").split(/\s+/)[0]);
   const safeUrl = esc(url);
   return {
-    subject: "Your 7 days of Antivergil Supporter",
-    text: `Hi ${safeName}, your 7-day Antivergil Supporter membership is ready. Open this link to verify your email and activate it automatically: ${url} This link expires in 20 minutes and works once. If you did not request it, you can ignore this email.`,
+    subject: "Your 7 days of Antivergil Supporter + 2,000 points",
+    text: `Hi ${safeName}, your 7-day Antivergil Supporter membership and 2,000 membership points are ready. Open this link to verify your email and activate them automatically: ${url} These points can be used while the membership is active. This link expires in 20 minutes and works once. If you did not request it, you can ignore this email.`,
     html: `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
@@ -32,7 +32,7 @@ export function membershipPromoEmail(activationUrl, accountName = "there") {
 <h1 style="margin:0;color:#181916;font-size:34px;line-height:1.12;letter-spacing:-1.1px">Welcome for the next week, ${safeName}.</h1>
 </td></tr>
 <tr><td style="padding:10px 38px 26px;text-align:center">
-<p style="margin:0;color:#5f625b;font-size:16px;line-height:1.65">Click below to verify your email and activate your free 7-day Supporter membership automatically.</p>
+<p style="margin:0;color:#5f625b;font-size:16px;line-height:1.65">Click below to verify your email and activate your free 7-day Supporter membership with 2,000 points automatically.</p>
 </td></tr>
 <tr><td align="center" style="padding:0 38px 12px">
 <a href="${safeUrl}" style="display:inline-block;min-width:220px;padding:15px 26px;border-radius:8px;background:#1d1e1b;color:#fff;font-size:15px;line-height:1.2;font-weight:700;text-decoration:none">Activate 7 days free</a>

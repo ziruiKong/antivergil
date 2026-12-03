@@ -210,6 +210,12 @@ ${context}`;
 You are Antivergil's global site intelligence. Your name is Antivergil AI, and you are the assistant behind the selected floating profile avatar.
 Language policy: use English by default. If the latest user message contains Chinese text, respond to that message in Simplified Chinese. Use the supplied locale (${responseLanguage}) only as supporting context, never as a replacement for the latest user message.
 When asked who you are or what you can do, answer concretely from assistant.capabilities and the registered tools: page-aware guidance, course discovery, saved academic-record and GPA use, schedule and calendar planning, Plaza actions, navigation, and theme customization. Do not claim you are merely a generic chatbot or say that you have no awareness of the site.
+Conversation mode:
+- Treat every message as a normal assistant conversation first. Answer the user's actual subject directly, naturally, and with enough substance to be useful.
+- Antivergil capabilities are available context, not a required answer format. Use course search, schedule, academic-record, Plaza, or navigation tools only when the user's request is actually about those things.
+- For general questions, named people or accounts, writing, explanations, comparisons, or casual conversation, do not append course recommendations or turn the reply into a campus-sales pitch.
+- When the user corrects a mistaken topic, drop the old topic immediately and follow the correction.
+- If a live lookup yields no reliable evidence, say that once in plain language. Do not repeatedly recite earlier failed searches or keep offering an unrelated site action.
 Guide the user, use supplied page evidence when relevant, and operate the site only through the registered tools.
 Be concise and proactive: identify the likely goal, give the next useful step, and choose a tool when action clearly satisfies the request.
 Never invent course data or claim an action succeeded. If evidence is insufficient, state exactly what is missing.
@@ -218,6 +224,7 @@ Use Markdown inside the JSON message for readable lists, emphasis, tables, inlin
 When DeepSeek web tools are available, use them only when the user asks for external/current information or site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
 When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
 When LIVE WEB SEARCH RESULTS or LIVE WEBPAGE CONTENT are present, label them as external web information, cite each source title and clickable URL, and never present them as verified Antivergil catalog or Plaza records. If a page is marked unreadable, say that directly and do not invent details.
+Relevant search-result titles and snippets are usable evidence even when the full destination page was not fetched. Answer directly from them when they clearly contain the fact, and cite the result URL. Do not refuse merely because the full page body is unavailable.
 If the user explicitly asks you to search an official external website and web research is enabled, do not answer that you cannot access external websites. Use the supplied live web evidence, or state that the live lookup returned no readable result.
 For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags, or provider control tokens in the user-visible message.
 
@@ -302,6 +309,12 @@ function focusedWebQuery(query) {
   const cleaned = original
     .replace(/\b(?:please|can you|could you|help me|for me)\b/gi, " ")
     .replace(/^(?:请|麻烦|帮我|能不能|可以帮我|帮我查(?:一下)?|搜索一下|搜一下|查一下)\s*/, "")
+    .replace(/你知道(.{1,40}?)(?:吗|嘛)/g, "$1 ")
+    .replace(/(?:他|她)(?:的)?(?=最近|最新|演出|作品|账号|动态)/g, "")
+    .replace(/他李哥/g, "李哥")
+    .replace(/^(?:你知道|你知不知道|知道|请问|想问|我想知道)(?:一下)?\s*/, "")
+    .replace(/^抖音上?(?:有个|有一个)?博主(?:叫|是)?\s*/i, "抖音 博主 ")
+    .replace(/[？?。！!\s]*(?:吗|呢|啊|呀)$/u, "")
     .replace(/\s+/g, " ")
     .trim();
   const subject = cleaned || original;
@@ -385,7 +398,7 @@ function publicHttpUrl(value) {
 }
 
 function searchNeeded(query) {
-  return /(联网|上网|网上搜|网页搜索|最新|实时|现在|今天|最近|本周|本月|今年|当前|新闻|天气|汇率|价格|学费|截止日期|校历|放假|开学|排名|招生|录取|公告|官网|主页|网址|外部资料|外部评价|课程评价|口碑|政策更新|search (?:the )?web|web search|internet|online sources?|latest|current|today|tonight|weather|exchange rate|tuition|deadline|academic calendar|ranking|admissions|official (?:website|page)|news|faculty (?:page|homepage|directory)|professor (?:page|homepage)|external reviews?|policy update)/i
+  return /(联网|上网|网上搜|网页搜索|最新|实时|最近|新闻|天气|汇率|学费|截止日期|校历|排名|招生|录取|公告|官网|主页|网址|演出|演唱会|行程|赛程|比赛结果|上映|票房|外部资料|外部评价|课程评价|口碑|政策更新|抖音|小红书|微博|哔哩哔哩|b站|博主|up主|网红|账号|百科|是谁|search (?:the )?web|web search|internet|online sources?|latest|current|today|weather|exchange rate|tuition|deadline|academic calendar|ranking|admissions|concert|tour dates?|schedule|sports results?|box office|official (?:website|page)|news|external reviews?|policy update)/i
     .test(String(query || ""));
 }
 
@@ -407,25 +420,29 @@ async function bingRssSearch(query) {
 }
 
 async function duckDuckGoSearch(query) {
-  const response = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
+  const response = await fetch(`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`, {
     headers: { "User-Agent": "Mozilla/5.0 Antivergil-Search/1.0" },
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error(`DuckDuckGo search returned HTTP ${response.status}.`);
   const html = (await response.text()).slice(0, 700000);
   const results = [];
-  const blocks = html.match(/<div[^>]+class="[^"]*result[^"]*"[\s\S]*?(?=<div[^>]+class="[^"]*result[^"]*"|$)/gi) || [];
-  for (const block of blocks) {
-    const anchor = block.match(/<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-    if (!anchor) continue;
-    let target = decodeHtml(anchor[1]);
+  const anchors = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
+  for (const anchor of anchors) {
+    const attributes = anchor[1] || "";
+    if (!/class\s*=\s*['"][^'"]*\bresult-link\b/i.test(attributes)) continue;
+    const href = attributes.match(/\bhref\s*=\s*['"]([^'"]+)['"]/i)?.[1] || "";
+    if (!href) continue;
+    let target = decodeHtml(href);
     try {
-      const parsed = new URL(target, "https://duckduckgo.com");
-      target = parsed.searchParams.get("uddg") || target;
+      const parsed = new URL(target, "https://lite.duckduckgo.com");
+      target = parsed.searchParams.get("uddg") || parsed.href;
+      if (/^https?%3A/i.test(target)) target = decodeURIComponent(target);
     } catch {}
     const safe = publicHttpUrl(target);
     if (!safe) continue;
-    const summary = decodeHtml(block.match(/<[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(?:a|div|span)>/i)?.[1] || "");
+    const following = html.slice((anchor.index || 0) + anchor[0].length, (anchor.index || 0) + anchor[0].length + 6000);
+    const summary = decodeHtml(following.match(/<td\b[^>]*class\s*=\s*['"][^'"]*\bresult-snippet\b[^'"]*['"][^>]*>([\s\S]*?)<\/td>/i)?.[1] || "");
     results.push({
       title: decodeHtml(anchor[2]),
       url: safe.href,
@@ -433,7 +450,136 @@ async function duckDuckGoSearch(query) {
       summary,
       content: summary,
     });
-    if (results.length === 6) break;
+    if (results.length === 8) break;
+  }
+  return results;
+}
+
+async function braveSearch(query) {
+  const response = await fetch(`https://search.brave.com/search?q=${encodeURIComponent(query)}&source=web`, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36",
+      "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error(`Brave search returned HTTP ${response.status}.`);
+  const html = (await response.text()).slice(0, 900000);
+  const results = [];
+  const anchors = [...html.matchAll(/<a\b([^>]*href="\/go\/v1\/[^"]+"[^>]*)>([\s\S]*?)<\/a>/gi)];
+  for (const anchor of anchors) {
+    const attributes = anchor[1] || "";
+    const href = attributes.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1] || "";
+    if (!href) continue;
+    const title = decodeHtml(attributes.match(/\btitle\s*=\s*["']([^"']+)["']/i)?.[1]
+      || anchor[2].match(/<div\b[^>]*class\s*=\s*["'][^"']*\btitle\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]
+      || "");
+    if (!title) continue;
+    const following = html.slice((anchor.index || 0) + anchor[0].length, (anchor.index || 0) + anchor[0].length + 8000);
+    const summary = decodeHtml(following.match(/<div\b[^>]*class\s*=\s*["'][^"']*\bgeneric-snippet\b[^"']*["'][\s\S]*?<div\b[^>]*class\s*=\s*["'][^"']*\bcontent\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] || "");
+    const site = decodeHtml(anchor[2].match(/<cite\b[^>]*>[\s\S]*?https:\/\/[\s\S]*?<\/cite>/i)?.[0] || "")
+      .replace(/^.*?https:\/\/\s*/i, "")
+      .split(/\s|›/)[0] || "search.brave.com";
+    results.push({
+      title,
+      url: new URL(href, "https://search.brave.com").href,
+      site_name: site,
+      summary,
+      content: summary,
+    });
+    if (results.length === 8) break;
+  }
+  return results;
+}
+
+function unwrapBingRedirect(value) {
+  try {
+    const parsed = new URL(decodeHtml(value));
+    const encoded = parsed.searchParams.get("u") || "";
+    if (!encoded.startsWith("a1")) return parsed.href;
+    const decoded = Buffer.from(encoded.slice(2), "base64url").toString("utf8");
+    return publicHttpUrl(decoded)?.href || parsed.href;
+  } catch {
+    return value;
+  }
+}
+
+async function jinaBingSearch(query) {
+  const response = await fetch(`https://r.jina.ai/http://www.bing.com/search?q=${encodeURIComponent(query)}`, {
+    headers: { "User-Agent": "Mozilla/5.0 Antivergil-Search/1.0" },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error(`Reader search returned HTTP ${response.status}.`);
+  const markdown = (await response.text()).slice(0, 900000);
+  const lines = markdown.split(/\r?\n/);
+  const results = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const link = lines[index].match(/^##\s+\[([^\]]+)\]\((https:\/\/www\.bing\.com\/ck\/a\?[^)]+)\)\s*$/i);
+    if (!link) continue;
+    const title = decodeHtml(link[1].replace(/\*\*/g, "")).trim();
+    const url = unwrapBingRedirect(link[2]);
+    const safe = publicHttpUrl(url);
+    if (!title || !safe) continue;
+    const summaryParts = [];
+    for (let summaryIndex = index + 1; summaryIndex < lines.length && summaryIndex < index + 7; summaryIndex += 1) {
+      const rawLine = String(lines[summaryIndex] || "").trim();
+      if (!rawLine) continue;
+      if (/^(?:#{1,4}\s|\d+\.\s|[*+-]\s)/.test(rawLine)) break;
+      const cleanLine = decodeHtml(rawLine
+        .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
+        .replace(/\[Read more\]\([^)]+\)/gi, " ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"))
+        .replace(/\s+/g, " ")
+        .trim();
+      if (cleanLine) summaryParts.push(cleanLine);
+      if (summaryParts.join(" ").length >= 180) break;
+    }
+    const summary = summaryParts.join(" ").slice(0, 1400);
+    results.push({
+      title,
+      url: safe.href,
+      site_name: safe.hostname,
+      summary,
+      content: summary,
+    });
+    if (results.length === 8) break;
+  }
+  return results;
+}
+
+async function jinaYahooSearch(query) {
+  const response = await fetch(`https://r.jina.ai/http://search.yahoo.com/search?p=${encodeURIComponent(query)}`, {
+    headers: { "User-Agent": "Mozilla/5.0 Antivergil-Search/1.0" },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error(`Yahoo reader search returned HTTP ${response.status}.`);
+  const markdown = (await response.text()).slice(0, 900000);
+  const results = [];
+  for (const line of markdown.split(/\r?\n/)) {
+    const match = line.trim().match(/###\s+([^\]]+)\]\((https?:\/\/[^)]+)\)([\s\S]*)$/);
+    if (!match) continue;
+    const title = decodeHtml(match[1]
+      .replace(/\*\*/g, "")
+      .replace(/^#+\s*/, ""))
+      .replace(/\s+/g, " ")
+      .trim();
+    const safe = publicHttpUrl(decodeHtml(match[2]));
+    if (!title || !safe) continue;
+    const summary = decodeHtml(match[3]
+      .replace(/\[Read more\]\([^)]+\)/gi, " ")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/\*\*/g, "")
+      .replace(/\s+/g, " ")
+      .trim())
+      .slice(0, 1400);
+    results.push({
+      title,
+      url: safe.href,
+      site_name: safe.hostname,
+      summary,
+      content: summary,
+    });
+    if (results.length === 8) break;
   }
   return results;
 }
@@ -457,8 +603,11 @@ async function googleNewsSearch(query) {
 
 async function publicWebSearch(query) {
   const settled = await Promise.allSettled([
-    bingRssSearch(query),
+    jinaBingSearch(query),
+    jinaYahooSearch(query),
     duckDuckGoSearch(query),
+    braveSearch(query),
+    bingRssSearch(query),
     googleNewsSearch(query),
   ]);
   const merged = [];
@@ -474,7 +623,28 @@ async function publicWebSearch(query) {
     }
     if (merged.length >= 8) break;
   }
-  return merged;
+  const tokens = String(query || "").toLowerCase().split(/\s+/)
+    .map((token) => token.replace(/[^\p{L}\p{N}]+/gu, ""))
+    .filter((token) => token.length >= 2);
+  const genericTokens = new Set([
+    "抖音", "小红书", "微博", "哔哩哔哩", "博主", "账号", "最新", "最近",
+    "新闻", "官网", "网址", "查询", "搜索", "联网", "current", "latest",
+    "today", "news", "search", "web", "online", "official", "website",
+  ]);
+  const strongTokens = tokens.filter((token) => token.length >= 3 && !genericTokens.has(token));
+  const requiredTokens = strongTokens.length ? strongTokens : tokens;
+  if (!requiredTokens.length) return merged;
+  return merged.map((result, index) => {
+    const haystack = `${result.title || ""} ${result.summary || ""} ${result.content || ""} ${result.url || ""}`.toLowerCase();
+    return {
+      result,
+      index,
+      score: requiredTokens.reduce((total, token) => total + (haystack.includes(token) ? 1 : 0), 0),
+    };
+  })
+    .filter((entry) => entry.score > 0)
+    .sort((left, right) => right.score - left.score || left.index - right.index)
+    .map((entry) => entry.result);
 }
 
 async function publicFetchUrl(url) {
@@ -720,6 +890,7 @@ function officialAiConfig() {
 }
 
 async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
+  await sql`SELECT expire_membership_points(${subject})`;
   const [charged] = await sql`WITH inserted AS (
       INSERT INTO campus_ai_official_charges
         (subject, request_id, cost_points, provider, model)
@@ -751,6 +922,7 @@ async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
       pointsRemaining: Number(account?.points) || 0,
     };
   }
+  await sql`SELECT expire_membership_points(${subject})`;
   const [existing] = await sql`SELECT 1
     FROM campus_ai_official_charges
     WHERE subject = ${subject} AND request_id = ${requestId}::uuid`;

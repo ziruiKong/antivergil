@@ -10750,6 +10750,7 @@ function pointEventLabel(reason) {
     points_purchase: "Purchased Antivergil points",
     points_subscription: "Monthly membership points",
     points_refund: "Refunded point purchase",
+    membership_points_expired: "Membership points expired",
   })[reason] || "Point adjustment";
 }
 
@@ -10896,6 +10897,8 @@ function pointsPageMarkup({
   spentPoints = null,
   events = [],
   leaderboard = [],
+  permanentPoints = null,
+  membershipPoints = null,
   error = "",
   loading = false,
   synced = true,
@@ -10959,6 +10962,10 @@ function pointsPageMarkup({
       <div class="points-balance-summary" aria-label="${total} current points, ${lifetime} lifetime points">
         <span>Current balance</span><b>${total}</b>
         <em>Lv. ${level.level} · ${esc(level.label)} · ${lifetime} lifetime${membershipNote ? ` · ${esc(membershipNote)}` : ""}</em>
+        ${permanentPoints == null && membershipPoints == null ? "" : `<div class="points-balance-breakdown">
+          <span><small>Permanent</small><b>${Number(permanentPoints) || 0}</b></span>
+          <span><small>Membership</small><b>${Number(membershipPoints) || 0}</b></span>
+        </div>`}
       </div>
       <div><span>Lifetime earned</span><b>${lifetime}</b></div>
       <div><span>Spent / adjusted</span><b>${adjusted}</b></div>
@@ -10995,25 +11002,53 @@ function rechargePageMarkup({
 } = {}) {
   const membershipEnd = new Date(subscription?.currentPeriodEnd || "").getTime();
   const membershipKind = subscription?.source === "promo" ? "7-day membership" : "Monthly membership";
+  const membershipStart = new Date(
+    subscription?.currentPeriodStart || (Number.isNaN(membershipEnd) ? "" : membershipEnd - 30 * 24 * 60 * 60 * 1000),
+  ).getTime();
+  const membershipRemaining = Math.max(0, membershipEnd - Date.now());
+  const membershipDuration = Math.max(1, membershipEnd - membershipStart);
+  const membershipProgress = Number.isNaN(membershipEnd)
+    ? 0
+    : Math.max(0, Math.min(100, Math.round(membershipRemaining / membershipDuration * 100)));
+  const daysLeft = Math.floor(membershipRemaining / 86400000);
+  const hoursLeft = Math.max(1, Math.ceil(membershipRemaining % 86400000 / 3600000));
+  const countdownLabel = membershipRemaining <= 0
+    ? "Membership ended"
+    : daysLeft > 0
+      ? `${daysLeft}d ${hoursLeft}h left`
+      : `${hoursLeft}h left`;
   const membershipStatus = subscription?.status === "past_due"
     ? "Payment needs attention"
-    : subscription?.cancelAtPeriodEnd
-      ? "Ends at the current period"
-      : "Renews automatically";
+    : subscription?.source === "promo" || subscription?.cancelAtPeriodEnd
+      ? countdownLabel
+      : `Renews in ${countdownLabel.replace(" left", "")}`;
+  const startLabel = Number.isNaN(membershipStart)
+    ? ""
+    : new Date(membershipStart).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const endLabel = Number.isNaN(membershipEnd)
+    ? ""
+    : new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const membershipNotice = subscription ? `<div class="recharge-membership">
-    <div>
+    <div class="membership-card-top">
+      <span class="membership-mark">MEMBER</span>
       <span>${esc(membershipKind)}</span>
-      <b>${esc(membershipStatus)}</b>
-      ${Number.isNaN(membershipEnd) ? "" : `<small>${subscription.source === "promo" || subscription.cancelAtPeriodEnd ? "Access through" : "Next renewal"} · ${esc(new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }))}</small>`}
+      ${subscription.source === "promo" ? "" : '<button type="button" data-manage-subscription>Manage</button>'}
     </div>
-    ${subscription.source === "promo" ? "" : '<button type="button" data-manage-subscription>Manage membership</button>'}
+    <div class="membership-countdown">
+      <b>${esc(membershipStatus)}</b>
+      <span>${subscription.source === "promo" || subscription.cancelAtPeriodEnd ? "Access through" : "Next renewal"} · ${esc(endLabel)}</span>
+    </div>
+    <div class="membership-progress" role="progressbar" aria-label="Membership time remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${membershipProgress}">
+      <i style="width:${membershipProgress}%"></i>
+    </div>
+    <div class="membership-dates"><span>Started ${esc(startLabel)}</span><span>Ends ${esc(endLabel)}</span></div>
   </div>` : "";
   return `<section class="recharge-workspace pricing-page">
     ${membershipNotice}
     <section class="pricing-panel" aria-label="Official AI plans">
       ${pointsShopMarkup({ billing, billingError, checkoutStatus, subscription })}
     </section>
-    <p class="pricing-footnote">Points power Official AI messages. Membership points are usable only while the membership remains active; one-time and membership points do not affect the lifetime contribution leaderboard. Secure payment is handled by Stripe.</p>
+    <p class="pricing-footnote">Points power Official AI messages. Membership points are used first and any unused membership points are cleared when membership ends. One-time and membership points do not affect the lifetime contribution leaderboard. Secure payment is handled by Stripe.</p>
   </section>`;
 }
 
@@ -11070,6 +11105,8 @@ async function renderPointsPage() {
     host.innerHTML = pointsPageMarkup({
       total: Math.max(0, Number(result.points) || 0),
       lifetimePoints: Math.max(0, Number(result.lifetimePoints) || 0),
+      permanentPoints: Math.max(0, Number(result.permanentPoints) || 0),
+      membershipPoints: Math.max(0, Number(result.membershipPoints) || 0),
       eventCount: Number(result.eventCount) || 0,
       spentPoints: Number(result.spentPoints) || 0,
       events: Array.isArray(result.events) ? result.events : [],

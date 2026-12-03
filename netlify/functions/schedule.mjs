@@ -306,7 +306,11 @@ export default async function schedule(request) {
     }
     if (pointsRequest) {
       if (request.method !== "GET") return send({ error: "Method not allowed." }, 405);
-      const [person] = await sql`SELECT campus_usable_points(${id}) AS points`;
+      await sql`SELECT expire_membership_points(${id})`;
+      const [person] = await sql`SELECT balance.permanent_points AS "permanentPoints",
+          balance.membership_points AS "membershipPoints",
+          (balance.permanent_points + balance.membership_points)::int AS points
+        FROM membership_point_balances(${id}) balance`;
       const [totals] = await sql`SELECT
           COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0)::int AS "lifetimePoints",
           COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN -delta ELSE 0 END), 0)::int AS "spentPoints",
@@ -319,26 +323,33 @@ export default async function schedule(request) {
         WHERE subject = ${id}
         ORDER BY created_at DESC, id DESC
         LIMIT 200`;
-      const [stripeMembership] = await sql`SELECT pack_id AS "packId",
+      const [activeMembership] = await sql`SELECT provider, pack_id AS "packId",
           status,
           points_per_cycle AS "pointsPerCycle",
+          current_period_start AS "currentPeriodStart",
           current_period_end AS "currentPeriodEnd",
           cancel_at_period_end AS "cancelAtPeriodEnd"
         FROM ai_point_subscriptions
         WHERE subject = ${id}
           AND status IN ('active', 'trialing', 'past_due')
-        ORDER BY updated_at DESC, id DESC
+          AND current_period_end > now()
+        ORDER BY (provider = 'stripe') DESC, updated_at DESC, id DESC
         LIMIT 1`;
-      const [promoMembership] = await sql`SELECT ends_at AS "currentPeriodEnd"
+      const [promoMembership] = await sql`SELECT starts_at AS "currentPeriodStart",
+          ends_at AS "currentPeriodEnd"
         FROM membership_promo_grants
         WHERE subject = ${id} AND ends_at > now()`;
-      const subscription = stripeMembership
-        ? { ...stripeMembership, source: "stripe" }
+      const subscription = activeMembership
+        ? {
+            ...activeMembership,
+            source: activeMembership.provider === "promo" ? "promo" : "stripe",
+          }
         : promoMembership
           ? {
               packId: "member-promo-7-day",
               status: "active",
               pointsPerCycle: 0,
+              currentPeriodStart: promoMembership.currentPeriodStart,
               currentPeriodEnd: promoMembership.currentPeriodEnd,
               cancelAtPeriodEnd: true,
               source: "promo",
@@ -364,6 +375,8 @@ export default async function schedule(request) {
         LIMIT 20`;
       return send({
         points: Number(person?.points) || 0,
+        permanentPoints: Number(person?.permanentPoints) || 0,
+        membershipPoints: Number(person?.membershipPoints) || 0,
         lifetimePoints: Number(totals?.lifetimePoints) || Number(person?.points) || 0,
         eventCount: Number(totals?.eventCount) || 0,
         spentPoints: Number(totals?.spentPoints) || 0,

@@ -45,6 +45,15 @@ function subscriptionPeriodEnd(subscription, invoice = null) {
   );
 }
 
+function subscriptionPeriodStart(subscription, invoice = null) {
+  return Number(
+    subscription?.items?.data?.[0]?.current_period_start
+    || subscription?.current_period_start
+    || invoice?.lines?.data?.[0]?.period?.start
+    || 0,
+  );
+}
+
 async function upsertSubscription(sql, subscription) {
   const metadata = subscription?.metadata || {};
   const subject = String(metadata.subject || "");
@@ -52,6 +61,7 @@ async function upsertSubscription(sql, subscription) {
   const pointsPerCycle = Math.floor(Number(metadata.points));
   const customerId = objectId(subscription?.customer);
   const subscriptionId = String(subscription?.id || "");
+  const periodStart = subscriptionPeriodStart(subscription);
   const periodEnd = subscriptionPeriodEnd(subscription);
   if (!subject || !packId || !Number.isInteger(pointsPerCycle) || pointsPerCycle < 1
     || !customerId || !subscriptionId) {
@@ -59,16 +69,18 @@ async function upsertSubscription(sql, subscription) {
   }
   const [saved] = await sql`INSERT INTO ai_point_subscriptions
       (subject, provider, provider_customer_id, provider_subscription_id,
-        pack_id, points_per_cycle, status, current_period_end, cancel_at_period_end)
+        pack_id, points_per_cycle, status, current_period_start, current_period_end, cancel_at_period_end)
     VALUES
       (${subject}, 'stripe', ${customerId}, ${subscriptionId}, ${packId},
         ${pointsPerCycle}, ${String(subscription.status || "incomplete")},
+        ${periodStart ? new Date(periodStart * 1000) : null},
         ${periodEnd ? new Date(periodEnd * 1000) : null}, ${subscription.cancel_at_period_end === true})
     ON CONFLICT (provider, provider_subscription_id) DO UPDATE
     SET provider_customer_id = excluded.provider_customer_id,
       pack_id = excluded.pack_id,
       points_per_cycle = excluded.points_per_cycle,
       status = excluded.status,
+      current_period_start = excluded.current_period_start,
       current_period_end = excluded.current_period_end,
       cancel_at_period_end = excluded.cancel_at_period_end,
       updated_at = now()

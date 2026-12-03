@@ -138,12 +138,48 @@ async function activateMembership(sql, token) {
     VALUES (${claim.subject}, ${email}, now() + interval '24 hours')
     ON CONFLICT (google_subject) DO UPDATE
     SET email = excluded.email, verified_until = excluded.verified_until`;
-  await sql`INSERT INTO membership_promo_grants (subject, email, starts_at, ends_at)
-    VALUES (${claim.subject}, ${email}, now(), now() + interval '7 days')
-    ON CONFLICT (subject) DO NOTHING`;
-  const [grant] = await sql`SELECT ends_at AS "membershipEndsAt"
-    FROM membership_promo_grants
-    WHERE subject = ${claim.subject}`;
+  const [grant] = await sql`WITH grant_record AS (
+      INSERT INTO membership_promo_grants (subject, email, starts_at, ends_at)
+      VALUES (${claim.subject}, ${email}, now(), now() + interval '7 days')
+      ON CONFLICT (subject) DO NOTHING
+      RETURNING subject, starts_at, ends_at
+    ), membership AS (
+      INSERT INTO ai_point_subscriptions
+        (subject, provider, provider_customer_id, provider_subscription_id,
+          pack_id, points_per_cycle, status, current_period_start,
+          current_period_end, cancel_at_period_end)
+      SELECT subject, 'promo', 'promo', 'promo:' || subject,
+        'member-promo-7-day', 2000, 'active', starts_at, ends_at, true
+      FROM grant_record
+      ON CONFLICT (provider, provider_subscription_id) DO NOTHING
+      RETURNING subject, provider_subscription_id, current_period_start, current_period_end
+    ), point_charge AS (
+      INSERT INTO ai_point_subscription_charges
+        (subject, provider, provider_subscription_id, provider_invoice_id,
+          provider_payment_intent_id, points, points_remaining, amount_cents,
+          currency, status, period_start, period_end)
+      SELECT subject, 'promo', provider_subscription_id, 'promo:' || subject,
+        NULL, 2000, 2000, 2000, 'usd', 'paid',
+        current_period_start, current_period_end
+      FROM membership
+      ON CONFLICT (provider, provider_invoice_id) DO NOTHING
+      RETURNING subject, points
+    ), credited AS (
+      UPDATE campus_people person
+      SET points = person.points + point_charge.points
+      FROM point_charge
+      WHERE person.subject = point_charge.subject
+      RETURNING person.subject
+    ), recorded AS (
+      INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
+      SELECT subject, 2000, 'points_subscription',
+        md5('membership-promo:' || subject)::uuid, '7-day Supporter'
+      FROM credited
+      ON CONFLICT DO NOTHING
+      RETURNING subject
+    )
+    SELECT grant_record.ends_at AS "membershipEndsAt"
+    FROM grant_record`;
 
   const sessionToken = randomBytes(32).toString("base64url");
   await sql`INSERT INTO course_schedule_sessions (token_hash, google_subject, expires_at)

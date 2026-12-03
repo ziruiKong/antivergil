@@ -37,7 +37,7 @@
       <button class="membership-promo-close" type="button" aria-label="Close offer">×</button>
       <span class="promo-kicker">7 days free</span>
       <h2 id="membership-promo-title">Try Supporter for a week.</h2>
-      <p>Verify your email and unlock a free 7-day Supporter membership. One click activates it automatically.</p>
+      <p>Verify your email to unlock 7 days of Supporter plus 2,000 membership points. One click activates it automatically.</p>
       <a class="promo-cta" href="/membership/">Claim 7 days free</a>
     </section>`;
     document.body.append(backdrop);

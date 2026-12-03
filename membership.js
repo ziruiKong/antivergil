@@ -72,9 +72,9 @@
     eyebrow.textContent = "Membership active";
     title.textContent = "You’re in for 7 days.";
     copy.textContent = endLabel
-      ? `Your Supporter membership is active through ${endLabel}.`
-      : "Your Supporter membership is now active for 7 days.";
-    showResult("Your 7 days start now.", "Your account is signed in and ready. Opening Antivergil…");
+      ? `Your Supporter membership and 2,000 points are active through ${endLabel}.`
+      : "Your Supporter membership and 2,000 points are now active for 7 days.";
+    showResult("Your 7 days start now.", "2,000 points were added to your membership balance. Opening Antivergil…");
     resultAction.href = "/browse/";
     window.setTimeout(() => location.assign("/browse/"), 1800);
   }

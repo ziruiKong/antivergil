@@ -172,6 +172,7 @@ export default async function billing(request) {
       const [subscription] = await sql`SELECT provider_customer_id AS "customerId"
         FROM ai_point_subscriptions
         WHERE subject = ${subject}
+          AND provider = 'stripe'
           AND status IN ('active', 'trialing', 'past_due')
         ORDER BY updated_at DESC, id DESC
         LIMIT 1`;
@@ -199,6 +200,7 @@ export default async function billing(request) {
       const [existing] = await sql`SELECT provider_subscription_id
         FROM ai_point_subscriptions
         WHERE subject = ${subject}
+          AND provider = 'stripe'
           AND status IN ('active', 'trialing', 'past_due')
         LIMIT 1`;
       if (existing?.provider_subscription_id) {

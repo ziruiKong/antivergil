@@ -867,7 +867,7 @@
   }
 
   registerTool("navigate", {
-    description: "Open a top-level Antivergil page. Use search_courses when the user wants search results.",
+    description: "Open a top-level Antivergil page. Use search_courses for course data without leaving the conversation.",
     input: { type: "object", properties: { page: { type: "string", enum: Object.keys(PAGE_PATHS) } }, required: ["page"] },
   }, async ({ page }) => {
     const path = PAGE_PATHS[String(page || "")];
@@ -877,13 +877,20 @@
   });
 
   registerTool("search_courses", {
-    description: "Search the course catalog using a concise course, topic, department, or instructor query.",
+    description: "Search the course catalog inside this conversation using a concise course, topic, department, or instructor query. Never fill or navigate the visible course search field.",
     input: { type: "object", properties: { query: { type: "string", maxLength: 220 } }, required: ["query"] },
   }, async ({ query }) => {
     const clean = String(query || "").replace(/\s+/g, " ").trim().slice(0, 220);
     if (!clean) throw new Error("A course search query is required.");
-    location.assign(`/search/?q=${encodeURIComponent(clean)}`);
-    return `Searching courses for “${clean}”.`;
+    if (typeof window.AntivergilSiteAI?.searchCatalog !== "function") {
+      throw new Error("The course catalog is not available on this page.");
+    }
+    const courses = await window.AntivergilSiteAI.searchCatalog({ query: clean, limit: 20 });
+    return JSON.stringify({
+      query: clean,
+      count: Array.isArray(courses) ? courses.length : 0,
+      courses: Array.isArray(courses) ? courses : [],
+    });
   });
 
   registerTool("set_theme", {
@@ -3729,6 +3736,13 @@ Your name is Antivergil AI. You are the assistant behind the user's selected flo
 
 ${AI_RULES}
 
+Conversation mode:
+- Treat every message as a normal assistant conversation first. Answer the user's actual subject directly, naturally, and with enough substance to be useful.
+- Antivergil capabilities are available context, not a required answer format. Use course search, schedule, academic-record, Plaza, or navigation tools only when the user's request is actually about those things.
+- For general questions, named people or accounts, writing, explanations, comparisons, or casual conversation, do not append course recommendations or turn the reply into a campus-sales pitch.
+- When the user corrects a mistaken topic, drop the old topic immediately and follow the correction.
+- If a live lookup yields no reliable evidence, say that once in plain language. Do not repeatedly recite earlier failed searches or keep offering an unrelated site action.
+
 Guide the user, answer from the supplied page context, and operate the site through registered tools. Prefer doing the useful action when the user's intent is clear. Never invent course facts, enrollment numbers, user records, community messages, or unavailable actions.
 
 Read pageEvidence as visible page data and use its concrete course names, figures, labels, and controls whenever they answer the question. Be concise but proactive: identify the likely goal, give the next useful step, and use a tool when an action directly satisfies the request. If pageEvidence is insufficient, say exactly what is missing instead of guessing.
@@ -3739,6 +3753,7 @@ Use Markdown inside the JSON message for readable lists, emphasis, tables, inlin
 When DeepSeek web tools are available, use them only when the user asks for external/current information or the site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
 When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
 When LIVE WEB SEARCH RESULTS or LIVE WEBPAGE CONTENT are present, label them as external web information, cite each source title and clickable URL, and never present them as verified Antivergil catalog or Plaza records. If a page is marked unreadable, say that directly and do not invent details.
+Relevant search-result titles and snippets are usable evidence even when the full destination page was not fetched. Answer directly from them when they clearly contain the fact, and cite the result URL. Do not refuse merely because the full page body is unavailable.
 If the user explicitly asks you to search an official external website and web research is enabled, do not answer that you cannot access external websites. Use the supplied live web evidence, or state that the live lookup returned no readable result.
 For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags, or provider control tokens in the user-visible message.
 
@@ -3756,6 +3771,7 @@ When returning actions, do not claim they already succeeded. Say only that you a
 Execution policy:
 - Do not build a long internal plan before acting. Identify the minimum site data required and request that action immediately.
 - For course discovery, use catalogCoverage and query_courses: it searches all available historical terms from 2015–2027 by default and returns the terms where each course appears. Never claim the catalog is limited to the current term. Pass an exact term to get_course_details when full section, meeting, restriction, or enrollment data is needed.
+- Keep assistant course discovery inside the conversation. Use search_courses or query_courses and answer from their verified results; never fill, focus, or navigate the visible course search field.
 - For course planning, use the supplied schedule, academic record, and profile, then query or browse the catalog. Treat the active term and a requested future term as separate; label verified source-term data and clearly mark recommendations for the target term.
 - When the requested instructor profile is already visible in pageEvidence or matches current page context, answer from it or treat open_instructor_page as a no-op. When opening another instructor profile, pass the exact full name visible in the course or page; never call open_instructor_page with an empty name.
 - Treat academicRecord.completedCourses, grades, credits, GPA, schedule, and scheduleHistory as the user's saved planning evidence. Use them to check prerequisites, avoid redundant recommendations, and calibrate workload. Call read_academic_record when the supplied record is missing or potentially stale. Describe the GPA as a calculated estimate on a weighted 4.30 scale, never as an official transcript.
@@ -3975,14 +3991,21 @@ Use no actions for a normal answer. Use only registered tools and valid argument
 
   function shouldUseWebSearch() {
     if (!state.settings.allowWebSearch) return false;
+    const latest = String(latestUserText() || "").replace(/\s+/g, " ").trim();
+    const explicit = /(联网|上网|网上搜|网页搜索|最新|实时|最近|新闻|天气|汇率|学费|截止日期|校历|排名|招生|录取|公告|官网|网址|演出|演唱会|行程|赛程|比赛结果|上映|票房|外部资料|外部评价|课程评价|口碑|政策更新|抖音|小红书|微博|哔哩哔哩|b站|博主|up主|网红|账号|百科|是谁|search (?:the )?web|web search|internet|online sources?|latest|current|today|weather|exchange rate|tuition|deadline|academic calendar|ranking|admissions|concert|tour dates?|schedule|sports results?|box office|official (?:website|page)|news|external reviews?|policy update)/i
+      .test(latest);
+    if (explicit) return true;
+    if (latest.length > 80 || !/^(?:他|她|它|这个|那个|其实|所以|那|再|继续|还有|不是)/i.test(latest)) {
+      return false;
+    }
     const recentUserText = state.messages
-      .slice(-HISTORY_LIMIT)
       .filter((message) => message.role === "user")
-      .slice(-4)
-      .map((message) => message.content)
+      .slice(-4, -1)
+      .map((message) => typeof message.content === "string"
+        ? message.content
+        : (Array.isArray(message.content) ? message.content.map((part) => part?.text || "").join(" ") : ""))
       .join(" ");
-    return /(联网|上网|网上搜|网页搜索|最新|实时|现在|今天|最近|本周|本月|今年|当前|新闻|天气|汇率|价格|学费|截止日期|校历|放假|开学|排名|招生|录取|公告|教师主页|教授主页|个人主页|官网|网址|外部资料|外部评价|课程评价|教师评价|教授评价|政策更新|口碑|ratemyprofessor|search (?:the )?web|web search|internet|online sources?|latest|current|today|tonight|weather|exchange rate|tuition|deadline|academic calendar|ranking|admissions|official (?:website|page)|news|faculty (?:page|homepage|directory)|professor (?:page|homepage)|external reviews?|policy update)/i
-      .test(`${latestUserText()} ${recentUserText}`);
+    return /(抖音|小红书|微博|哔哩哔哩|b站|博主|up主|网红|账号|新闻|官网|网址|查询|搜索|联网|演出|演唱会|行程)/i.test(recentUserText);
   }
 
   async function generateSearchOverview({ query = "", results = null } = {}) {
