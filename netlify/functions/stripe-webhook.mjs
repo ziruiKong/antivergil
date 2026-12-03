@@ -28,20 +28,24 @@ async function awardPurchase(sql, event, session) {
   const paymentIntentId = typeof session?.payment_intent === "string"
     ? session.payment_intent
     : String(session?.payment_intent?.id || "") || null;
+  if (session?.mode !== "payment") {
+    throw new Error("Checkout session is not a one-time payment.");
+  }
   if (!subject || !packId || !Number.isInteger(points) || points < 1 || points > 100000) {
     throw new Error("Checkout session metadata is invalid.");
   }
-  if (!sessionId || !Number.isInteger(amountCents) || amountCents < 0 || !/^[a-z]{3}$/.test(currency)) {
+  if (!sessionId || !Number.isInteger(amountCents) || amountCents < 1 || !/^[a-z]{3}$/.test(currency)) {
     throw new Error("Checkout session payment details are invalid.");
   }
 
   const [result] = await sql`WITH purchase AS (
       INSERT INTO ai_point_purchases
         (subject, provider, provider_event_id, provider_session_id,
-          provider_payment_intent_id, pack_id, points, amount_cents, currency, status)
+          provider_payment_intent_id, pack_id, points, points_remaining,
+          amount_cents, currency, status)
       VALUES
         (${subject}, 'stripe', ${String(event.id || "")}, ${sessionId},
-          ${paymentIntentId}, ${packId}, ${points}, ${amountCents}, ${currency}, 'paid')
+          ${paymentIntentId}, ${packId}, ${points}, ${points}, ${amountCents}, ${currency}, 'paid')
       ON CONFLICT (provider, provider_session_id) DO NOTHING
       RETURNING subject, points
     ), credited AS (
@@ -69,7 +73,7 @@ async function refundPurchase(sql, event, charge) {
     : String(charge?.payment_intent?.id || "");
   if (!paymentIntentId) return { updated: false };
   const [result] = await sql`WITH target AS (
-      SELECT id, subject, points
+      SELECT id, subject, points_remaining AS points
       FROM ai_point_purchases
       WHERE provider = 'stripe'
         AND provider_payment_intent_id = ${paymentIntentId}
@@ -77,7 +81,7 @@ async function refundPurchase(sql, event, charge) {
       FOR UPDATE
     ), refunded AS (
       UPDATE ai_point_purchases purchase
-      SET status = 'refunded'
+      SET status = 'refunded', points_remaining = 0
       FROM target
       WHERE purchase.id = target.id
       RETURNING target.subject, target.points

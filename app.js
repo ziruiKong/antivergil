@@ -815,7 +815,7 @@ function currentNav() {
   return state.school === "miami" ? NAV.filter(([id]) => MIAMI_VIEWS.has(id)) : NAV;
 }
 
-const AUTH_REQUIRED_VIEWS = new Set(["rankings", "analysis", "history", "instructor", "department", "me", "community", "points"]);
+const AUTH_REQUIRED_VIEWS = new Set(["rankings", "analysis", "history", "instructor", "department", "me", "community", "points", "recharge"]);
 
 const VIEW_PATHS = {
   browse: "/browse/",
@@ -827,6 +827,7 @@ const VIEW_PATHS = {
   history: "/history/",
   me: "/profile/",
   points: "/points/",
+  recharge: "/points/add/",
   community: "/community/",
   plaza: "/plaza/",
   search: "/search/",
@@ -845,6 +846,7 @@ const PATH_VIEWS = {
   map: "map",
   history: "history",
   points: "points",
+  recharge: "recharge",
   account: "me",
   profile: "me",
   me: "me",
@@ -943,6 +945,16 @@ function legacyViewEntry(hash = location.hash) {
 function pathViewEntry(pathname = location.pathname, search = location.search) {
   const segments = String(pathname || "/").split("/").filter(Boolean);
   const first = (segments[0] || "").toLowerCase();
+  if (first === "points" && segments[1]?.toLowerCase() === "add") {
+    return {
+      view: "recharge",
+      q: null,
+      dept: null,
+      instructor: null,
+      instructorName: null,
+      departmentCode: null,
+    };
+  }
   const view = PATH_VIEWS[first] || "browse";
   const params = new URLSearchParams(search || "");
   if (view === "community") {
@@ -1215,7 +1227,7 @@ function switchView(id, opts = {}) {
     ? "analysis"
     : requestedNavId === "plaza" || (id === "community" && communityMode === "plaza")
       ? "plaza"
-      : id === "points" ? "me" : id === "search" || id === "instructor" || id === "department" ? "browse" : id;
+      : id === "points" || id === "recharge" ? "me" : id === "search" || id === "instructor" || id === "department" ? "browse" : id;
   $$(".nav button").forEach((button) => {
     const active = button.dataset.view === navId;
     button.classList.toggle("active", active);
@@ -1228,6 +1240,7 @@ function switchView(id, opts = {}) {
   document.title = id === "community" && communityMode === "plaza"
     ? communityTag ? `#${communityTag} · Antivergil Plaza` : "Antivergil · Plaza"
     : id === "community" && communityMode === "enrollment" ? "Antivergil · Lab"
+    : id === "recharge" ? "Antivergil · Add points"
     : state.school === "miami" ? "Antivergil · Miami Oxford" : "Antivergil";
   if (id !== "browse") setFilterPanelOpen(false);
   if (document.body.dataset.view === "map" && id !== "map") window.CampusSocial?.stop();
@@ -1279,6 +1292,7 @@ function switchView(id, opts = {}) {
   if (id === "rankings") renderRankings();
   if (id === "me") renderMyPage();
   if (id === "points") renderPointsPage();
+  if (id === "recharge") renderRechargePage();
   if (id === "community") {
     window.CampusSocial?.setAccount(authUser, state.term);
     setCommunityMode(communityMode);
@@ -10738,6 +10752,41 @@ function pointEventLabel(reason) {
   })[reason] || "Point adjustment";
 }
 
+function pointsShopMarkup({
+  billing = null,
+  billingError = "",
+  checkoutStatus = "",
+} = {}) {
+  const packs = Array.isArray(billing?.packs) ? billing.packs : [];
+  const configured = billing?.configured === true;
+  const shopPacks = packs.map((pack) => {
+    const price = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: String(pack.currency || "usd").toUpperCase(),
+    }).format(Number(pack.amountCents || 0) / 100);
+    return `<button class="points-pack" type="button" data-buy-points="${esc(pack.id)}"${configured ? "" : " disabled"}>
+      <span>${esc(pack.label || "Points pack")}</span>
+      <b>${Number(pack.points).toLocaleString("en-US")}</b>
+      <small>points</small>
+      <strong>${esc(price)}</strong>
+      <em>${configured ? "Continue to secure checkout" : "Checkout setup pending"}</em>
+    </button>`;
+  }).join("");
+  const status = checkoutStatus === "success"
+    ? `<p class="points-shop-status is-success">Payment received. Points are credited after Stripe confirms the payment.</p>`
+    : checkoutStatus === "cancelled"
+      ? `<p class="points-shop-status">Checkout cancelled. No charge was made.</p>`
+      : billingError
+        ? `<p class="points-shop-status is-error">${esc(billingError)}</p>`
+        : "";
+  return `${shopPacks
+    ? `<div class="points-pack-grid">${shopPacks}</div>`
+    : billing
+      ? '<div class="points-shop-unavailable">Point packages are unavailable right now.</div>'
+      : '<div class="points-shop-loading">Loading available point packages…</div>'}
+    ${status}`;
+}
+
 function pointsPageMarkup({
   total = 0,
   lifetimePoints = null,
@@ -10748,8 +10797,6 @@ function pointsPageMarkup({
   error = "",
   loading = false,
   synced = true,
-  billing = null,
-  billingError = "",
   checkoutStatus = "",
 }) {
   const earned = events
@@ -10794,31 +10841,10 @@ function pointsPageMarkup({
       <span class="point-rank-score"><strong>${personLifetime}</strong><small>Balance ${currentPoints}</small></span>
     </li>`;
   }).join("");
-  const packs = Array.isArray(billing?.packs) ? billing.packs : [];
-  const configured = billing?.configured === true;
-  const shopPacks = packs.map((pack) => {
-    const price = new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: String(pack.currency || "usd").toUpperCase(),
-    }).format(Number(pack.amountCents || 0) / 100);
-    return `<button class="points-pack" type="button" data-buy-points="${esc(pack.id)}"${configured ? "" : " disabled"}>
-      <span>${esc(pack.label || "Points pack")}</span>
-      <b>${Number(pack.points).toLocaleString("en-US")}</b>
-      <small>points</small>
-      <strong>${esc(price)}</strong>
-      <em>${configured ? "Continue to secure checkout" : "Checkout setup pending"}</em>
-    </button>`;
-  }).join("");
-  const shopStatus = checkoutStatus === "success"
-    ? `<p class="points-shop-status is-success">Payment received. Points are credited after Stripe confirms the payment.</p>`
-    : checkoutStatus === "cancelled"
-      ? `<p class="points-shop-status">Checkout cancelled. No charge was made.</p>`
-      : billingError
-        ? `<p class="points-shop-status is-error">${esc(billingError)}</p>`
-        : "";
   return `<section class="points-workspace">
     <header class="points-hero">
       <div class="points-heading"><h1>Points</h1></div>
+      <a class="points-add-link" href="/points/add/">Add points</a>
     </header>
     <div class="points-summary">
       <div class="points-balance-summary" aria-label="${total} current points, ${lifetime} lifetime points">
@@ -10829,21 +10855,6 @@ function pointsPageMarkup({
       <div><span>Spent / adjusted</span><b>${adjusted}</b></div>
       <div><span>Entries</span><b>${Number(eventCount) || events.length}</b></div>
     </div>
-    <section class="points-shop" aria-labelledby="points-shop-title">
-      <header>
-        <div>
-          <span>Official AI balance</span>
-          <h2 id="points-shop-title">Add points</h2>
-        </div>
-        <p>One point powers one Official AI message. Purchased points are stored in your account; Stripe handles payment and Antivergil never receives your card details.</p>
-      </header>
-      ${shopPacks
-        ? `<div class="points-pack-grid">${shopPacks}</div>`
-        : billing
-          ? '<div class="points-shop-unavailable">Point packages are unavailable right now.</div>'
-          : '<div class="points-shop-loading">Loading available point packages…</div>'}
-      ${shopStatus}
-    </section>
     <div class="points-content">
       <section class="points-activity">
         <header>
@@ -10867,6 +10878,39 @@ function pointsPageMarkup({
   </section>`;
 }
 
+function rechargePageMarkup({
+  balance = null,
+  billing = null,
+  billingError = "",
+  checkoutStatus = "",
+} = {}) {
+  return `<section class="recharge-workspace">
+    <header class="recharge-hero">
+      <a class="points-back" href="/points/">← Points</a>
+      <div class="recharge-heading">
+        <span>Official AI credits</span>
+        <h1>Add points</h1>
+        <p>One point powers one Official AI message. Purchased points stay in your balance and are not counted toward the lifetime leaderboard.</p>
+      </div>
+      <div class="recharge-balance">
+        <span>Current balance</span>
+        <b>${balance == null ? "—" : Number(balance).toLocaleString("en-US")}</b>
+        <small>points</small>
+      </div>
+    </header>
+    <section class="points-shop" aria-labelledby="recharge-pack-title">
+      <header>
+        <div>
+          <span>Points packages</span>
+          <h2 id="recharge-pack-title">Choose a balance</h2>
+        </div>
+        <p>Secure payment is handled by Stripe. Antivergil never receives your card details.</p>
+      </header>
+      ${pointsShopMarkup({ billing, billingError, checkoutStatus })}
+    </section>
+  </section>`;
+}
+
 async function renderPointsPage() {
   const host = $("#points-page");
   if (!host) return;
@@ -10874,32 +10918,7 @@ async function renderPointsPage() {
     redirectToLogin("/points/");
     return;
   }
-  host.onclick = async (event) => {
-    const buyButton = event.target.closest("[data-buy-points]");
-    if (buyButton) {
-      if (buyButton.disabled || !authUser) return;
-      const cloud = window.AntivergilScheduleCloud;
-      if (!cloud?.billing) {
-        toast("Points checkout is not available yet.");
-        return;
-      }
-      const original = buyButton.innerHTML;
-      buyButton.disabled = true;
-      buyButton.textContent = "Opening secure checkout…";
-      try {
-        const result = await cloud.billing(authUser, {
-          packId: buyButton.dataset.buyPoints,
-          requestId: crypto.randomUUID(),
-        });
-        if (!result?.url) throw new Error("Checkout did not return a payment link.");
-        location.assign(result.url);
-      } catch (error) {
-        buyButton.disabled = false;
-        buyButton.innerHTML = original;
-        toast(error.message || "Secure checkout could not be started.");
-      }
-      return;
-    }
+  host.onclick = (event) => {
     const toggle = event.target.closest("[data-points-history-toggle]");
     if (toggle) {
       const activity = host.querySelector(".points-activity");
@@ -10936,25 +10955,12 @@ async function renderPointsPage() {
       total: cachedTotal,
       synced: false,
       error: "Point history requires a connected cloud account.",
-      billing: { configured: false, packs: [] },
-      billingError: "Points checkout requires the connected cloud account.",
       checkoutStatus,
     });
     return;
   }
   try {
-    const [pointsResult, billingResult] = await Promise.allSettled([
-      cloud.points(authUser),
-      cloud.billing ? cloud.billing(authUser) : Promise.resolve({ configured: false, packs: [] }),
-    ]);
-    if (pointsResult.status !== "fulfilled") throw pointsResult.reason;
-    const result = pointsResult.value;
-    const billing = billingResult.status === "fulfilled"
-      ? billingResult.value
-      : { configured: false, packs: [] };
-    const billingError = billingResult.status === "rejected"
-      ? billingResult.reason?.message || "Points checkout is temporarily unavailable."
-      : "";
+    const result = await cloud.points(authUser);
     host.innerHTML = pointsPageMarkup({
       total: Math.max(0, Number(result.points) || 0),
       lifetimePoints: Math.max(0, Number(result.lifetimePoints) || 0),
@@ -10962,8 +10968,6 @@ async function renderPointsPage() {
       spentPoints: Number(result.spentPoints) || 0,
       events: Array.isArray(result.events) ? result.events : [],
       leaderboard: Array.isArray(result.leaderboard) ? result.leaderboard : [],
-      billing,
-      billingError,
       checkoutStatus,
     });
   } catch (error) {
@@ -10971,7 +10975,73 @@ async function renderPointsPage() {
       total: cachedTotal,
       synced: false,
       error: error.message || "Try again in a moment.",
+      checkoutStatus,
+    });
+  }
+}
+
+async function renderRechargePage() {
+  const host = $("#recharge-page");
+  if (!host) return;
+  if (!authUser) {
+    redirectToLogin("/points/add/");
+    return;
+  }
+  const cloud = window.AntivergilScheduleCloud;
+  const params = new URLSearchParams(location.search);
+  const checkoutStatus = params.get("checkout") === "cancelled" ? "cancelled" : "";
+  if (checkoutStatus) {
+    params.delete("checkout");
+    const query = params.toString();
+    history.replaceState(history.state, "", `${location.pathname}${query ? `?${query}` : ""}`);
+    toast("Checkout cancelled. No charge was made.");
+  }
+  host.onclick = async (event) => {
+    const button = event.target.closest("[data-buy-points]");
+    if (!button || button.disabled || !authUser) return;
+    if (!cloud?.billing) {
+      toast("Points checkout is not available yet.");
+      return;
+    }
+    const original = button.innerHTML;
+    button.disabled = true;
+    button.textContent = "Opening secure checkout…";
+    try {
+      const result = await cloud.billing(authUser, {
+        packId: button.dataset.buyPoints,
+        requestId: crypto.randomUUID(),
+      });
+      if (!result?.url) throw new Error("Checkout did not return a payment link.");
+      location.assign(result.url);
+    } catch (error) {
+      button.disabled = false;
+      button.innerHTML = original;
+      toast(error.message || "Secure checkout could not be started.");
+    }
+  };
+  host.innerHTML = rechargePageMarkup();
+  if (!cloud?.enabled || !cloud.billing) {
+    host.innerHTML = rechargePageMarkup({
       billing: { configured: false, packs: [] },
+      billingError: "Points checkout requires the connected cloud account.",
+    });
+    return;
+  }
+  try {
+    const [pointsResult, billingResult] = await Promise.allSettled([
+      cloud.points ? cloud.points(authUser) : Promise.resolve(null),
+      cloud.billing(authUser),
+    ]);
+    if (billingResult.status !== "fulfilled") throw billingResult.reason;
+    host.innerHTML = rechargePageMarkup({
+      balance: pointsResult.status === "fulfilled" ? Number(pointsResult.value?.points) || 0 : null,
+      billing: billingResult.value,
+      checkoutStatus,
+    });
+  } catch (error) {
+    host.innerHTML = rechargePageMarkup({
+      billing: { configured: false, packs: [] },
+      billingError: error?.message || "Points checkout is temporarily unavailable.",
       checkoutStatus,
     });
   }

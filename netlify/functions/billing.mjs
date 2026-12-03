@@ -160,7 +160,7 @@ export default async function billing(request) {
     params.set("mode", "payment");
     params.set("client_reference_id", subject);
     params.set("success_url", `${appOrigin}/points/?checkout=success&session_id={CHECKOUT_SESSION_ID}`);
-    params.set("cancel_url", `${appOrigin}/points/?checkout=cancelled`);
+    params.set("cancel_url", `${appOrigin}/points/add/?checkout=cancelled`);
     params.set("line_items[0][quantity]", "1");
     params.set("line_items[0][price_data][currency]", pack.currency);
     params.set("line_items[0][price_data][unit_amount]", String(pack.amountCents));

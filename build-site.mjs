@@ -51,6 +51,7 @@ const appRoutes = [
   "account",
   "profile",
   "points",
+  "points/add",
   "community",
   "plaza",
   "plaza/tag",

@@ -8,6 +8,7 @@
 - `/login/`：登录
 - `/profile/`：学习档案、课表、Plaza 活动、计划与评分
 - `/points/`：Plaza 积分与贡献记录
+- `/points/add/`：单独购买 Official AI points
 - `/browse/`：课程目录
 - `/rankings/`：教师排行
 - `/enrollment/`：选课分析
@@ -62,12 +63,14 @@ Points are sold through Stripe Checkout. The browser starts a server-created che
 Configure the Netlify production environment:
 
 ```text
-STRIPE_SECRET_KEY=sk_live_...
+STRIPE_SECRET_KEY=...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_POINTS_PACKS=[{"id":"starter","label":"Starter","points":20,"amountCents":500,"currency":"usd"}]
 ```
 
-`STRIPE_POINTS_PACKS` is optional. It overrides the built-in 20 / 100 / 500 point packages. The webhook endpoint is:
+Use a restricted Stripe API key with only the Checkout session creation permission
+when possible, and store it as a Netlify secret. `STRIPE_POINTS_PACKS` is optional.
+It overrides the built-in 20 / 100 / 500 point packages. The webhook endpoint is:
 
 ```text
 https://antivergil-schedule.netlify.app/api/stripe-webhook
