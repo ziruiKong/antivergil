@@ -3,25 +3,34 @@ import { getDatabase } from "@netlify/database";
 
 const DEFAULT_POINT_PACKS = [
   {
+    id: "quick",
+    label: "Quick",
+    points: 50,
+    amountCents: 100,
+    currency: "usd",
+  },
+  {
     id: "starter",
     label: "Starter",
-    points: 20,
+    points: 300,
     amountCents: 500,
     currency: "usd",
   },
   {
-    id: "standard",
-    label: "Standard",
-    points: 100,
-    amountCents: 2000,
+    id: "plus",
+    label: "Plus",
+    points: 800,
+    amountCents: 1000,
     currency: "usd",
   },
   {
-    id: "research",
-    label: "Research",
-    points: 500,
-    amountCents: 8000,
+    id: "member",
+    label: "Monthly membership",
+    points: 2000,
+    amountCents: 2000,
     currency: "usd",
+    recurring: true,
+    note: "2,000 points every month",
   },
 ];
 
@@ -64,6 +73,8 @@ function pointPacks() {
       const points = Math.floor(Number(row?.points));
       const amountCents = Math.floor(Number(row?.amountCents));
       const currency = String(row?.currency || "usd").trim().toLowerCase();
+      const note = String(row?.note || "").trim();
+      const recurring = row?.recurring === true;
       if (!/^[a-z0-9_-]{1,32}$/.test(id) || ids.has(id)) return DEFAULT_POINT_PACKS;
       if (!label || label.length > 40 || !Number.isInteger(points) || points < 1 || points > 100000) {
         return DEFAULT_POINT_PACKS;
@@ -72,8 +83,9 @@ function pointPacks() {
         return DEFAULT_POINT_PACKS;
       }
       if (!/^[a-z]{3}$/.test(currency)) return DEFAULT_POINT_PACKS;
+      if (note.length > 64) return DEFAULT_POINT_PACKS;
       ids.add(id);
-      packs.push({ id, label, points, amountCents, currency });
+      packs.push({ id, label, points, amountCents, currency, recurring, note });
     }
     return packs;
   } catch {
@@ -82,13 +94,20 @@ function pointPacks() {
 }
 
 function publicPacks() {
-  return pointPacks().map(({ id, label, points, amountCents, currency }) => ({
+  return pointPacks().map(({ id, label, points, amountCents, currency, recurring, note }) => ({
     id,
     label,
     points,
     amountCents,
     currency,
+    recurring,
+    note,
   }));
+}
+
+function recurringPriceId(pack) {
+  if (!pack.recurring) return "";
+  return String(process.env.STRIPE_MEMBERSHIP_PRICE_ID || "").trim();
 }
 
 async function stripeRequest(path, params, idempotencyKey = "") {
@@ -146,6 +165,29 @@ export default async function billing(request) {
     if (!person) return send({ error: "Reconnect your account before buying points." }, 401);
 
     const body = await request.json();
+    const appOrigin = ["localhost", "127.0.0.1"].includes(new URL(requestOrigin).hostname)
+      ? requestOrigin
+      : "https://antivergil.cc";
+    if (body?.action === "portal") {
+      const [subscription] = await sql`SELECT provider_customer_id AS "customerId"
+        FROM ai_point_subscriptions
+        WHERE subject = ${subject}
+          AND status IN ('active', 'trialing', 'past_due')
+        ORDER BY updated_at DESC, id DESC
+        LIMIT 1`;
+      if (!subscription?.customerId) {
+        return send({ error: "No active membership was found." }, 404);
+      }
+      const params = new URLSearchParams();
+      params.set("customer", subscription.customerId);
+      params.set("return_url", `${appOrigin}/points/add/`);
+      const portalConfiguration = String(process.env.STRIPE_PORTAL_CONFIGURATION_ID || "").trim();
+      if (portalConfiguration) params.set("configuration", portalConfiguration);
+      const portal = await stripeRequest("billing_portal/sessions", params);
+      if (!portal?.url) throw new Error("Stripe did not return a billing portal URL.");
+      return send({ url: portal.url });
+    }
+
     const pack = pointPacks().find((item) => item.id === String(body?.packId || ""));
     if (!pack) return send({ error: "Choose a valid points package." }, 400);
     const requestId = String(body?.requestId || "");
@@ -153,28 +195,53 @@ export default async function billing(request) {
       return send({ error: "Refresh the page and try again." }, 400);
     }
 
-    const appOrigin = ["localhost", "127.0.0.1"].includes(new URL(requestOrigin).hostname)
-      ? requestOrigin
-      : "https://antivergil.cc";
+    if (pack.recurring) {
+      const [existing] = await sql`SELECT provider_subscription_id
+        FROM ai_point_subscriptions
+        WHERE subject = ${subject}
+          AND status IN ('active', 'trialing', 'past_due')
+        LIMIT 1`;
+      if (existing?.provider_subscription_id) {
+        return send({
+          error: "You already have an active membership. Use Manage membership to change it.",
+          code: "SUBSCRIPTION_EXISTS",
+        }, 409);
+      }
+    }
     const params = new URLSearchParams();
-    params.set("mode", "payment");
+    params.set("mode", pack.recurring ? "subscription" : "payment");
     params.set("client_reference_id", subject);
     params.set("success_url", `${appOrigin}/points/?checkout=success&session_id={CHECKOUT_SESSION_ID}`);
     params.set("cancel_url", `${appOrigin}/points/add/?checkout=cancelled`);
     params.set("line_items[0][quantity]", "1");
-    params.set("line_items[0][price_data][currency]", pack.currency);
-    params.set("line_items[0][price_data][unit_amount]", String(pack.amountCents));
-    params.set("line_items[0][price_data][product_data][name]", `Antivergil ${pack.points} points`);
-    params.set(
-      "line_items[0][price_data][product_data][description]",
-      `${pack.label} pack · ${pack.points} Official AI message${pack.points === 1 ? "" : "s"}`,
-    );
+    const priceId = recurringPriceId(pack);
+    if (priceId) {
+      params.set("line_items[0][price]", priceId);
+    } else {
+      params.set("line_items[0][price_data][currency]", pack.currency);
+      params.set("line_items[0][price_data][unit_amount]", String(pack.amountCents));
+      params.set("line_items[0][price_data][product_data][name]", `Antivergil ${pack.points} points`);
+      params.set(
+        "line_items[0][price_data][product_data][description]",
+        `${pack.label} pack · ${pack.points} Official AI message${pack.points === 1 ? "" : "s"}`,
+      );
+      if (pack.recurring) {
+        params.set("line_items[0][price_data][recurring][interval]", "month");
+        params.set("line_items[0][price_data][recurring][interval_count]", "1");
+      }
+    }
     params.set("metadata[subject]", subject);
     params.set("metadata[pack_id]", pack.id);
     params.set("metadata[points]", String(pack.points));
-    params.set("payment_intent_data[metadata][subject]", subject);
-    params.set("payment_intent_data[metadata][pack_id]", pack.id);
-    params.set("payment_intent_data[metadata][points]", String(pack.points));
+    if (pack.recurring) {
+      params.set("subscription_data[metadata][subject]", subject);
+      params.set("subscription_data[metadata][pack_id]", pack.id);
+      params.set("subscription_data[metadata][points]", String(pack.points));
+    } else {
+      params.set("payment_intent_data[metadata][subject]", subject);
+      params.set("payment_intent_data[metadata][pack_id]", pack.id);
+      params.set("payment_intent_data[metadata][points]", String(pack.points));
+    }
 
     const session = await stripeRequest(
       "checkout/sessions",

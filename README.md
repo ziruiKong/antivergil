@@ -65,18 +65,27 @@ Configure the Netlify production environment:
 ```text
 STRIPE_SECRET_KEY=...
 STRIPE_WEBHOOK_SECRET=whsec_...
-STRIPE_POINTS_PACKS=[{"id":"starter","label":"Starter","points":20,"amountCents":500,"currency":"usd"}]
+STRIPE_MEMBERSHIP_PRICE_ID=price_...
+STRIPE_PORTAL_CONFIGURATION_ID=bpc_...
+STRIPE_POINTS_PACKS=[{"id":"quick","label":"Quick","points":50,"amountCents":100,"currency":"usd"}]
 ```
 
 Use a restricted Stripe API key with only the Checkout session creation permission
 when possible, and store it as a Netlify secret. `STRIPE_POINTS_PACKS` is optional.
-It overrides the built-in 20 / 100 / 500 point packages. The webhook endpoint is:
+It overrides the built-in packages: $1 for 50 points, $5 for 300 points,
+$10 for 800 points, and $20 per month for 2,000 membership points. Membership
+uses Stripe Billing, renews monthly, and is managed through the Stripe Customer
+Portal. The webhook endpoint is:
 
 ```text
 https://antivergil-schedule.netlify.app/api/stripe-webhook
 ```
 
-Subscribe that endpoint to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `charge.refunded`. Checkout remains disabled when `STRIPE_SECRET_KEY` is unset.
+Subscribe that endpoint to `checkout.session.completed`,
+`checkout.session.async_payment_succeeded`, `invoice.paid`,
+`invoice.payment_failed`, `customer.subscription.updated`,
+`customer.subscription.deleted`, and `charge.refunded`. Checkout remains
+disabled when `STRIPE_SECRET_KEY` is unset.
 
 ## 快速开始
 

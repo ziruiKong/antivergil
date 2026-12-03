@@ -10748,6 +10748,7 @@ function pointEventLabel(reason) {
     plaza_reply: "Replied on Plaza",
     official_ai_message: "Used Antivergil Official AI",
     points_purchase: "Purchased Antivergil points",
+    points_subscription: "Monthly membership points",
     points_refund: "Refunded point purchase",
   })[reason] || "Point adjustment";
 }
@@ -10756,6 +10757,7 @@ function pointsShopMarkup({
   billing = null,
   billingError = "",
   checkoutStatus = "",
+  subscription = null,
 } = {}) {
   const packs = Array.isArray(billing?.packs) ? billing.packs : [];
   const configured = billing?.configured === true;
@@ -10764,16 +10766,23 @@ function pointsShopMarkup({
       style: "currency",
       currency: String(pack.currency || "usd").toUpperCase(),
     }).format(Number(pack.amountCents || 0) / 100);
-    return `<button class="points-pack" type="button" data-buy-points="${esc(pack.id)}"${configured ? "" : " disabled"}>
+    const currentPlan = pack.recurring && ["active", "trialing", "past_due"].includes(subscription?.status);
+    const actionLabel = currentPlan
+      ? "Current membership"
+      : configured
+        ? pack.recurring ? "Subscribe securely" : "Continue to secure checkout"
+        : "Checkout setup pending";
+    return `<button class="points-pack${pack.recurring ? " is-membership" : ""}" type="button" data-buy-points="${esc(pack.id)}"${configured && !currentPlan ? "" : " disabled"}>
       <span>${esc(pack.label || "Points pack")}</span>
       <b>${Number(pack.points).toLocaleString("en-US")}</b>
       <small>points</small>
-      <strong>${esc(price)}</strong>
-      <em>${configured ? "Continue to secure checkout" : "Checkout setup pending"}</em>
+      <strong>${esc(price)}${pack.recurring ? "<i>/mo</i>" : ""}</strong>
+      ${pack.note ? `<i class="points-pack-note">${esc(pack.note)}</i>` : ""}
+      <em>${esc(actionLabel)}</em>
     </button>`;
   }).join("");
   const status = checkoutStatus === "success"
-    ? `<p class="points-shop-status is-success">Payment received. Points are credited after Stripe confirms the payment.</p>`
+    ? `<p class="points-shop-status is-success">Checkout complete. Points are credited after Stripe confirms the payment.</p>`
     : checkoutStatus === "cancelled"
       ? `<p class="points-shop-status">Checkout cancelled. No charge was made.</p>`
       : billingError
@@ -10798,17 +10807,24 @@ function pointsPageMarkup({
   loading = false,
   synced = true,
   checkoutStatus = "",
+  subscription = null,
 }) {
   const earned = events
-    .filter((event) => Number(event.delta) > 0 && event.reason !== "points_purchase")
+    .filter((event) => Number(event.delta) > 0 && !["points_purchase", "points_subscription"].includes(event.reason))
     .reduce((sum, event) => sum + Number(event.delta || 0), 0);
   const lifetime = lifetimePoints == null ? Math.max(total, earned) : Math.max(0, Number(lifetimePoints) || 0);
   const adjusted = spentPoints == null
     ? events
-      .filter((event) => Number(event.delta) < 0 && !["points_purchase", "points_refund"].includes(event.reason))
+      .filter((event) => Number(event.delta) < 0 && !["points_purchase", "points_subscription", "points_refund"].includes(event.reason))
       .reduce((sum, event) => sum + Math.abs(Number(event.delta || 0)), 0)
     : Math.max(0, Number(spentPoints) || 0);
   const level = pointLevel(lifetime);
+  const membershipEnd = new Date(subscription?.currentPeriodEnd || "").getTime();
+  const membershipNote = subscription && !Number.isNaN(membershipEnd)
+    ? subscription.cancelAtPeriodEnd
+      ? `Membership ends ${new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+      : `Member until ${new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+    : "";
   const rows = events.map((event) => {
     const delta = Number(event.delta) || 0;
     const date = new Date(event.createdAt);
@@ -10822,7 +10838,7 @@ function pointsPageMarkup({
           minute: "2-digit",
           timeZone: "America/New_York",
         });
-    const eventDetail = ["points_purchase", "points_refund"].includes(event.reason)
+    const eventDetail = ["points_purchase", "points_subscription", "points_refund"].includes(event.reason)
       ? "Secure checkout"
       : event.course || "Course materials";
     return `<li class="point-event ${delta < 0 ? "is-negative" : "is-positive"}">
@@ -10849,7 +10865,7 @@ function pointsPageMarkup({
     <div class="points-summary">
       <div class="points-balance-summary" aria-label="${total} current points, ${lifetime} lifetime points">
         <span>Current balance</span><b>${total}</b>
-        <em>Lv. ${level.level} · ${esc(level.label)} · ${lifetime} lifetime</em>
+        <em>Lv. ${level.level} · ${esc(level.label)} · ${lifetime} lifetime${membershipNote ? ` · ${esc(membershipNote)}` : ""}</em>
       </div>
       <div><span>Lifetime earned</span><b>${lifetime}</b></div>
       <div><span>Spent / adjusted</span><b>${adjusted}</b></div>
@@ -10883,7 +10899,22 @@ function rechargePageMarkup({
   billing = null,
   billingError = "",
   checkoutStatus = "",
+  subscription = null,
 } = {}) {
+  const membershipEnd = new Date(subscription?.currentPeriodEnd || "").getTime();
+  const membershipStatus = subscription?.status === "past_due"
+    ? "Payment needs attention"
+    : subscription?.cancelAtPeriodEnd
+      ? "Ends at the current period"
+      : "Renews automatically";
+  const membershipNotice = subscription ? `<div class="recharge-membership">
+    <div>
+      <span>Monthly membership</span>
+      <b>${esc(membershipStatus)}</b>
+      ${Number.isNaN(membershipEnd) ? "" : `<small>${subscription.cancelAtPeriodEnd ? "Access through" : "Next renewal"} · ${esc(new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }))}</small>`}
+    </div>
+    <button type="button" data-manage-subscription>Manage membership</button>
+  </div>` : "";
   return `<section class="recharge-workspace">
     <header class="recharge-hero">
       <a class="points-back" href="/points/">← Points</a>
@@ -10898,6 +10929,7 @@ function rechargePageMarkup({
         <small>points</small>
       </div>
     </header>
+    ${membershipNotice}
     <section class="points-shop" aria-labelledby="recharge-pack-title">
       <header>
         <div>
@@ -10906,7 +10938,7 @@ function rechargePageMarkup({
         </div>
         <p>Secure payment is handled by Stripe. Antivergil never receives your card details.</p>
       </header>
-      ${pointsShopMarkup({ billing, billingError, checkoutStatus })}
+      ${pointsShopMarkup({ billing, billingError, checkoutStatus, subscription })}
     </section>
   </section>`;
 }
@@ -10969,6 +11001,7 @@ async function renderPointsPage() {
       events: Array.isArray(result.events) ? result.events : [],
       leaderboard: Array.isArray(result.leaderboard) ? result.leaderboard : [],
       checkoutStatus,
+      subscription: result.subscription || null,
     });
   } catch (error) {
     host.innerHTML = pointsPageMarkup({
@@ -10997,6 +11030,23 @@ async function renderRechargePage() {
     toast("Checkout cancelled. No charge was made.");
   }
   host.onclick = async (event) => {
+    const manageButton = event.target.closest("[data-manage-subscription]");
+    if (manageButton) {
+      if (!cloud?.billing || !authUser) return;
+      const original = manageButton.textContent;
+      manageButton.disabled = true;
+      manageButton.textContent = "Opening membership…";
+      try {
+        const result = await cloud.billing(authUser, { action: "portal" });
+        if (!result?.url) throw new Error("Membership management is unavailable.");
+        location.assign(result.url);
+      } catch (error) {
+        manageButton.disabled = false;
+        manageButton.textContent = original;
+        toast(error.message || "Membership management is unavailable.");
+      }
+      return;
+    }
     const button = event.target.closest("[data-buy-points]");
     if (!button || button.disabled || !authUser) return;
     if (!cloud?.billing) {
@@ -11037,6 +11087,7 @@ async function renderRechargePage() {
       balance: pointsResult.status === "fulfilled" ? Number(pointsResult.value?.points) || 0 : null,
       billing: billingResult.value,
       checkoutStatus,
+      subscription: pointsResult.status === "fulfilled" ? pointsResult.value?.subscription || null : null,
     });
   } catch (error) {
     host.innerHTML = rechargePageMarkup({

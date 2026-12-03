@@ -18,6 +18,64 @@ function verifyStripeSignature(rawBody, header, secret) {
   });
 }
 
+function objectId(value) {
+  return typeof value === "string" ? value : String(value?.id || "");
+}
+
+async function stripeGet(path) {
+  const secret = String(process.env.STRIPE_SECRET_KEY || "").trim();
+  if (!secret) throw new Error("Stripe is not configured.");
+  const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+    headers: { Authorization: `Bearer ${secret}` },
+    signal: AbortSignal.timeout(15000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data?.error?.message || "Stripe resource lookup failed.");
+  }
+  return data;
+}
+
+function subscriptionPeriodEnd(subscription, invoice = null) {
+  return Number(
+    subscription?.items?.data?.[0]?.current_period_end
+    || subscription?.current_period_end
+    || invoice?.lines?.data?.[0]?.period?.end
+    || 0,
+  );
+}
+
+async function upsertSubscription(sql, subscription) {
+  const metadata = subscription?.metadata || {};
+  const subject = String(metadata.subject || "");
+  const packId = String(metadata.pack_id || "");
+  const pointsPerCycle = Math.floor(Number(metadata.points));
+  const customerId = objectId(subscription?.customer);
+  const subscriptionId = String(subscription?.id || "");
+  const periodEnd = subscriptionPeriodEnd(subscription);
+  if (!subject || !packId || !Number.isInteger(pointsPerCycle) || pointsPerCycle < 1
+    || !customerId || !subscriptionId) {
+    throw new Error("Subscription metadata is invalid.");
+  }
+  const [saved] = await sql`INSERT INTO ai_point_subscriptions
+      (subject, provider, provider_customer_id, provider_subscription_id,
+        pack_id, points_per_cycle, status, current_period_end, cancel_at_period_end)
+    VALUES
+      (${subject}, 'stripe', ${customerId}, ${subscriptionId}, ${packId},
+        ${pointsPerCycle}, ${String(subscription.status || "incomplete")},
+        ${periodEnd ? new Date(periodEnd * 1000) : null}, ${subscription.cancel_at_period_end === true})
+    ON CONFLICT (provider, provider_subscription_id) DO UPDATE
+    SET provider_customer_id = excluded.provider_customer_id,
+      pack_id = excluded.pack_id,
+      points_per_cycle = excluded.points_per_cycle,
+      status = excluded.status,
+      current_period_end = excluded.current_period_end,
+      cancel_at_period_end = excluded.cancel_at_period_end,
+      updated_at = now()
+    RETURNING subject, provider_subscription_id, status, current_period_end, cancel_at_period_end`;
+  return saved;
+}
+
 async function awardPurchase(sql, event, session) {
   const subject = String(session?.metadata?.subject || session?.client_reference_id || "");
   const packId = String(session?.metadata?.pack_id || "");
@@ -66,6 +124,62 @@ async function awardPurchase(sql, event, session) {
   return result;
 }
 
+async function awardSubscriptionInvoice(sql, invoice) {
+  const subscriptionId = objectId(invoice?.subscription)
+    || objectId(invoice?.parent?.subscription_details?.subscription);
+  if (!subscriptionId) throw new Error("Paid invoice has no subscription.");
+  const subscription = await stripeGet(`subscriptions/${encodeURIComponent(subscriptionId)}`);
+  const savedSubscription = await upsertSubscription(sql, subscription);
+  if (invoice?.status !== "paid" || Number(invoice?.amount_paid) < 1) {
+    return { credited: false, status: savedSubscription?.status || null };
+  }
+
+  const subject = String(subscription?.metadata?.subject || "");
+  const packId = String(subscription?.metadata?.pack_id || "");
+  const points = Math.floor(Number(subscription?.metadata?.points));
+  const invoiceId = String(invoice?.id || "");
+  const amountCents = Math.floor(Number(invoice?.amount_paid));
+  const currency = String(invoice?.currency || "").toLowerCase();
+  const paymentIntentId = objectId(invoice?.payment_intent) || null;
+  const periodStart = Number(invoice?.lines?.data?.[0]?.period?.start || 0);
+  const periodEnd = Number(invoice?.lines?.data?.[0]?.period?.end || subscriptionPeriodEnd(subscription));
+  if (!subject || !packId || !invoiceId || !Number.isInteger(points) || points < 1
+    || !Number.isInteger(amountCents) || amountCents < 1 || !/^[a-z]{3}$/.test(currency)) {
+    throw new Error("Subscription invoice details are invalid.");
+  }
+
+  const [result] = await sql`WITH charge AS (
+      INSERT INTO ai_point_subscription_charges
+        (subject, provider, provider_subscription_id, provider_invoice_id,
+          provider_payment_intent_id, points, points_remaining, amount_cents,
+          currency, status, period_start, period_end)
+      VALUES
+        (${subject}, 'stripe', ${subscriptionId}, ${invoiceId}, ${paymentIntentId},
+          ${points}, ${points}, ${amountCents}, ${currency}, 'paid',
+          ${periodStart ? new Date(periodStart * 1000) : null},
+          ${periodEnd ? new Date(periodEnd * 1000) : null})
+      ON CONFLICT (provider, provider_invoice_id) DO NOTHING
+      RETURNING subject, points
+    ), credited AS (
+      UPDATE campus_people person
+      SET points = person.points + charge.points
+      FROM charge
+      WHERE person.subject = charge.subject
+      RETURNING person.subject, person.points, charge.points
+    ), recorded AS (
+      INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
+      SELECT subject, points, 'points_subscription', md5(${invoiceId})::uuid, 'Antivergil Membership'
+      FROM charge
+      ON CONFLICT DO NOTHING
+      RETURNING subject
+    )
+    SELECT
+      (SELECT points FROM credited) AS "pointsRemaining",
+      EXISTS(SELECT 1 FROM charge) AS credited,
+      ${savedSubscription?.status || null} AS status`;
+  return result || { credited: false };
+}
+
 async function refundPurchase(sql, event, charge) {
   if (charge?.refunded !== true) return { updated: false };
   const paymentIntentId = typeof charge?.payment_intent === "string"
@@ -105,7 +219,44 @@ async function refundPurchase(sql, event, charge) {
       RETURNING subject
     )
     SELECT subject, deducted FROM corrected`;
-  return result || { updated: false };
+  if (result) return { updated: true, ...result };
+
+  const [subscriptionRefund] = await sql`WITH target AS (
+      SELECT id, subject, points_remaining AS points
+      FROM ai_point_subscription_charges
+      WHERE provider = 'stripe'
+        AND provider_payment_intent_id = ${paymentIntentId}
+        AND status = 'paid'
+      FOR UPDATE
+    ), refunded AS (
+      UPDATE ai_point_subscription_charges charge
+      SET status = 'refunded', points_remaining = 0
+      FROM target
+      WHERE charge.id = target.id
+      RETURNING target.subject, target.points
+    ), current_balance AS (
+      SELECT person.subject, person.points AS balance
+      FROM campus_people person
+      JOIN refunded ON refunded.subject = person.subject
+    ), corrected AS (
+      UPDATE campus_people person
+      SET points = GREATEST(0, current_balance.balance - refunded.points)
+      FROM refunded, current_balance
+      WHERE person.subject = refunded.subject
+        AND current_balance.subject = refunded.subject
+      RETURNING person.subject,
+        current_balance.balance - GREATEST(0, current_balance.balance - refunded.points) AS deducted
+    ), recorded AS (
+      INSERT INTO campus_point_events (subject, delta, reason, course)
+      SELECT subject, -deducted, 'points_refund', 'Stripe subscription refund'
+      FROM corrected
+      WHERE deducted > 0
+      RETURNING subject
+    )
+    SELECT subject, deducted FROM corrected`;
+  return subscriptionRefund
+    ? { updated: true, ...subscriptionRefund }
+    : { updated: false };
 }
 
 export default async function webhook(request) {
@@ -131,7 +282,28 @@ export default async function webhook(request) {
     if (event.type === "checkout.session.completed"
       || event.type === "checkout.session.async_payment_succeeded") {
       const session = event.data?.object;
-      if (session?.payment_status === "paid") await awardPurchase(sql, event, session);
+      if (session?.mode === "subscription") {
+        const subscriptionId = objectId(session?.subscription);
+        if (subscriptionId) {
+          const subscription = await stripeGet(`subscriptions/${encodeURIComponent(subscriptionId)}`);
+          await upsertSubscription(sql, subscription);
+        }
+      } else if (session?.payment_status === "paid") {
+        await awardPurchase(sql, event, session);
+      }
+    } else if (event.type === "invoice.paid") {
+      await awardSubscriptionInvoice(sql, event.data?.object);
+    } else if (event.type === "invoice.payment_failed") {
+      const invoice = event.data?.object;
+      const subscriptionId = objectId(invoice?.subscription)
+        || objectId(invoice?.parent?.subscription_details?.subscription);
+      if (subscriptionId) {
+        const subscription = await stripeGet(`subscriptions/${encodeURIComponent(subscriptionId)}`);
+        await upsertSubscription(sql, subscription);
+      }
+    } else if (event.type === "customer.subscription.updated"
+      || event.type === "customer.subscription.deleted") {
+      await upsertSubscription(sql, event.data?.object);
     } else if (event.type === "charge.refunded") {
       await refundPurchase(sql, event, event.data?.object);
     }

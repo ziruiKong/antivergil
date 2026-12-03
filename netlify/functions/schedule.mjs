@@ -307,12 +307,12 @@ export default async function schedule(request) {
       const [person] = await sql`SELECT points FROM campus_people WHERE subject = ${id}`;
       const [totals] = await sql`SELECT
           GREATEST(
-            COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_refund') THEN delta ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0),
             COALESCE((SELECT points FROM campus_people WHERE subject = ${id}), 0)
-              - COALESCE(SUM(CASE WHEN reason IN ('points_purchase', 'points_refund') THEN delta ELSE 0 END), 0)
-              + COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_refund') THEN -delta ELSE 0 END), 0)
+              - COALESCE(SUM(CASE WHEN reason IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0)
+              + COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN -delta ELSE 0 END), 0)
           )::int AS "lifetimePoints",
-          COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_refund') THEN -delta ELSE 0 END), 0)::int AS "spentPoints",
+          COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN -delta ELSE 0 END), 0)::int AS "spentPoints",
           count(*)::int AS "eventCount"
         FROM campus_point_events
         WHERE subject = ${id}`;
@@ -322,11 +322,21 @@ export default async function schedule(request) {
         WHERE subject = ${id}
         ORDER BY created_at DESC, id DESC
         LIMIT 200`;
+      const [subscription] = await sql`SELECT pack_id AS "packId",
+          status,
+          points_per_cycle AS "pointsPerCycle",
+          current_period_end AS "currentPeriodEnd",
+          cancel_at_period_end AS "cancelAtPeriodEnd"
+        FROM ai_point_subscriptions
+        WHERE subject = ${id}
+          AND status IN ('active', 'trialing', 'past_due')
+        ORDER BY updated_at DESC, id DESC
+        LIMIT 1`;
       const leaderboard = await sql`WITH ledger AS (
           SELECT subject,
-            COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_refund') THEN delta ELSE 0 END), 0)::int AS earned_points,
-            COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_refund') THEN -delta ELSE 0 END), 0)::int AS spent_points,
-            COALESCE(SUM(CASE WHEN reason IN ('points_purchase', 'points_refund') THEN delta ELSE 0 END), 0)::int AS purchased_balance
+            COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0)::int AS earned_points,
+            COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN -delta ELSE 0 END), 0)::int AS spent_points,
+            COALESCE(SUM(CASE WHEN reason IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0)::int AS purchased_balance
           FROM campus_point_events
           GROUP BY subject
         )
@@ -350,6 +360,7 @@ export default async function schedule(request) {
         spentPoints: Number(totals?.spentPoints) || 0,
         events,
         leaderboard,
+        subscription: subscription || null,
       });
     }
     if (profileRequest) {
