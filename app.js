@@ -2521,7 +2521,6 @@ function courseRegistrationWarning(sections, profile = currentProfile()) {
 function cardHTML(course, opts = {}) {
   const sec = course.sections;
   const one = course.section || course.sections[0];
-  const registrationWarning = courseRegistrationWarning(course.section ? [one] : sec);
   const instructorEntries = [...new Map(sec.map((section) => {
     if (section.instructor && section.instructor !== "Staff") {
       return [section.instructor, { name: section.instructor, recent: false }];
@@ -2612,7 +2611,6 @@ function cardHTML(course, opts = {}) {
   return `
     <div class="course-card" data-code="${esc(course.code)}" data-section="${esc(one.classId || "")}">
       <span class="stamp-shape" aria-hidden="true"></span><span class="ticket-puncture" aria-hidden="true"></span><span class="course-pin" aria-hidden="true"></span>
-      ${registrationWarning ? `<span class="course-eligibility-warning" role="img" aria-label="${esc(registrationWarning.message)}" title="${esc(registrationWarning.message)}">!</span>` : ""}
       <div class="cc-main">
         <div class="cc-title" title="${esc(course.title)}" data-full-title="${esc(course.title)}">${esc(course.title)}</div>
         <div class="cc-code-row">
@@ -11909,6 +11907,7 @@ function enableTicketGrab(list) {
     const { ticket, timer, pointerId, grabbed } = hold;
     hold = null;
     clearTimeout(timer);
+    ticket.classList.remove("ticket-press-ready");
     if (!grabbed) return;
     suppressClick = true;
     ticket.classList.add("ticket-returning");
@@ -11928,13 +11927,11 @@ function enableTicketGrab(list) {
     if (!ticket || ticket.classList.contains("ticket-returning")) return;
     const pointerId = event.pointerId;
     hold = { ticket, pointerId, x: event.clientX, y: event.clientY, grabbed: false };
-    hold.grab = () => {
-      if (!ticket.isConnected) return release();
-      ticket.setPointerCapture(pointerId);
-      hold.grabbed = true;
-      ticket.classList.add("ticket-grabbed");
-    };
-    hold.timer = setTimeout(hold.grab, 320);
+    hold.timer = setTimeout(() => {
+      if (hold?.pointerId !== pointerId) return;
+      hold.ready = true;
+      ticket.classList.add("ticket-press-ready");
+    }, 320);
   });
 
   window.addEventListener("pointermove", event => {
@@ -11943,10 +11940,14 @@ function enableTicketGrab(list) {
     const dx = event.clientX - hold.x;
     const dy = event.clientY - hold.y;
     if (!hold.grabbed) {
-      if (Math.hypot(dx, dy) < 7) return;
+      const distance = Math.hypot(dx, dy);
+      if (!hold.ready && distance < 7) return;
+      if (hold.ready && distance < 3) return;
       clearTimeout(hold.timer);
-      hold.grab();
-      if (!hold) return;
+      hold.ticket.setPointerCapture(event.pointerId);
+      hold.grabbed = true;
+      hold.ticket.classList.remove("ticket-press-ready");
+      hold.ticket.classList.add("ticket-grabbed");
     }
     if (!hold.loose && Math.hypot(dx, dy) >= 22) {
       hold.loose = true;

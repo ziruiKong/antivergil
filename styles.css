@@ -15652,25 +15652,7 @@ body[data-view="community"] #campus-share-location { display: none !important; }
 }
 .course-review-rating label:focus-within span { outline: 2px solid #292925; outline-offset: 2px; }
 
-/* Course restriction warnings and shared-file presentation. */
-.course-card .course-eligibility-warning {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1;
-  display: grid;
-  flex: 0 0 19px;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: #c62828;
-  color: #fff;
-  font: 800 13px/1 system-ui, sans-serif;
-  cursor: help;
-}
-.course-card:has(.course-eligibility-warning) .cc-title { padding-right: 34px; }
-:is(#course-list, #search-results) .course-card:has(.course-eligibility-warning) .cc-title { padding-right: 34px; }
+/* Course restriction notes and shared-file presentation. */
 .course-eligibility-note {
   display: flex;
   align-items: flex-start;
@@ -18483,83 +18465,6 @@ body.auth-authenticated[data-view="me"] .profile-notice summary > span {
   text-align: center;
   color: #fff6ea;
 }
-.tour-overlay[hidden] { display:none; }
-.tour-overlay { position:fixed; inset:0; z-index:10000; pointer-events:none; }
-.tour-shade { position:absolute; background:rgba(18,20,19,.68); pointer-events:auto; }
-.tour-top { inset:0 0 auto; height:var(--top,100%); }
-.tour-bottom { top:var(--bottom,100%); left:0; right:0; bottom:0; }
-.tour-left { top:var(--top,0); left:0; width:var(--left,0); height:calc(var(--bottom,0px) - var(--top,0px)); }
-.tour-right { top:var(--top,0); left:var(--right,100%); right:0; height:calc(var(--bottom,0px) - var(--top,0px)); }
-.tour-ring { position:absolute; left:var(--left,0); top:var(--top,0); width:calc(var(--right,0px) - var(--left,0px)); height:calc(var(--bottom,0px) - var(--top,0px)); border:2px solid #fff; border-radius:5px; box-shadow:0 0 0 4px #b63154; }
-.tour-pointer { position:absolute; color:#fff; font: bold 25px sans-serif; text-shadow:0 2px 6px #000; animation:tour-point .8s ease-in-out infinite alternate; }
-@keyframes tour-point { to { transform:translateX(7px); } }
-.tour-card { position:absolute; box-sizing:border-box; padding:20px; background:#f8f7f1; color:#20221f; box-shadow:0 12px 36px #0004; pointer-events:auto; border-top:4px solid #a02f4d; font-family:system-ui,sans-serif; }
-.tour-card h2 { margin:8px 0; font-size:20px; }
-.tour-card p { margin:0; font-size:14px; line-height:1.5; }
-.tour-progress { color:#94344b; font:600 10px ui-monospace,monospace; letter-spacing:.1em; }
-.tour-restart { border:0; background:transparent; color:#333; font:12px system-ui,sans-serif; cursor:pointer; padding:6px; }
-@media (prefers-reduced-motion:reduce) { .tour-pointer { animation:none; } }
-
-.tour-card .tour-card-guide { display: grid; gap: 7px; }
-.tour-card-guide > span { display: grid; grid-template-columns: 72px 1fr; gap: 8px; align-items: baseline; }
-.tour-card-guide b { font-size: 12px; font-weight: 650; color: #7d3045; }
-.tour-card-guide .tour-instruction { display: block; padding-top: 10px; margin-top: 4px; border-top: 1px solid #dedbd2; font-weight: 600; }
-
-.tour-next { margin-top:16px; padding:8px 14px; border:1px solid #292b26; background:#292b26; color:#fff; font:600 13px system-ui,sans-serif; cursor:pointer; }
-.tour-next[hidden] { display:none; }
-
-.topbar-actions .tour-restart { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:25px; padding:4px 10px; border:1px solid #ad3850; border-radius:999px; background:#a9344c; color:#fff; font:600 11px/1 system-ui,sans-serif; cursor:pointer; }
-.topbar-actions .tour-restart:hover { background:#84273d; }
-.tour-restart-alert { display:none; width:14px; height:14px; border-radius:50%; background:#fff; color:#ae2942; font:700 10px/14px system-ui,sans-serif; text-align:center; }
-.tour-restart.is-incomplete .tour-restart-alert { display:inline-block; }
-.tour-exit { position:absolute; top:9px; right:10px; width:26px; height:26px; padding:0; border:0; background:transparent; color:#575952; font:20px/1 system-ui,sans-serif; cursor:pointer; }
-.tour-card h2 { padding-right:24px; }
-.tour-restart.is-incomplete .tour-restart-alert {
-  background: #fff;
-  color: #c51f38;
-  animation: guide-alert-bounce 1.4s ease-in-out infinite;
-  transform-origin: center bottom;
-}
-@keyframes guide-alert-bounce {
-  0%, 65%, 100% { transform: translateY(0); }
-  75% { transform: translateY(-4px); }
-  85% { transform: translateY(0); }
-  92% { transform: translateY(-2px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tour-restart.is-incomplete .tour-restart-alert { animation: none; }
-}
-body.auth-authenticated[data-view="me"] .profile-notice summary,
-body.auth-authenticated[data-view="me"] .profile-notice[open] summary {
-  background: #99344e;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-body.auth-authenticated[data-view="me"] .profile-notice summary:hover { background: #7f293f; }
-body.auth-authenticated[data-view="me"] .profile-notice summary::before,
-body.auth-authenticated[data-view="me"] .profile-notice summary::after { display: none; }
-body.auth-authenticated[data-view="me"] .profile-notice summary > span {
-  font: 600 12px/1.2 system-ui, sans-serif;
-  color: #fff;
-}
-
-.topbar-actions .tour-restart.is-incomplete .tour-restart-alert {
-  display: inline-block;
-  width: 17px;
-  height: 17px;
-  background: #e01f38;
-  color: #fff;
-  border: 1px solid #fff;
-  font-size: 12px;
-  line-height: 17px;
-  animation: guide-alert-bounce 1s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .topbar-actions .tour-restart.is-incomplete .tour-restart-alert { animation: none; }
-}
-
-.topbar-actions .tour-restart[hidden] { display: none; }
 
 /* Friend search and requests stay inside the conversation sidebar. */
 body[data-view="community"] #view-community #community-chat-root .community-list-heading {
@@ -25836,6 +25741,9 @@ body[data-view="community"][data-community-mode="enrollment"] .community-mode-ta
 :is(#course-list, #search-results) > .course-card {
   cursor: grab;
   user-select: none;
+}
+body :is(#course-list, #search-results) > .course-card.ticket-press-ready {
+  cursor: grabbing;
 }
 body :is(#course-list, #search-results) > .course-card.ticket-grabbed {
   z-index: 100;
