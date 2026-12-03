@@ -19257,7 +19257,13 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
   .points-summary { grid-template-columns: minmax(0, 1fr); }
   .points-shop { padding: 18px; }
   .points-shop > header { align-items: flex-start; flex-direction: column; gap: 8px; }
-  .points-pack-grid { grid-template-columns: minmax(0, 1fr); }
+  .points-pack-grid {
+    grid-template-columns: repeat(3, minmax(166px, 1fr));
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .points-pack-grid::-webkit-scrollbar { display: none; }
   .point-event { grid-template-columns: 32px minmax(0, 1fr); padding: 13px 16px; }
   .point-event-meta { grid-column: 2; justify-items: start; grid-auto-flow: column; }
   .points-activity > header { padding-inline: 16px; }
@@ -25226,7 +25232,7 @@ body.auth-authenticated[data-view="points"] .points-workspace {
   display: grid;
   height: 100%;
   min-height: 0;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   gap: 10px;
 }
 
