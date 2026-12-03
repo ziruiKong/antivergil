@@ -4595,10 +4595,10 @@ const LAB_DEVELOPMENT_INDEX = {
       label: "QMSS",
       color: "#2e66d1",
       values: {
-        overall: [57.8, 57.5, 61.3, 56.2, 60.0, 59.3, 60.1, 60.2, 63.0, 61.4, 64.3, 64.2],
+        overall: [64.3, 63.9, 67.7, 65.2, 66.4, 68.4, 66.5, 69.3, 69.4, 70.4, 70.8, 73.2],
         supply: [82.8, 84.0, 84.9, 85.3, 83.7, 85.3, 84.8, 83.8, 86.2, 87.4, 86.9, 89.9],
         faculty: [71.0, 69.9, 84.7, 78.6, 77.7, 85.5, 78.8, 87.2, 90.6, 90.3, 89.0, 90.9],
-        rigor: [30.0, 30.0, 30.0, 23.5, 30.0, 23.5, 30.0, 23.5, 30.0, 23.5, 30.0, 23.5],
+        rigor: [46.0, 46.0, 46.0, 46.0, 46.0, 46.0, 46.0, 46.0, 46.0, 46.0, 46.0, 46.0],
         friction: [20.0, 23.0, 30.8, 38.7, 20.8, 27.6, 25.4, 20.9, 34.2, 25.8, 17.4, 4.6],
       },
       coverage: {
@@ -4611,10 +4611,10 @@ const LAB_DEVELOPMENT_INDEX = {
       label: "Statistics",
       color: "#0d9697",
       values: {
-        overall: [76.8, 76.1, 76.9, 76.7, 76.8, 77.9, 77.9, 79.1, 78.6, 78.5, 78.6, 79.0],
+        overall: [78.3, 77.6, 78.4, 78.2, 78.2, 79.4, 79.3, 81.2, 80.8, 80.7, 80.0, 80.4],
         supply: [89.9, 87.2, 89.9, 88.9, 89.9, 89.3, 89.9, 89.0, 91.1, 90.8, 93.8, 90.8],
         faculty: [97.5, 98.0, 95.4, 96.3, 98.5, 97.8, 98.2, 99.1, 98.7, 97.8, 99.0, 96.3],
-        rigor: [54.8, 54.8, 54.9, 54.9, 54.8, 54.9, 54.8, 56.1, 56.4, 56.1, 54.8, 54.8],
+        rigor: [58.3, 58.3, 58.6, 58.6, 58.3, 58.6, 58.3, 61.5, 62.1, 61.5, 58.3, 58.3],
         friction: [23.0, 26.0, 17.1, 18.9, 26.8, 12.0, 14.2, 8.7, 18.4, 14.0, 17.8, 0.0],
       },
       coverage: {
@@ -4627,10 +4627,10 @@ const LAB_DEVELOPMENT_INDEX = {
       label: "Economics",
       color: "#d07a2d",
       values: {
-        overall: [62.4, 55.0, 63.3, 54.7, 63.9, 53.0, 62.6, 58.5, 64.3, 56.3, 63.3, 55.1],
+        overall: [72.4, 69.5, 73.3, 69.2, 73.6, 67.5, 72.3, 73.0, 74.1, 70.6, 73.0, 69.4],
         supply: [71.5, 57.9, 72.3, 60.9, 73.2, 60.8, 72.7, 63.6, 74.5, 63.9, 75.0, 64.3],
         faculty: [90.2, 88.7, 92.7, 88.7, 90.2, 84.3, 90.2, 89.9, 91.2, 89.9, 91.0, 89.9],
-        rigor: [35.7, 24.9, 35.7, 24.9, 35.4, 24.9, 35.4, 24.9, 35.4, 24.4, 35.4, 24.4],
+        rigor: [60.5, 61.2, 60.5, 61.2, 59.9, 61.2, 59.9, 61.2, 59.9, 60.1, 59.9, 60.1],
         friction: [32.0, 32.0, 32.0, 40.4, 20.0, 44.3, 32.0, 12.0, 21.0, 32.0, 32.0, 45.0],
       },
       coverage: {
@@ -4648,7 +4648,7 @@ let labIndexRenderedPositions = null;
 let labIndexAnimationFrame = 0;
 let labIndexPlotWidth = 0;
 let labIndexResizeObserver = null;
-const LAB_INDEX_DISPLAY_FLOOR = 0.75;
+const LAB_INDEX_DISPLAY_FLOOR = 0.85;
 const labIndexLogitRanges = new Map();
 
 function labIndexMean(metricKey, index) {
@@ -4788,9 +4788,9 @@ function renderLabIndexChart({ animate = false } = {}) {
   const height = measuredHeight || (width < 560 ? 244 : 292);
   const metric = LAB_DEVELOPMENT_INDEX.metrics[labIndexMetric];
   const scale = {
-    domainMin: LAB_INDEX_DISPLAY_FLOOR,
+    domainMin: 0,
     domainMax: 1,
-    ticks: [0.75, 0.8, 0.85, 0.9, 0.95, 1],
+    ticks: [0, 0.25, 0.5, 0.75, 1],
   };
   const left = width < 520 ? 34 : 48;
   const right = 14;
@@ -4801,7 +4801,7 @@ function renderLabIndexChart({ animate = false } = {}) {
   const xs = LAB_DEVELOPMENT_INDEX.periods.map((_, index) =>
     left + (chartWidth * index) / Math.max(1, LAB_DEVELOPMENT_INDEX.periods.length - 1));
   const valueToY = (value) =>
-    top + ((scale.domainMax - value) / Math.max(1, scale.domainMax - scale.domainMin)) * (chartBottom - top);
+    top + ((scale.domainMax - value) / Math.max(0.0001, scale.domainMax - scale.domainMin)) * (chartBottom - top);
   const targetPositions = {
     mean: LAB_DEVELOPMENT_INDEX.periods.map((_, index) => valueToY(labIndexDisplayMean(labIndexMetric, index))),
   };
