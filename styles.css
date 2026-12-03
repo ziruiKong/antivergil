@@ -16822,15 +16822,7 @@ body.auth-authenticated #view-me .campus-friend-status.is-error {
   #search-results { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Keep the credit value fully inside its metadata cell on compact search tickets. */
-#search-results > .course-card .cc-meta {
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, .65fr) minmax(0, .8fr) 56px;
-}
 
-#search-results > .course-card .cc-meta > .chip.credits {
-  padding-inline: 4px;
-  white-space: nowrap;
-}
 
 /* Join adjacent search tickets edge-to-edge, with one shared perforation. */
 #search-results > .course-card.stamp-edge-right::after { content: none !important; }
@@ -19723,13 +19715,13 @@ body.auth-authenticated #my-page .my-avatar-wrap:focus-within .my-avatar-edit {
 }
 
 /* Browse separates the postage tickets and scales each card as one unit. */
-body[data-view="browse"] #course-list {
+body :is(#course-list, #search-results) {
   max-width: 1120px;
   overflow: visible;
 }
 
 @media (min-width: 1120px) {
-  body[data-view="browse"] #course-list {
+  body :is(#course-list, #search-results) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 18px;
     row-gap: 20px;
@@ -19737,7 +19729,7 @@ body[data-view="browse"] #course-list {
 }
 
 @media (min-width: 760px) and (max-width: 1119px) {
-  body[data-view="browse"] #course-list {
+  body :is(#course-list, #search-results) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 16px;
     row-gap: 18px;
@@ -19745,7 +19737,7 @@ body[data-view="browse"] #course-list {
 }
 
 @media (min-width: 520px) and (max-width: 759px) {
-  body[data-view="browse"] #course-list {
+  body :is(#course-list, #search-results) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 14px;
     row-gap: 16px;
@@ -19753,26 +19745,26 @@ body[data-view="browse"] #course-list {
 }
 
 @media (max-width: 519px) {
-  body[data-view="browse"] #course-list {
+  body :is(#course-list, #search-results) {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 14px;
   }
 }
 
-body[data-view="browse"] #course-list > .course-card > .stamp-shape {
+body :is(#course-list, #search-results) > .course-card > .stamp-shape {
   background-image: url("assets/stamp-card-shape-browse-deep.svg?v=browse-deep-1");
   filter:
     drop-shadow(0 0 0.9px rgba(36, 36, 34, 0.52))
     drop-shadow(0 5px 8px rgba(36, 36, 34, 0.11));
 }
 
-body[data-view="browse"] #course-list .course-card .cc-meta > .chip,
-body[data-view="browse"] #course-list .course-card .cc-meta .instructor-pill {
+body :is(#course-list, #search-results) .course-card .cc-meta > .chip,
+body :is(#course-list, #search-results) .course-card .cc-meta .instructor-pill {
   justify-content: center;
   text-align: center;
 }
 
-body[data-view="browse"] #course-list > .course-card:hover > .stamp-shape {
+body :is(#course-list, #search-results) > .course-card:hover > .stamp-shape {
   filter:
     drop-shadow(0 0 1.1px rgba(36, 36, 34, 0.62))
     drop-shadow(0 8px 12px rgba(36, 36, 34, 0.14));
@@ -25803,3 +25795,102 @@ body[data-view="community"][data-community-mode="enrollment"] .community-mode-ta
   }
 }
 
+
+/* Paper fibres and a brushed metal pin on Browse tickets. */
+:is(#course-list, #search-results) > .course-card > .stamp-shape::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62 .88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.085' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(145deg, #fffdf600, #baab8820);
+}
+:is(#course-list, #search-results) > .course-card > .course-pin {
+  position: absolute;
+  z-index: 3;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #fffdf4 2%, #d1cec1 25%, #928f82 58%, #55554e 87%);
+  box-shadow: inset 0 0 0 1px #53524855, 1px 2px 2px #322e2466;
+  pointer-events: none;
+}
+.course-pin { display: none; } :is(#course-list, #search-results) > .course-card > .course-pin { display: block; }
+
+/* A pinned ticket flexes slightly below the tack. */
+@media (prefers-reduced-motion: no-preference) {
+  body :is(#course-list, #search-results) > .course-card {
+    transform-origin: 50% 7px;
+    rotate: var(--ticket-swing, 0deg);
+    transition: rotate 320ms cubic-bezier(.2,.85,.25,1.18);
+  }
+  body :is(#course-list, #search-results) > .course-card:hover {
+    rotate: var(--ticket-swing, 1.8deg); transition-duration: 75ms;
+  }
+  body :is(#course-list, #search-results) > .course-card:active {
+    rotate: 1 0 0 0deg;
+  }
+  body :is(#course-list, #search-results) > .course-card:active > .stamp-shape {
+    filter: drop-shadow(0 1px 2px #24242240);
+  }
+}
+
+:is(#course-list, #search-results) > .course-card {
+  cursor: grab;
+  user-select: none;
+}
+body :is(#course-list, #search-results) > .course-card.ticket-grabbed {
+  z-index: 100;
+  cursor: grabbing;
+  translate: var(--grab-x, 0px) var(--grab-y, 0px);
+  rotate: -2deg;
+  scale: 1.025;
+  filter: drop-shadow(1px 12px 9px #24242240);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body :is(#course-list, #search-results) > .course-card.ticket-grabbed { rotate: none; scale: none; }
+}
+
+/* Counter the ticket movement so its nail stays on the board. */
+body :is(#course-list, #search-results) > .course-card:is(.ticket-grabbed,.ticket-returning) {
+  rotate: none;
+  scale: none;
+  transform: none;
+  z-index: 100;
+}
+:is(#course-list, #search-results) > .course-card:is(.ticket-grabbed,.ticket-returning) > .course-pin {
+  translate: calc(0px - var(--grab-x, 0px)) calc(0px - var(--grab-y, 0px));
+}
+:is(#course-list, #search-results) > .course-card.ticket-loose > .course-pin {
+  opacity: .96;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body :is(#course-list, #search-results) > .course-card.ticket-returning,
+  :is(#course-list, #search-results) > .course-card.ticket-returning > .course-pin {
+    transition: translate 260ms ease-out;
+    translate: 0px 0px;
+  }
+}
+/* The broken fibres stay with the paper when it slips off the nail. */
+.ticket-puncture {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  left: 50%;
+  top: 3px;
+  width: 15px;
+  height: 8px;
+  margin-left: -4px;
+  transform-origin: 4px 4px;
+  transform: rotate(var(--tear-direction, 0deg));
+  background: radial-gradient(ellipse 3px 2.7px at 4px 4px, #777268 0%, #b6afa1 47%, #dfdbd0 75%, #fffef7 94%, transparent);
+}
+:is(#course-list, #search-results) > .course-card:is(.ticket-loose,.ticket-returning) > .ticket-puncture { display: block; }
+:is(#course-list, #search-results) .ticket-puncture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#9c9487 45%, #ede7d9 60%, #fffef8 74%);
+  clip-path: polygon(32% 43%, 53% 35%, 61% 49%, 77% 36%, 100% 44%, 78% 50%, 60% 67%, 50% 52%, 32% 71%);
+}
+body[data-view="search"] #view-search > .view-head.search-head { display: none; }

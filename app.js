@@ -2611,7 +2611,7 @@ function cardHTML(course, opts = {}) {
           ${dropChip}`;
   return `
     <div class="course-card" data-code="${esc(course.code)}" data-section="${esc(one.classId || "")}">
-      <span class="stamp-shape" aria-hidden="true"></span>
+      <span class="stamp-shape" aria-hidden="true"></span><span class="ticket-puncture" aria-hidden="true"></span><span class="course-pin" aria-hidden="true"></span>
       ${registrationWarning ? `<span class="course-eligibility-warning" role="img" aria-label="${esc(registrationWarning.message)}" title="${esc(registrationWarning.message)}">!</span>` : ""}
       <div class="cc-main">
         <div class="cc-title" title="${esc(course.title)}" data-full-title="${esc(course.title)}">${esc(course.title)}</div>
@@ -8809,12 +8809,12 @@ function renderDataFreshness(status = latestDataStatus) {
     ? status.lastSuccessfulSyncAt || status.snapshotUpdatedAt || history.updatedAt
     : history.updatedAt;
   const statusState = status.status || "ready";
-  $("#data-as-of-date").textContent = formatDataDate(dataThrough);
+  const snapshotLabel = "As of " + formatDataDate(dataThrough);
   $("#data-as-of-time").textContent = isOxford
-    ? "Official catalog snapshot"
+    ? snapshotLabel
     : statusState === "syncing"
     ? "Checking now…"
-    : syncedAt ? `Synced ${formatSyncTime(syncedAt)}` : "Sync pending";
+    : !matchesActiveTerm ? snapshotLabel : syncedAt ? `Synced ${formatSyncTime(syncedAt)}` : "Sync pending";
   host.classList.toggle("is-syncing", statusState === "syncing");
   host.classList.toggle("is-error", statusState === "error");
   host.classList.toggle("is-stale", statusState === "ready" && Boolean(status.lastError));
@@ -8822,11 +8822,9 @@ function renderDataFreshness(status = latestDataStatus) {
     ? `Source: ${status.source || "Miami University Course List"} · ${OXFORD_CATALOG_SUMMARY.semesterCount} terms · ${OXFORD_CATALOG_SUMMARY.sectionCount} sections`
     : statusState === "error"
     ? `Last sync failed: ${status.lastError || "unknown error"}`
-    : `Source: ${status.source || "Columbia course data"} · refreshed hourly`;
+    : `Source: ${status.source || "Columbia course data"} · ${matchesActiveTerm ? "refreshed hourly" : "historical snapshot"}`;
   const hasNewData = matchesActiveTerm && Boolean(dataThrough && history.latestDate && dataThrough > history.latestDate);
-  $(".data-as-of-cadence").textContent = isOxford
-    ? `${OXFORD_CATALOG_SUMMARY.semesterCount} terms · ${OXFORD_CATALOG_SUMMARY.sectionCount.toLocaleString()} sections`
-    : matchesActiveTerm ? "Refreshed hourly" : "Historical snapshot";
+  if (dataThrough) host.title += " · " + snapshotLabel;
   $("#data-as-of-refresh").hidden = isOxford || !hasNewData;
 }
 
@@ -11879,12 +11877,8 @@ if (responsiveSearchField) {
 const ticketResizeObserver = new ResizeObserver((entries) => {
   for (const entry of entries) {
     const width = entry.contentRect.width;
-    const narrow = window.matchMedia("(max-width: 827px)").matches;
     const gap = Number.parseFloat(getComputedStyle(entry.target).columnGap) || 0;
-    const isBrowse = entry.target.id === "course-list";
-    const columns = isBrowse
-      ? window.innerWidth >= 760 ? 3 : window.innerWidth >= 520 ? 2 : 1
-      : narrow ? 1 : Math.max(1, Math.min(3, Math.floor((width + gap) / (394 + gap))));
+    const columns = window.innerWidth >= 760 ? 3 : window.innerWidth >= 520 ? 2 : 1;
     const scale = (width - (columns - 1) * gap) / (columns * 394);
     entry.target.style.setProperty("--ticket-scale", String(scale));
   }
@@ -11892,3 +11886,90 @@ const ticketResizeObserver = new ResizeObserver((entries) => {
 document.querySelectorAll("#course-list, #search-results").forEach((list) => {
   ticketResizeObserver.observe(list);
 });
+
+const ticketMotion = matchMedia("(prefers-reduced-motion: no-preference)");
+function enableTicketGrab(list) {
+  list.addEventListener("pointermove", (event) => {
+    if (!ticketMotion.matches || event.pointerType !== "mouse") return;
+    const ticket = event.target.closest(".course-card");
+    if (!ticket) return;
+    const bounds = ticket.getBoundingClientRect();
+    const across = (event.clientX - bounds.left) / bounds.width * 2 - 1;
+    ticket.style.setProperty("--ticket-swing", (-across * 4.5) + "deg");
+  });
+  list.addEventListener("pointerout", (event) => {
+    const ticket = event.target.closest(".course-card");
+    if (ticket && !ticket.contains(event.relatedTarget)) ticket.style.removeProperty("--ticket-swing");
+  });
+  let hold;
+  let suppressClick = false;
+
+  function release() {
+    if (!hold) return;
+    const { ticket, timer, pointerId, grabbed } = hold;
+    hold = null;
+    clearTimeout(timer);
+    if (!grabbed) return;
+    suppressClick = true;
+    ticket.classList.add("ticket-returning");
+    ticket.classList.remove("ticket-grabbed", "ticket-loose");
+    setTimeout(() => ticket.classList.remove("ticket-returning"), 300);
+    ticket.style.removeProperty("--grab-x");
+    ticket.style.removeProperty("--grab-y");
+    ticket.style.removeProperty("--ticket-swing");
+    if (ticket.hasPointerCapture(pointerId)) ticket.releasePointerCapture(pointerId);
+  }
+
+  list.addEventListener("pointerdown", event => {
+    suppressClick = false;
+    if (event.pointerType !== "mouse" || event.button !== 0 || hold) return;
+    if (event.target.closest("button, a, input, select, [role=button]")) return;
+    const ticket = event.target.closest(".course-card");
+    if (!ticket || ticket.classList.contains("ticket-returning")) return;
+    const pointerId = event.pointerId;
+    hold = { ticket, pointerId, x: event.clientX, y: event.clientY, grabbed: false };
+    hold.grab = () => {
+      if (!ticket.isConnected) return release();
+      ticket.setPointerCapture(pointerId);
+      hold.grabbed = true;
+      ticket.classList.add("ticket-grabbed");
+    };
+    hold.timer = setTimeout(hold.grab, 320);
+  });
+
+  window.addEventListener("pointermove", event => {
+    if (!hold || event.pointerId !== hold.pointerId) return;
+    if (!(event.buttons & 1)) return release();
+    const dx = event.clientX - hold.x;
+    const dy = event.clientY - hold.y;
+    if (!hold.grabbed) {
+      if (Math.hypot(dx, dy) < 7) return;
+      clearTimeout(hold.timer);
+      hold.grab();
+      if (!hold) return;
+    }
+    if (!hold.loose && Math.hypot(dx, dy) >= 22) {
+      hold.loose = true;
+      const tearAngle = Math.atan2(-dy, -dx) * 180 / Math.PI;
+      hold.ticket.style.setProperty("--tear-direction", tearAngle + "deg");
+      hold.ticket.classList.add("ticket-loose");
+    }
+    const travel = hold.loose ? 1 : 0.16;
+    hold.ticket.style.setProperty("--grab-x", dx * travel + "px");
+    hold.ticket.style.setProperty("--grab-y", dy * travel + "px");
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    window.addEventListener(type, event => {
+      if (hold?.pointerId === event.pointerId) release();
+    }, true);
+  }
+  window.addEventListener("blur", release);
+  list.addEventListener("click", event => {
+    if (!suppressClick || !event.detail) return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+}
+
+document.querySelectorAll("#course-list, #search-results").forEach(enableTicketGrab);
