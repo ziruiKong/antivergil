@@ -19793,6 +19793,7 @@ body.auth-authenticated[data-view="recharge"] .pricing-grid {
   max-width: 1240px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
+  transform: translateY(-8px);
 }
 
 body.auth-authenticated[data-view="recharge"] .pricing-card {
@@ -19803,18 +19804,14 @@ body.auth-authenticated[data-view="recharge"] .pricing-card {
   border: 1px solid rgba(255, 255, 255, .72);
   border-radius: 22px;
   background: #f2f1ec;
-  box-shadow:
-    14px 14px 30px rgba(72, 68, 57, .13),
-    -12px -12px 26px rgba(255, 255, 255, .9);
+  box-shadow: none;
   overflow: hidden;
 }
 
 body.auth-authenticated[data-view="recharge"] .pricing-card.is-membership {
   border-color: rgba(255, 255, 255, .76);
   background: #f3f2ed;
-  box-shadow:
-    15px 15px 32px rgba(72, 68, 57, .15),
-    -13px -13px 28px rgba(255, 255, 255, .94);
+  box-shadow: none;
 }
 
 body.auth-authenticated[data-view="recharge"] .pricing-card.is-free {
@@ -19825,7 +19822,7 @@ body.auth-authenticated[data-view="recharge"] .pricing-card::before {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .9);
+  box-shadow: none;
   content: "";
   pointer-events: none;
 }
@@ -19837,11 +19834,9 @@ body.auth-authenticated[data-view="recharge"] .pricing-card::before {
 .pricing-icon {
   width: 48px;
   height: 48px;
-  border-radius: 15px;
-  background: #f1f0eb;
-  box-shadow:
-    inset 3px 3px 7px rgba(92, 87, 74, .12),
-    inset -3px -3px 7px rgba(255, 255, 255, .82);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .pricing-icon svg {
@@ -19851,8 +19846,8 @@ body.auth-authenticated[data-view="recharge"] .pricing-card::before {
 }
 
 .pricing-card-copy {
-  min-height: 76px;
-  margin-top: 8px;
+  min-height: 82px;
+  margin-top: 16px;
 }
 
 .pricing-card-copy h2 {
@@ -19869,7 +19864,7 @@ body.auth-authenticated[data-view="recharge"] .pricing-card::before {
 
 .pricing-price {
   gap: 2px;
-  margin-top: 4px;
+  margin-top: 18px;
 }
 
 .pricing-price strong {
@@ -19885,7 +19880,7 @@ body.auth-authenticated[data-view="recharge"] .pricing-card::before {
 
 .pricing-options {
   gap: 3px;
-  margin-top: 3px;
+  margin-top: 17px;
   padding: 4px;
   border: 0;
   border-radius: 999px;
@@ -19931,9 +19926,7 @@ body.auth-authenticated[data-view="recharge"] .pricing-card::before {
   margin-top: 14px;
   border-radius: 12px;
   font-size: 11.5px;
-  box-shadow:
-    5px 5px 11px rgba(52, 50, 44, .2),
-    -4px -4px 10px rgba(255, 255, 255, .3);
+  box-shadow: none;
 }
 
 body.auth-authenticated[data-view="recharge"] .pricing-card > .pricing-action {
