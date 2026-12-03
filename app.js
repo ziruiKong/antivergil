@@ -10765,21 +10765,52 @@ function pointsShopMarkup({
     const price = new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: String(pack.currency || "usd").toUpperCase(),
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(Number(pack.amountCents || 0) / 100);
     const currentPlan = pack.recurring && ["active", "trialing", "past_due"].includes(subscription?.status);
     const actionLabel = currentPlan
-      ? "Current membership"
+      ? "Current plan"
       : configured
-        ? pack.recurring ? "Subscribe securely" : "Continue to secure checkout"
-        : "Checkout setup pending";
-    return `<button class="points-pack${pack.recurring ? " is-membership" : ""}" type="button" data-buy-points="${esc(pack.id)}"${configured && !currentPlan ? "" : " disabled"}>
-      <span>${esc(pack.label || "Points pack")}</span>
-      <b>${Number(pack.points).toLocaleString("en-US")}</b>
-      <small>points</small>
-      <strong>${esc(price)}${pack.recurring ? "<i>/mo</i>" : ""}</strong>
-      ${pack.note ? `<i class="points-pack-note">${esc(pack.note)}</i>` : ""}
-      <em>${esc(actionLabel)}</em>
-    </button>`;
+        ? pack.recurring ? "Subscribe monthly" : `Buy ${Number(pack.points).toLocaleString("en-US")} points`
+        : "Checkout unavailable";
+    const pointsLabel = Number(pack.points).toLocaleString("en-US");
+    const presentation = pack.recurring
+      ? {
+          description: "A monthly allowance for regular Official AI use.",
+          features: [`${pointsLabel} points every billing cycle`, "Renews automatically", "Cancel anytime in Stripe", "Manage payment details"],
+          subaction: "No commitment · Cancel anytime",
+        }
+      : {
+          description: pack.id === "quick"
+            ? "A small top-up for a few quick questions."
+            : pack.id === "starter"
+              ? "A flexible balance for regular study sessions."
+              : "A larger reserve for research and longer projects.",
+          features: [`${pointsLabel} Official AI messages`, "One-time payment", "Points stay in your balance", "No automatic renewal"],
+          subaction: "Secure checkout · No subscription",
+        };
+    return `<article class="pricing-card${pack.recurring ? " is-membership" : ""}">
+      <div class="pricing-card-head">
+        ${planIconMarkup(pack.id)}
+        ${pack.recurring ? '<span class="pricing-badge">Monthly</span>' : ""}
+      </div>
+      <div class="pricing-card-copy">
+        <h2>${esc(pack.label || "Points pack")}</h2>
+        <p>${esc(presentation.description)}</p>
+      </div>
+      <div class="pricing-price">
+        <strong>${esc(price)}</strong>
+        <span>${pack.recurring ? `USD / month · ${pointsLabel} points` : "USD · one-time"}</span>
+      </div>
+      <button class="pricing-action" type="button" data-buy-points="${esc(pack.id)}"${configured && !currentPlan ? "" : " disabled"}>
+        ${esc(actionLabel)}
+      </button>
+      <p class="pricing-subaction">${esc(presentation.subaction)}</p>
+      <ul class="pricing-features">
+        ${presentation.features.map((feature) => `<li>${esc(feature)}</li>`).join("")}
+      </ul>
+    </article>`;
   }).join("");
   const status = checkoutStatus === "success"
     ? `<p class="points-shop-status is-success">Checkout complete. Points are credited after Stripe confirms the payment.</p>`
@@ -10789,11 +10820,31 @@ function pointsShopMarkup({
         ? `<p class="points-shop-status is-error">${esc(billingError)}</p>`
         : "";
   return `${shopPacks
-    ? `<div class="points-pack-grid">${shopPacks}</div>`
+    ? `<div class="pricing-grid">${shopPacks}</div>`
     : billing
       ? '<div class="points-shop-unavailable">Point packages are unavailable right now.</div>'
       : '<div class="points-shop-loading">Loading available point packages…</div>'}
     ${status}`;
+}
+
+function planIconMarkup(id = "") {
+  const branch = id === "member"
+    ? '<path d="M24 8v17M24 16l-8 6M24 16l8 6M16 22v7M32 22v7M24 25v4"/>'
+    : id === "plus"
+      ? '<path d="M24 8v18M24 17l-9 7M24 17l9 7M15 24v5M33 24v5"/>'
+      : id === "starter"
+        ? '<path d="M24 8v20M24 18l-9 8M24 18l9 8"/>'
+        : '<path d="M24 8v23M18 17h12"/>';
+  return `<span class="pricing-icon" aria-hidden="true">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="24" cy="8" r="3.5"/>
+      ${branch}
+      ${id === "member" ? '<circle cx="16" cy="30" r="3"/><circle cx="32" cy="30" r="3"/><circle cx="24" cy="33" r="3"/>' : ""}
+      ${id === "plus" ? '<circle cx="15" cy="30" r="3"/><circle cx="33" cy="30" r="3"/>' : ""}
+      ${id === "starter" ? '<circle cx="15" cy="27" r="3"/><circle cx="33" cy="27" r="3"/>' : ""}
+      ${id === "quick" ? '<circle cx="18" cy="18" r="3"/><circle cx="30" cy="18" r="3"/>' : ""}
+    </svg>
+  </span>`;
 }
 
 function pointsPageMarkup({
@@ -10915,31 +10966,21 @@ function rechargePageMarkup({
     </div>
     <button type="button" data-manage-subscription>Manage membership</button>
   </div>` : "";
-  return `<section class="recharge-workspace">
-    <header class="recharge-hero">
-      <a class="points-back" href="/points/">← Points</a>
-      <div class="recharge-heading">
-        <span>Official AI credits</span>
-        <h1>Add points</h1>
-        <p>One point powers one Official AI message. Purchased points stay in your balance and are not counted toward the lifetime leaderboard.</p>
-      </div>
-      <div class="recharge-balance">
-        <span>Current balance</span>
-        <b>${balance == null ? "—" : Number(balance).toLocaleString("en-US")}</b>
-        <small>points</small>
-      </div>
+  return `<section class="recharge-workspace pricing-page">
+    <nav class="recharge-toolbar" aria-label="Points navigation">
+      <a class="recharge-back" href="/points/" aria-label="Back to Points">←</a>
+      <span class="recharge-balance-pill">Balance <b>${balance == null ? "—" : Number(balance).toLocaleString("en-US")}</b> points</span>
+    </nav>
+    <header class="recharge-intro">
+      <span>Official AI plans</span>
+      <h1>Plans that grow with you</h1>
+      <p>Choose a one-time balance or a monthly membership for 2,000 points every billing cycle.</p>
     </header>
     ${membershipNotice}
-    <section class="points-shop" aria-labelledby="recharge-pack-title">
-      <header>
-        <div>
-          <span>Points packages</span>
-          <h2 id="recharge-pack-title">Choose a balance</h2>
-        </div>
-        <p>Secure payment is handled by Stripe. Antivergil never receives your card details.</p>
-      </header>
+    <section class="pricing-panel" aria-label="Official AI plans">
       ${pointsShopMarkup({ billing, billingError, checkoutStatus, subscription })}
     </section>
+    <p class="pricing-footnote">Points power Official AI messages and stay in your balance. One-time and membership points do not affect the lifetime contribution leaderboard. Secure payment is handled by Stripe.</p>
   </section>`;
 }
 
