@@ -7076,6 +7076,46 @@ function removeFromSchedule(classId) {
   if (removed) toast(persistProfileSchedule() ? `${removed.code} removed from calendar.` : "Removed for this session. Profile storage is unavailable.");
 }
 
+function setupCourseValidator() {
+  const drawer = $("#course-validator");
+  const slot = $("#validator-slot");
+  if (!drawer || drawer.dataset.ready) return;
+  drawer.dataset.ready = "true";
+    document.body.classList.remove("validator-open");
+  const setOpen = (open) => {
+    if (open && document.body.dataset.view !== "browse") return;
+    document.body.classList.toggle("validator-open", open);
+  };
+  const paint = () => {
+    const credits = state.schedule.reduce((sum, section) => sum + (Number(section.credits ?? section.credit ?? section.minPoints) || 0), 0);
+    $("#validator-credits").textContent = String(credits);
+    $("#validator-count").textContent = String(state.schedule.length);
+    $("#validator-tickets").innerHTML = state.schedule.map((section) => `<div class="validator-ticket"><span><b>${esc(section.code)}</b><small>${esc(section.title || section.name || "Course")}</small></span><button type="button" data-validator-remove="${esc(section.classId)}" aria-label="Remove ${esc(section.code)}">×</button></div>`).join("") || `<p class="validator-empty">Your collected tickets will appear here.</p>`;
+  };
+  $("#validator-tickets")?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-validator-remove]");
+    if (button) removeFromSchedule(button.dataset.validatorRemove);
+  });
+  window.addEventListener("antivergil-schedule-added", paint);
+  window.addEventListener("antivergil-ticket-grab", () => setOpen(true));
+  window.addEventListener("antivergil-ticket-release", () => setOpen(false));
+  window.addEventListener("antivergil-ticket-drop", (event) => {
+    const bounds = slot.getBoundingClientRect();
+    const { x, y, code, section } = event.detail;
+    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return;
+    slot.classList.add("is-validating");
+    $("#validator-status-text").textContent = "VERIFYING · PLEASE WAIT";
+    setTimeout(() => {
+      addSectionsToSchedule(code, section);
+      $("#validator-status-text").textContent = "ACCEPTED · TICKET FILED";
+      slot.classList.remove("is-validating");
+      slot.classList.add("is-accepted");
+      setTimeout(() => { slot.classList.remove("is-accepted"); $("#validator-status-text").textContent = "READY · INSERT TICKET"; }, 900);
+    }, 380);
+  });
+  paint();
+}
+
 function conflicts() {
   const list = [];
   for (let i = 0; i < state.schedule.length; i++) {
@@ -11799,6 +11839,7 @@ async function init() {
   if (studentSchool() === "columbia") loadCustomTerms();
   await activateSchool(studentSchool(), { initial: true });
   restoreAcademicRecord();
+  setupCourseValidator();
   window.CampusSocial?.setAccount(authUser, state.term);
   syncProfileRecord();
   refreshProfilePoints();
@@ -11902,9 +11943,18 @@ function enableTicketGrab(list) {
   let hold;
   let suppressClick = false;
 
-  function release() {
+  function release(event) {
     if (!hold) return;
     const { ticket, timer, pointerId, grabbed } = hold;
+    document.body.classList.remove("validator-dragging");
+    document.querySelector("#validator-slot")?.classList.remove("is-near");
+    document.querySelectorAll(".ticket-validator-near").forEach((card) => card.classList.remove("ticket-validator-near"));
+    if (grabbed && event?.type === "pointerup") {
+      window.dispatchEvent(new CustomEvent("antivergil-ticket-drop", { detail: {
+        x: event.clientX, y: event.clientY, code: ticket.dataset.code, section: ticket.dataset.section || ""
+      }}));
+    }
+    if (grabbed) window.dispatchEvent(new CustomEvent("antivergil-ticket-release"));
     hold = null;
     clearTimeout(timer);
     ticket.classList.remove("ticket-press-ready");
@@ -11936,7 +11986,9 @@ function enableTicketGrab(list) {
 
   window.addEventListener("pointermove", event => {
     if (!hold || event.pointerId !== hold.pointerId) return;
-    if (!(event.buttons & 1)) return release();
+    // Some browsers report buttons=0 for captured pointermove events even
+    // while the primary pointer is still down. Pointerup/cancel already
+    // provide the authoritative end of the gesture, so do not abort here.
     const dx = event.clientX - hold.x;
     const dy = event.clientY - hold.y;
     if (!hold.grabbed) {
@@ -11948,6 +12000,8 @@ function enableTicketGrab(list) {
       hold.grabbed = true;
       hold.ticket.classList.remove("ticket-press-ready");
       hold.ticket.classList.add("ticket-grabbed");
+      document.body.classList.add("validator-dragging");
+      window.dispatchEvent(new CustomEvent("antivergil-ticket-grab"));
     }
     if (!hold.loose && Math.hypot(dx, dy) >= 22) {
       hold.loose = true;
@@ -11958,6 +12012,14 @@ function enableTicketGrab(list) {
     const travel = hold.loose ? 1 : 0.16;
     hold.ticket.style.setProperty("--grab-x", dx * travel + "px");
     hold.ticket.style.setProperty("--grab-y", dy * travel + "px");
+    const slot = document.querySelector("#validator-slot");
+    if (slot) {
+      const bounds = slot.getBoundingClientRect();
+      const near = event.clientX >= bounds.left - 70 && event.clientX <= bounds.right + 70
+        && event.clientY >= bounds.top - 50 && event.clientY <= bounds.bottom + 50;
+      slot.classList.toggle("is-near", near);
+      hold.ticket.classList.toggle("ticket-validator-near", near);
+    }
   });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
     window.addEventListener(type, event => {

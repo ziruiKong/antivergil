@@ -25753,6 +25753,7 @@ body :is(#course-list, #search-results) > .course-card.ticket-grabbed {
   scale: 1.025;
   filter: drop-shadow(1px 12px 9px #24242240);
 }
+body :is(#course-list, #search-results) > .course-card.ticket-validator-near { rotate:-5deg; scale:1.04; filter:drop-shadow(2px 14px 10px #24242255); }
 
 @media (prefers-reduced-motion: reduce) {
   body :is(#course-list, #search-results) > .course-card.ticket-grabbed { rotate: none; scale: none; }
@@ -25802,3 +25803,354 @@ body :is(#course-list, #search-results) > .course-card:is(.ticket-grabbed,.ticke
   clip-path: polygon(32% 43%, 53% 35%, 61% 49%, 77% 36%, 100% 44%, 78% 50%, 60% 67%, 50% 52%, 32% 71%);
 }
 body[data-view="search"] #view-search > .view-head.search-head { display: none; }
+
+/* Left-side mechanical course validator */
+.course-validator {
+  position: fixed;
+  z-index: 1200;
+  left: 0;
+  top: 142px;
+  width: 344px;
+  transform: translateX(-320px);
+  transition: transform 520ms cubic-bezier(.2,.9,.22,1.12);
+  pointer-events: none;
+}
+.course-validator.is-open { transform: translateX(0); }
+.validator-panel {
+  width: 320px;
+  max-height: min(72vh, 720px);
+  overflow: auto;
+  padding: 18px 16px 14px;
+  border: 1px solid #bcb9af;
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+  color: #38372f;
+  background: linear-gradient(145deg,#f3f2ec,#e2e0d7 65%,#efeee8);
+  box-shadow: inset -2px 0 7px #fff9, inset 0 1px 2px #fff, 4px 8px 20px #302e251f;
+  pointer-events: auto;
+}
+.validator-rail {
+  position: absolute;
+  top: 54px;
+  right: -24px;
+  width: 26px;
+  height: 86px;
+  border: 1px solid #aaa79d;
+  border-left: 0;
+  border-radius: 0 7px 7px 0;
+  background: linear-gradient(90deg,#cccac1,#f2f1eb 48%,#d5d3ca);
+  box-shadow: 2px 3px 7px #3332;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.validator-handle { position:absolute; left:7px; top:29px; width:10px; height:28px; border:2px solid #8d897e; border-radius:8px; background:linear-gradient(90deg,#aaa79c,#f2f0e8,#9c998e); box-shadow:inset 0 1px 2px #fff; }
+.validator-rail-label { position:absolute; left:5px; top:5px; color:#77746a; font:6px ui-monospace,monospace; writing-mode:vertical-rl; }
+.validator-head { display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid #b5b2a8; }
+.validator-head > div { display:grid; gap:3px; }
+.validator-kicker,.validator-collected-head { font:10px ui-monospace,monospace; letter-spacing:.11em; color:#77746a; }
+.validator-head b { font:600 16px ui-monospace,monospace; }
+.validator-head button,.validator-ticket button { border:0; background:transparent; color:#68665e; font-size:20px; cursor:pointer; }
+.validator-status { display:flex; align-items:center; gap:8px; margin:14px 0 10px; font:10px ui-monospace,monospace; letter-spacing:.05em; }
+.validator-status i { width:8px; height:8px; border-radius:50%; background:#98968c; box-shadow:0 0 0 3px #cac8bd; }
+.validator-slot { display:grid; justify-items:center; gap:8px; padding:17px 10px 13px; border:2px dashed transparent; border-radius:8px; background:linear-gradient(#34332e,#24231f); color:#eee6d1; box-shadow:inset 0 3px 8px #0008,0 2px 0 #fff8; font:10px ui-monospace,monospace; transition:background .2s,border-color .2s,box-shadow .2s; }
+.validator-slot b { color:#8c8878; font-size:13px; }
+body.validator-dragging .validator-slot { border-color:#c3a75e; background:linear-gradient(#4b4531,#28251d); color:#f1d58b; }
+.validator-slot.is-near { border-color:#e4bd63; box-shadow:0 0 0 4px #d5b66733,inset 0 3px 8px #0008; rotate:-1deg; }
+.validator-slot.is-validating b { animation:validator-feed .38s ease-in forwards; }
+.validator-slot.is-accepted { border-color:#79967e; }
+@keyframes validator-feed { to { translate:0 10px; scale:.5; opacity:.2; } }
+.validator-credit { display:flex; justify-content:space-between; align-items:center; margin:17px 0 12px; padding:10px 2px; border-top:1px solid #aaa79d; border-bottom:1px solid #aaa79d; color:#77746a; font:11px ui-monospace,monospace; }
+.validator-credit b { min-width:54px; padding:5px 9px; border:1px solid #aaa79d; border-radius:4px; background:#f4f2e9; color:#35342e; text-align:center; font-size:15px; }
+.validator-collected-head { display:flex; justify-content:space-between; margin:8px 0; }
+.validator-tickets { display:grid; gap:6px; }
+.validator-ticket { display:flex; justify-content:space-between; align-items:center; padding:8px 9px; border:1px solid #c9c6bb; background:#f5f3eb; box-shadow:0 2px 3px #322f2410; }
+.validator-ticket span { display:grid; gap:3px; min-width:0; }
+.validator-ticket b { font:600 11px ui-monospace,monospace; }
+.validator-ticket small { overflow:hidden; color:#77746a; text-overflow:ellipsis; white-space:nowrap; font-size:10px; }
+.validator-empty { margin:8px 0; color:#88857b; font:11px ui-monospace,monospace; }
+body.validator-open main { width:calc(100% - 340px); margin-left:340px; transition:width 520ms cubic-bezier(.2,.9,.22,1.12),margin-left 520ms cubic-bezier(.2,.9,.22,1.12); }
+body.validator-open .course-list { max-width:calc(100vw - 390px); }
+@media (max-width:1100px) { body.validator-open .course-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:700px) {
+  .course-validator { top:124px; transform:translateX(-304px); }
+  .course-validator.is-open { transform:translateX(0); }
+  .validator-panel { width:min(304px,86vw); }
+  body.validator-open main { width:calc(100% - min(304px,86vw)); margin-left:min(304px,86vw); }
+  body.validator-open .course-list { max-width:none; grid-template-columns:1fr; }
+}
+@media (prefers-reduced-motion:reduce) { .course-validator,body.validator-open main { transition:none; } }
+
+/* Keep the machine stationary and reveal it by translating the ticket board. */
+.course-validator { z-index:0; transform:none !important; transition:none !important; pointer-events:none; }
+.validator-panel { pointer-events:auto; }
+.validator-rail { position:fixed; z-index:1300; top:calc(22vh + 25vh); left:0; right:auto; width:26px; height:78px; pointer-events:auto; }
+body.validator-open .course-validator { z-index:1200; }
+body.validator-open .validator-rail { left:calc(3.1vw + 31.1vw - 26px); }
+.main-wrap > main { position:relative; z-index:1; background:#f4f3ef; }
+body.validator-open main { box-sizing:border-box; max-width:none; width:66vw; margin-left:34vw; padding-left:3vw; padding-right:1.8vw; transition:width 620ms cubic-bezier(.2,.82,.2,1),margin-left 620ms cubic-bezier(.2,.82,.2,1),padding 620ms cubic-bezier(.2,.82,.2,1); }
+body.validator-open main:has(> #view-browse:not([hidden])),
+body.validator-open main:has(> #view-search:not([hidden])) {
+  width:66vw !important; max-width:none !important; margin-left:34vw !important; margin-right:0 !important;
+}
+@media (max-width:700px) {
+  .course-validator { left:3vw; top:22vh; width:80vw; min-width:0; max-width:none; }
+  body.validator-open main { width:100%; margin-left:0; padding-left:calc(80vw + 24px); padding-right:12px; }
+  body.validator-open .validator-rail { left:calc(3vw + 80vw - 26px); }
+}
+@media (prefers-reduced-motion:reduce) { body.validator-open main { transition:none; } }
+
+/* The validator stays put under the page; the ticket board moves right to reveal it. */
+.course-validator {
+  z-index:0;
+  transform:none !important;
+  transition:none !important;
+  pointer-events:none;
+}
+.validator-panel { pointer-events:auto; }
+.validator-rail {
+  position:fixed;
+  z-index:1300;
+  top:calc(22vh + 25vh);
+  left:0;
+  right:auto;
+  width:26px;
+  height:78px;
+  pointer-events:auto;
+}
+body.validator-open .course-validator { z-index:1200; }
+body.validator-open .validator-rail { left:calc(3.1vw + 31.1vw - 26px); }
+.main-wrap > main {
+  position:relative;
+  z-index:1;
+  background:#f4f3ef;
+}
+body.validator-open main {
+  max-width:none;
+  width:66vw;
+  margin-left:34vw;
+  padding-left:3vw;
+  padding-right:1.8vw;
+  transition:width 620ms cubic-bezier(.2,.82,.2,1),margin-left 620ms cubic-bezier(.2,.82,.2,1),padding 620ms cubic-bezier(.2,.82,.2,1);
+}
+@media (max-width:700px) {
+  body.validator-open main { width:100%; margin-left:0; padding-left:calc(80vw + 24px); padding-right:12px; }
+  body.validator-open .validator-rail { left:calc(3vw + 80vw - 26px); }
+}
+@media (prefers-reduced-motion:reduce) { body.validator-open main { transition:none; } }
+
+/* Match the validator plate proportions and placement in the supplied reference. */
+.course-validator {
+  left:3.1vw; top:22vh; width:31.1vw; min-width:370px; max-width:520px;
+  transform:translateX(calc(-100% + 25px));
+  transition:transform 620ms cubic-bezier(.2,.82,.2,1);
+}
+.course-validator.is-open { transform:translateX(0); }
+.validator-panel {
+  position:relative; box-sizing:border-box; width:100%; height:74vh; min-height:560px; max-height:760px;
+  display:flex; flex-direction:column; overflow:hidden; padding:4.5% 7.5% 5%;
+  border:4px solid #aaa69a; border-radius:18px;
+  background:
+    radial-gradient(circle at 20px 20px,#a39f93 0 6px,transparent 7px),
+    radial-gradient(circle at calc(100% - 20px) 20px,#a39f93 0 6px,transparent 7px),
+    radial-gradient(circle at 20px calc(100% - 20px),#a39f93 0 6px,transparent 7px),
+    radial-gradient(circle at calc(100% - 20px) calc(100% - 20px),#a39f93 0 6px,transparent 7px),
+    linear-gradient(140deg,#e2e0d8,#d9d7ce 55%,#e3e1d9);
+  box-shadow:inset 0 1px 3px #fff9, inset 0 0 0 1px #fff5, 5px 10px 22px #29271f24;
+}
+.validator-rail { top:40%; right:-25px; height:78px; width:26px; }
+.validator-handle { top:23px; left:7px; height:28px; }
+.validator-rail-label { display:none; }
+.validator-head {
+  height:9%; min-height:58px; flex:0 0 9%; justify-content:center; padding:0;
+  border:4px solid #b4b0a4; border-radius:10px; background:#eae8e0;
+  box-shadow:inset 0 1px 3px #fff9,0 1px 1px #fff6;
+}
+.validator-head > div { display:block; text-align:center; }
+.validator-kicker { color:#49473f; font:clamp(15px,1.35vw,24px) Georgia,serif; letter-spacing:.03em; }
+.validator-head b,.validator-head button { display:none; }
+.validator-status {
+  position:relative; display:grid; place-items:center; flex:0 0 13%; margin:1% 0 0;
+  color:#656157; font:clamp(13px,1.12vw,20px) Georgia,serif; letter-spacing:.04em;
+}
+.validator-status span { font-size:0; }
+.validator-status span::after { content:"INSERT TICKET"; font-size:clamp(13px,1.12vw,20px); }
+.validator-status i { position:absolute; top:22%; right:2%; width:25px; height:25px; background:#c0a86e; box-shadow:0 0 0 4px #9a8961,inset 0 1px 2px #fff9; }
+.validator-slot {
+  flex:0 0 15%; min-height:66px; box-sizing:border-box; margin:0 2% 0;
+  border:18px solid #a8a499; border-radius:17px; background:#33322d;
+  box-shadow:inset 0 4px 8px #0008,0 1px 0 #fff8;
+}
+.validator-slot span { display:none; }
+.validator-slot b { color:#d6bc7d; font-size:0; }
+.validator-slot b::after { content:"▼"; font-size:25px; }
+.validator-credit {
+  flex:0 0 15%; align-items:center; margin:0; padding:0 2%; border:0; border-top:3px solid #aaa79d;
+  color:#555249; font:clamp(14px,1.2vw,22px) Georgia,serif;
+}
+.validator-credit b { min-width:48px; border:3px solid #aaa79d; border-radius:6px; background:#e7e5dd; }
+.validator-collected-head {
+  order:4; position:relative; z-index:2; justify-content:center; align-items:center; flex:0 0 9%; margin:0;
+  border-radius:9px; background:#bebbb1; color:#4a4841; font:clamp(12px,1.15vw,20px) Georgia,serif; letter-spacing:.02em;
+}
+.validator-collected-head span { display:none; }
+.validator-tickets {
+  order:3; flex:1 1 auto; min-height:90px; align-content:end; overflow:auto; padding:7% 3% 0;
+  border-radius:10px 10px 0 0; background:#8c897f;
+}
+.validator-ticket { min-height:52px; margin:0 0 -1px; padding:7px 12px; border:3px dashed #b1ada1; background:#f4f2e9; box-shadow:none; }
+.validator-ticket:nth-child(2) { transform:translateY(5px); }
+.validator-ticket:nth-child(3) { transform:translateY(10px); }
+.validator-ticket b { color:#514e46; font:clamp(11px,1vw,17px) Georgia,serif; }
+.validator-ticket small,.validator-ticket button { display:none; }
+.validator-empty { display:none; }
+body.validator-open main {
+  box-sizing:border-box; max-width:none; width:66vw; margin-left:34vw; padding-left:3vw; padding-right:1.8vw;
+  transition:width 620ms cubic-bezier(.2,.82,.2,1),margin-left 620ms cubic-bezier(.2,.82,.2,1),padding 620ms cubic-bezier(.2,.82,.2,1);
+}
+body.validator-open .course-list { max-width:none; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+@media (max-width:700px) {
+  .course-validator { left:3vw; top:22vh; width:80vw; min-width:0; max-width:none; transform:translateX(calc(-100% + 25px)); }
+  .validator-panel { height:74vh; min-height:0; padding:5% 7%; }
+  .validator-head { min-height:48px; }
+  .validator-status i { width:17px; height:17px; }
+  .validator-slot { border-width:12px; }
+  body.validator-open main { width:100%; margin-left:0; padding-left:calc(80vw + 24px); padding-right:12px; }
+  body.validator-open .course-list { grid-template-columns:1fr; }
+}
+@media (prefers-reduced-motion:reduce) { .course-validator,body.validator-open main { transition:none; } }
+
+/* Final validator reveal behavior: the machine is fixed; the course board shifts right. */
+.course-validator { z-index:0; transform:none !important; transition:none !important; pointer-events:none; }
+.validator-panel { pointer-events:auto; }
+.validator-rail { position:fixed; z-index:1300; top:calc(22vh + 25vh); left:0; right:auto; width:26px; height:78px; pointer-events:auto; }
+body.validator-open .course-validator { z-index:1200; }
+body.validator-open .validator-rail { left:calc(3.1vw + 31.1vw - 26px); }
+.main-wrap > main { position:relative; z-index:1; background:#f4f3ef; }
+body.validator-open main { box-sizing:border-box; max-width:none; width:66vw; margin-left:34vw; padding-left:3vw; padding-right:1.8vw; transition:width 620ms cubic-bezier(.2,.82,.2,1),margin-left 620ms cubic-bezier(.2,.82,.2,1),padding 620ms cubic-bezier(.2,.82,.2,1); }
+@media (max-width:700px) {
+  .course-validator { left:3vw; top:22vh; width:80vw; min-width:0; max-width:none; }
+  body.validator-open main { width:100%; margin-left:0; padding-left:calc(80vw + 24px); padding-right:12px; }
+  body.validator-open .validator-rail { left:calc(3vw + 80vw - 26px); }
+}
+@media (prefers-reduced-motion:reduce) { body.validator-open main { transition:none; } }
+/* Keep the plate stationary behind the browse surface until the browse surface shifts right. */
+.course-validator { z-index:0; transform:none !important; transition:none !important; pointer-events:none; }
+.validator-panel { pointer-events:auto; }
+.validator-rail { position:fixed; z-index:1300; top:calc(22vh + 25vh); left:0; right:auto; width:26px; height:78px; pointer-events:auto; }
+body.validator-open .course-validator { z-index:1200; }
+body.validator-open .validator-rail { left:calc(3.1vw + 31.1vw - 26px); }
+.main-wrap > main { position:relative; z-index:1; background:#f4f3ef; }
+body.validator-open main { box-sizing:border-box; max-width:none; width:66vw; margin-left:34vw; padding-left:3vw; padding-right:1.8vw; transition:width 620ms cubic-bezier(.2,.82,.2,1),margin-left 620ms cubic-bezier(.2,.82,.2,1),padding 620ms cubic-bezier(.2,.82,.2,1); }
+@media (max-width:700px) {
+  .course-validator { left:3vw; top:22vh; width:80vw; min-width:0; max-width:none; }
+  body.validator-open main { width:100%; margin-left:0; padding-left:calc(80vw + 24px); padding-right:12px; }
+  body.validator-open .validator-rail { left:calc(3vw + 80vw - 26px); }
+}
+@media (prefers-reduced-motion:reduce) { body.validator-open main { transition:none; } }
+body.validator-open main:has(> #view-browse:not([hidden])),
+body.validator-open main:has(> #view-search:not([hidden])) {
+  width:66vw !important; max-width:none !important; margin-left:34vw !important; margin-right:0 !important;
+}
+@media (max-width:700px) {
+  body.validator-open main:has(> #view-browse:not([hidden])),
+  body.validator-open main:has(> #view-search:not([hidden])) {
+    width:100% !important; margin-left:0 !important; margin-right:0 !important;
+  }
+}
+body.validator-open main:has(> #view-browse:not([hidden])) {
+  width:66vw !important; max-width:none !important; margin-left:34vw !important; margin-right:0 !important;
+}
+@media (max-width:700px) {
+  body.validator-open main:has(> #view-browse:not([hidden])) {
+    width:100% !important; margin-left:0 !important; margin-right:0 !important;
+  }
+}
+/* Only the Browse ticket canvas moves; the header and Search layout stay fixed. */
+body.validator-open main:has(> #view-browse:not([hidden])) {
+  width:100% !important; max-width:none !important; margin:0 auto !important; padding:8px 20px 24px !important;
+}
+body.validator-open #course-list {
+  width:calc(100% - 29vw) !important; max-width:none !important;
+  transform:translateX(29vw); grid-template-columns:repeat(2,minmax(0,1fr));
+  transition:transform 620ms cubic-bezier(.2,.82,.2,1),width 620ms cubic-bezier(.2,.82,.2,1),grid-template-columns 620ms ease;
+}
+body[data-view="search"] .course-validator,body[data-view="search"] .validator-rail { display:none; }
+@media (max-width:700px) {
+  body.validator-open #course-list { width:calc(100% - 80vw) !important; transform:translateX(80vw); grid-template-columns:1fr; }
+}
+@media (prefers-reduced-motion:reduce) { body.validator-open #course-list { transition:none; } }
+
+/* Reveal the fixed validator by sliding the complete Browse canvas right. */
+.main-wrap > main {
+  position:relative;
+  z-index:auto !important;
+  background:transparent !important;
+}
+body.validator-open main:has(> #view-browse:not([hidden])) {
+  box-sizing:border-box !important;
+  width:auto !important;
+  max-width:1280px !important;
+  margin:0 auto !important;
+  padding:12px 30px 96px !important;
+  transition:none !important;
+}
+ .course-validator {
+  z-index:1 !important;
+  transform:none !important;
+  transition:none !important;
+  pointer-events:none;
+}
+#view-browse {
+  position:relative;
+  z-index:2;
+  isolation:isolate;
+  transform:translateX(0);
+  transition:transform 760ms cubic-bezier(.22,1,.36,1);
+  will-change:transform;
+}
+#view-browse::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-12px 0 0 -78px;
+  background:#f4f3ef;
+  pointer-events:none;
+}
+body.validator-open #view-browse { transform:translateX(34vw); }
+@media (max-width:700px) {
+  body.validator-open main:has(> #view-browse:not([hidden])) {
+    max-width:none !important;
+    padding:12px 12px 96px !important;
+  }
+  #view-browse::before { left:-12px; }
+  body.validator-open #view-browse { transform:translateX(83vw); }
+}
+@media (prefers-reduced-motion:reduce) {
+  #view-browse { transition:none; }
+}
+/* The Browse card grid keeps its original width, columns and ticket sizes. */
+body.validator-open #course-list {
+  width:auto !important; max-width:1145px !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  transform:translateX(29vw);
+  transition:transform 620ms cubic-bezier(.2,.82,.2,1);
+}
+#view-browse { overflow-x:clip; }
+@media (max-width:700px) {
+  body.validator-open #course-list { width:auto !important; max-width:none !important; grid-template-columns:1fr !important; transform:translateX(80vw); }
+}
+@media (prefers-reduced-motion:reduce) { body.validator-open #course-list { transition:none; } }
+/* The machine is revealed only during an active Browse ticket drag. */
+.validator-rail { display:none !important; }
+#validator-close { display:none !important; }
+body.validator-open #course-list { transform:translateX(29vw); }
+
+/* One transform for the full Browse surface; cards retain their native grid. */
+body.validator-open #course-list { transform:none !important; transition:none !important; }
+#view-browse { transition:transform 760ms cubic-bezier(.22,1,.36,1); }
+#view-browse::before { inset:-12px 0 0 -78px; }
+body.validator-open #view-browse { transform:translateX(34vw); }
+@media (max-width:700px) {
+  body.validator-open #view-browse { transform:translateX(83vw); }
+  body.validator-open #course-list { transform:none !important; }
+}
+@media (prefers-reduced-motion:reduce) { #view-browse { transition:none; } }
