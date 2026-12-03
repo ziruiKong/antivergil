@@ -1232,6 +1232,9 @@ function switchView(id, opts = {}) {
   if (id !== "browse") setFilterPanelOpen(false);
   if (document.body.dataset.view === "map" && id !== "map") window.CampusSocial?.stop();
   document.body.dataset.view = id;
+  const courseValidator = $("#course-validator");
+  if (courseValidator) courseValidator.hidden = id !== "browse";
+  if (id !== "browse") document.body.classList.remove("validator-open", "validator-dragging");
   if (id === "calendar") {
     document.body.style.overflow = "auto";
     document.documentElement.style.overflow = "";
@@ -11943,9 +11946,76 @@ function enableTicketGrab(list) {
   let hold;
   let suppressClick = false;
 
+  function createDragLayer(ticket, bounds) {
+    if (list.id !== "course-list") return ticket;
+    const layer = document.createElement("div");
+    layer.id = "course-list";
+    layer.className = "course-list ticket-drag-portal";
+    layer.setAttribute("aria-hidden", "true");
+    Object.assign(layer.style, {
+      position: "fixed", inset: "0", zIndex: "2147483647", display: "block",
+      width: "100vw", height: "100vh", maxWidth: "none", margin: "0", padding: "0",
+      border: "0", overflow: "visible", background: "transparent", pointerEvents: "none",
+      transform: "none", isolation: "auto"
+    });
+    const scale = Number.parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1;
+    layer.style.setProperty("--ticket-scale", "1");
+    const visual = ticket.cloneNode(true);
+    visual.removeAttribute("id");
+    visual.classList.add("ticket-grabbed");
+    Object.assign(visual.style, {
+      position: "fixed", left: `${bounds.left}px`, top: `${bounds.top}px`,
+      width: `${bounds.width / scale}px`, height: `${bounds.height / scale}px`, margin: "0",
+      zIndex: "2147483647", pointerEvents: "none",
+      zoom: "1", transform: `scale(${scale})`, transformOrigin: "top left"
+    });
+    layer.append(visual);
+    document.body.append(layer);
+    ticket.classList.add("ticket-source-placeholder");
+    return visual;
+  }
+
+  function removeDragLayer(hold) {
+    if (hold.visualTicket !== hold.ticket) {
+      hold.visualTicket.closest(".ticket-drag-portal")?.remove();
+    }
+    hold.ticket.classList.remove("ticket-source-placeholder");
+  }
+
+  function returnTicketToBoard(activeHold) {
+    const visualTicket = activeHold.visualTicket;
+    const startedAt = performance.now();
+    const animate = now => {
+      const browse = document.querySelector("#view-browse");
+      const canvasShift = browse ? browse.getBoundingClientRect().left - activeHold.browseLeft : 0;
+      if (now - startedAt < 780 || Math.abs(canvasShift) > 0.5) {
+        activeHold.returnFrame = requestAnimationFrame(animate);
+      } else {
+        removeDragLayer(activeHold);
+      }
+    };
+    activeHold.returnFrame = requestAnimationFrame(animate);
+  }
+
+  function syncGrabbedTicket() {
+    if (!hold?.grabbed) return;
+    const visualTicket = hold.visualTicket || hold.ticket;
+    const dx = hold.pointerX - hold.x;
+    const dy = hold.pointerY - hold.y;
+    visualTicket.style.setProperty("--grab-x", dx + "px");
+    visualTicket.style.setProperty("--grab-y", dy + "px");
+    const scale = visualTicket !== hold.ticket ? Number.parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1 : 1;
+    visualTicket.style.setProperty("--pin-offset-x", (-dx / scale) + "px");
+    visualTicket.style.setProperty("--pin-offset-y", (-dy / scale) + "px");
+    hold.frame = requestAnimationFrame(syncGrabbedTicket);
+  }
+
   function release(event) {
     if (!hold) return;
-    const { ticket, timer, pointerId, grabbed } = hold;
+    const activeHold = hold;
+    const { ticket, timer, pointerId, grabbed } = activeHold;
+    const visualTicket = activeHold.visualTicket || ticket;
+    if (hold.frame) cancelAnimationFrame(hold.frame);
     document.body.classList.remove("validator-dragging");
     document.querySelector("#validator-slot")?.classList.remove("is-near");
     document.querySelectorAll(".ticket-validator-near").forEach((card) => card.classList.remove("ticket-validator-near"));
@@ -11960,12 +12030,24 @@ function enableTicketGrab(list) {
     ticket.classList.remove("ticket-press-ready");
     if (!grabbed) return;
     suppressClick = true;
-    ticket.classList.add("ticket-returning");
-    ticket.classList.remove("ticket-grabbed", "ticket-loose");
-    setTimeout(() => ticket.classList.remove("ticket-returning"), 300);
-    ticket.style.removeProperty("--grab-x");
-    ticket.style.removeProperty("--grab-y");
-    ticket.style.removeProperty("--ticket-swing");
+    if (visualTicket !== ticket) {
+      visualTicket.classList.remove("ticket-loose", "ticket-validator-near");
+      visualTicket.style.transition = "translate 760ms cubic-bezier(.22,1,.36,1)";
+      const visualPin = visualTicket.querySelector(".course-pin");
+      if (visualPin) visualPin.style.transition = "translate 760ms cubic-bezier(.22,1,.36,1)";
+      visualTicket.style.setProperty("--grab-x", "0px");
+      visualTicket.style.setProperty("--grab-y", "0px");
+      visualTicket.style.setProperty("--pin-offset-x", "0px");
+      visualTicket.style.setProperty("--pin-offset-y", "0px");
+      returnTicketToBoard(activeHold);
+    } else {
+      visualTicket.classList.add("ticket-returning");
+      visualTicket.classList.remove("ticket-grabbed", "ticket-loose", "ticket-validator-near");
+      setTimeout(() => ticket.classList.remove("ticket-returning"), 300);
+      ticket.style.removeProperty("--grab-x");
+      ticket.style.removeProperty("--grab-y");
+      ticket.style.removeProperty("--ticket-swing");
+    }
     if (ticket.hasPointerCapture(pointerId)) ticket.releasePointerCapture(pointerId);
   }
 
@@ -11981,6 +12063,8 @@ function enableTicketGrab(list) {
       pointerId,
       x: event.clientX,
       y: event.clientY,
+      pointerX: event.clientX,
+      pointerY: event.clientY,
       browseLeft: document.querySelector("#view-browse")?.getBoundingClientRect().left ?? 0,
       grabbed: false
     };
@@ -11996,6 +12080,8 @@ function enableTicketGrab(list) {
     // Some browsers report buttons=0 for captured pointermove events even
     // while the primary pointer is still down. Pointerup/cancel already
     // provide the authoritative end of the gesture, so do not abort here.
+    hold.pointerX = event.clientX;
+    hold.pointerY = event.clientY;
     const dx = event.clientX - hold.x;
     const dy = event.clientY - hold.y;
     if (!hold.grabbed) {
@@ -12003,35 +12089,39 @@ function enableTicketGrab(list) {
       if (!hold.ready && distance < 7) return;
       if (hold.ready && distance < 3) return;
       clearTimeout(hold.timer);
+      const bounds = hold.ticket.getBoundingClientRect();
+      hold.visualTicket = createDragLayer(hold.ticket, bounds);
       hold.ticket.setPointerCapture(event.pointerId);
       hold.grabbed = true;
       hold.ticket.classList.remove("ticket-press-ready");
-      hold.ticket.classList.add("ticket-grabbed");
+      hold.visualTicket.classList.add("ticket-grabbed");
       document.body.classList.add("validator-dragging");
       window.dispatchEvent(new CustomEvent("antivergil-ticket-grab"));
     }
     if (!hold.loose && Math.hypot(dx, dy) >= 22) {
       hold.loose = true;
       const tearAngle = Math.atan2(-dy, -dx) * 180 / Math.PI;
-      hold.ticket.style.setProperty("--tear-direction", tearAngle + "deg");
-      hold.ticket.classList.add("ticket-loose");
+      hold.visualTicket.style.setProperty("--tear-direction", tearAngle + "deg");
+      hold.visualTicket.classList.add("ticket-loose");
     }
-    const browse = document.querySelector("#view-browse");
-    const browseShift = browse ? browse.getBoundingClientRect().left - hold.browseLeft : 0;
-    hold.ticket.style.setProperty("--grab-x", (dx - browseShift) + "px");
-    hold.ticket.style.setProperty("--grab-y", dy * travel + "px");
+    hold.visualTicket.style.setProperty("--grab-x", dx + "px");
+    hold.visualTicket.style.setProperty("--grab-y", dy + "px");
+    const scale = hold.visualTicket !== hold.ticket ? Number.parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1 : 1;
+    hold.visualTicket.style.setProperty("--pin-offset-x", (-dx / scale) + "px");
+    hold.visualTicket.style.setProperty("--pin-offset-y", (-dy / scale) + "px");
+    if (!hold.frame) hold.frame = requestAnimationFrame(syncGrabbedTicket);
     const slot = document.querySelector("#validator-slot");
     if (slot) {
       const bounds = slot.getBoundingClientRect();
       const near = event.clientX >= bounds.left - 70 && event.clientX <= bounds.right + 70
         && event.clientY >= bounds.top - 50 && event.clientY <= bounds.bottom + 50;
       slot.classList.toggle("is-near", near);
-      hold.ticket.classList.toggle("ticket-validator-near", near);
+      hold.visualTicket.classList.toggle("ticket-validator-near", near);
     }
   });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
     window.addEventListener(type, event => {
-      if (hold?.pointerId === event.pointerId) release();
+      if (hold?.pointerId === event.pointerId) release(event);
     }, true);
   }
   window.addEventListener("blur", release);

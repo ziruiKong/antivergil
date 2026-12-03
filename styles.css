@@ -25767,7 +25767,7 @@ body :is(#course-list, #search-results) > .course-card:is(.ticket-grabbed,.ticke
   z-index: 100;
 }
 :is(#course-list, #search-results) > .course-card:is(.ticket-grabbed,.ticket-returning) > .course-pin {
-  translate: calc(0px - var(--grab-x, 0px)) calc(0px - var(--grab-y, 0px));
+  translate: var(--pin-offset-x, calc(0px - var(--grab-x, 0px))) var(--pin-offset-y, calc(0px - var(--grab-y, 0px)));
 }
 :is(#course-list, #search-results) > .course-card.ticket-loose > .course-pin {
   opacity: .96;
@@ -26155,3 +26155,23 @@ body.validator-open #view-browse { transform:translateX(34vw); }
   body.validator-open #course-list { transform:none !important; }
 }
 @media (prefers-reduced-motion:reduce) { #view-browse { transition:none; } }
+/* The validator exists only on Browse. The grabbed ticket sits above it. */
+body:not([data-view="browse"]) #course-validator,
+body:not([data-view="browse"]) .validator-rail { display:none !important; }
+#course-validator[hidden] { display:none !important; }
+body.validator-open #view-browse { z-index:10; }
+.ticket-drag-portal {
+  contain:initial !important;
+  isolation:auto !important;
+}
+.ticket-drag-portal > .course-card.ticket-grabbed {
+  position:fixed !important;
+  z-index:2147483647 !important;
+}
+#course-list > .course-card.ticket-source-placeholder {
+  opacity:0 !important;
+}
+@media (max-width:700px) {
+  .course-validator { width:44vw !important; min-width:0 !important; max-width:none !important; }
+  body.validator-open #view-browse { transform:translateX(50vw); }
+}
