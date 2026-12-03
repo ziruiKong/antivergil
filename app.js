@@ -7079,6 +7079,63 @@ function removeFromSchedule(classId) {
   if (removed) toast(persistProfileSchedule() ? `${removed.code} removed from calendar.` : "Removed for this session. Profile storage is unavailable.");
 }
 
+// Warp the printed face and its perforated edge together. The roller grips
+// the leading edge while the free corners bend towards the viewer.
+function curlValidatorPaper(paper) {
+  const field = document.createElement("canvas");
+  field.width = 96;
+  field.height = 48;
+  const ctx = field.getContext("2d");
+  const pixels = ctx.createImageData(field.width, field.height);
+  for (let row = 0; row < field.height; row++) {
+    const free = (row / (field.height - 1)) ** 1.6;
+    for (let col = 0; col < field.width; col++) {
+      const x = col / (field.width - 1);
+      const bend = free * ((2*x - 1) ** 2 * .68 + x ** 3 * .3);
+      const p = (row * field.width + col) * 4;
+      pixels.data[p] = 128 + (2*x - 1) * bend * 23;
+      pixels.data[p+1] = 128 + bend * 125;
+      pixels.data[p+3] = 255;
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  const ns = "http://www.w3.org/2000/svg";
+  const defs = document.createElementNS(ns,"svg");
+  defs.setAttribute("width","0");
+  defs.setAttribute("height","0");
+  defs.style.position = "absolute";
+  defs.innerHTML = '<defs><filter id="validator-curl" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage preserveAspectRatio="none" result="bend"/><feDisplacementMap in="SourceGraphic" in2="bend" scale="32" xChannelSelector="R" yChannelSelector="G"><animate attributeName="scale" from="0" to="32" dur=".48s" fill="freeze" begin="indefinite"/></feDisplacementMap></filter></defs>';
+  defs.querySelector("feImage").setAttribute("href",field.toDataURL());
+  paper.parentElement.append(defs);
+  paper.classList.add("roller-curled");
+  defs.querySelector("animate").beginElement();
+}
+
+function renderCreditDisplay(total) {
+  const value = String(total);
+  const display = $("#validator-credits");
+  if (display.dataset.value === value) return;
+  display.dataset.value = value;
+  const masks = [119,36,93,109,46,107,123,37,127,111];
+  // Seven beveled electrodes, ordered top, upper left/right, middle,
+  // lower left/right, bottom. Unpowered electrodes remain faintly visible.
+  const shapes = ["4,2 17,2 19,4 16,6 5,6 2,4","2,5 5,8 5,16 3,19 1,17 1,7",
+    "19,5 20,7 20,17 18,19 16,16 16,8","5,18 16,18 19,20 16,22 5,22 2,20",
+    "3,21 5,24 5,32 2,35 1,33 1,24","18,21 20,24 20,33 19,35 16,32 16,24",
+    "5,34 16,34 19,36 17,38 4,38 2,36"];
+  let x = 0;
+  const glyphs = Array.from(value, char => {
+    if (char === ".") { x += 6; return `<circle cx="${x-4}" cy="36" r="2"/>`; }
+    const segments = shapes.map((points, i) =>
+      `<polygon points="${points}" opacity="${masks[Number(char)] & (1 << i) ? 1 : .055}"/>`
+    ).join("");
+    const glyph = `<g transform="translate(${x} 0)">${segments}</g>`;
+    x += 24;
+    return glyph;
+  }).join("");
+  display.innerHTML = `<svg role="img" aria-label="${value} credits" viewBox="0 0 ${x} 40">${glyphs}</svg>`;
+}
+
 function setupCourseValidator() {
   const drawer = $("#course-validator");
   const slot = $("#validator-slot");
@@ -7090,31 +7147,130 @@ function setupCourseValidator() {
     document.body.classList.toggle("validator-open", open);
   };
   const paint = () => {
-    const credits = state.schedule.reduce((sum, section) => sum + (Number(section.credits ?? section.credit ?? section.minPoints) || 0), 0);
-    $("#validator-credits").textContent = String(credits);
+    const credits = state.schedule.reduce((sum, section) => sum + (parseFloat(section.credits ?? section.credit ?? section.minPoints ?? section.points) || 0), 0);
+    renderCreditDisplay(credits);
     $("#validator-count").textContent = String(state.schedule.length);
-    $("#validator-tickets").innerHTML = state.schedule.map((section) => `<div class="validator-ticket"><span><b>${esc(section.code)}</b><small>${esc(section.title || section.name || "Course")}</small></span><button type="button" data-validator-remove="${esc(section.classId)}" aria-label="Remove ${esc(section.code)}">×</button></div>`).join("") || `<p class="validator-empty">Your collected tickets will appear here.</p>`;
+    const tray = $("#validator-tickets");
+    tray.inert = true;
+    tray.innerHTML = state.schedule.slice(-3).map(section => cardHTML(sectionToCard(section))).join("");
   };
   $("#validator-tickets")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-validator-remove]");
     if (button) removeFromSchedule(button.dataset.validatorRemove);
   });
   window.addEventListener("antivergil-schedule-added", paint);
-  window.addEventListener("antivergil-ticket-grab", () => setOpen(true));
-  window.addEventListener("antivergil-ticket-release", () => setOpen(false));
-  window.addEventListener("antivergil-ticket-drop", (event) => {
+  const board = $("#view-browse");
+  const list = $("#course-list");
+  const header = $(".topbar");
+  function positionValidator() {
+    if (document.body.dataset.view !== "browse" || !list.firstElementChild) return;
+    const viewport = window.visualViewport;
+    const top = Math.max(viewport?.offsetTop || 0, header.getBoundingClientRect().bottom);
+    const bottom = (viewport?.offsetTop || 0) + (viewport?.height || innerHeight);
+    const left = viewport?.offsetLeft || 0;
+    const width = viewport?.width || innerWidth;
+    const gutter = Math.min(28, width * .025);
+    drawer.style.setProperty("--case-center", (top + bottom) / 2 + "px");
+    drawer.style.setProperty("--case-room", Math.max(1, bottom - top - 2 * gutter) + "px");
+    drawer.style.setProperty("--case-left", left + gutter + "px");
+    drawer.style.setProperty("--case-limit", width - 2 * gutter + "px");
+    const scale = parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1;
+    drawer.style.setProperty("--feed-width", 394 * scale + "px");
+    const transform = getComputedStyle(board).transform;
+    const shift = transform === "none" ? 0 : new DOMMatrix(transform).m41;
+    const origin = list.getBoundingClientRect().left - shift;
+    board.style.setProperty("--reveal-distance", Math.max(0, drawer.getBoundingClientRect().right + gutter - origin) + "px");
+  }
+  const layoutObserver = new ResizeObserver(positionValidator);
+  layoutObserver.observe(header);
+  layoutObserver.observe(list);
+  window.addEventListener("resize", positionValidator);
+  window.visualViewport?.addEventListener("resize", positionValidator);
+  window.visualViewport?.addEventListener("scroll", positionValidator);
+  window.addEventListener("antivergil-ticket-grab", () => {
+    if (document.body.dataset.view !== "browse") return;
+    positionValidator();
+    paint();
+    setOpen(true);
+  });
+  window.addEventListener("antivergil-ticket-release", () => { if (!drawer.dataset.feeding) setOpen(false); });
+  window.addEventListener("antivergil-ticket-drop", async event => {
+    const { x, y, code, section, paper, finish } = event.detail;
+    if (!paper || drawer.dataset.feeding || document.body.dataset.view !== "browse") return;
     const bounds = slot.getBoundingClientRect();
-    const { x, y, code, section } = event.detail;
-    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return;
-    slot.classList.add("is-validating");
-    $("#validator-status-text").textContent = "VERIFYING · PLEASE WAIT";
-    setTimeout(() => {
+    const rect = paper.getBoundingClientRect();
+    const pointerInside = x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+    const leadingEdgeInside = Math.abs(rect.left + rect.width / 2 - bounds.left - bounds.width / 2) < bounds.width * .4
+      && rect.top >= bounds.top - 12 && rect.top <= bounds.bottom + 12;
+    if (!pointerInside && !leadingEdgeInside) return;
+    event.preventDefault();
+    drawer.dataset.feeding = "reading";
+    const status = $("#validator-status-text");
+    const throat = slot.querySelector(".feed-throat").getBoundingClientRect();
+    const dx = throat.left + (throat.width - rect.width) / 2 - rect.left;
+    const dy = throat.bottom - rect.top;
+    const base = getComputedStyle(paper).transform;
+    // Project the paper around the roller contact line. The part already
+    // inside the machine is clipped in the paper's own coordinates.
+    const depth = rect.width * 3;
+    const frame = (fraction, pitch, approach = 1) => {
+      const angle = pitch * Math.PI / 180;
+      const pulled = rect.height * fraction;
+      // The rollers pull along the tilted sheet. At 90 degrees this
+      // displacement points entirely into the housing (negative Z).
+      const y = -pulled * Math.cos(angle);
+      const z = -pulled * Math.sin(angle);
+      return {
+        transform: `translate(${dx * approach + rect.width / 2}px,${dy * approach}px)
+          perspective(${depth}px) translate3d(0,${y}px,${z}px) rotateX(${pitch}deg)
+          translateX(${-rect.width / 2}px) ${base}`,
+        clipPath: `inset(${fraction * 100}% 0 0 0)`
+      };
+    };
+    const intake = [
+      frame(0, 0, 0),
+      { ...frame(0, 19, .75), offset: .32 },
+      { ...frame(.04, 55), offset: .66 },
+      frame(.23, 74)
+    ];
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const move = (frames, duration) => paper.animate(frames, {
+      duration:ticketMotion.matches ? duration : 1, easing:"ease-in-out", fill:"forwards"
+    }).finished;
+    try {
+      status.textContent = "";
+      if (ticketMotion.matches) curlValidatorPaper(paper);
+      await move(intake, 620);
+      await wait(950);
+      if (document.body.dataset.view !== "browse") return;
+      const before = state.schedule.length;
+      drawer.dataset.transport = "internal";
       addSectionsToSchedule(code, section);
-      $("#validator-status-text").textContent = "ACCEPTED · TICKET FILED";
-      slot.classList.remove("is-validating");
-      slot.classList.add("is-accepted");
-      setTimeout(() => { slot.classList.remove("is-accepted"); $("#validator-status-text").textContent = "READY · INSERT TICKET"; }, 900);
-    }, 380);
+      const added = state.schedule.length > before;
+      if (!added) delete drawer.dataset.transport;
+      drawer.dataset.feeding = added ? "accepted" : "returned";
+      status.textContent = "";
+      await move(added
+        ? [frame(.23, 74), frame(.55, 80), frame(1, 88)]
+        : [frame(.23, 74), frame(.04, 55), frame(0, 0)], 480);
+      if (added) {
+        await wait(ticketMotion.matches ? 160 : 0);
+        $("#validator-tickets").lastElementChild?.classList.add("just-filed");
+        delete drawer.dataset.transport;
+      }
+      await wait(1050);
+      if (!added) {
+        const offset = getComputedStyle(paper).translate.split(" ").map(parseFloat);
+        setOpen(false);
+        await move([frame(0,0),{transform:"translate(" + (-offset[0] || 0) + "px," + (-offset[1] || 0) + "px) " + base,clipPath:"inset(0)"}],760);
+      }
+    } finally {
+      setOpen(false);
+      finish();
+      delete drawer.dataset.transport;
+      delete drawer.dataset.feeding;
+      status.textContent = "";
+    }
   });
   paint();
 }
@@ -11923,6 +12079,7 @@ const ticketResizeObserver = new ResizeObserver((entries) => {
     const columns = window.innerWidth >= 760 ? 3 : window.innerWidth >= 520 ? 2 : 1;
     const scale = (width - (columns - 1) * gap) / (columns * 394);
     entry.target.style.setProperty("--ticket-scale", String(scale));
+    if (entry.target.id === "course-list") document.querySelector("#validator-tickets")?.style.setProperty("--ticket-scale", String(scale));
   }
 });
 document.querySelectorAll("#course-list, #search-results").forEach((list) => {
@@ -11961,6 +12118,7 @@ function enableTicketGrab(list) {
     const scale = Number.parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1;
     layer.style.setProperty("--ticket-scale", "1");
     const visual = ticket.cloneNode(true);
+    visual.querySelector(".course-pin")?.remove();
     visual.removeAttribute("id");
     visual.classList.add("ticket-grabbed");
     Object.assign(visual.style, {
@@ -12019,8 +12177,10 @@ function enableTicketGrab(list) {
     document.body.classList.remove("validator-dragging");
     document.querySelector("#validator-slot")?.classList.remove("is-near");
     document.querySelectorAll(".ticket-validator-near").forEach((card) => card.classList.remove("ticket-validator-near"));
-    if (grabbed && event?.type === "pointerup") {
-      window.dispatchEvent(new CustomEvent("antivergil-ticket-drop", { detail: {
+    let filed = false;
+    if (grabbed && visualTicket !== ticket && event?.type === "pointerup") {
+      filed = !window.dispatchEvent(new CustomEvent("antivergil-ticket-drop", { cancelable:true, detail: {
+        paper:visualTicket, finish:() => removeDragLayer(activeHold),
         x: event.clientX, y: event.clientY, code: ticket.dataset.code, section: ticket.dataset.section || ""
       }}));
     }
@@ -12030,6 +12190,10 @@ function enableTicketGrab(list) {
     ticket.classList.remove("ticket-press-ready");
     if (!grabbed) return;
     suppressClick = true;
+    if (filed) {
+      if (ticket.hasPointerCapture(pointerId)) ticket.releasePointerCapture(pointerId);
+      return;
+    }
     if (visualTicket !== ticket) {
       visualTicket.classList.remove("ticket-loose", "ticket-validator-near");
       visualTicket.style.transition = "translate 760ms cubic-bezier(.22,1,.36,1)";
@@ -12053,7 +12217,7 @@ function enableTicketGrab(list) {
 
   list.addEventListener("pointerdown", event => {
     suppressClick = false;
-    if (event.pointerType !== "mouse" || event.button !== 0 || hold) return;
+    if (event.pointerType !== "mouse" || event.button !== 0 || hold || document.querySelector("#course-validator")?.dataset.feeding) return;
     if (event.target.closest("button, a, input, select, [role=button]")) return;
     const ticket = event.target.closest(".course-card");
     if (!ticket || ticket.classList.contains("ticket-returning")) return;
