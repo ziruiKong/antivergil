@@ -94,7 +94,7 @@ window.ENROLL_HISTORY_INDEX = {
   "registrationStart": "2026-10-20",
   "classesStart": "2027-01-19",
   "dropDeadline": "2027-02-23",
-  "latestDate": "2026-12-01",
-  "days": 43
+  "latestDate": "2026-12-02",
+  "days": 44
  }
 };
