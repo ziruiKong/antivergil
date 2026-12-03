@@ -25291,6 +25291,55 @@ body.auth-authenticated[data-view="points"] .points-page::-webkit-scrollbar {
   margin: 0 0 22px;
 }
 
+.enrollment-layout.is-sidebar-removed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.enrollment-layout.is-sidebar-removed .enrollment-content {
+  padding: 54px 20px 24px;
+}
+
+.enrollment-content-toolbar {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 0 0 10px;
+}
+
+.enrollment-content-toolbar:empty {
+  display: none;
+}
+
+.enrollment-content-filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-left: auto;
+}
+
+.enrollment-content-filters .daily-dept-dd {
+  width: 170px;
+  min-width: 150px;
+}
+
+.enrollment-content-filters .daily-badge {
+  min-height: 32px;
+  padding-inline: 11px;
+  border: 1px solid #d4d4cd;
+  border-radius: 999px;
+  background: #ebebe5;
+  color: #5c6058;
+  font: 600 10px/1 var(--font);
+}
+
+.enrollment-content-filters .daily-badge-prefix {
+  display: none;
+}
+
 .lab-index-chart {
   min-width: 0;
   padding: 4px 0 16px;
@@ -25681,6 +25730,20 @@ body.auth-authenticated[data-view="points"] .points-page::-webkit-scrollbar {
 }
 
 @media (max-width: 560px) {
+  .enrollment-layout.is-sidebar-removed .enrollment-content {
+    padding: 50px 10px 18px;
+  }
+
+  .enrollment-content-filters {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .enrollment-content-filters .daily-dept-dd {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
   .lab-index-chart {
     padding-top: 0;
   }

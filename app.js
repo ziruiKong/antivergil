@@ -1034,62 +1034,29 @@ function mountCommunityEnrollment() {
   const root = $("#community-enrollment-root");
   const source = $("#view-analysis");
   if (!root || !source || root.childElementCount) return;
-  root.innerHTML = `<div class="enrollment-layout">
-    <aside class="enrollment-sidebar">
-      <div class="enrollment-sidebar-copy">
-        <span>Enrollment</span>
-        <b>Course demand at a glance</b>
-        <p>Rank sections by enrollment or drop-off, then narrow the list.</p>
-      </div>
-      <div class="enrollment-sidebar-controls"></div>
-    </aside>
-    <button class="enrollment-sidebar-toggle" type="button" data-enrollment-sidebar-toggle aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5"/></svg></button>
-    <section class="enrollment-content"></section>
+  root.innerHTML = `<div class="enrollment-layout is-sidebar-removed">
+    <section class="enrollment-content">
+      <div class="enrollment-content-toolbar" aria-label="Enrollment filters"></div>
+    </section>
   </div>`;
   const content = root.querySelector(".enrollment-content");
   content.append(...source.children);
-  const controls = content.querySelector(".analysis-stat-controls");
-  if (controls) root.querySelector(".enrollment-sidebar-controls").append(controls);
-  const layout = root.querySelector(".enrollment-layout");
-  const toggle = root.querySelector("[data-enrollment-sidebar-toggle]");
-  const sidebarStateKey = "antivergil-enrollment-sidebar-collapsed-v2";
-  let collapsed = true;
-  try {
-    const saved = localStorage.getItem(sidebarStateKey);
-    if (saved != null) collapsed = saved === "true";
-  } catch {}
-  const setCollapsed = (next) => {
-    collapsed = next;
-    layout.classList.toggle("is-sidebar-collapsed", collapsed);
-    toggle.setAttribute("aria-expanded", String(!collapsed));
-    toggle.setAttribute("aria-label", collapsed ? "Show sidebar" : "Hide sidebar");
-    toggle.title = collapsed ? "Show sidebar" : "Hide sidebar";
-    toggle.querySelector("path")?.setAttribute("d", collapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5");
-  };
-  setCollapsed(collapsed);
-  toggle.addEventListener("click", () => {
-    setCollapsed(!collapsed);
-    try { localStorage.setItem(sidebarStateKey, String(collapsed)); } catch {}
-  });
+  content.querySelector(".analysis-stat-controls")?.remove();
+}
+
+function placeEnrollmentContentFilters() {
+  const root = $("#community-enrollment-root");
+  const toolbar = root?.querySelector(".enrollment-content-toolbar");
+  const filters = root?.querySelector("#analysis-daily .daily-head-side");
+  if (!toolbar || !filters) return;
+  toolbar.querySelectorAll(".enrollment-content-filters").forEach((node) => node.remove());
+  filters.classList.remove("enrollment-sidebar-filters");
+  filters.classList.add("enrollment-content-filters");
+  toolbar.append(filters);
 }
 
 function arrangeEnrollmentSidebar() {
-  const root = $("#community-enrollment-root");
-  if (!root) return;
-  const controls = root.querySelector(".enrollment-sidebar-controls");
-  const content = root.querySelector(".enrollment-content");
-  root.querySelector(".enrollment-sidebar-filters")?.remove();
-  const filters = content?.querySelector(".daily-head-side");
-  if (filters && controls) {
-    filters.classList.add("enrollment-sidebar-filters");
-    controls.prepend(filters);
-  }
-  const search = controls?.querySelector(".analysis-search");
-  const sidebar = controls?.closest(".enrollment-sidebar");
-  if (search && sidebar) {
-    search.classList.add("enrollment-sidebar-search");
-    sidebar.prepend(search);
-  }
+  placeEnrollmentContentFilters();
 }
 
 function setCommunityMode(mode) {
@@ -5369,10 +5336,14 @@ function renderAnalysis() {
     averageDropOff: post.length ? Math.round(avg * 100) : null,
     highDropCount: high,
   });
+  requestAnimationFrame(placeEnrollmentContentFilters);
 
   const hasPost = post.length > 0;
-  $("#analysis-sort").innerHTML = [["drop", "By drop-off"], ["enroll", "By enrollment"]]
-    .map(([k, label]) => `<button class="btn small ${analysisSort === k ? "active" : ""}" data-sort="${k}">${label}</button>`).join("");
+  const sortRoot = $("#analysis-sort");
+  if (sortRoot) {
+    sortRoot.innerHTML = [["drop", "By drop-off"], ["enroll", "By enrollment"]]
+      .map(([k, label]) => `<button class="btn small ${analysisSort === k ? "active" : ""}" data-sort="${k}">${label}</button>`).join("");
+  }
 
   const sorted = [...(hasPost ? post : items)];
   sorted.sort((a, b) => analysisSort === "drop" && hasPost
