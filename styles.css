@@ -19952,7 +19952,7 @@ body.auth-authenticated[data-view="recharge"] .pricing-card > .pricing-action {
 
 .pricing-footnote {
   flex: 0 0 auto;
-  margin: auto auto 0;
+  margin: auto auto 16px;
   padding-top: 10px;
   font-size: 9px;
   line-height: 1.35;
