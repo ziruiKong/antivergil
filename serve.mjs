@@ -132,6 +132,7 @@ const server = http.createServer(async (req, res) => {
   if (cleanPath === "/home" || cleanPath === "/about") urlPath = "/home.html";
   else if (cleanPath === "/devlog") urlPath = "/devlog.html";
   else if (cleanPath === "/login") urlPath = "/login.html";
+  else if (cleanPath === "/membership") urlPath = "/membership.html";
   else if (cleanPath === "/onboarding") urlPath = "/profile.html";
   else if (cleanPath === "/browse-preview") urlPath = "/browse-preview.html";
   else if (new Set([

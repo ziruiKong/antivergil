@@ -9,6 +9,7 @@
 - `/profile/`：学习档案、课表、Plaza 活动、计划与评分
 - `/points/`：Plaza 积分与贡献记录
 - `/points/add/`：单独购买 Official AI points
+- `/membership/`：邮箱验证后自动激活 7 天 Supporter 会员
 - `/browse/`：课程目录
 - `/rankings/`：教师排行
 - `/enrollment/`：选课分析
@@ -86,6 +87,22 @@ Subscribe that endpoint to `checkout.session.completed`,
 `invoice.payment_failed`, `customer.subscription.updated`,
 `customer.subscription.deleted`, and `charge.refunded`. Checkout remains
 disabled when `STRIPE_SECRET_KEY` is unset.
+
+### Seven-day Supporter campaign
+
+The public campaign link is:
+
+```text
+https://antivergil.cc/membership/
+```
+
+It sends a single-use Magic Link through the existing Alibaba Mail SMTP
+configuration. Opening the link verifies the email, creates the Antivergil
+session, and activates one 7-day membership grant for that account. Campaign
+links expire after 20 minutes and are rate-limited by email and requester IP.
+
+The campaign grants membership access but does not mint free AI points.
+Subscription points remain usable only while their Stripe membership is active.
 
 ## 快速开始
 

@@ -21,6 +21,11 @@ const runtimeFiles = [
   "posts.css",
   "posts.js",
   "login.html",
+  "membership.html",
+  "membership.css",
+  "membership.js",
+  "membership-promo.css",
+  "membership-promo.js",
   "styles.css",
   "app.js",
   "home-motion.css",
@@ -94,6 +99,7 @@ await writeRoute("home", "home.html");
 await writeRoute("devlog", "devlog.html");
 await writeRoute("about", "home.html");
 await writeRoute("login", "login.html");
+await writeRoute("membership", "membership.html");
 await writeRoute("onboarding", "profile.html");
 await writeRoute("api-docs", "api-docs.html");
 await writeRoute("academic", "academic.html");
@@ -135,4 +141,4 @@ for (const [slug, { code, term, school }] of coursePages) {
 }
 await writeFile(path.join(output, ".nojekyll"), "");
 
-console.log(`Built ${appRoutes.length + 8} routes in ${output}`);
+console.log(`Built ${appRoutes.length + 9} routes in ${output}`);

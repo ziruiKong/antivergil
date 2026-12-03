@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>7 days of Supporter · Antivergil</title>
+  <base href="/" />
+  <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
+  <link rel="stylesheet" href="membership.css?v=seven-day-1" />
+</head>
+<body>
+  <header class="promo-header">
+    <a class="promo-brand" href="/about/" aria-label="Antivergil">
+      <img src="assets/antivergil-logo-cutout.png?v=20261124-logo-cutout-1" alt="" />
+    </a>
+    <a class="promo-back" href="/browse/">Back to Antivergil</a>
+  </header>
+
+  <main class="promo-shell">
+    <section class="promo-card" aria-live="polite">
+      <div class="promo-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M32 53S12 41 12 25.7A10.7 10.7 0 0 1 32 20a10.7 10.7 0 0 1 20 5.7C52 41 32 53 32 53Z"/>
+          <path d="M24 32h16M32 24v16"/>
+        </svg>
+      </div>
+      <p class="promo-eyebrow" id="promo-eyebrow">7 days on us</p>
+      <h1 id="promo-title">A week of Supporter, free.</h1>
+      <p class="promo-copy" id="promo-copy">Enter your email and we’ll send a private activation link. One click verifies your email and starts your 7-day membership automatically.</p>
+
+      <form class="promo-form" id="membership-promo-form">
+        <label for="membership-email">Email address</label>
+        <div class="promo-input-row">
+          <input id="membership-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required />
+          <button type="submit">Send activation link</button>
+        </div>
+      </form>
+
+      <div class="promo-activation" id="promo-activation" hidden>
+        <span class="promo-spinner" aria-hidden="true"></span>
+        <b>Activating your membership…</b>
+      </div>
+
+      <div class="promo-result" id="promo-result" hidden>
+        <b id="promo-result-title"></b>
+        <p id="promo-result-copy"></p>
+        <a id="promo-result-action" href="/browse/">Continue to Antivergil</a>
+      </div>
+
+      <p class="promo-status" id="promo-status" role="status"></p>
+      <p class="promo-fineprint">One 7-day membership per account. Email verification is required. The activation link expires after 20 minutes.</p>
+    </section>
+  </main>
+
+  <script src="data/auth-config.js?v=20261126-privacy-1"></script>
+  <script src="membership.js?v=seven-day-1"></script>
+</body>
+</html>

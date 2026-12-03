@@ -34,32 +34,25 @@ export async function campusSocial(request, send, sql, subject) {
   }
   if (request.method === "GET") {
     const [person] = await sql`SELECT p.invite_code AS code, p.display_name AS name,
-        p.points,
-        GREATEST(
-          COALESCE((SELECT SUM(CASE WHEN event.delta > 0 AND event.reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN event.delta ELSE 0 END)
-            FROM campus_point_events event WHERE event.subject = p.subject), 0),
-          p.points
-            - COALESCE((SELECT SUM(CASE WHEN event.reason IN ('points_purchase', 'points_subscription', 'points_refund') THEN event.delta ELSE 0 END)
-              FROM campus_point_events event WHERE event.subject = p.subject), 0)
-            + COALESCE((SELECT SUM(CASE WHEN event.delta < 0 AND event.reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN -event.delta ELSE 0 END)
-            FROM campus_point_events event WHERE event.subject = p.subject), 0)
-        )::int AS "lifetimePoints",
+        campus_usable_points(p.subject) AS points,
+        COALESCE((SELECT SUM(event.delta)
+          FROM campus_point_events event
+          WHERE event.subject = p.subject
+            AND event.delta > 0
+            AND event.reason NOT IN ('points_purchase', 'points_subscription', 'points_refund')), 0)::int AS "lifetimePoints",
         p.display_name_change_count AS "nameChangeCount",
         pr.profile->>'avatarUrl' AS "avatarUrl"
       FROM campus_people p
       LEFT JOIN campus_profiles pr ON pr.subject = p.subject
       WHERE p.subject = ${subject}`;
     if (!person) return send({ error: "Reconnect your Google account to use Friends." }, 401);
-    const friends = await sql`SELECT p.invite_code AS code, p.display_name AS name, p.points,
-        GREATEST(
-          COALESCE((SELECT SUM(CASE WHEN event.delta > 0 AND event.reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN event.delta ELSE 0 END)
-            FROM campus_point_events event WHERE event.subject = p.subject), 0),
-          p.points
-            - COALESCE((SELECT SUM(CASE WHEN event.reason IN ('points_purchase', 'points_subscription', 'points_refund') THEN event.delta ELSE 0 END)
-              FROM campus_point_events event WHERE event.subject = p.subject), 0)
-            + COALESCE((SELECT SUM(CASE WHEN event.delta < 0 AND event.reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN -event.delta ELSE 0 END)
-            FROM campus_point_events event WHERE event.subject = p.subject), 0)
-        )::int AS "lifetimePoints",
+    const friends = await sql`SELECT p.invite_code AS code, p.display_name AS name,
+        campus_usable_points(p.subject) AS points,
+        COALESCE((SELECT SUM(event.delta)
+          FROM campus_point_events event
+          WHERE event.subject = p.subject
+            AND event.delta > 0
+            AND event.reason NOT IN ('points_purchase', 'points_subscription', 'points_refund')), 0)::int AS "lifetimePoints",
         pr.profile->>'avatarUrl' AS "avatarUrl", f.accepted,
         f.requested_by = ${subject} AS outgoing,
         (SELECT count(*) FROM campus_messages m
@@ -71,16 +64,13 @@ export async function campusSocial(request, send, sql, subject) {
         ON p.subject = CASE WHEN f.person_a = ${subject} THEN f.person_b ELSE f.person_a END
       LEFT JOIN campus_profiles pr ON pr.subject = p.subject
       WHERE f.person_a = ${subject} OR f.person_b = ${subject} ORDER BY p.display_name`;
-    const [official] = await sql`SELECT p.invite_code AS code, p.display_name AS name, p.points,
-        GREATEST(
-          COALESCE((SELECT SUM(CASE WHEN event.delta > 0 AND event.reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN event.delta ELSE 0 END)
-            FROM campus_point_events event WHERE event.subject = p.subject), 0),
-          p.points
-            - COALESCE((SELECT SUM(CASE WHEN event.reason IN ('points_purchase', 'points_subscription', 'points_refund') THEN event.delta ELSE 0 END)
-              FROM campus_point_events event WHERE event.subject = p.subject), 0)
-            + COALESCE((SELECT SUM(CASE WHEN event.delta < 0 AND event.reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN -event.delta ELSE 0 END)
-            FROM campus_point_events event WHERE event.subject = p.subject), 0)
-        )::int AS "lifetimePoints",
+    const [official] = await sql`SELECT p.invite_code AS code, p.display_name AS name,
+        campus_usable_points(p.subject) AS points,
+        COALESCE((SELECT SUM(event.delta)
+          FROM campus_point_events event
+          WHERE event.subject = p.subject
+            AND event.delta > 0
+            AND event.reason NOT IN ('points_purchase', 'points_subscription', 'points_refund')), 0)::int AS "lifetimePoints",
         pr.profile->>'avatarUrl' AS "avatarUrl",
         true AS accepted, false AS outgoing, true AS official,
         (SELECT count(*) FROM campus_messages m

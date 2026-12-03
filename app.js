@@ -10774,6 +10774,7 @@ function pointsShopMarkup({
       maximumFractionDigits: 2,
     }).format(Number(pack.amountCents || 0) / 100);
   const currentMembership = membershipPack
+    && subscription?.source !== "promo"
     && ["active", "trialing", "past_due"].includes(subscription?.status);
   const selectedPoints = Number(selectedPack?.points || 0).toLocaleString("en-US");
   const selectedAction = selectedPack
@@ -10855,6 +10856,7 @@ function pointsShopMarkup({
         <li>Renews automatically each month</li>
         <li>Cancel anytime through Stripe</li>
         <li>Manage payment details</li>
+        <li>Membership points expire when membership ends</li>
         <li>Support ongoing site development</li>
       </ul>
     </article>` : "";
@@ -10992,6 +10994,7 @@ function rechargePageMarkup({
   subscription = null,
 } = {}) {
   const membershipEnd = new Date(subscription?.currentPeriodEnd || "").getTime();
+  const membershipKind = subscription?.source === "promo" ? "7-day membership" : "Monthly membership";
   const membershipStatus = subscription?.status === "past_due"
     ? "Payment needs attention"
     : subscription?.cancelAtPeriodEnd
@@ -10999,18 +11002,18 @@ function rechargePageMarkup({
       : "Renews automatically";
   const membershipNotice = subscription ? `<div class="recharge-membership">
     <div>
-      <span>Monthly membership</span>
+      <span>${esc(membershipKind)}</span>
       <b>${esc(membershipStatus)}</b>
-      ${Number.isNaN(membershipEnd) ? "" : `<small>${subscription.cancelAtPeriodEnd ? "Access through" : "Next renewal"} · ${esc(new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }))}</small>`}
+      ${Number.isNaN(membershipEnd) ? "" : `<small>${subscription.source === "promo" || subscription.cancelAtPeriodEnd ? "Access through" : "Next renewal"} · ${esc(new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }))}</small>`}
     </div>
-    <button type="button" data-manage-subscription>Manage membership</button>
+    ${subscription.source === "promo" ? "" : '<button type="button" data-manage-subscription>Manage membership</button>'}
   </div>` : "";
   return `<section class="recharge-workspace pricing-page">
     ${membershipNotice}
     <section class="pricing-panel" aria-label="Official AI plans">
       ${pointsShopMarkup({ billing, billingError, checkoutStatus, subscription })}
     </section>
-    <p class="pricing-footnote">Points power Official AI messages and stay in your balance. One-time and membership points do not affect the lifetime contribution leaderboard. Secure payment is handled by Stripe.</p>
+    <p class="pricing-footnote">Points power Official AI messages. Membership points are usable only while the membership remains active; one-time and membership points do not affect the lifetime contribution leaderboard. Secure payment is handled by Stripe.</p>
   </section>`;
 }
 

@@ -726,7 +726,7 @@ async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
       SELECT ${subject}, ${requestId}::uuid, 1, ${provider}, ${model}
       WHERE EXISTS (
         SELECT 1 FROM campus_people
-        WHERE subject = ${subject} AND points >= 1
+        WHERE subject = ${subject} AND campus_usable_points(${subject}) >= 1
       )
       ON CONFLICT (subject, request_id) DO NOTHING
       RETURNING subject, request_id
@@ -744,17 +744,17 @@ async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
     SELECT EXISTS(SELECT 1 FROM inserted) AS charged,
       (SELECT points FROM deducted) AS "pointsRemaining"`;
   if (charged?.charged) {
+    const [account] = await sql`SELECT campus_usable_points(${subject}) AS points`;
     return {
       ok: true,
       charged: true,
-      pointsRemaining: Number(charged.pointsRemaining) || 0,
+      pointsRemaining: Number(account?.points) || 0,
     };
   }
   const [existing] = await sql`SELECT 1
     FROM campus_ai_official_charges
     WHERE subject = ${subject} AND request_id = ${requestId}::uuid`;
-  const [account] = await sql`SELECT points
-    FROM campus_people WHERE subject = ${subject}`;
+  const [account] = await sql`SELECT campus_usable_points(${subject}) AS points`;
   return {
     ok: Boolean(existing),
     charged: false,
@@ -799,8 +799,7 @@ export default async function ai(request) {
           COALESCE(SUM(output_tokens), 0)::int AS "outputTokens",
           COUNT(*)::int AS requests
         FROM campus_ai_usage WHERE subject = ${subject}`;
-      const [account] = await sql`SELECT points
-        FROM campus_people WHERE subject = ${subject}`;
+      const [account] = await sql`SELECT campus_usable_points(${subject}) AS points`;
       const official = officialAiConfig();
       const profile = publicProfile(row);
       profile.usage = {
@@ -921,7 +920,7 @@ export default async function ai(request) {
         return send({ error: "Official AI needs a valid request ID." }, 400);
       }
       const charge = ["moderate", "overview"].includes(action)
-        ? await sql`SELECT points FROM campus_people WHERE subject = ${subject}`
+        ? await sql`SELECT campus_usable_points(${subject}) AS points`
           .then(([account]) => ({
             ok: true,
             charged: false,

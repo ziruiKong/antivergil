@@ -1,0 +1,83 @@
+.membership-promo-backdrop {
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(25, 25, 22, .28);
+  backdrop-filter: blur(5px);
+}
+
+.membership-promo-dialog {
+  position: relative;
+  width: min(470px, 100%);
+  padding: 34px 34px 30px;
+  border: 1px solid #dddcd7;
+  border-radius: 18px;
+  background: #f7f6f2;
+  box-shadow: 0 24px 70px rgba(20, 20, 18, .2);
+  color: #1b1c19;
+  text-align: center;
+}
+
+.membership-promo-dialog .promo-kicker {
+  display: block;
+  margin-bottom: 10px;
+  color: #797b74;
+  font: 600 10px/1 var(--font);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.membership-promo-dialog h2 {
+  margin: 0;
+  font: 600 clamp(30px, 4vw, 42px)/1.02 Georgia, "Times New Roman", serif;
+  letter-spacing: -.045em;
+}
+
+.membership-promo-dialog p {
+  margin: 12px auto 0;
+  color: #62655d;
+  font: 400 13px/1.55 var(--font);
+}
+
+.membership-promo-dialog .promo-cta {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 22px;
+  padding: 0 22px;
+  border-radius: 8px;
+  background: #1c1d19;
+  color: #fff;
+  font: 600 12px/1 var(--font);
+  text-decoration: none;
+}
+
+.membership-promo-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #777970;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.membership-promo-close:hover,
+.membership-promo-close:focus-visible {
+  outline: none;
+  background: #ecebe6;
+  color: #1b1c19;
+}
+
+@media (max-width: 560px) {
+  .membership-promo-dialog { padding: 28px 22px 24px; }
+}

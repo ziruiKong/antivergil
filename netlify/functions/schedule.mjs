@@ -224,7 +224,8 @@ export default async function schedule(request) {
     if (reviews) return await courseComments(request, send, sql, id);
     if (nameRequest) {
       if (request.method === "GET") {
-        const [person] = await sql`SELECT display_name AS name, points,
+        const [person] = await sql`SELECT display_name AS name,
+            campus_usable_points(subject) AS points,
             display_name_change_count AS "nameChangeCount"
           FROM campus_people WHERE subject = ${id}`;
         if (!person) return send({ error: "Reconnect your account to edit your name." }, 401);
@@ -241,7 +242,8 @@ export default async function schedule(request) {
       if (!name) return send({ error: "Use a display name between 1 and 40 characters." }, 400);
       const [result] = await sql`
         WITH current AS (
-          SELECT display_name, points, display_name_change_count
+          SELECT display_name, points, display_name_change_count,
+            campus_usable_points(subject) AS usable_points
           FROM campus_people
           WHERE subject = ${id}
           FOR UPDATE
@@ -257,7 +259,7 @@ export default async function schedule(request) {
           FROM current
           WHERE person.subject = ${id}
             AND current.display_name <> ${name}
-            AND (current.display_name_change_count = 0 OR current.points >= 50)
+            AND (current.display_name_change_count = 0 OR current.usable_points >= 50)
           RETURNING person.display_name AS name, person.points,
             person.display_name_change_count AS "nameChangeCount",
             current.display_name_change_count > 0 AS charged
@@ -270,10 +272,10 @@ export default async function schedule(request) {
           RETURNING delta
         )
         SELECT current.display_name AS "previousName",
-          current.points AS "previousPoints",
+          current.usable_points AS "previousPoints",
           current.display_name_change_count AS "previousNameChangeCount",
           updated.name,
-          updated.points,
+          GREATEST(0, updated.points - (current.points - current.usable_points)) AS points,
           updated."nameChangeCount",
           COALESCE(updated.charged, false) AS charged
         FROM current
@@ -304,14 +306,9 @@ export default async function schedule(request) {
     }
     if (pointsRequest) {
       if (request.method !== "GET") return send({ error: "Method not allowed." }, 405);
-      const [person] = await sql`SELECT points FROM campus_people WHERE subject = ${id}`;
+      const [person] = await sql`SELECT campus_usable_points(${id}) AS points`;
       const [totals] = await sql`SELECT
-          GREATEST(
-            COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0),
-            COALESCE((SELECT points FROM campus_people WHERE subject = ${id}), 0)
-              - COALESCE(SUM(CASE WHEN reason IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0)
-              + COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN -delta ELSE 0 END), 0)
-          )::int AS "lifetimePoints",
+          COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0)::int AS "lifetimePoints",
           COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN -delta ELSE 0 END), 0)::int AS "spentPoints",
           count(*)::int AS "eventCount"
         FROM campus_point_events
@@ -322,7 +319,7 @@ export default async function schedule(request) {
         WHERE subject = ${id}
         ORDER BY created_at DESC, id DESC
         LIMIT 200`;
-      const [subscription] = await sql`SELECT pack_id AS "packId",
+      const [stripeMembership] = await sql`SELECT pack_id AS "packId",
           status,
           points_per_cycle AS "pointsPerCycle",
           current_period_end AS "currentPeriodEnd",
@@ -332,6 +329,21 @@ export default async function schedule(request) {
           AND status IN ('active', 'trialing', 'past_due')
         ORDER BY updated_at DESC, id DESC
         LIMIT 1`;
+      const [promoMembership] = await sql`SELECT ends_at AS "currentPeriodEnd"
+        FROM membership_promo_grants
+        WHERE subject = ${id} AND ends_at > now()`;
+      const subscription = stripeMembership
+        ? { ...stripeMembership, source: "stripe" }
+        : promoMembership
+          ? {
+              packId: "member-promo-7-day",
+              status: "active",
+              pointsPerCycle: 0,
+              currentPeriodEnd: promoMembership.currentPeriodEnd,
+              cancelAtPeriodEnd: true,
+              source: "promo",
+            }
+          : null;
       const leaderboard = await sql`WITH ledger AS (
           SELECT subject,
             COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0)::int AS earned_points,
@@ -341,17 +353,14 @@ export default async function schedule(request) {
           GROUP BY subject
         )
         SELECT person.display_name AS name,
-          person.points AS "currentPoints",
-          GREATEST(
-            COALESCE(ledger.earned_points, 0),
-            person.points - COALESCE(ledger.purchased_balance, 0) + COALESCE(ledger.spent_points, 0)
-          )::int AS "lifetimePoints",
+          campus_usable_points(person.subject) AS "currentPoints",
+          COALESCE(ledger.earned_points, 0)::int AS "lifetimePoints",
           person.subject = ${id} AS mine
         FROM campus_people person
         LEFT JOIN ledger ON ledger.subject = person.subject
-        WHERE person.points > 0
+        WHERE campus_usable_points(person.subject) > 0
           AND person.subject <> 'official:antivergil'
-        ORDER BY "lifetimePoints" DESC, person.points DESC, person.display_name ASC, person.subject ASC
+        ORDER BY "lifetimePoints" DESC, "currentPoints" DESC, person.display_name ASC, person.subject ASC
         LIMIT 20`;
       return send({
         points: Number(person?.points) || 0,

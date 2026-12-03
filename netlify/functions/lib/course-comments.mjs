@@ -118,7 +118,7 @@ async function courseFiles(request, send, sql, subject, course, id) {
   if (id && !/^[0-9a-f-]{36}$/i.test(id)) return send({ error: "Invalid file." }, 400);
   if (request.method === "GET") {
     if (id) {
-      const [person] = await sql`SELECT points FROM campus_people WHERE subject = ${subject}`;
+      const [person] = await sql`SELECT campus_usable_points(${subject}) AS points`;
       if (!person || Number(person.points) < 1) {
         return send({ error: "Earn at least 1 point by uploading a course PDF to unlock downloads." }, 403);
       }
@@ -127,7 +127,7 @@ async function courseFiles(request, send, sql, subject, course, id) {
     }
     const files = await sql`SELECT id, name, subject = ${subject} AS own
       FROM course_files WHERE course = ${course} ORDER BY created_at DESC, id LIMIT 50`;
-    const [person] = await sql`SELECT points FROM campus_people WHERE subject = ${subject}`;
+    const [person] = await sql`SELECT campus_usable_points(${subject}) AS points`;
     return send({ files, points: Number(person?.points) || 0 });
   }
   if (request.method === "DELETE" && id) {
