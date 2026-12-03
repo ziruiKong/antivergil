@@ -26040,7 +26040,8 @@ body.auth-authenticated[data-view="points"] .points-workspace {
 }
 
 body.auth-authenticated[data-view="points"] .points-hero {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   padding: 12px 20px 14px;
 }
 
@@ -26050,7 +26051,8 @@ body.auth-authenticated[data-view="points"] .points-heading h1 {
 }
 
 body.auth-authenticated[data-view="points"] .points-add-link {
-  justify-self: start;
+  justify-self: end;
+  align-self: center;
 }
 
 body.auth-authenticated[data-view="points"] .points-summary {
@@ -26060,6 +26062,25 @@ body.auth-authenticated[data-view="points"] .points-summary {
 body.auth-authenticated[data-view="points"] .points-summary > div {
   min-height: 56px;
   padding: 10px 18px;
+}
+
+body.auth-authenticated[data-view="points"] .points-summary.points-balance-only {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body.auth-authenticated[data-view="points"] .points-summary.points-balance-only .points-balance-stat {
+  min-height: 64px;
+  padding: 14px 20px;
+}
+
+body.auth-authenticated[data-view="points"] .points-summary.points-balance-only .points-balance-stat span {
+  color: #5f6159;
+  font-size: 11px;
+}
+
+body.auth-authenticated[data-view="points"] .points-summary.points-balance-only .points-balance-stat b {
+  font-size: 30px;
+  letter-spacing: -.035em;
 }
 
 body.auth-authenticated[data-view="points"] .points-balance-summary {
@@ -26174,6 +26195,12 @@ body.auth-authenticated[data-view="points"] .points-page::-webkit-scrollbar {
     min-height: 160px;
     border-top: 1px solid #d4d3cc;
     border-left: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  body.auth-authenticated[data-view="points"] .points-summary.points-balance-only {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

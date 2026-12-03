@@ -10891,10 +10891,6 @@ function planIconMarkup(id = "") {
 }
 
 function pointsPageMarkup({
-  total = 0,
-  lifetimePoints = null,
-  eventCount = null,
-  spentPoints = null,
   events = [],
   leaderboard = [],
   permanentPoints = null,
@@ -10902,25 +10898,9 @@ function pointsPageMarkup({
   error = "",
   loading = false,
   synced = true,
-  checkoutStatus = "",
-  subscription = null,
 }) {
-  const earned = events
-    .filter((event) => Number(event.delta) > 0 && !["points_purchase", "points_subscription"].includes(event.reason))
-    .reduce((sum, event) => sum + Number(event.delta || 0), 0);
-  const lifetime = lifetimePoints == null ? Math.max(total, earned) : Math.max(0, Number(lifetimePoints) || 0);
-  const adjusted = spentPoints == null
-    ? events
-      .filter((event) => Number(event.delta) < 0 && !["points_purchase", "points_subscription", "points_refund"].includes(event.reason))
-      .reduce((sum, event) => sum + Math.abs(Number(event.delta || 0)), 0)
-    : Math.max(0, Number(spentPoints) || 0);
-  const level = pointLevel(lifetime);
-  const membershipEnd = new Date(subscription?.currentPeriodEnd || "").getTime();
-  const membershipNote = subscription && !Number.isNaN(membershipEnd)
-    ? subscription.cancelAtPeriodEnd
-      ? `Membership ends ${new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
-      : `Member until ${new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
-    : "";
+  const permanent = Math.max(0, Number(permanentPoints) || 0);
+  const membership = Math.max(0, Number(membershipPoints) || 0);
   const rows = events.map((event) => {
     const delta = Number(event.delta) || 0;
     const date = new Date(event.createdAt);
@@ -10958,18 +10938,13 @@ function pointsPageMarkup({
       <div class="points-heading"><h1>Points</h1></div>
       <a class="points-add-link" href="/points/add/">Add points</a>
     </header>
-    <div class="points-summary">
-      <div class="points-balance-summary" aria-label="${total} current points, ${lifetime} lifetime points">
-        <span>Current balance</span><b>${total}</b>
-        <em>Lv. ${level.level} · ${esc(level.label)} · ${lifetime} lifetime${membershipNote ? ` · ${esc(membershipNote)}` : ""}</em>
-        ${permanentPoints == null && membershipPoints == null ? "" : `<div class="points-balance-breakdown">
-          <span><small>Permanent</small><b>${Number(permanentPoints) || 0}</b></span>
-          <span><small>Membership</small><b>${Number(membershipPoints) || 0}</b></span>
-        </div>`}
+    <div class="points-summary points-balance-only">
+      <div class="points-balance-stat" aria-label="${permanent} permanent points">
+        <span>Permanent points</span><b>${permanent}</b>
       </div>
-      <div><span>Lifetime earned</span><b>${lifetime}</b></div>
-      <div><span>Spent / adjusted</span><b>${adjusted}</b></div>
-      <div><span>Entries</span><b>${Number(eventCount) || events.length}</b></div>
+      <div class="points-balance-stat" aria-label="${membership} membership points">
+        <span>Membership points</span><b>${membership}</b>
+      </div>
     </div>
     <div class="points-content">
       <section class="points-activity">
