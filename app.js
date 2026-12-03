@@ -4561,31 +4561,31 @@ const LAB_DEVELOPMENT_INDEX = {
     overall: {
       label: "Overall",
       note: "Core rigor leads at 40%, followed by faculty bandwidth 30%, course supply 20%, and course friction 10%.",
-      scaleNote: "Index / 100 · higher is better",
+      scaleNote: "Relative logit · best = 1.00 · small number = raw index",
       lowerBetter: false,
     },
     supply: {
       label: "Course supply",
       note: "Course breadth, section supply, and enrollment demand.",
-      scaleNote: "Score / 100 · higher is better",
+      scaleNote: "Relative logit · best = 1.00 · small number = raw score",
       lowerBetter: false,
     },
     faculty: {
       label: "Faculty bandwidth",
       note: "Active teachers and teaching load per active teacher-term.",
-      scaleNote: "Score / 100 · higher is better",
+      scaleNote: "Relative logit · best = 1.00 · small number = raw score",
       lowerBetter: false,
     },
     rigor: {
       label: "Core rigor",
       note: "Required-course workload and prerequisite depth. Higher means a heavier core, not an automatic quality rating.",
-      scaleNote: "Score / 100 · higher = heavier core",
+      scaleNote: "Relative logit · heavier core = 1.00 · small number = raw score",
       lowerBetter: false,
     },
     friction: {
       label: "Course friction",
       note: "Drop, capacity pressure, and scheduling fragility in required courses.",
-      scaleNote: "Score / 100 · lower = smoother core",
+      scaleNote: "Inverted logit · smoother core = 1.00 · small number = raw score",
       lowerBetter: true,
     },
   },
@@ -4648,24 +4648,43 @@ let labIndexRenderedPositions = null;
 let labIndexAnimationFrame = 0;
 let labIndexPlotWidth = 0;
 let labIndexResizeObserver = null;
+const LAB_INDEX_DISPLAY_FLOOR = 0.75;
+const labIndexLogitRanges = new Map();
 
 function labIndexMean(metricKey, index) {
   const values = LAB_DEVELOPMENT_INDEX.series.map((series) => series.values[metricKey][index]);
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function labIndexScale(values) {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const roughStep = Math.max(1, (max - min) / 4);
-  const power = 10 ** Math.floor(Math.log10(roughStep));
-  const normalized = roughStep / power;
-  const step = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * power;
-  const domainMin = Math.floor((min - step * 0.2) / step) * step;
-  const domainMax = Math.ceil((max + step * 0.2) / step) * step;
-  const ticks = [];
-  for (let value = domainMin; value <= domainMax + step / 2; value += step) ticks.push(value);
-  return { domainMin, domainMax, ticks };
+function labIndexLogitRange(metricKey) {
+  if (labIndexLogitRanges.has(metricKey)) return labIndexLogitRanges.get(metricKey);
+  const metric = LAB_DEVELOPMENT_INDEX.metrics[metricKey];
+  const values = LAB_DEVELOPMENT_INDEX.series.flatMap((series) =>
+    series.values[metricKey].map((raw) => {
+      const oriented = metric.lowerBetter ? 100 - raw : raw;
+      const probability = Math.max(0.01, Math.min(0.99, oriented / 100));
+      return Math.log(probability / (1 - probability));
+    }));
+  const range = { min: Math.min(...values), max: Math.max(...values) };
+  labIndexLogitRanges.set(metricKey, range);
+  return range;
+}
+
+function labIndexDisplayValue(metricKey, raw) {
+  const metric = LAB_DEVELOPMENT_INDEX.metrics[metricKey];
+  const oriented = metric.lowerBetter ? 100 - raw : raw;
+  const probability = Math.max(0.01, Math.min(0.99, oriented / 100));
+  const logit = Math.log(probability / (1 - probability));
+  const range = labIndexLogitRange(metricKey);
+  const normalized = (logit - range.min) / Math.max(0.0001, range.max - range.min);
+  return LAB_INDEX_DISPLAY_FLOOR + (1 - LAB_INDEX_DISPLAY_FLOOR) * normalized;
+}
+
+function labIndexDisplayMean(metricKey, index) {
+  return LAB_DEVELOPMENT_INDEX.series.reduce(
+    (sum, series) => sum + labIndexDisplayValue(metricKey, series.values[metricKey][index]),
+    0,
+  ) / LAB_DEVELOPMENT_INDEX.series.length;
 }
 
 function labIndexSmoothPath(points, xs) {
@@ -4681,6 +4700,10 @@ function labIndexSmoothPath(points, xs) {
 
 function labIndexFormat(value) {
   return Number(value).toFixed(1);
+}
+
+function labIndexDisplayFormat(value) {
+  return Number(value).toFixed(2);
 }
 
 function paintLabIndexLines(svg, positions, xs, width, height, plot) {
@@ -4720,10 +4743,12 @@ function updateLabIndexReadout() {
         <span class="lab-index-reading">
           <i style="--series-color:${series.color}"></i>
           <span>${esc(series.label)}</span>
-          <b>${labIndexFormat(series.values[labIndexMetric][labIndexPeriod])}</b>
+          <b>${labIndexDisplayValue(labIndexMetric, series.values[labIndexMetric][labIndexPeriod]).toFixed(3)}</b>
+          <small>${labIndexFormat(series.values[labIndexMetric][labIndexPeriod])}</small>
         </span>`).join("")}
       <span class="lab-index-reading is-mean">
-        <i></i><span>Cohort mean</span><b>${labIndexFormat(labIndexMean(labIndexMetric, labIndexPeriod))}</b>
+        <i></i><span>Cohort mean</span><b>${labIndexDisplayMean(labIndexMetric, labIndexPeriod).toFixed(3)}</b>
+        <small>${labIndexFormat(labIndexMean(labIndexMetric, labIndexPeriod))}</small>
       </span>`;
   }
   const note = root.querySelector("[data-lab-index-note]");
@@ -4762,11 +4787,11 @@ function renderLabIndexChart({ animate = false } = {}) {
   const width = measuredWidth;
   const height = measuredHeight || (width < 560 ? 244 : 292);
   const metric = LAB_DEVELOPMENT_INDEX.metrics[labIndexMetric];
-  const allValues = LAB_DEVELOPMENT_INDEX.series.flatMap((series) => series.values[labIndexMetric]);
-  for (let index = 0; index < LAB_DEVELOPMENT_INDEX.periods.length; index += 1) {
-    allValues.push(labIndexMean(labIndexMetric, index));
-  }
-  const scale = labIndexScale(allValues);
+  const scale = {
+    domainMin: LAB_INDEX_DISPLAY_FLOOR,
+    domainMax: 1,
+    ticks: [0.75, 0.8, 0.85, 0.9, 0.95, 1],
+  };
   const left = width < 520 ? 34 : 48;
   const right = 14;
   const top = 16;
@@ -4778,10 +4803,11 @@ function renderLabIndexChart({ animate = false } = {}) {
   const valueToY = (value) =>
     top + ((scale.domainMax - value) / Math.max(1, scale.domainMax - scale.domainMin)) * (chartBottom - top);
   const targetPositions = {
-    mean: LAB_DEVELOPMENT_INDEX.periods.map((_, index) => valueToY(labIndexMean(labIndexMetric, index))),
+    mean: LAB_DEVELOPMENT_INDEX.periods.map((_, index) => valueToY(labIndexDisplayMean(labIndexMetric, index))),
   };
   for (const series of LAB_DEVELOPMENT_INDEX.series) {
-    targetPositions[series.key] = series.values[labIndexMetric].map(valueToY);
+    targetPositions[series.key] = series.values[labIndexMetric].map((value) =>
+      valueToY(labIndexDisplayValue(labIndexMetric, value)));
   }
 
   const selectedBandX = labIndexPeriod === 0
@@ -4794,7 +4820,7 @@ function renderLabIndexChart({ animate = false } = {}) {
     const y = valueToY(tick);
     return `
       <line class="lab-index-grid" x1="${left}" y1="${y.toFixed(1)}" x2="${width - right}" y2="${y.toFixed(1)}"/>
-      <text class="lab-index-y-label" x="${left - 9}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${labIndexFormat(tick)}</text>`;
+      <text class="lab-index-y-label" x="${left - 9}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${labIndexDisplayFormat(tick)}</text>`;
   }).join("");
   const periodMarkup = xs.map((x, index) => {
     const showLabel = width >= 620 || index === 0 || index === xs.length - 1 || index % 2 === 0;

@@ -25630,6 +25630,13 @@ body.auth-authenticated[data-view="points"] .points-page::-webkit-scrollbar {
   font-variant-numeric: tabular-nums;
 }
 
+.lab-index-reading small {
+  color: #898c83;
+  font-size: 8.5px;
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+}
+
 .lab-index-reading.is-mean {
   padding-left: 13px;
   border-left: 1px solid #d3d3cc;
