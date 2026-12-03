@@ -33,7 +33,7 @@
     markSeen();
     const backdrop = document.createElement("div");
     backdrop.className = "membership-promo-backdrop";
-    backdrop.innerHTML = `<section class="membership-promo-dialog" role="dialog" aria-modal="true" aria-labelledby="membership-promo-title">
+    backdrop.innerHTML = `<section class="membership-promo-dialog" role="region" aria-label="Seven-day membership offer">
       <button class="membership-promo-close" type="button" aria-label="Close offer">×</button>
       <span class="promo-kicker">7 days free</span>
       <h2 id="membership-promo-title">Try Supporter for a week.</h2>
