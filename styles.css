@@ -26425,3 +26425,13 @@ body[data-view="community"][data-community-mode="plaza"] .community-app > .commu
 body[data-view="browse"] #view-browse #course-list {
   padding-top: 24px !important;
 }
+
+/* Search results use the same independent Browse ticket edge, not joined sheets. */
+#search-results > .course-card > .stamp-shape {
+  -webkit-mask: none !important;
+  mask: none !important;
+}
+
+#search-results > .course-card > .stamp-shape::after {
+  content: none !important;
+}
