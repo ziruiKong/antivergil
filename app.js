@@ -4541,6 +4541,386 @@ function runRecommend() {
  * ============================================================ */
 let analysisSort = "drop";
 
+const LAB_DEVELOPMENT_INDEX = {
+  periods: ["F20", "S21", "F21", "S22", "F22", "S23", "F23", "S24", "F24", "S25", "F25", "S26"],
+  periodNames: [
+    "Fall 2020",
+    "Spring 2021",
+    "Fall 2021",
+    "Spring 2022",
+    "Fall 2022",
+    "Spring 2023",
+    "Fall 2023",
+    "Spring 2024",
+    "Fall 2024",
+    "Spring 2025",
+    "Fall 2025",
+    "Spring 2026",
+  ],
+  metrics: {
+    overall: {
+      label: "Overall",
+      note: "Core rigor leads at 40%, followed by faculty bandwidth 30%, course supply 20%, and course friction 10%.",
+      scaleNote: "Index / 100 · higher is better",
+      lowerBetter: false,
+    },
+    supply: {
+      label: "Course supply",
+      note: "Course breadth, section supply, and enrollment demand.",
+      scaleNote: "Score / 100 · higher is better",
+      lowerBetter: false,
+    },
+    faculty: {
+      label: "Faculty bandwidth",
+      note: "Active teachers and teaching load per active teacher-term.",
+      scaleNote: "Score / 100 · higher is better",
+      lowerBetter: false,
+    },
+    rigor: {
+      label: "Core rigor",
+      note: "Required-course workload and prerequisite depth. Higher means a heavier core, not an automatic quality rating.",
+      scaleNote: "Score / 100 · higher = heavier core",
+      lowerBetter: false,
+    },
+    friction: {
+      label: "Course friction",
+      note: "Drop, capacity pressure, and scheduling fragility in required courses.",
+      scaleNote: "Score / 100 · lower = smoother core",
+      lowerBetter: true,
+    },
+  },
+  series: [
+    {
+      key: "qmss",
+      label: "QMSS",
+      color: "#2e66d1",
+      values: {
+        overall: [57.8, 57.5, 61.3, 56.2, 60.0, 59.3, 60.1, 60.2, 63.0, 61.4, 64.3, 64.2],
+        supply: [82.8, 84.0, 84.9, 85.3, 83.7, 85.3, 84.8, 83.8, 86.2, 87.4, 86.9, 89.9],
+        faculty: [71.0, 69.9, 84.7, 78.6, 77.7, 85.5, 78.8, 87.2, 90.6, 90.3, 89.0, 90.9],
+        rigor: [30.0, 30.0, 30.0, 23.5, 30.0, 23.5, 30.0, 23.5, 30.0, 23.5, 30.0, 23.5],
+        friction: [20.0, 23.0, 30.8, 38.7, 20.8, 27.6, 25.4, 20.9, 34.2, 25.8, 17.4, 4.6],
+      },
+      coverage: {
+        overall: [0.6, 0.6, 1.0, 1.0, 0.9, 1.0, 0.9, 1.0, 0.9, 1.0, 0.9, 0.9],
+        friction: [0.0, 0.0, 1.0, 1.0, 0.9, 1.0, 0.9, 1.0, 0.9, 1.0, 0.8, 0.7],
+      },
+    },
+    {
+      key: "stat",
+      label: "Statistics",
+      color: "#0d9697",
+      values: {
+        overall: [76.8, 76.1, 76.9, 76.7, 76.8, 77.9, 77.9, 79.1, 78.6, 78.5, 78.6, 79.0],
+        supply: [89.9, 87.2, 89.9, 88.9, 89.9, 89.3, 89.9, 89.0, 91.1, 90.8, 93.8, 90.8],
+        faculty: [97.5, 98.0, 95.4, 96.3, 98.5, 97.8, 98.2, 99.1, 98.7, 97.8, 99.0, 96.3],
+        rigor: [54.8, 54.8, 54.9, 54.9, 54.8, 54.9, 54.8, 56.1, 56.4, 56.1, 54.8, 54.8],
+        friction: [23.0, 26.0, 17.1, 18.9, 26.8, 12.0, 14.2, 8.7, 18.4, 14.0, 17.8, 0.0],
+      },
+      coverage: {
+        overall: [0.5, 0.6, 0.9, 0.9, 1.0, 0.8, 0.9, 1.0, 1.0, 0.8, 0.9, 0.9],
+        friction: [0.0, 0.0, 0.8, 0.8, 1.0, 0.3, 0.8, 1.0, 1.0, 0.7, 0.6, 0.7],
+      },
+    },
+    {
+      key: "econ",
+      label: "Economics",
+      color: "#d07a2d",
+      values: {
+        overall: [62.4, 55.0, 63.3, 54.7, 63.9, 53.0, 62.6, 58.5, 64.3, 56.3, 63.3, 55.1],
+        supply: [71.5, 57.9, 72.3, 60.9, 73.2, 60.8, 72.7, 63.6, 74.5, 63.9, 75.0, 64.3],
+        faculty: [90.2, 88.7, 92.7, 88.7, 90.2, 84.3, 90.2, 89.9, 91.2, 89.9, 91.0, 89.9],
+        rigor: [35.7, 24.9, 35.7, 24.9, 35.4, 24.9, 35.4, 24.9, 35.4, 24.4, 35.4, 24.4],
+        friction: [32.0, 32.0, 32.0, 40.4, 20.0, 44.3, 32.0, 12.0, 21.0, 32.0, 32.0, 45.0],
+      },
+      coverage: {
+        overall: [0.5, 0.6, 0.6, 1.0, 1.0, 1.0, 0.5, 1.0, 1.0, 0.6, 0.6, 1.0],
+        friction: [0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0],
+      },
+    },
+  ],
+};
+const LAB_INDEX_METRIC_ORDER = ["overall", "rigor", "faculty", "supply", "friction"];
+
+let labIndexMetric = "rigor";
+let labIndexPeriod = LAB_DEVELOPMENT_INDEX.periods.length - 1;
+let labIndexRenderedPositions = null;
+let labIndexAnimationFrame = 0;
+let labIndexPlotWidth = 0;
+let labIndexResizeObserver = null;
+
+function labIndexMean(metricKey, index) {
+  const values = LAB_DEVELOPMENT_INDEX.series.map((series) => series.values[metricKey][index]);
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function labIndexScale(values) {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const roughStep = Math.max(1, (max - min) / 4);
+  const power = 10 ** Math.floor(Math.log10(roughStep));
+  const normalized = roughStep / power;
+  const step = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * power;
+  const domainMin = Math.floor((min - step * 0.2) / step) * step;
+  const domainMax = Math.ceil((max + step * 0.2) / step) * step;
+  const ticks = [];
+  for (let value = domainMin; value <= domainMax + step / 2; value += step) ticks.push(value);
+  return { domainMin, domainMax, ticks };
+}
+
+function labIndexSmoothPath(points, xs) {
+  if (!points.length) return "";
+  if (points.length === 1) return `M${xs[0].toFixed(1)} ${points[0].toFixed(1)}`;
+  let path = `M${xs[0].toFixed(1)} ${points[0].toFixed(1)}`;
+  for (let index = 1; index < points.length; index += 1) {
+    const midX = (xs[index - 1] + xs[index]) / 2;
+    path += ` C${midX.toFixed(1)} ${points[index - 1].toFixed(1)},${midX.toFixed(1)} ${points[index].toFixed(1)},${xs[index].toFixed(1)} ${points[index].toFixed(1)}`;
+  }
+  return path;
+}
+
+function labIndexFormat(value) {
+  return Number(value).toFixed(1);
+}
+
+function paintLabIndexLines(svg, positions, xs, width, height, plot) {
+  const seriesLayer = svg.querySelector("[data-lab-index-lines]");
+  if (!seriesLayer) return;
+  const meanY = positions.mean;
+  const seriesMarkup = LAB_DEVELOPMENT_INDEX.series.map((series) => {
+    const ys = positions[series.key];
+    if (!ys) return "";
+    const dots = ys.map((y, index) => {
+      const partial = (series.coverage?.[labIndexMetric]?.[index] ?? 1) < 0.7;
+      return `
+        <circle class="lab-index-dot${partial ? " is-partial" : ""}" cx="${xs[index].toFixed(1)}" cy="${y.toFixed(1)}" r="3.8" fill="${partial ? "#f0f0eb" : series.color}" stroke="${partial ? series.color : "#f0f0eb"}"/>`;
+    }).join("");
+    return `
+      <path class="lab-index-line" d="${labIndexSmoothPath(ys, xs)}" stroke="${series.color}" data-lab-series="${series.key}"/>
+      ${dots}`;
+  }).join("");
+  const meanDots = meanY.map((y, index) => `
+    <circle class="lab-index-mean-dot" cx="${xs[index].toFixed(1)}" cy="${y.toFixed(1)}" r="2.7"/>`).join("");
+  seriesLayer.innerHTML = `
+    <path class="lab-index-mean-line" d="${labIndexSmoothPath(meanY, xs)}"/>
+    ${meanDots}
+    ${seriesMarkup}`;
+}
+
+function updateLabIndexReadout() {
+  const root = $("#program-development-index");
+  if (!root) return;
+  const metric = LAB_DEVELOPMENT_INDEX.metrics[labIndexMetric];
+  const values = root.querySelector("[data-lab-index-values]");
+  const label = root.querySelector("[data-lab-index-selected-year]");
+  if (label) label.textContent = LAB_DEVELOPMENT_INDEX.periodNames[labIndexPeriod];
+  if (values) {
+    values.innerHTML = `
+      ${LAB_DEVELOPMENT_INDEX.series.map((series) => `
+        <span class="lab-index-reading">
+          <i style="--series-color:${series.color}"></i>
+          <span>${esc(series.label)}</span>
+          <b>${labIndexFormat(series.values[labIndexMetric][labIndexPeriod])}</b>
+        </span>`).join("")}
+      <span class="lab-index-reading is-mean">
+        <i></i><span>Cohort mean</span><b>${labIndexFormat(labIndexMean(labIndexMetric, labIndexPeriod))}</b>
+      </span>`;
+  }
+  const note = root.querySelector("[data-lab-index-note]");
+  if (note) note.textContent = metric.note;
+  const scaleNote = root.querySelector("[data-lab-index-scale-note]");
+  if (scaleNote) {
+    const hasPartial = LAB_DEVELOPMENT_INDEX.series.some(
+      (series) => (series.coverage?.[labIndexMetric]?.[labIndexPeriod] ?? 1) < 0.7,
+    );
+    scaleNote.textContent = `${metric.scaleNote}${hasPartial ? " · hollow = partial history" : ""}`;
+  }
+  const coverage = root.querySelector("[data-lab-index-coverage]");
+  if (coverage) {
+    const partial = LAB_DEVELOPMENT_INDEX.series.some(
+      (series) => (series.coverage?.[labIndexMetric]?.[labIndexPeriod] ?? 1) < 0.7,
+    );
+    coverage.textContent = partial ? "Partial data" : "Covered";
+    coverage.classList.toggle("is-partial", partial);
+  }
+  root.querySelectorAll("[data-lab-index-metric]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.labIndexMetric === labIndexMetric));
+  });
+  root.querySelectorAll("[data-lab-index-period]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.labIndexPeriod) === labIndexPeriod));
+  });
+}
+
+function renderLabIndexChart({ animate = false } = {}) {
+  const root = $("#program-development-index");
+  const plot = root?.querySelector(".lab-index-plot");
+  const svg = plot?.querySelector("svg");
+  if (!root || !plot || !svg) return;
+  const measuredWidth = Math.round(plot.getBoundingClientRect().width);
+  const measuredHeight = Math.round(plot.getBoundingClientRect().height);
+  if (measuredWidth < 240) return;
+  const width = measuredWidth;
+  const height = measuredHeight || (width < 560 ? 244 : 292);
+  const metric = LAB_DEVELOPMENT_INDEX.metrics[labIndexMetric];
+  const allValues = LAB_DEVELOPMENT_INDEX.series.flatMap((series) => series.values[labIndexMetric]);
+  for (let index = 0; index < LAB_DEVELOPMENT_INDEX.periods.length; index += 1) {
+    allValues.push(labIndexMean(labIndexMetric, index));
+  }
+  const scale = labIndexScale(allValues);
+  const left = width < 520 ? 34 : 48;
+  const right = 14;
+  const top = 16;
+  const bottom = 30;
+  const chartBottom = height - bottom;
+  const chartWidth = width - left - right;
+  const xs = LAB_DEVELOPMENT_INDEX.periods.map((_, index) =>
+    left + (chartWidth * index) / Math.max(1, LAB_DEVELOPMENT_INDEX.periods.length - 1));
+  const valueToY = (value) =>
+    top + ((scale.domainMax - value) / Math.max(1, scale.domainMax - scale.domainMin)) * (chartBottom - top);
+  const targetPositions = {
+    mean: LAB_DEVELOPMENT_INDEX.periods.map((_, index) => valueToY(labIndexMean(labIndexMetric, index))),
+  };
+  for (const series of LAB_DEVELOPMENT_INDEX.series) {
+    targetPositions[series.key] = series.values[labIndexMetric].map(valueToY);
+  }
+
+  const selectedBandX = labIndexPeriod === 0
+    ? left - 10
+    : (xs[labIndexPeriod - 1] + xs[labIndexPeriod]) / 2;
+  const selectedBandNextX = labIndexPeriod === xs.length - 1
+    ? width - right + 10
+    : (xs[labIndexPeriod] + xs[labIndexPeriod + 1]) / 2;
+  const tickMarkup = scale.ticks.map((tick) => {
+    const y = valueToY(tick);
+    return `
+      <line class="lab-index-grid" x1="${left}" y1="${y.toFixed(1)}" x2="${width - right}" y2="${y.toFixed(1)}"/>
+      <text class="lab-index-y-label" x="${left - 9}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${labIndexFormat(tick)}</text>`;
+  }).join("");
+  const periodMarkup = xs.map((x, index) => {
+    const showLabel = width >= 620 || index === 0 || index === xs.length - 1 || index % 2 === 0;
+    return `
+      <line class="lab-index-year-line" x1="${x.toFixed(1)}" y1="${top}" x2="${x.toFixed(1)}" y2="${chartBottom}"/>
+      ${showLabel ? `<text class="lab-index-x-label ${index === labIndexPeriod ? "is-active" : ""}" x="${x.toFixed(1)}" y="${height - 8}" text-anchor="${index === 0 ? "start" : index === xs.length - 1 ? "end" : "middle"}">${LAB_DEVELOPMENT_INDEX.periods[index]}</text>` : ""}`;
+  }).join("");
+  const hitMarkup = xs.map((x, index) => {
+    const start = index === 0 ? left : (xs[index - 1] + x) / 2;
+    const end = index === xs.length - 1 ? width - right : (x + xs[index + 1]) / 2;
+    return `<rect class="lab-index-hit" data-chart-period="${index}" x="${start.toFixed(1)}" y="${top}" width="${Math.max(1, end - start).toFixed(1)}" height="${chartBottom - top}"/>`;
+  }).join("");
+
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  svg.setAttribute("aria-label", `${metric.label} development index for QMSS, Statistics, and Economics from ${LAB_DEVELOPMENT_INDEX.periodNames[0]} to ${LAB_DEVELOPMENT_INDEX.periodNames.at(-1)}. ${metric.scaleNote}.`);
+  svg.innerHTML = `
+    <rect class="lab-index-selected-band" x="${selectedBandX.toFixed(1)}" y="${top}" width="${Math.max(1, selectedBandNextX - selectedBandX).toFixed(1)}" height="${chartBottom - top}"/>
+    ${tickMarkup}
+    ${periodMarkup}
+    <line class="lab-index-baseline" x1="${left}" y1="${chartBottom}" x2="${width - right}" y2="${chartBottom}"/>
+    <g data-lab-index-lines></g>
+    <g>${hitMarkup}</g>`;
+
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const canAnimate = animate && labIndexRenderedPositions && labIndexPlotWidth === width && !reducedMotion;
+  const startPositions = canAnimate ? labIndexRenderedPositions : targetPositions;
+  if (labIndexAnimationFrame) cancelAnimationFrame(labIndexAnimationFrame);
+  const drawFrame = (progress) => {
+    const eased = 1 - (1 - progress) ** 3;
+    const positions = {};
+    for (const key of Object.keys(targetPositions)) {
+      positions[key] = targetPositions[key].map((targetY, index) => {
+        const startY = startPositions[key]?.[index] ?? targetY;
+        return startY + (targetY - startY) * eased;
+      });
+    }
+    labIndexRenderedPositions = positions;
+    paintLabIndexLines(svg, positions, xs, width, height, plot);
+  };
+  if (!canAnimate) {
+    drawFrame(1);
+  } else {
+    const startedAt = performance.now();
+    const animateFrame = (now) => {
+      const progress = Math.min(1, (now - startedAt) / 380);
+      drawFrame(progress);
+      if (progress < 1) labIndexAnimationFrame = requestAnimationFrame(animateFrame);
+    };
+    labIndexAnimationFrame = requestAnimationFrame(animateFrame);
+  }
+  labIndexPlotWidth = width;
+  updateLabIndexReadout();
+  svg.querySelectorAll("[data-chart-period]").forEach((hit) => {
+    const activate = () => {
+      const next = Number(hit.dataset.chartPeriod);
+      if (next === labIndexPeriod) return;
+      labIndexPeriod = next;
+      renderLabIndexChart({ animate: false });
+    };
+    hit.addEventListener("pointermove", activate);
+    hit.addEventListener("click", activate);
+  });
+}
+
+function renderProgramDevelopmentIndex() {
+  const root = $("#program-development-index");
+  if (!root) return;
+  if (!root.dataset.ready) {
+    root.dataset.ready = "true";
+    root.innerHTML = `
+      <section class="lab-index-chart" aria-labelledby="lab-index-title">
+        <header class="lab-index-head">
+          <div class="lab-index-title-block">
+            <span class="lab-index-kicker">Program signal · 2020–26 · by term</span>
+            <h2 id="lab-index-title">Development index</h2>
+            <p data-lab-index-note></p>
+          </div>
+          <div class="lab-index-switch" role="group" aria-label="Choose development index metric">
+            ${LAB_INDEX_METRIC_ORDER.map((key) => `
+              <button type="button" data-lab-index-metric="${key}" aria-pressed="${key === labIndexMetric}">${esc(LAB_DEVELOPMENT_INDEX.metrics[key].label)}</button>`).join("")}
+          </div>
+        </header>
+        <div class="lab-index-legend" aria-label="Program legend">
+          ${LAB_DEVELOPMENT_INDEX.series.map((series) => `<span><i style="--series-color:${series.color}"></i>${esc(series.label)}</span>`).join("")}
+          <span class="is-mean"><i></i>Cohort mean</span>
+          <small data-lab-index-scale-note></small>
+        </div>
+        <div class="lab-index-plot">
+          <svg role="img" preserveAspectRatio="none"></svg>
+        </div>
+        <footer class="lab-index-footer">
+          <div class="lab-index-periods" role="group" aria-label="Choose academic term">
+            ${LAB_DEVELOPMENT_INDEX.periods.map((period, index) => `
+              <button type="button" data-lab-index-period="${index}" aria-pressed="${index === labIndexPeriod}" aria-label="${LAB_DEVELOPMENT_INDEX.periodNames[index]}" title="${LAB_DEVELOPMENT_INDEX.periodNames[index]}">${period}</button>`).join("")}
+          </div>
+          <div class="lab-index-selected">
+            <span>Selected</span><b data-lab-index-selected-year></b><em data-lab-index-coverage></em>
+          </div>
+          <div class="lab-index-values" data-lab-index-values></div>
+        </footer>
+      </section>`;
+    root.addEventListener("click", (event) => {
+      const metricButton = event.target.closest("[data-lab-index-metric]");
+      if (metricButton) {
+        labIndexMetric = metricButton.dataset.labIndexMetric;
+        renderLabIndexChart({ animate: true });
+        return;
+      }
+      const periodButton = event.target.closest("[data-lab-index-period]");
+      if (periodButton) {
+        labIndexPeriod = Number(periodButton.dataset.labIndexPeriod);
+        renderLabIndexChart({ animate: false });
+      }
+    });
+    if ("ResizeObserver" in window) {
+      labIndexResizeObserver = new ResizeObserver(() => {
+        requestAnimationFrame(() => renderLabIndexChart({ animate: false }));
+      });
+      labIndexResizeObserver.observe(root.querySelector(".lab-index-plot"));
+    }
+  }
+  renderLabIndexChart({ animate: false });
+}
+
 function dailyHistoryForTerm() {
   return enrollHistoryCache.get(state.term) || null;
 }
@@ -4928,6 +5308,7 @@ function analysisRowHTML(c, an) {
 }
 
 function renderAnalysis() {
+  renderProgramDevelopmentIndex();
   if (!enrollHistoryCache.has(state.term)) {
     loadEnrollHistory(state.term).then(() => {
       if ($("#view-analysis") && !$("#view-analysis").hidden) renderAnalysis();
