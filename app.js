@@ -1052,8 +1052,12 @@ function mountCommunityEnrollment() {
   if (controls) root.querySelector(".enrollment-sidebar-controls").append(controls);
   const layout = root.querySelector(".enrollment-layout");
   const toggle = root.querySelector("[data-enrollment-sidebar-toggle]");
-  let collapsed = false;
-  try { collapsed = localStorage.getItem("antivergil-enrollment-sidebar-collapsed") === "true"; } catch {}
+  const sidebarStateKey = "antivergil-enrollment-sidebar-collapsed-v2";
+  let collapsed = true;
+  try {
+    const saved = localStorage.getItem(sidebarStateKey);
+    if (saved != null) collapsed = saved === "true";
+  } catch {}
   const setCollapsed = (next) => {
     collapsed = next;
     layout.classList.toggle("is-sidebar-collapsed", collapsed);
@@ -1065,7 +1069,7 @@ function mountCommunityEnrollment() {
   setCollapsed(collapsed);
   toggle.addEventListener("click", () => {
     setCollapsed(!collapsed);
-    try { localStorage.setItem("antivergil-enrollment-sidebar-collapsed", String(collapsed)); } catch {}
+    try { localStorage.setItem(sidebarStateKey, String(collapsed)); } catch {}
   });
 }
 
