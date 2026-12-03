@@ -25,7 +25,7 @@ const DEFAULT_POINT_PACKS = [
   },
   {
     id: "member",
-    label: "Monthly membership",
+    label: "Supporter",
     points: 2000,
     amountCents: 2000,
     currency: "usd",

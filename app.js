@@ -10761,57 +10761,101 @@ function pointsShopMarkup({
 } = {}) {
   const packs = Array.isArray(billing?.packs) ? billing.packs : [];
   const configured = billing?.configured === true;
-  const shopPacks = packs.map((pack) => {
-    const price = new Intl.NumberFormat("en-US", {
+  const oneTimePacks = packs.filter((pack) => !pack.recurring);
+  const membershipPack = packs.find((pack) => pack.recurring);
+  const selectedPack = oneTimePacks.find((pack) => pack.id === "starter")
+    || oneTimePacks[1]
+    || oneTimePacks[0]
+    || null;
+  const formatPrice = (pack) => new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: String(pack.currency || "usd").toUpperCase(),
       minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     }).format(Number(pack.amountCents || 0) / 100);
-    const currentPlan = pack.recurring && ["active", "trialing", "past_due"].includes(subscription?.status);
-    const actionLabel = currentPlan
-      ? "Current plan"
-      : configured
-        ? pack.recurring ? "Subscribe monthly" : `Buy ${Number(pack.points).toLocaleString("en-US")} points`
-        : "Checkout unavailable";
-    const pointsLabel = Number(pack.points).toLocaleString("en-US");
-    const presentation = pack.recurring
-      ? {
-          description: "A monthly allowance for regular Official AI use.",
-          features: [`${pointsLabel} points every billing cycle`, "Renews automatically", "Cancel anytime in Stripe", "Manage payment details"],
-          subaction: "No commitment · Cancel anytime",
-        }
-      : {
-          description: pack.id === "quick"
-            ? "A small top-up for a few quick questions."
-            : pack.id === "starter"
-              ? "A flexible balance for regular study sessions."
-              : "A larger reserve for research and longer projects.",
-          features: [`${pointsLabel} Official AI messages`, "One-time payment", "Points stay in your balance", "No automatic renewal"],
-          subaction: "Secure checkout · No subscription",
-        };
-    return `<article class="pricing-card${pack.recurring ? " is-membership" : ""}">
+  const currentMembership = membershipPack
+    && ["active", "trialing", "past_due"].includes(subscription?.status);
+  const selectedPoints = Number(selectedPack?.points || 0).toLocaleString("en-US");
+  const selectedAction = selectedPack
+    ? configured ? `Buy ${selectedPoints} points` : "Checkout unavailable"
+    : "Points unavailable";
+  const pointsOptions = oneTimePacks.map((pack) => {
+    const selected = pack.id === selectedPack?.id;
+    return `<button class="pricing-option${selected ? " is-selected" : ""}" type="button"
+        data-select-pack="${esc(pack.id)}" data-points="${Number(pack.points)}"
+        aria-pressed="${selected}">
+      <b>${esc(formatPrice(pack))}</b>
+      <span>${Number(pack.points).toLocaleString("en-US")} points</span>
+    </button>`;
+  }).join("");
+  const freeCard = `<article class="pricing-card is-free">
+    <div class="pricing-card-head">${planIconMarkup("free")}</div>
+    <div class="pricing-card-copy">
+      <h2>Free</h2>
+      <p>For browsing, planning, and everyday campus access.</p>
+    </div>
+    <div class="pricing-price">
+      <strong>$0</strong>
+      <span>Always free</span>
+    </div>
+    <button class="pricing-action is-secondary" type="button" disabled>Current plan</button>
+    <p class="pricing-subaction">No card required</p>
+    <ul class="pricing-features">
+      <li>Browse courses and instructors</li>
+      <li>View schedules and Campus Map</li>
+      <li>Access Community and Plaza</li>
+      <li>5 starting points on signup</li>
+    </ul>
+  </article>`;
+  const pointsCard = `<article class="pricing-card is-points">
+    <div class="pricing-card-head">
+      ${planIconMarkup("points")}
+      <span class="pricing-badge">One-time</span>
+    </div>
+    <div class="pricing-card-copy">
+      <h2>Points</h2>
+      <p>Top up Official AI messages only when you need them.</p>
+    </div>
+    <div class="pricing-options" role="group" aria-label="Choose a points package">
+      ${pointsOptions}
+    </div>
+    <button class="pricing-action" type="button" data-buy-points="${esc(selectedPack?.id || "")}"${configured && selectedPack ? "" : " disabled"}>
+      ${esc(selectedAction)}
+    </button>
+    <p class="pricing-subaction">One-time payment · No subscription</p>
+    <ul class="pricing-features">
+      <li>Points power Official AI messages</li>
+      <li>Credits stay in your balance</li>
+      <li>No automatic renewal</li>
+      <li>Purchased points do not affect leaderboard rank</li>
+    </ul>
+  </article>`;
+  const membershipPrice = membershipPack ? formatPrice(membershipPack) : "";
+  const supporterCard = membershipPack ? `<article class="pricing-card is-membership">
       <div class="pricing-card-head">
-        ${planIconMarkup(pack.id)}
-        ${pack.recurring ? '<span class="pricing-badge">Monthly</span>' : ""}
+        ${planIconMarkup("member")}
+        <span class="pricing-badge">Monthly</span>
       </div>
       <div class="pricing-card-copy">
-        <h2>${esc(pack.label || "Points pack")}</h2>
-        <p>${esc(presentation.description)}</p>
+        <h2>Supporter</h2>
+        <p>Support independent student tools and get monthly AI capacity.</p>
       </div>
       <div class="pricing-price">
-        <strong>${esc(price)}</strong>
-        <span>${pack.recurring ? `USD / month · ${pointsLabel} points` : "USD · one-time"}</span>
+        <strong>${esc(membershipPrice)}</strong>
+        <span>USD / month · ${Number(membershipPack.points).toLocaleString("en-US")} points</span>
       </div>
-      <button class="pricing-action" type="button" data-buy-points="${esc(pack.id)}"${configured && !currentPlan ? "" : " disabled"}>
-        ${esc(actionLabel)}
+      <button class="pricing-action" type="button" data-buy-points="${esc(membershipPack.id)}"${configured && !currentMembership ? "" : " disabled"}>
+        ${currentMembership ? "Current plan" : configured ? "Become a supporter" : "Checkout unavailable"}
       </button>
-      <p class="pricing-subaction">${esc(presentation.subaction)}</p>
+      <p class="pricing-subaction">No commitment · Cancel anytime</p>
       <ul class="pricing-features">
-        ${presentation.features.map((feature) => `<li>${esc(feature)}</li>`).join("")}
+        <li>${Number(membershipPack.points).toLocaleString("en-US")} points every billing cycle</li>
+        <li>Renews automatically each month</li>
+        <li>Cancel anytime through Stripe</li>
+        <li>Manage payment details</li>
       </ul>
-    </article>`;
-  }).join("");
+    </article>` : "";
+  const shopPacks = `${freeCard}${oneTimePacks.length ? pointsCard : ""}${supporterCard}`;
   const status = checkoutStatus === "success"
     ? `<p class="points-shop-status is-success">Checkout complete. Points are credited after Stripe confirms the payment.</p>`
     : checkoutStatus === "cancelled"
@@ -10828,7 +10872,11 @@ function pointsShopMarkup({
 }
 
 function planIconMarkup(id = "") {
-  const branch = id === "member"
+  const branch = id === "free"
+    ? '<path d="M24 8v12M18 15h12M24 20v13"/>'
+    : id === "points"
+      ? '<path d="M24 8v18M24 17l-10 8M24 17l10 8M14 25v4M34 25v4"/>'
+      : id === "member"
     ? '<path d="M24 8v17M24 16l-8 6M24 16l8 6M16 22v7M32 22v7M24 25v4"/>'
     : id === "plus"
       ? '<path d="M24 8v18M24 17l-9 7M24 17l9 7M15 24v5M33 24v5"/>'
@@ -10839,6 +10887,8 @@ function planIconMarkup(id = "") {
     <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="24" cy="8" r="3.5"/>
       ${branch}
+      ${id === "free" ? '<circle cx="18" cy="15" r="3"/><circle cx="30" cy="15" r="3"/>' : ""}
+      ${id === "points" ? '<circle cx="14" cy="29" r="3"/><circle cx="34" cy="29" r="3"/>' : ""}
       ${id === "member" ? '<circle cx="16" cy="30" r="3"/><circle cx="32" cy="30" r="3"/><circle cx="24" cy="33" r="3"/>' : ""}
       ${id === "plus" ? '<circle cx="15" cy="30" r="3"/><circle cx="33" cy="30" r="3"/>' : ""}
       ${id === "starter" ? '<circle cx="15" cy="27" r="3"/><circle cx="33" cy="27" r="3"/>' : ""}
@@ -11061,6 +11111,21 @@ async function renderRechargePage() {
     toast("Checkout cancelled. No charge was made.");
   }
   host.onclick = async (event) => {
+    const option = event.target.closest("[data-select-pack]");
+    if (option) {
+      const card = option.closest(".pricing-card");
+      card?.querySelectorAll("[data-select-pack]").forEach((item) => {
+        const selected = item === option;
+        item.classList.toggle("is-selected", selected);
+        item.setAttribute("aria-pressed", String(selected));
+      });
+      const action = card?.querySelector("[data-buy-points]");
+      if (action) {
+        action.dataset.buyPoints = option.dataset.selectPack;
+        action.textContent = `Buy ${Number(option.dataset.points || 0).toLocaleString("en-US")} points`;
+      }
+      return;
+    }
     const manageButton = event.target.closest("[data-manage-subscription]");
     if (manageButton) {
       if (!cloud?.billing || !authUser) return;
