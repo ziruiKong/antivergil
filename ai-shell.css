@@ -2411,3 +2411,23 @@ html[data-av-ai-theme="on"] .search-suggest {
   -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--transcript-fade, 0px));
   mask-image: linear-gradient(to bottom, transparent, black var(--transcript-fade, 0px));
 }
+
+/* Let long conversations reach the upper viewport edge. */
+#antivergil-ai .av-ai-panel:not(.is-hover-only,.is-history-only,.is-settings-only) {
+  max-height:calc(100dvh - 12px);
+  padding-top:0;
+}
+#antivergil-ai .av-ai-panel:not(.is-hover-only,.is-history-only,.is-settings-only) .av-ai-head {
+  position:absolute;
+  top:4px;
+  left:-38px;
+}
+#antivergil-ai .av-ai-panel:not(.is-hover-only,.is-history-only,.is-settings-only) .av-ai-transcript {
+  max-height:none;
+  min-height:0;
+  padding-top:0;
+}
+@media(max-width:760px) {
+  #antivergil-ai .av-ai-panel:not(.is-hover-only,.is-history-only,.is-settings-only){max-height:calc(100dvh - 10px)}
+  #antivergil-ai .av-ai-panel:not(.is-hover-only,.is-history-only,.is-settings-only) .av-ai-head{left:0}
+}
