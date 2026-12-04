@@ -920,6 +920,11 @@ body.sidebar-collapsed .term-chip::before { display: none; }
   background: rgba(0, 0, 0, 0.075);
   box-shadow: none;
 }
+.info-pill.instructor-pill.is-missing {
+  color: #777970;
+  cursor: default;
+  opacity: .78;
+}
 .cc-meta .instructor-pill {
   height: 22px;
   padding: 0 8px;
@@ -9670,6 +9675,17 @@ body[data-view="calendar"] main {
 .calendar-event.conflict { border-color: #d93025; box-shadow: 0 0 0 1px #d93025 inset; }
 .calendar-event.draggable { cursor: grab; }
 .calendar-event.draggable:active { cursor: grabbing; }
+.calendar-event.draggable { touch-action: none; user-select: none; -webkit-user-select: none; }
+.calendar-event.touch-dragging {
+  z-index: 30;
+  transform: translate(var(--touch-drag-x, 0), var(--touch-drag-y, 0)) scale(1.02);
+  box-shadow: 0 12px 26px rgba(40, 43, 39, .22);
+  transition: none;
+}
+[data-calendar-drop-date].is-touch-drop-target {
+  background: rgba(30, 32, 29, .045);
+  box-shadow: inset 0 0 0 1px rgba(30, 32, 29, .14);
+}
 .calendar-event b {
   display: block;
   overflow: hidden;
@@ -19288,18 +19304,69 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
 }
 
 .membership-progress {
-  height: 6px;
+  position: relative;
+  height: 10px;
   overflow: hidden;
+  border: 1px solid #d0cfc8;
   border-radius: 999px;
-  background: #dfded8;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(40, 42, 38, .14) calc(10% - 1px) 10%),
+    #e2e1db;
+  box-shadow: inset 0 1px 2px rgba(36, 38, 34, .08);
 }
 
 .membership-progress i {
+  position: relative;
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #2b2c28;
+  background: linear-gradient(90deg, #252622, #45473f);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
   transition: width 300ms ease;
+}
+
+.membership-progress i::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #22231f;
+  box-shadow: 0 1px 3px rgba(20, 22, 19, .25);
+  transform: translateY(-50%);
+}
+
+.membership-progress.is-mid i {
+  background: linear-gradient(90deg, #68675e, #8b897c);
+}
+
+.membership-progress.is-mid i::after {
+  background: #747268;
+}
+
+.membership-progress.is-low i {
+  background: linear-gradient(90deg, #b36a1d, #d39242);
+}
+
+.membership-progress.is-low i::after {
+  background: #ba731f;
+}
+
+.membership-progress-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.membership-progress-row > small {
+  color: #5f6159;
+  font: 650 9px/1 var(--font);
+  letter-spacing: .035em;
+  white-space: nowrap;
 }
 
 .membership-dates {

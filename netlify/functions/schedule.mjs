@@ -357,21 +357,18 @@ export default async function schedule(request) {
           : null;
       const leaderboard = await sql`WITH ledger AS (
           SELECT subject,
-            COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0)::int AS earned_points,
-            COALESCE(SUM(CASE WHEN delta < 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN -delta ELSE 0 END), 0)::int AS spent_points,
-            COALESCE(SUM(CASE WHEN reason IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0)::int AS purchased_balance
+            COALESCE(SUM(CASE WHEN delta > 0 AND reason NOT IN ('points_purchase', 'points_subscription', 'points_refund') THEN delta ELSE 0 END), 0)::int AS earned_points
           FROM campus_point_events
           GROUP BY subject
         )
         SELECT person.display_name AS name,
-          campus_usable_points(person.subject) AS "currentPoints",
           COALESCE(ledger.earned_points, 0)::int AS "lifetimePoints",
           person.subject = ${id} AS mine
         FROM campus_people person
         LEFT JOIN ledger ON ledger.subject = person.subject
-        WHERE campus_usable_points(person.subject) > 0
+        WHERE COALESCE(ledger.earned_points, 0) > 0
           AND person.subject <> 'official:antivergil'
-        ORDER BY "lifetimePoints" DESC, "currentPoints" DESC, person.display_name ASC, person.subject ASC
+        ORDER BY "lifetimePoints" DESC, person.display_name ASC, person.subject ASC
         LIMIT 20`;
       return send({
         points: Number(person?.points) || 0,

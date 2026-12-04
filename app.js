@@ -2553,10 +2553,12 @@ function cardHTML(course, opts = {}) {
   const additionalInstructorCount = Math.max(0, instructorNameParts.length - 1) + Math.max(0, instructorEntries.length - 1);
   const instructorText = firstInstructor
     ? `${displayInstructorName(primaryInstructor)}${additionalInstructorCount ? ` +${additionalInstructorCount}` : ""}${firstInstructor.recent ? "†" : ""}`
-    : "";
+    : "Staff / TBA";
   const instructorTitle = firstInstructor?.recent
     ? `${displayInstructorName(firstInstructor.name)} was the most recent assigned instructor. This section is currently listed as Staff/TBA.`
-    : "Open instructor profile";
+    : firstInstructor
+      ? "Open instructor profile"
+      : "Instructor not listed for this section";
   const credits = one.pointsLabel || one.points || course.minPoints;
   const meeting = meetingParts(one);
   const daysSet = new Set(one.days || []);
@@ -2638,10 +2640,8 @@ function cardHTML(course, opts = {}) {
         </div>
         <div class="cc-meta">
           ${firstInstructor
-            ? `<button class="info-pill instructor-pill" data-instructor="${esc(primaryInstructor)}" title="${esc(instructorTitle)}">
-                <span>${esc(instructorText)}</span>
-              </button>`
-            : ""}
+            ? `<button class="info-pill instructor-pill" data-instructor="${esc(primaryInstructor)}" title="${esc(instructorTitle)}"><span>${esc(instructorText)}</span></button>`
+            : `<span class="info-pill instructor-pill is-missing" title="${esc(instructorTitle)}"><span>${esc(instructorText)}</span></span>`}
           ${course.culpa ? `<span class="chip warn">CULPA ${course.culpa}</span>` : ""}
           <span class="chip term">${esc(termShort(state.term))}</span>
           ${one.type ? `<span class="chip">${esc(titleCaseLabel(one.type).replace(/\bLaboratory\b/g, "Lab"))}</span>` : ""}
@@ -8534,7 +8534,15 @@ function bindCalendarFeature() {
   $("#cal-my-sources")?.addEventListener("change", onCalendarSourceChange);
   $("#cal-other-sources")?.addEventListener("change", onCalendarSourceChange);
 
+  let calendarTouchDrag = null;
+  let suppressCalendarClickUntil = 0;
   $("#calendar")?.addEventListener("click", (event) => {
+    if (performance.now() < suppressCalendarClickUntil) {
+      suppressCalendarClickUntil = 0;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const eventButton = event.target.closest("[data-calendar-event]");
     if (eventButton) {
       showCalendarEventById(eventButton.dataset.calendarEvent);
@@ -8561,6 +8569,38 @@ function bindCalendarFeature() {
   });
 
   let draggedEventId = "";
+  function moveCalendarEventToColumn(item, column, clientY) {
+    if (!item || !column) return false;
+    const duration = item.allDay ? null : Math.max(15, item.end - item.start);
+    const rect = column.getBoundingClientRect();
+    const position = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    const rawMinutes = Math.max(
+      CALENDAR_START_MINUTES,
+      Math.min(CALENDAR_END_MINUTES - 15, CALENDAR_START_MINUTES + position * (CALENDAR_END_MINUTES - CALENDAR_START_MINUTES)),
+    );
+    const start = Math.round(rawMinutes / 15) * 15;
+    const nextDate = column.dataset.calendarDropDate;
+    const nextStart = item.allDay ? item.start : start;
+    if (item.date === nextDate && item.start === nextStart) return false;
+    item.date = nextDate;
+    if (!item.allDay) {
+      item.start = start;
+      item.end = Math.min(CALENDAR_END_MINUTES, start + duration);
+    }
+    saveCalendarEvents();
+    renderCalendar();
+    toast("Event moved.");
+    if (item.googleEventId && googleCalendarTokenValid()) {
+      pushCalendarEventToGoogle(item)
+        .then((synced) => {
+          Object.assign(item, synced);
+          saveCalendarEvents();
+          renderCalendar();
+        })
+        .catch((error) => toast(`Moved locally · Google sync failed: ${error.message}`));
+    }
+    return true;
+  }
   $("#calendar")?.addEventListener("dragstart", (event) => {
     const item = event.target.closest("[data-calendar-event][draggable='true']");
     if (!item) return;
@@ -8577,31 +8617,81 @@ function bindCalendarFeature() {
     event.preventDefault();
     const item = state.calendarEvents.find((entry) => entry.id === draggedEventId);
     if (!item) return;
-    const duration = item.allDay ? null : Math.max(15, item.end - item.start);
-    const rect = column.getBoundingClientRect();
-    const position = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
-    const rawMinutes = Math.max(CALENDAR_START_MINUTES, Math.min(CALENDAR_END_MINUTES - 15, CALENDAR_START_MINUTES + position * (CALENDAR_END_MINUTES - CALENDAR_START_MINUTES)));
-    const start = Math.round(rawMinutes / 15) * 15;
-    item.date = column.dataset.calendarDropDate;
-    if (!item.allDay) {
-      item.start = start;
-      item.end = Math.min(CALENDAR_END_MINUTES, start + duration);
-    }
-    saveCalendarEvents();
+    moveCalendarEventToColumn(item, column, event.clientY);
     draggedEventId = "";
-    renderCalendar();
-    toast("Event moved.");
-    if (item.googleEventId && googleCalendarTokenValid()) {
-      pushCalendarEventToGoogle(item)
-        .then((synced) => {
-          Object.assign(item, synced);
-          saveCalendarEvents();
-          renderCalendar();
-        })
-        .catch((error) => toast(`Moved locally · Google sync failed: ${error.message}`));
-    }
   });
   $("#calendar")?.addEventListener("dragend", () => { draggedEventId = ""; });
+
+  function clearTouchDropTarget() {
+    document.querySelectorAll("[data-calendar-drop-date].is-touch-drop-target")
+      .forEach((column) => column.classList.remove("is-touch-drop-target"));
+  }
+
+  function calendarColumnAtPoint(x, y) {
+    return document.elementsFromPoint(x, y)
+      .map((node) => node.closest?.("[data-calendar-drop-date]"))
+      .find(Boolean) || null;
+  }
+
+  function finishTouchCalendarDrag(event, cancelled = false) {
+    if (!calendarTouchDrag || event.pointerId !== calendarTouchDrag.pointerId) return;
+    const drag = calendarTouchDrag;
+    calendarTouchDrag = null;
+    const item = drag.item;
+    if (item?.hasPointerCapture?.(drag.pointerId)) item.releasePointerCapture(drag.pointerId);
+    item?.classList.remove("touch-dragging");
+    item?.removeAttribute("aria-grabbed");
+    item?.style.removeProperty("--touch-drag-x");
+    item?.style.removeProperty("--touch-drag-y");
+    clearTouchDropTarget();
+    if (!drag.moved) return;
+    suppressCalendarClickUntil = performance.now() + 400;
+    if (cancelled) return;
+    const column = calendarColumnAtPoint(event.clientX, event.clientY);
+    const current = state.calendarEvents.find((entry) => entry.id === drag.itemId);
+    moveCalendarEventToColumn(current, column, event.clientY);
+  }
+
+  $("#calendar")?.addEventListener("pointerdown", (event) => {
+    if (!["touch", "pen"].includes(event.pointerType) || event.button > 0 || calendarTouchDrag) return;
+    const item = event.target.closest("[data-calendar-event][draggable='true']");
+    if (!item) return;
+    const current = state.calendarEvents.find((entry) => entry.id === item.dataset.calendarEvent);
+    if (!current) return;
+    item.setPointerCapture?.(event.pointerId);
+    calendarTouchDrag = {
+      item,
+      itemId: item.dataset.calendarEvent,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+    };
+  });
+
+  $("#calendar")?.addEventListener("pointermove", (event) => {
+    if (!calendarTouchDrag || event.pointerId !== calendarTouchDrag.pointerId) return;
+    const dx = event.clientX - calendarTouchDrag.x;
+    const dy = event.clientY - calendarTouchDrag.y;
+    if (!calendarTouchDrag.moved && Math.hypot(dx, dy) < 6) return;
+    event.preventDefault();
+    if (!calendarTouchDrag.moved) {
+      calendarTouchDrag.moved = true;
+      calendarTouchDrag.item.classList.add("touch-dragging");
+      calendarTouchDrag.item.setAttribute("aria-grabbed", "true");
+    }
+    calendarTouchDrag.item.style.setProperty("--touch-drag-x", `${dx}px`);
+    calendarTouchDrag.item.style.setProperty("--touch-drag-y", `${dy}px`);
+    const column = calendarColumnAtPoint(event.clientX, event.clientY);
+    document.querySelectorAll("[data-calendar-drop-date].is-touch-drop-target")
+      .forEach((target) => {
+        if (target !== column) target.classList.remove("is-touch-drop-target");
+      });
+    column?.classList.add("is-touch-drop-target");
+  }, { passive: false });
+
+  $("#calendar")?.addEventListener("pointerup", (event) => finishTouchCalendarDrag(event));
+  $("#calendar")?.addEventListener("pointercancel", (event) => finishTouchCalendarDrag(event, true));
 
   document.addEventListener("keydown", (event) => {
     if (document.body.dataset.view !== "calendar" || !$("#modal").hidden) return;
@@ -10957,13 +11047,12 @@ function pointsPageMarkup({
     </li>`;
   }).join("");
   const leaderboardRows = leaderboard.map((person, index) => {
-    const currentPoints = Math.max(0, Number(person.currentPoints ?? person.points) || 0);
-    const personLifetime = Math.max(currentPoints, Number(person.lifetimePoints) || 0);
+    const personLifetime = Math.max(0, Number(person.lifetimePoints) || 0);
     const personLevel = pointLevel(personLifetime);
     return `<li class="point-rank ${person.mine ? "is-mine" : ""}">
       <span class="point-rank-number">${String(index + 1).padStart(2, "0")}</span>
       <span class="point-rank-copy"><b>${esc(person.name || "Student")}</b><small>Lv. ${personLevel.level} · ${esc(personLevel.label)}</small></span>
-      <span class="point-rank-score"><strong>${personLifetime}</strong><small>Balance ${currentPoints}</small></span>
+      <span class="point-rank-score"><strong>${personLifetime}</strong><small>Lifetime</small></span>
     </li>`;
   }).join("");
   return `<section class="points-workspace">
@@ -11046,8 +11135,11 @@ function rechargePageMarkup({
       <b>${esc(membershipStatus)}</b>
       <span>${subscription.source === "promo" || subscription.cancelAtPeriodEnd ? "Access through" : "Next renewal"} · ${esc(endLabel)}</span>
     </div>
-    <div class="membership-progress" role="progressbar" aria-label="Membership time remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${membershipProgress}">
-      <i style="width:${membershipProgress}%"></i>
+    <div class="membership-progress-row">
+      <div class="membership-progress${membershipProgress <= 20 ? " is-low" : membershipProgress <= 50 ? " is-mid" : ""}" role="progressbar" aria-label="Membership time remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${membershipProgress}" aria-valuetext="${esc(countdownLabel)}">
+        <i style="width:${membershipProgress}%"></i>
+      </div>
+      <small>${membershipProgress}% remaining</small>
     </div>
     <div class="membership-dates"><span>Started ${esc(startLabel)}</span><span>Ends ${esc(endLabel)}</span></div>
   </div>` : "";
