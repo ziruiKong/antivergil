@@ -36,7 +36,7 @@
     .sheet strong{border-bottom:1px solid #55462720;padding-bottom:5px;margin-bottom:5px}.sheet span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet i{margin-top:auto;align-self:flex-end;font-style:normal;opacity:.65}
     .sheet:before{content:"";position:absolute;top:-9px;left:31%;width:32%;height:19px;background:repeating-linear-gradient(102deg,#a79b7c15 0 1px,transparent 1px 3px),linear-gradient(#ded9c8bd,#e9e3cfcd);box-shadow:0 1px 2px #564e333b;transform:rotate(-7deg)}
 
-    section.paper{inset:0 auto auto 0;width:100%;z-index:1;background-color:#fff0af}.board:has(+section:not([hidden])){visibility:hidden}
+    section.paper{inset:0 auto auto 0;width:min(100%,330px);padding:13px;z-index:1;background-color:#fff0af}.board:has(+section:not([hidden])){visibility:hidden}
     @media(max-width:480px){.board{gap:7px}.sheet{aspect-ratio:1.15}}
   `;
   const board=document.createElement("div");
@@ -48,6 +48,7 @@
     .sheet{min-height:160px;font-size:clamp(15px,1.28vw,19px);overflow-wrap:anywhere}.sheet span{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}
     section.paper{background:linear-gradient(120deg,#ffffff45,transparent 80%),var(--paper,#ffefb1)}
     @media(max-width:940px){.board{grid-template-columns:1fr}}
+    section.paper form{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 0}section.paper form>:is(select,textarea,label){grid-column:1/-1}section.paper textarea{min-height:54px}section.paper h2{font-size:19px}section.paper form button:has(+button[hidden]){grid-column:1/-1}
     label{display:flex;align-items:center;gap:8px}
   `;
   // Keep interactions inside the notebook from dismissing its parent AI session.
