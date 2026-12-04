@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 394 188" preserveAspectRatio="none" shape-rendering="geometricPrecision">
+  <defs>
+    <pattern id="horizontalPerforation" width="12" height="6" patternUnits="userSpaceOnUse">
+      <rect width="12" height="6" fill="#fff"/>
+      <circle cx="6" cy="0" r="2.35" fill="#000"/>
+      <circle cx="6" cy="6" r="2.35" fill="#000"/>
+    </pattern>
+    <pattern id="verticalPerforation" width="6" height="12" patternUnits="userSpaceOnUse">
+      <rect width="6" height="12" fill="#fff"/>
+      <circle cx="0" cy="6" r="2.35" fill="#000"/>
+      <circle cx="6" cy="6" r="2.35" fill="#000"/>
+    </pattern>
+    <mask id="perforatedEdge" maskUnits="userSpaceOnUse" x="0" y="0" width="394" height="188">
+      <rect width="394" height="188" fill="#fff"/>
+      <rect width="394" height="6" fill="url(#horizontalPerforation)"/>
+      <rect y="182" width="394" height="6" fill="url(#horizontalPerforation)"/>
+      <rect width="6" height="188" fill="url(#verticalPerforation)"/>
+      <rect x="388" width="6" height="188" fill="url(#verticalPerforation)"/>
+    </mask>
+  </defs>
+  <rect width="394" height="188" fill="#fff" mask="url(#perforatedEdge)"/>
+</svg>

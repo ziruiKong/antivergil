@@ -12753,6 +12753,13 @@ body.join-page-open {
     margin: -22px -22px 0;
     padding: 10px 22px 0;
   }
+  :is(#course-list, #search-results, #validator-tickets) .course-card > .stamp-shape {
+    -webkit-mask: url("assets/course-ticket-perforation.svg?v=20261203-1") center / 100% 100% no-repeat !important;
+    mask: url("assets/course-ticket-perforation.svg?v=20261203-1") center / 100% 100% no-repeat !important;
+    -webkit-mask-composite: source-over !important;
+    mask-composite: add !important;
+    mask-mode: alpha;
+  }
 }
 
 :is(#course-list, #search-results, #validator-tickets) > .course-card,
@@ -20147,6 +20154,31 @@ body.auth-authenticated #my-page .my-membership-badge:focus-visible {
   background: #fff;
   outline: none;
 }
+body.auth-authenticated #my-page .my-restriction-chip[hidden] {
+  display: none;
+}
+body.auth-authenticated #my-page .my-restriction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 3px 7px;
+  border: 1px solid #d5b7b4;
+  border-radius: 4px;
+  background: #f5e9e7;
+  color: #7a3734;
+  font: 500 11px/1.2 var(--font);
+  white-space: nowrap;
+}
+body.auth-authenticated #my-page .my-restriction-chip > span {
+  color: #9b4a45;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+body.auth-authenticated #my-page .my-restriction-chip > b {
+  font-size: 10.5px;
+  font-weight: 650;
+}
 body.auth-authenticated #my-page .my-identity .my-name-row h1 {
   min-height: 0;
 }
@@ -26146,6 +26178,38 @@ body.auth-authenticated[data-view="points"] .points-summary.points-balance-only 
 body.auth-authenticated[data-view="points"] .points-summary.points-balance-only .points-balance-stat b {
   font-size: 30px;
   letter-spacing: -.035em;
+}
+
+body.auth-authenticated[data-view="points"] .points-policy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 20px 12px;
+  color: #62655d;
+  font: 500 9px/1.35 var(--font);
+}
+
+body.auth-authenticated[data-view="points"] .points-policy-row b {
+  color: var(--sa-ink);
+  font-weight: 650;
+}
+
+body.auth-authenticated[data-view="points"] .points-policy-warning {
+  max-width: 720px;
+  padding: 5px 8px;
+  border: 1px solid #d6c5b3;
+  border-radius: 5px;
+  background: #f1e9de;
+  color: #6c5138;
+}
+
+@media (max-width: 640px) {
+  body.auth-authenticated[data-view="points"] .points-policy-row {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-inline: 12px;
+  }
 }
 
 body.auth-authenticated[data-view="points"] .points-balance-summary {

@@ -323,6 +323,22 @@ export default async function schedule(request) {
         WHERE subject = ${id}
         ORDER BY created_at DESC, id DESC
         LIMIT 200`;
+      const [restriction] = await sql`SELECT uploads_muted_until AS "uploadsMutedUntil",
+          community_muted_until AS "communityMutedUntil",
+          points_muted_until AS "pointsMutedUntil", reason
+        FROM campus_account_restrictions
+        WHERE subject = ${id}
+          AND (
+            uploads_muted_until > now()
+            OR community_muted_until > now()
+            OR points_muted_until > now()
+          )`;
+      const [dailyPlaza] = await sql`SELECT COALESCE(SUM(delta), 0)::int AS points
+        FROM campus_point_events
+        WHERE subject = ${id}
+          AND reason IN ('plaza_post', 'plaza_reply')
+          AND delta > 0
+          AND created_at >= new_york_day_start()`;
       const [activeMembership] = await sql`SELECT provider, pack_id AS "packId",
           status,
           points_per_cycle AS "pointsPerCycle",
@@ -377,6 +393,9 @@ export default async function schedule(request) {
         lifetimePoints: Number(totals?.lifetimePoints) || Number(person?.points) || 0,
         eventCount: Number(totals?.eventCount) || 0,
         spentPoints: Number(totals?.spentPoints) || 0,
+        dailyPlazaPoints: Number(dailyPlaza?.points) || 0,
+        dailyPlazaCap: 5,
+        restriction: restriction || null,
         events,
         leaderboard,
         subscription: subscription || null,

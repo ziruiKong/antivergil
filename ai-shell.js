@@ -170,6 +170,7 @@
     official: null,
     usage: null,
     lastWebSearch: null,
+    lastModeration: null,
     dailyUsage: [],
     lastFocus: null,
     pinned: false,
@@ -2175,6 +2176,7 @@
   }
 
   async function moderateAttachments(attachments, officialRequestId = "") {
+    state.lastModeration = null;
     const verdictText = await requestChat(
       `${AI_RULES}
 You are the mandatory attachment safety gate for Antivergil.
@@ -2195,8 +2197,25 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     if (!match) throw new Error("The file safety check did not return a verifiable result.");
     const verdict = JSON.parse(match[0]);
     if (verdict.allowed !== true) {
-      const error = new Error(String(verdict.reason || "This attachment cannot be sent.").slice(0, 300));
+      const moderation = state.lastModeration;
+      const uploadsUntil = moderation?.restrictions?.uploadsMutedUntil;
+      const lift = uploadsUntil
+        ? new Date(uploadsUntil).toLocaleString("en-US", {
+            timeZone: "America/New_York",
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          })
+        : "";
+      const consequence = moderation?.restrictionActive
+        ? ` Uploads and community posting are paused until ${lift}; point earning resumes tomorrow.`
+        : moderation?.strikeCount
+          ? ` Warning ${moderation.strikeCount} of 3 within 24 hours.`
+          : "";
+      const error = new Error(`${String(verdict.reason || "This attachment cannot be sent.").slice(0, 300)}${consequence}`);
       error.code = "ATTACHMENT_BLOCKED";
+      error.moderation = moderation;
       throw error;
     }
   }
@@ -3866,6 +3885,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         };
       }
       if (result.web) state.lastWebSearch = result.web;
+      if (result.moderation) state.lastModeration = result.moderation;
       return String(result.text || "");
     }
     let response;

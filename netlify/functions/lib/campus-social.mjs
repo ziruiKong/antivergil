@@ -182,6 +182,20 @@ export async function campusSocial(request, send, sql, subject) {
   if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
   if (Number(request.headers.get("content-length")) > 2850000) return send({ error: "Request is too large." }, 413);
   const { action, code, groupId, members, term, latitude, longitude, body, data, name, mime, pinKind, targetId } = await request.json();
+  if (["message", "file", "schedule", "group-message"].includes(action)) {
+    const [restriction] = await sql`SELECT community_muted_until AS "communityMutedUntil", reason
+      FROM campus_account_restrictions
+      WHERE subject = ${subject} AND community_muted_until > now()`;
+    if (restriction) {
+      const lift = new Date(restriction.communityMutedUntil)
+        .toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      return send({
+        error: `Community posting is paused until ${lift}.`,
+        code: "COMMUNITY_MUTED",
+        restriction,
+      }, 423);
+    }
+  }
   if (action === "plaza-notifications-read") {
     await sql`UPDATE campus_plaza_notifications
       SET read_at = now()

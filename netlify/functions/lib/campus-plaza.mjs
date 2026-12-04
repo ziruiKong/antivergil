@@ -256,6 +256,21 @@ export async function campusPlaza(request, send, sql, subject) {
   if (Number(request.headers.get("content-length")) > 20000) return send({ error: "Post is too large." }, 413);
   const { action, topic, tags, title, body, course, courses, postId, commentId, value } = await request.json();
 
+  if (["post-create", "post-update", "comment-create"].includes(action)) {
+    const [restriction] = await sql`SELECT community_muted_until AS "communityMutedUntil", reason
+      FROM campus_account_restrictions
+      WHERE subject = ${subject} AND community_muted_until > now()`;
+    if (restriction) {
+      const lift = new Date(restriction.communityMutedUntil)
+        .toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      return send({
+        error: `Community posting is paused until ${lift}.`,
+        code: "COMMUNITY_MUTED",
+        restriction,
+      }, 423);
+    }
+  }
+
   if (action === "post-create") {
     const cleanTagValues = cleanTags(tags, topic);
     const cleanTitle = cleanText(title, 140);

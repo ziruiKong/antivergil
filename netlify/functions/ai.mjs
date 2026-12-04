@@ -3,6 +3,7 @@ import {
   createDecipheriv,
   createHash,
   randomBytes,
+  randomUUID,
 } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { extractPdfTextFromBase64, PdfTextError } from "./lib/pdf-text.mjs";
@@ -1048,6 +1049,22 @@ export default async function ai(request) {
     if (Number(request.headers.get("content-length")) > 6_800_000) return send({ error: "AI request is too large." }, 413);
     const body = await request.json();
     const action = ["chat", "page", "suggest", "moderate", "overview"].includes(body?.action) ? body.action : "chat";
+    if (action === "moderate") {
+      const [restriction] = await sql`SELECT uploads_muted_until AS "uploadsMutedUntil",
+          community_muted_until AS "communityMutedUntil",
+          points_muted_until AS "pointsMutedUntil", reason
+        FROM campus_account_restrictions
+        WHERE subject = ${subject} AND uploads_muted_until > now()`;
+      if (restriction) {
+        const lift = new Date(restriction.uploadsMutedUntil)
+          .toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+        return send({
+          error: `File uploads are paused until ${lift}.`,
+          code: "UPLOADS_MUTED",
+          restriction,
+        }, 423);
+      }
+    }
     let messages = cleanMessages(body?.messages);
     if (!messages.length || messages.at(-1)?.role !== "user") {
       return send({ error: "A user message is required." }, 400);
@@ -1173,6 +1190,35 @@ export default async function ai(request) {
       maxTokens,
       false,
     );
+    let moderation = null;
+    if (action === "moderate") {
+      let verdict = null;
+      try {
+        const match = String(result.text || "").match(/\{[\s\S]*\}/);
+        verdict = match ? JSON.parse(match[0]) : null;
+      } catch {}
+      if (verdict && verdict.allowed !== true) {
+        const sourceId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(body?.officialRequestId || ""))
+          ? String(body.officialRequestId)
+          : randomUUID();
+        const categories = Array.isArray(verdict.categories)
+          ? verdict.categories.map((category) => String(category || "").slice(0, 80)).filter(Boolean).slice(0, 20)
+          : [];
+        const [strike] = await sql`SELECT * FROM record_moderation_strike(
+          ${subject}, ${sourceId}::uuid,
+          ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(categories)}::jsonb))
+        )`;
+        moderation = {
+          strikeCount: Number(strike?.strike_count) || 0,
+          restrictionActive: strike?.restriction_active === true,
+          restrictions: {
+            uploadsMutedUntil: strike?.uploads_muted_until || null,
+            communityMutedUntil: strike?.community_muted_until || null,
+            pointsMutedUntil: strike?.points_muted_until || null,
+          },
+        };
+      }
+    }
     const inputTokens = Math.max(0, Math.min(10_000_000, result.usage.input));
     const outputTokens = Math.max(0, Math.min(10_000_000, result.usage.output));
     if (!useOfficial) {
@@ -1220,6 +1266,7 @@ export default async function ai(request) {
           costPoints: action === "chat" ? 1 : 0,
         },
       } : {}),
+      ...(moderation ? { moderation } : {}),
       web: webSearchMeta,
     });
   } catch (error) {

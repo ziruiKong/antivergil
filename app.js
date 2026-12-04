@@ -1828,6 +1828,12 @@ const COURSE_SEARCH_CONCEPTS = [
     expansions: ["artificial intelligence", "machine learning", "deep learning", "neural", "statistical learning"],
   },
   {
+    id: "integrated-circuits",
+    departmentCodes: ["ELEN", "ELEC", "EECS", "COMS"],
+    triggers: ["integrated circuits", "integrated circuit", "microelectronics", "semiconductor", "semiconductors", "vlsi", "digital circuits", "集成电路", "微电子", "半导体", "芯片", "电路设计"],
+    expansions: ["integrated circuit", "circuit", "circuits", "microelectronic", "semiconductor", "vlsi", "digital design", "hardware"],
+  },
+  {
     id: "computer-science",
     departmentCodes: ["COMS"],
     triggers: ["cs", "computer science", "computing", "software engineering", "计算机科学", "软件工程", "编程"],
@@ -2155,6 +2161,28 @@ function expandedCourseSearch(query) {
   return courseSearchPlan(query).terms;
 }
 
+function exactCourseCodeQuery(query) {
+  const compact = courseSearchText(query).replace(/\s+/g, "").toUpperCase();
+  return /^[A-Z]{2,10}\d{3,4}[A-Z]?$/.test(compact) ? compact : "";
+}
+
+function courseMatchReason(record, query) {
+  const exactCode = exactCourseCodeQuery(query);
+  const code = normCode(record.code).replace(/\s+/g, "");
+  if (exactCode && code === exactCode) return "Exact course code";
+  const focused = focusedCourseSearchQuery(query);
+  const title = courseSearchText(record.title);
+  if (focused && title.includes(focused)) return "Title match";
+  const plan = courseSearchPlan(query);
+  if (plan.departmentCodes.includes(String(record.deptCode || "").toUpperCase())) {
+    const topic = plan.domains[0] || plan.modifiers[0] || "";
+    return topic ? `Topic match · ${titleCaseLabel(topic.replace(/-/g, " "))}` : "Department match";
+  }
+  const instructor = courseSearchText(record.instructor || record.section?.instructor || "");
+  if (focused && instructor.includes(focused)) return "Instructor match";
+  return "";
+}
+
 function courseTextHasTerm(haystack, term) {
   if (!haystack || !term) return false;
   if (/[\p{Script=Han}]/u.test(term) || term.includes(" ")) return haystack.includes(term);
@@ -2174,12 +2202,21 @@ function scoreFuzzyCourse(record, terms, phrase, departmentCodes = []) {
   let titleHits = 0;
   let descriptionHits = 0;
   let strongMatch = false;
+  const compactPhrase = phrase.replace(/\s+/g, "");
+  const compactCode = code.replace(/\s+/g, "");
+  if (compactPhrase && compactCode === compactPhrase) {
+    score += 5000;
+    strongMatch = true;
+  } else if (compactPhrase && compactCode.includes(compactPhrase)) {
+    score += 900;
+    strongMatch = true;
+  }
   if (phrase && title.includes(phrase)) {
     score += 120;
     titleHits += 1;
     strongMatch = true;
   }
-  if (phrase && code.includes(phrase)) {
+  if (phrase && code.includes(phrase) && compactCode !== compactPhrase) {
     score += 140;
     strongMatch = true;
   }
@@ -2244,8 +2281,10 @@ function searchCourses(q) {
 function searchCoursesByFields({ course = "", department = "all", instructor = "" }) {
   const courseNeedle = normalizeSearchText(course);
   const instructorNeedle = normalizeSearchText(instructor);
+  const exactCode = exactCourseCodeQuery(course);
   const candidates = getSections().filter((item) => {
     if (department !== "all" && item.deptCode !== department) return false;
+    if (exactCode && normCode(item.code).replace(/\s+/g, "") !== exactCode) return false;
     const courseHay = normalizeSearchText([
       item.code,
       item.title,
@@ -2256,6 +2295,10 @@ function searchCoursesByFields({ course = "", department = "all", instructor = "
     if (instructorNeedle && !instructorNeedle.split(" ").every((token) => instructorHay.includes(token))) return false;
     return true;
   });
+  if (exactCode) {
+    return candidates.sort((left, right) =>
+      String(left.section?.classId || "").localeCompare(String(right.section?.classId || "")));
+  }
   return courseNeedle ? fuzzyCourseRanking(candidates, courseNeedle) : candidates;
 }
 
@@ -3311,7 +3354,9 @@ async function renderSearchResults() {
   const emptyMessage = aiAssisted
     ? ""
     : '<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>';
-  listEl.innerHTML = list.slice(0, limit).map((c) => cardHTML(c)).join("") || emptyMessage;
+  listEl.innerHTML = list.slice(0, limit)
+    .map((course) => cardHTML(course, { reason: courseMatchReason(course, q) }))
+    .join("") || emptyMessage;
   renderSearchOverview(q || instructor || department, list, revealResults);
 }
 
@@ -3618,11 +3663,19 @@ function bindCourseCommunity(host, course, section, files) {
     const message = error.status === 401 ? "Reconnect Google to use this section." : error.message;
     if (files) {
       const blocked = error.code === "FILE_BLOCKED";
-      if (blocked) {
+      const restricted = error.code === "UPLOADS_MUTED";
+      if (restricted) {
+        courseStatus(
+          "error",
+          "Uploads temporarily paused",
+          message,
+          "Uploads and community posting resume when the restriction lifts.",
+        );
+      } else if (blocked) {
         courseStatus(
           "error",
           "File not uploaded",
-          "This file conflicts with the Antivergil Community Guidelines and was not published.",
+          message,
           "",
           { href: "/guidelines/", label: "View Community Guidelines" },
         );
@@ -7979,33 +8032,46 @@ function historicalCourseScore(entry, query) {
 async function aiSearchCatalog({ query = "", limit = 10, term = "all" } = {}) {
   const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
   const max = Math.max(1, Math.min(20, Number(limit) || 10));
+  const exactCode = exactCourseCodeQuery(query);
+  const plan = courseSearchPlan(query);
   const resolvedTerm = await resolveAiCatalogTerm(term);
   if (resolvedTerm) {
     const courses = await aiCatalogRowsForTerm(resolvedTerm);
-    return courses
-      .filter((course) => profileAllowsCourse(course.code))
-      .filter((course) => {
-        if (!words.length) return true;
-        const haystack = `${course.code} ${course.title} ${course.instructor} ${course.dept} ${course.desc}`.toLowerCase();
-        return words.every((word) => haystack.includes(word));
-      })
+    const eligible = courses.filter((course) => profileAllowsCourse(course.code));
+    const matches = exactCode
+      ? eligible.filter((course) => normCode(course.code).replace(/\s+/g, "") === exactCode)
+      : fuzzyCourseRanking(eligible, query);
+    return matches
       .slice(0, max)
       .map((course) => ({ ...aiCourseSummary(course), term: resolvedTerm }));
   }
   if (state.school !== "columbia") {
-    return state.courses
-      .filter((course) => profileAllowsCourse(course.code))
-      .filter((course) => {
-        if (!words.length) return true;
-        const haystack = `${course.code} ${course.title} ${course.instructor} ${course.dept} ${course.desc}`.toLowerCase();
-        return words.every((word) => haystack.includes(word));
-      })
+    const eligible = state.courses.filter((course) => profileAllowsCourse(course.code));
+    const matches = exactCode
+      ? eligible.filter((course) => normCode(course.code).replace(/\s+/g, "") === exactCode)
+      : fuzzyCourseRanking(eligible, query);
+    return matches
       .slice(0, max)
       .map((course) => ({ ...aiCourseSummary(course), term: state.term }));
   }
   const index = await loadCourseHistoryIndex();
+  if (exactCode) {
+    return index.courses
+      .filter((entry) => normalizedEligibilityText(entry[0]) === exactCode)
+      .slice(0, max)
+      .map((entry) => historicalCourseSummary(entry, index));
+  }
   return index.courses
-    .map((entry) => ({ entry, score: historicalCourseScore(entry, query) }))
+    .map((entry) => {
+      const direct = historicalCourseScore(entry, query);
+      const haystack = `${entry[0]} ${entry[1]} ${entry[3]}`.toLowerCase();
+      const topicHits = plan.terms.filter((item) => courseTextHasTerm(haystack, item)).length;
+      const departmentHit = plan.departmentCodes.includes(String(entry[2] || "").toUpperCase());
+      return {
+        entry,
+        score: Math.max(direct, topicHits ? 120 + topicHits * 24 + (departmentHit ? 55 : 0) : -1),
+      };
+    })
     .filter(({ score }) => score >= 0)
     .sort((left, right) => right.score - left.score || left.entry[0].localeCompare(right.entry[0]))
     .slice(0, max)
@@ -10134,6 +10200,7 @@ function bindAcademicRecordPanel(host) {
 }
 
 let profileMembershipState = null;
+let profileRestrictionState = null;
 
 function profileMembershipMarkup(subscription) {
   if (!subscription) return "";
@@ -10193,6 +10260,34 @@ function applyProfileMembership(subscription) {
   });
 }
 
+function applyProfileRestriction(restriction) {
+  profileRestrictionState = restriction || null;
+  const root = document.querySelector("[data-profile-restriction]");
+  if (!root) return;
+  const dates = [
+    restriction?.uploadsMutedUntil,
+    restriction?.communityMutedUntil,
+    restriction?.pointsMutedUntil,
+  ].map((value) => value ? new Date(value).getTime() : 0)
+    .filter((value) => Number.isFinite(value) && value > Date.now())
+    .sort((a, b) => b - a);
+  if (!dates.length) {
+    root.hidden = true;
+    root.innerHTML = "";
+    return;
+  }
+  const lift = new Date(dates[0]).toLocaleString("en-US", {
+    timeZone: "America/New_York",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  root.hidden = false;
+  root.title = `${restriction.reason || "Community Guidelines restriction"} · Lifts ${lift}`;
+  root.innerHTML = `<span>Restricted</span><b>Lifts ${esc(lift)}</b>`;
+}
+
 function renderMyPage() {
   const host = $("#my-page");
   const friendsPanel = $("#campus-friends");
@@ -10250,6 +10345,7 @@ function renderMyPage() {
           </div>
           <div class="my-identity-meta">
             <span class="my-membership-field" data-profile-membership hidden></span>
+            <span class="my-restriction-chip" data-profile-restriction hidden></span>
             <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
             ${profile ? `<span class="my-identity-field my-stage-field"><span>Stage</span><b>${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")}</b></span>` : ""}
             <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
@@ -10310,6 +10406,7 @@ function renderMyPage() {
   host.dataset.pointLevel = level.id;
   syncProfileRecord();
   applyProfileMembership(profileMembershipState);
+  applyProfileRestriction(profileRestrictionState);
   host.querySelector("[data-open-avatar-builder]")?.addEventListener("click", () => openAvatarBuilder());
   host.querySelector("[data-edit-display-name]")?.addEventListener("click", openDisplayNameEditor);
   host.querySelector("[data-copy-profile-friend-code]")?.addEventListener("click", async (event) => {
@@ -10903,6 +11000,7 @@ async function refreshProfilePoints() {
     if (requestId === profilePointsRequest) {
       applyProfilePoints(result?.points, result?.lifetimePoints);
       applyProfileMembership(result?.subscription);
+      applyProfileRestriction(result?.restriction);
     }
   } catch {
     if (requestId === profilePointsRequest) {
@@ -11083,12 +11181,33 @@ function pointsPageMarkup({
   leaderboard = [],
   permanentPoints = null,
   membershipPoints = null,
+  dailyPlazaPoints = 0,
+  dailyPlazaCap = 5,
+  restriction = null,
   error = "",
   loading = false,
   synced = true,
 }) {
   const permanent = Math.max(0, Number(permanentPoints) || 0);
   const membership = Math.max(0, Number(membershipPoints) || 0);
+  const plazaToday = Math.max(0, Number(dailyPlazaPoints) || 0);
+  const plazaCap = Math.max(1, Number(dailyPlazaCap) || 5);
+  const restrictionUntil = restriction
+    ? [restriction.uploadsMutedUntil, restriction.communityMutedUntil, restriction.pointsMutedUntil]
+      .filter(Boolean)
+      .map((value) => new Date(value).getTime())
+      .filter((value) => Number.isFinite(value) && value > Date.now())
+      .sort((a, b) => b - a)[0]
+    : 0;
+  const restrictionLabel = restrictionUntil
+    ? new Date(restrictionUntil).toLocaleString("en-US", {
+        timeZone: "America/New_York",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "";
   const rows = events.map((event) => {
     const delta = Number(event.delta) || 0;
     const date = new Date(event.createdAt);
@@ -11132,6 +11251,10 @@ function pointsPageMarkup({
       <div class="points-balance-stat" aria-label="${membership} membership points">
         <span>Membership points</span><b>${membership}</b>
       </div>
+    </div>
+    <div class="points-policy-row">
+      <span>Plaza points today <b>${plazaToday} / ${plazaCap}</b>${plazaToday >= plazaCap ? " · Daily cap reached" : ""}</span>
+      ${restrictionLabel ? `<span class="points-policy-warning"><b>Account limited</b> Uploads and community posting are paused until ${esc(restrictionLabel)}. Point earning resumes tomorrow.</span>` : ""}
     </div>
     <div class="points-content">
       <section class="points-activity">
@@ -11225,6 +11348,9 @@ async function renderPointsPage() {
       lifetimePoints: Math.max(0, Number(result.lifetimePoints) || 0),
       permanentPoints: Math.max(0, Number(result.permanentPoints) || 0),
       membershipPoints: Math.max(0, Number(result.membershipPoints) || 0),
+      dailyPlazaPoints: Math.max(0, Number(result.dailyPlazaPoints) || 0),
+      dailyPlazaCap: Math.max(1, Number(result.dailyPlazaCap) || 5),
+      restriction: result.restriction || null,
       eventCount: Number(result.eventCount) || 0,
       spentPoints: Number(result.spentPoints) || 0,
       events: Array.isArray(result.events) ? result.events : [],
@@ -11771,6 +11897,7 @@ function searchSuggestions(query) {
   const focused = focusedCourseSearchQuery(query);
   const qTokens = focused.split(" ").filter(Boolean);
   const qCompact = focused.replace(/\s+/g, "");
+  const exactCode = exactCourseCodeQuery(query);
   const expandedTerms = expandedCourseSearch(query);
   const sections = getSections();
   const courses = new Map();
@@ -11812,7 +11939,10 @@ function searchSuggestions(query) {
     const words = hay.split(" ").filter(Boolean);
     const codeCompact = codeN.replace(/\s+/g, "");
     let score = -1;
-    if (codeN.startsWith(focused) || codeCompact.startsWith(qCompact)) score = 0;
+    if (exactCode) {
+      if (codeCompact !== exactCode) continue;
+      score = 0;
+    } else if (codeN.startsWith(focused) || codeCompact.startsWith(qCompact)) score = 0;
     else if (codeN.includes(focused) || codeCompact.includes(qCompact)) score = 1;
     else if (titleN.startsWith(focused)) score = 2;
     else if (titleN.includes(focused)) score = 3;
@@ -11822,10 +11952,17 @@ function searchSuggestions(query) {
       || courseTextHasTerm(deptN, term)
       || courseTextHasTerm(instructorN, term)
       || fuzzyWordMatch(term, titleN))) score = 4;
-    if (score >= 0) courseOut.push({ type: "course", label: info.code, sub: info.title, value: info.code, sectionId: info.sectionId, score });
+    if (score >= 0) courseOut.push({
+      type: "course",
+      label: info.code,
+      sub: exactCode ? `${info.title} · Exact course code` : info.title,
+      value: info.code,
+      sectionId: info.sectionId,
+      score,
+    });
   }
   const departmentOut = [];
-  for (const dept of departments.values()) {
+  for (const dept of exactCode ? [] : departments.values()) {
     const deptN = normalizeSearchText(`${dept.code} ${dept.name}`);
     const deptWords = deptN.split(" ").filter(Boolean);
     if (deptN.includes(q)
@@ -11841,7 +11978,7 @@ function searchSuggestions(query) {
     }
   }
   const instructorOut = [];
-  for (const instructor of instructors.values()) {
+  for (const instructor of exactCode ? [] : instructors.values()) {
     const instN = normalizeSearchText(instructor.name);
     const instWords = instN.split(" ").filter(Boolean);
     if (instN.includes(q) || qTokens.every((t) => tokenMatches(t, instN, instWords))) {

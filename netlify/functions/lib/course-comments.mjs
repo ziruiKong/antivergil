@@ -45,10 +45,13 @@ async function reviewCoursePdf(request, name, content) {
   });
   const result = await response.json().catch(() => null);
   if (!response.ok) {
-    throw moderationFailure(
+    const error = moderationFailure(
       result?.error || "The official file safety review could not complete. The file was not uploaded.",
-      "FILE_REVIEW_UNAVAILABLE",
+      result?.code || "FILE_REVIEW_UNAVAILABLE",
     );
+    error.status = response.status;
+    error.restriction = result?.restriction || null;
+    throw error;
   }
 
   const match = String(result?.text || "").match(/\{[\s\S]*\}/);
@@ -74,9 +77,17 @@ async function reviewCoursePdf(request, name, content) {
       categories: blocked.slice(0, 8),
       reviewedCharacters: Number(verdict?.reviewedCharacters) || 0,
     });
-    const error = new Error("This file conflicts with the Antivergil Community Guidelines and was not uploaded.");
+    const restriction = result?.moderation?.restrictions || result?.moderation || null;
+    const lift = result?.moderation?.restrictions?.uploadsMutedUntil;
+    const liftLabel = lift
+      ? new Date(lift).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+      : "";
+    const error = new Error(
+      `This file conflicts with the Antivergil Community Guidelines and was not uploaded.${liftLabel ? ` Uploads and community posting are paused until ${liftLabel}.` : ""}`,
+    );
     error.status = 422;
     error.code = "FILE_BLOCKED";
+    error.restriction = restriction;
     throw error;
   }
 }
@@ -99,6 +110,18 @@ export async function courseComments(request, send, sql, subject) {
     return send({ deleted: true });
   }
   if (request.method !== "PUT") return send({ error: "Method not allowed." }, 405);
+  const [communityRestriction] = await sql`SELECT community_muted_until AS "communityMutedUntil", reason
+    FROM campus_account_restrictions
+    WHERE subject = ${subject} AND community_muted_until > now()`;
+  if (communityRestriction) {
+    const lift = new Date(communityRestriction.communityMutedUntil)
+      .toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return send({
+      error: `Community posting is paused until ${lift}.`,
+      code: "COMMUNITY_MUTED",
+      restriction: communityRestriction,
+    }, 423);
+  }
   if (Number(request.headers.get("content-length")) > 12000) return send({ error: "Comment is too long." }, 413);
   const { body, rating } = await request.json();
   const comment = typeof body === "string" ? body.trim() : "";
@@ -167,6 +190,20 @@ async function courseFiles(request, send, sql, subject, course, id) {
   }
   if (request.method !== "PUT" || id) return send({ error: "Method not allowed." }, 405);
   if (Number(request.headers.get("content-length")) > 1400000) return send({ error: "PDF exceeds 1 MB." }, 413);
+  const [restriction] = await sql`SELECT uploads_muted_until AS "uploadsMutedUntil",
+      community_muted_until AS "communityMutedUntil",
+      points_muted_until AS "pointsMutedUntil", reason
+    FROM campus_account_restrictions
+    WHERE subject = ${subject} AND uploads_muted_until > now()`;
+  if (restriction) {
+    const lift = new Date(restriction.uploadsMutedUntil)
+      .toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return send({
+      error: `File uploads are paused until ${lift}.`,
+      code: "UPLOADS_MUTED",
+      restriction,
+    }, 423);
+  }
   const { name, content } = await request.json();
   if (typeof name !== "string" || !/\.pdf$/i.test(name) || name.length > 150 || /[\\/\x00-\x1f]/.test(name) ||
     typeof content !== "string" || content.length > 1398104 || !/^[a-z0-9+/]+={0,2}$/i.test(content)) {
@@ -197,12 +234,20 @@ async function courseFiles(request, send, sql, subject, course, id) {
       RETURNING id
     ), adjusted AS (
       UPDATE campus_people person SET points = person.points + 1
-      FROM inserted WHERE person.subject = inserted.subject
+      FROM inserted
+      JOIN recorded ON recorded.id = inserted.id
+      WHERE person.subject = inserted.subject
       RETURNING person.points
     )
-    SELECT inserted.id, adjusted.points
-    FROM inserted CROSS JOIN adjusted CROSS JOIN recorded`;
+    SELECT inserted.id,
+      COALESCE(
+        (SELECT points FROM adjusted),
+        (SELECT points FROM campus_people WHERE subject = ${subject}),
+        0
+      ) AS points,
+      EXISTS(SELECT 1 FROM recorded) AS awarded
+    FROM inserted`;
   return saved
-    ? send({ id: saved.id, points: Number(saved.points) || 0, awarded: 1 })
+    ? send({ id: saved.id, points: Number(saved.points) || 0, awarded: Boolean(saved.awarded) })
     : send({ error: "Reconnect Google or remove a file before adding another. Limit: 5 PDFs per course." }, 409);
 }
