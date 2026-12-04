@@ -48,9 +48,9 @@
   host.style.cssText="";
   const placement=document.head.appendChild(document.createElement("style"));
   placement.textContent=`
-    #private-paper-board{display:none;position:fixed;z-index:10001;left:max(3px,env(safe-area-inset-left));top:clamp(60px,9vh,92px);width:min(45vw,620px)}
+    #private-paper-board{display:none;position:fixed;z-index:10001;left:max(3px,env(safe-area-inset-left));top:0;bottom:0;width:min(45vw,620px)}
     body:has(#av-ai-panel:not([hidden]):not(.is-hover-only):not(.is-settings-only)) #private-paper-board{display:block}
-    @media(max-width:760px){#private-paper-board{top:56px;width:min(60vw,360px)}}
+    @media(max-width:760px){#private-paper-board{width:min(60vw,360px)}}
   `;
   const skin=root.appendChild(document.createElement("style"));
   skin.textContent=`
@@ -66,7 +66,8 @@
   board.className="board";
   $("section").before(board);
   skin.textContent += `
-    .board{padding:12px 9px 18px;max-height:65dvh;overflow:auto;align-items:start;gap:22px 12px}
+    .board{padding:12px 9px 18px;height:100%;scrollbar-width:none;overflow:auto;align-content:start;align-items:start;gap:22px 12px}
+    .board::-webkit-scrollbar{display:none}
     .board>.add{grid-column:1/-1;justify-self:start;border:1px solid #aca58d;border-radius:18px;background:#fffaf0;padding:7px 16px}
     .sheet{min-height:160px;font-size:clamp(15px,1.28vw,19px);overflow-wrap:anywhere}.sheet span{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}
     section.paper{background:linear-gradient(120deg,#ffffff45,transparent 80%),var(--paper,#ffefb1)}

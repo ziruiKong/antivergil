@@ -2434,3 +2434,6 @@ html[data-av-ai-theme="on"] .search-suggest {
 
 #antivergil-ai .av-ai-composer:has([data-ai-menu-button]){grid-template-columns:auto minmax(0,1fr) auto auto;overflow:visible}
 #antivergil-ai .av-ai-composer>.av-ai-menu-popover{position:absolute;inset:auto 8px calc(100% + 7px) auto;z-index:30}
+
+#antivergil-ai .av-ai-panel:not(.is-history-only,.is-settings-only,.is-hover-only) .av-ai-head{display:none}
+#antivergil-ai .av-ai-composer:has([data-ai-dismiss]){grid-template-columns:auto minmax(0,1fr) auto auto auto}
