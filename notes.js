@@ -50,6 +50,24 @@
     @media(max-width:940px){.board{grid-template-columns:1fr}}
     label{display:flex;align-items:center;gap:8px}
   `;
+  // Keep interactions inside the notebook from dismissing its parent AI session.
+  for (const type of ["click", "keydown"]) {
+    root.addEventListener(type, event => event.stopPropagation());
+  }
+  skin.textContent += `
+    .sheet::before, section.paper::before {
+      content:""; position:absolute; pointer-events:none;
+      width:clamp(78px,34%,136px); height:23px; top:-12px; left:50%;
+      transform:translateX(-50%) rotate(-4deg);
+      background:
+        linear-gradient(108deg,transparent 29%,#fff8 30%,transparent 32%),
+        repeating-linear-gradient(8deg,#99856318 0 .7px,transparent .9px 3px),
+        linear-gradient(177deg,#f1e8cebf,#d7c8a48a 64%,#eee1bece);
+      box-shadow:inset 0 1px #fff9,inset 0 -1px #897a544a;
+      clip-path:polygon(1% 1%,99% 0,98% 17%,100% 32%,98% 50%,100% 68%,98% 83%,99% 100%,0 98%,2% 78%,0 62%,2% 46%,0 29%,2% 14%);
+    }
+    .sheet:nth-of-type(odd)::before{transform:translateX(-50%) rotate(3deg)}
+  `;
   const form=$("form");
   const label=document.createElement("label");
   label.textContent="Paper color";
