@@ -11119,29 +11119,24 @@ function rechargePageMarkup({
     : subscription?.source === "promo" || subscription?.cancelAtPeriodEnd
       ? countdownLabel
       : `Renews in ${countdownLabel.replace(" left", "")}`;
-  const startLabel = Number.isNaN(membershipStart)
-    ? ""
-    : new Date(membershipStart).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const endLabel = Number.isNaN(membershipEnd)
     ? ""
     : new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const membershipEndCopy = subscription?.source === "promo" || subscription?.cancelAtPeriodEnd
+    ? `Ends ${endLabel}`
+    : `Renews ${endLabel}`;
   const membershipNotice = subscription ? `<div class="recharge-membership">
     <div class="membership-card-top">
       <span class="membership-mark">MEMBER</span>
-      <span>${esc(membershipKind)}</span>
+      <span class="membership-summary-copy"><span>${esc(membershipKind)}</span><b>${esc(membershipStatus)}</b></span>
       ${subscription.source === "promo" ? "" : '<button type="button" data-manage-subscription>Manage</button>'}
-    </div>
-    <div class="membership-countdown">
-      <b>${esc(membershipStatus)}</b>
-      <span>${subscription.source === "promo" || subscription.cancelAtPeriodEnd ? "Access through" : "Next renewal"} · ${esc(endLabel)}</span>
     </div>
     <div class="membership-progress-row">
       <div class="membership-progress${membershipProgress <= 20 ? " is-low" : membershipProgress <= 50 ? " is-mid" : ""}" role="progressbar" aria-label="Membership time remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${membershipProgress}" aria-valuetext="${esc(countdownLabel)}">
         <i style="width:${membershipProgress}%"></i>
       </div>
-      <small>${membershipProgress}% remaining</small>
+      <small>${esc(membershipEndCopy)} · ${membershipProgress}%</small>
     </div>
-    <div class="membership-dates"><span>Started ${esc(startLabel)}</span><span>Ends ${esc(endLabel)}</span></div>
   </div>` : "";
   return `<section class="recharge-workspace pricing-page">
     ${membershipNotice}
