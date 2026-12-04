@@ -91,7 +91,7 @@
     .board>.add{position:relative;width:36px;height:31px;padding:0;border:0;border-radius:1px 2px 6px 1px;background:linear-gradient(120deg,#fff7ce,#fae8a2);box-shadow:1px 3px 4px #57431340;font:21px/1 Georgia}
     .board>.add::before{content:"";position:absolute;top:-4px;left:9px;width:18px;height:8px;background:#ddd4b9ba;transform:rotate(-6deg)}
     .sheet{touch-action:none;user-select:none;cursor:grab}.sheet:active{cursor:grabbing}
-    .sheet.placed{position:fixed;width:min(275px,44vw);max-height:92dvh;left:calc(var(--nx) * (50vw - min(275px,44vw)));top:clamp(12px,calc(var(--ny) * 100dvh - var(--ny) * var(--height)),calc(100dvh - var(--height)));z-index:1}
+    .sheet.placed{position:fixed;width:min(275px,44vw);max-height:92dvh;left:calc(var(--nx) * (50vw - min(275px,44vw)));top:calc(12px + var(--ny) * (100dvh - 12px));transform:translateY(calc(var(--ny) * -100%));z-index:1}
     .board>.add{z-index:2}
   `;
   function enableDragging(sheet,note){
@@ -116,7 +116,7 @@
       moved=true;
       sheet.classList.add("placed");
       const clamp=n=>Math.max(0,Math.min(1,n));
-      place(clamp((e.clientX-start.dx)/Math.max(1,innerWidth/2-sheet.offsetWidth)),clamp((e.clientY-start.dy)/Math.max(1,innerHeight-sheet.offsetHeight)));
+      place(clamp((e.clientX-start.dx)/Math.max(1,innerWidth/2-sheet.offsetWidth)),clamp((e.clientY-start.dy-12)/Math.max(1,innerHeight-sheet.offsetHeight-12)));
     };
     sheet.onpointerup=()=>{
       if(start && moved){note.position={x:Number(sheet.style.getPropertyValue("--nx")),y:Number(sheet.style.getPropertyValue("--ny"))};persist()}
