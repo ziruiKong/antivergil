@@ -20109,69 +20109,50 @@ body.auth-authenticated #my-page .my-name-row {
   min-height: 48px;
   flex-wrap: wrap;
 }
-body.auth-authenticated #my-page .my-membership-status {
-  display: grid;
-  gap: 5px;
-  width: min(560px, 100%);
-  margin-top: 7px;
-  padding: 6px 8px 7px;
-  border: 1px solid var(--my-border);
-  border-radius: 6px;
-  background: var(--my-inset);
-}
-body.auth-authenticated #my-page .my-membership-status[hidden] {
+body.auth-authenticated #my-page .my-membership-field[hidden] {
   display: none;
 }
-body.auth-authenticated #my-page .my-membership-head,
-body.auth-authenticated #my-page .my-membership-progress-row {
-  display: grid;
+body.auth-authenticated #my-page .my-membership-badge {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-}
-body.auth-authenticated #my-page .my-membership-head {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-}
-body.auth-authenticated #my-page .my-membership-head > span {
-  color: var(--sa-ink-2);
-  font: 550 9px/1.2 var(--font);
-  letter-spacing: .015em;
-}
-body.auth-authenticated #my-page .my-membership-head > b {
-  color: var(--sa-ink);
-  font: 650 12px/1.1 var(--font);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-body.auth-authenticated #my-page .my-membership-head > button {
-  min-height: 22px;
-  padding: 0 7px;
+  gap: 6px;
+  min-height: 24px;
+  padding: 3px 8px 5px;
+  overflow: hidden;
   border: 1px solid var(--my-border);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .6);
+  border-radius: 4px;
+  background: var(--my-inset);
   color: var(--sa-ink);
-  font: 600 8px/1 var(--font);
+  font: 500 11px/1.2 var(--font);
+  white-space: nowrap;
   cursor: pointer;
 }
-body.auth-authenticated #my-page .my-membership-progress-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-body.auth-authenticated #my-page .my-membership-progress {
-  height: 5px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #deddd7;
-}
-body.auth-authenticated #my-page .my-membership-progress i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
+body.auth-authenticated #my-page .my-membership-badge::after {
+  position: absolute;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  width: var(--membership-progress, 0%);
+  height: 2px;
   background: #777970;
+  content: "";
 }
-body.auth-authenticated #my-page .my-membership-progress-row > small {
+body.auth-authenticated #my-page .my-membership-badge > span {
   color: var(--sa-ink-2);
-  font: 550 8px/1 var(--font);
+  font-size: 10px;
+  font-weight: 500;
+}
+body.auth-authenticated #my-page .my-membership-badge > b {
+  color: var(--sa-ink);
+  font-size: 10.5px;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+}
+body.auth-authenticated #my-page .my-membership-badge:hover,
+body.auth-authenticated #my-page .my-membership-badge:focus-visible {
+  background: #fff;
+  outline: none;
 }
 body.auth-authenticated #my-page .my-identity .my-name-row h1 {
   min-height: 0;

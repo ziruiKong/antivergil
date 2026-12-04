@@ -10161,15 +10161,9 @@ function profileMembershipMarkup(subscription) {
     : new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const dateCopy = `${subscription.source === "promo" || subscription.cancelAtPeriodEnd ? "Ends" : "Renews"} ${date}`;
   const kind = subscription.source === "promo" ? "Supporter · 7-day" : "Supporter · Monthly";
-  return `<div class="my-membership-head">
-    <span>${esc(kind)}</span>
-    <b>${esc(status)}</b>
-    ${subscription.source === "promo" ? "" : '<button type="button" data-profile-manage-subscription>Manage</button>'}
-  </div>
-  <div class="my-membership-progress-row">
-    <div class="my-membership-progress" role="progressbar" aria-label="Membership time remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-valuetext="${esc(countdown)}"><i style="width:${progress}%"></i></div>
-    <small>${esc(dateCopy)} · ${progress}%</small>
-  </div>`;
+  return `<button class="my-membership-badge" type="button" data-profile-membership-action data-membership-source="${subscription.source === "promo" ? "promo" : "stripe"}" style="--membership-progress:${progress}%" title="${esc(kind)} · ${esc(dateCopy)} · ${progress}% remaining" aria-label="${subscription.source === "promo" ? "Membership status" : "Manage membership"}: ${esc(status)}">
+    <span>Supporter</span><b>${esc(status)}</b>
+  </button>`;
 }
 
 function applyProfileMembership(subscription) {
@@ -10179,20 +10173,21 @@ function applyProfileMembership(subscription) {
   const markup = profileMembershipMarkup(profileMembershipState);
   root.hidden = !markup;
   root.innerHTML = markup;
-  const manageButton = root.querySelector("[data-profile-manage-subscription]");
-  manageButton?.addEventListener("click", async () => {
+  const action = root.querySelector("[data-profile-membership-action]");
+  action?.addEventListener("click", async () => {
+    if (action.dataset.membershipSource === "promo") {
+      location.assign("/points/add/");
+      return;
+    }
     const cloud = window.AntivergilScheduleCloud;
     if (!cloud?.billing || !authUser) return;
-    const original = manageButton.textContent;
-    manageButton.disabled = true;
-    manageButton.textContent = "Opening…";
+    action.disabled = true;
     try {
       const result = await cloud.billing(authUser, { action: "portal" });
       if (!result?.url) throw new Error("Membership management is unavailable.");
       location.assign(result.url);
     } catch (error) {
-      manageButton.disabled = false;
-      manageButton.textContent = original;
+      action.disabled = false;
       toast(error.message || "Membership management is unavailable.");
     }
   });
@@ -10252,9 +10247,9 @@ function renderMyPage() {
               ${profile ? `<a class="my-major-chip" href="/onboarding/?edit=1" title="${esc(majorFullLabel)}" aria-label="Edit major: ${esc(majorFullLabel)}">${esc(majorShortLabel)}</a>` : ""}
               <span class="my-level-icon" data-profile-level title="Level ${level.level} · ${esc(level.label)}"><span>Lv.${level.level}</span></span>
             </div>
-            <div class="my-membership-status" data-profile-membership hidden></div>
           </div>
           <div class="my-identity-meta">
+            <span class="my-membership-field" data-profile-membership hidden></span>
             <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
             ${profile ? `<span class="my-identity-field my-stage-field"><span>Stage</span><b>${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")}</b></span>` : ""}
             <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
