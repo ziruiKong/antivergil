@@ -195,5 +195,26 @@
     board.querySelector(".sheet")?.focus({preventScroll:true});
     queueMicrotask(exchange);
   };
+  function createNote({text,target="",color="#ffefb1"}={}){
+    if(!account || account!==owner())throw new Error("Sign in to save a private note.");
+    const content=String(text||"").trim().slice(0,8000);
+    if(!content)throw new Error("The note needs some text.");
+    const allowed=new Set(["#ffefb1","#f8d8d1","#e6efc3","#d5e6ef","#e7ddf3","#ffddbd"]);
+    const note={id:crypto.randomUUID(),text:content,target:String(target||"").trim().slice(0,1200),color:allowed.has(String(color).toLowerCase())?String(color).toLowerCase():"#ffefb1"};
+    data={...data,notes:[note,...data.notes],outbox:{...data.outbox,[note.id]:{id:note.id,type:"save",note}}};
+    try{persist()}catch{throw new Error("This browser could not save the note.");}
+    render();
+    queueMicrotask(exchange);
+    return "Created a private note on the left"+(note.target?" labeled "+note.target:"")+".";
+  }
+  window.AntivergilNotes={create:createNote};
+  window.AntivergilAI?.registerTool("create_note",{
+    description:"Create a private sticky note on the left side of the page. Use when the user asks to remember, write down, or make a note. Notes stay private to the signed-in author. Optional target can label a course, section, or Plaza thread. Optional color must be one of #ffefb1, #f8d8d1, #e6efc3, #d5e6ef, #e7ddf3, #ffddbd.",
+    input:{type:"object",properties:{
+      text:{type:"string",maxLength:8000,description:"The note content"},
+      target:{type:"string",maxLength:1200,description:"Optional user-specified course, section or Plaza thread label"},
+      color:{type:"string",enum:["#ffefb1","#f8d8d1","#e6efc3","#d5e6ef","#e7ddf3","#ffddbd"]}
+    },required:["text"]}
+  },createNote);
   addEventListener("storage",e=>{if(!e.key||e.key==="cu-auth-user")sync();else if(e.key==="private-notes:"+account && e.newValue){const updated=JSON.parse(e.newValue);data.notes=updated.notes;data.outbox=updated.outbox;render()}});setInterval(()=>{if(owner()!==account)sync()},500);sync();exchange();
 })();
