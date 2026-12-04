@@ -20109,6 +20109,70 @@ body.auth-authenticated #my-page .my-name-row {
   min-height: 48px;
   flex-wrap: wrap;
 }
+body.auth-authenticated #my-page .my-membership-status {
+  display: grid;
+  gap: 5px;
+  width: min(560px, 100%);
+  margin-top: 7px;
+  padding: 6px 8px 7px;
+  border: 1px solid var(--my-border);
+  border-radius: 6px;
+  background: var(--my-inset);
+}
+body.auth-authenticated #my-page .my-membership-status[hidden] {
+  display: none;
+}
+body.auth-authenticated #my-page .my-membership-head,
+body.auth-authenticated #my-page .my-membership-progress-row {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+}
+body.auth-authenticated #my-page .my-membership-head {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+body.auth-authenticated #my-page .my-membership-head > span {
+  color: var(--sa-ink-2);
+  font: 550 9px/1.2 var(--font);
+  letter-spacing: .015em;
+}
+body.auth-authenticated #my-page .my-membership-head > b {
+  color: var(--sa-ink);
+  font: 650 12px/1.1 var(--font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body.auth-authenticated #my-page .my-membership-head > button {
+  min-height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--my-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .6);
+  color: var(--sa-ink);
+  font: 600 8px/1 var(--font);
+  cursor: pointer;
+}
+body.auth-authenticated #my-page .my-membership-progress-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+body.auth-authenticated #my-page .my-membership-progress {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #deddd7;
+}
+body.auth-authenticated #my-page .my-membership-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #777970;
+}
+body.auth-authenticated #my-page .my-membership-progress-row > small {
+  color: var(--sa-ink-2);
+  font: 550 8px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 body.auth-authenticated #my-page .my-identity .my-name-row h1 {
   min-height: 0;
 }

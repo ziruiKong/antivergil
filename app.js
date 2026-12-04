@@ -10133,6 +10133,71 @@ function bindAcademicRecordPanel(host) {
   });
 }
 
+let profileMembershipState = null;
+
+function profileMembershipMarkup(subscription) {
+  if (!subscription) return "";
+  const membershipEnd = new Date(subscription.currentPeriodEnd || "").getTime();
+  const membershipStart = new Date(
+    subscription.currentPeriodStart || (Number.isNaN(membershipEnd) ? "" : membershipEnd - 30 * 24 * 60 * 60 * 1000),
+  ).getTime();
+  const remaining = Math.max(0, membershipEnd - Date.now());
+  const duration = Math.max(1, membershipEnd - membershipStart);
+  const progress = Number.isNaN(membershipEnd)
+    ? 0
+    : Math.max(0, Math.min(100, Math.round(remaining / duration * 100)));
+  const daysLeft = Math.floor(remaining / 86400000);
+  const hoursLeft = Math.max(1, Math.ceil(remaining % 86400000 / 3600000));
+  const countdown = remaining <= 0
+    ? "Membership ended"
+    : daysLeft > 0 ? `${daysLeft}d ${hoursLeft}h left` : `${hoursLeft}h left`;
+  const status = subscription.status === "past_due"
+    ? "Payment needs attention"
+    : subscription.source === "promo" || subscription.cancelAtPeriodEnd
+      ? countdown
+      : `Renews in ${countdown.replace(" left", "")}`;
+  const date = Number.isNaN(membershipEnd)
+    ? ""
+    : new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const dateCopy = `${subscription.source === "promo" || subscription.cancelAtPeriodEnd ? "Ends" : "Renews"} ${date}`;
+  const kind = subscription.source === "promo" ? "Supporter · 7-day" : "Supporter · Monthly";
+  return `<div class="my-membership-head">
+    <span>${esc(kind)}</span>
+    <b>${esc(status)}</b>
+    ${subscription.source === "promo" ? "" : '<button type="button" data-profile-manage-subscription>Manage</button>'}
+  </div>
+  <div class="my-membership-progress-row">
+    <div class="my-membership-progress" role="progressbar" aria-label="Membership time remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-valuetext="${esc(countdown)}"><i style="width:${progress}%"></i></div>
+    <small>${esc(dateCopy)} · ${progress}%</small>
+  </div>`;
+}
+
+function applyProfileMembership(subscription) {
+  profileMembershipState = subscription || null;
+  const root = document.querySelector("[data-profile-membership]");
+  if (!root) return;
+  const markup = profileMembershipMarkup(profileMembershipState);
+  root.hidden = !markup;
+  root.innerHTML = markup;
+  const manageButton = root.querySelector("[data-profile-manage-subscription]");
+  manageButton?.addEventListener("click", async () => {
+    const cloud = window.AntivergilScheduleCloud;
+    if (!cloud?.billing || !authUser) return;
+    const original = manageButton.textContent;
+    manageButton.disabled = true;
+    manageButton.textContent = "Opening…";
+    try {
+      const result = await cloud.billing(authUser, { action: "portal" });
+      if (!result?.url) throw new Error("Membership management is unavailable.");
+      location.assign(result.url);
+    } catch (error) {
+      manageButton.disabled = false;
+      manageButton.textContent = original;
+      toast(error.message || "Membership management is unavailable.");
+    }
+  });
+}
+
 function renderMyPage() {
   const host = $("#my-page");
   const friendsPanel = $("#campus-friends");
@@ -10187,6 +10252,7 @@ function renderMyPage() {
               ${profile ? `<a class="my-major-chip" href="/onboarding/?edit=1" title="${esc(majorFullLabel)}" aria-label="Edit major: ${esc(majorFullLabel)}">${esc(majorShortLabel)}</a>` : ""}
               <span class="my-level-icon" data-profile-level title="Level ${level.level} · ${esc(level.label)}"><span>Lv.${level.level}</span></span>
             </div>
+            <div class="my-membership-status" data-profile-membership hidden></div>
           </div>
           <div class="my-identity-meta">
             <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
@@ -10248,6 +10314,7 @@ function renderMyPage() {
   const friendsMount = host.querySelector("#my-friends-mount");
   host.dataset.pointLevel = level.id;
   syncProfileRecord();
+  applyProfileMembership(profileMembershipState);
   host.querySelector("[data-open-avatar-builder]")?.addEventListener("click", () => openAvatarBuilder());
   host.querySelector("[data-edit-display-name]")?.addEventListener("click", openDisplayNameEditor);
   host.querySelector("[data-copy-profile-friend-code]")?.addEventListener("click", async (event) => {
@@ -10838,7 +10905,10 @@ async function refreshProfilePoints() {
   if (!authUser?.sub || !cloud?.enabled || typeof cloud.points !== "function") return;
   try {
     const result = await cloud.points(authUser);
-    if (requestId === profilePointsRequest) applyProfilePoints(result?.points, result?.lifetimePoints);
+    if (requestId === profilePointsRequest) {
+      applyProfilePoints(result?.points, result?.lifetimePoints);
+      applyProfileMembership(result?.subscription);
+    }
   } catch {
     if (requestId === profilePointsRequest) {
       badges.forEach((badge) => badge.classList.remove("is-loading"));
@@ -11097,48 +11167,7 @@ function rechargePageMarkup({
   checkoutStatus = "",
   subscription = null,
 } = {}) {
-  const membershipEnd = new Date(subscription?.currentPeriodEnd || "").getTime();
-  const membershipKind = subscription?.source === "promo" ? "Supporter · 7-day" : "Supporter · Monthly";
-  const membershipStart = new Date(
-    subscription?.currentPeriodStart || (Number.isNaN(membershipEnd) ? "" : membershipEnd - 30 * 24 * 60 * 60 * 1000),
-  ).getTime();
-  const membershipRemaining = Math.max(0, membershipEnd - Date.now());
-  const membershipDuration = Math.max(1, membershipEnd - membershipStart);
-  const membershipProgress = Number.isNaN(membershipEnd)
-    ? 0
-    : Math.max(0, Math.min(100, Math.round(membershipRemaining / membershipDuration * 100)));
-  const daysLeft = Math.floor(membershipRemaining / 86400000);
-  const hoursLeft = Math.max(1, Math.ceil(membershipRemaining % 86400000 / 3600000));
-  const countdownLabel = membershipRemaining <= 0
-    ? "Membership ended"
-    : daysLeft > 0
-      ? `${daysLeft}d ${hoursLeft}h left`
-      : `${hoursLeft}h left`;
-  const membershipStatus = subscription?.status === "past_due"
-    ? "Payment needs attention"
-    : subscription?.source === "promo" || subscription?.cancelAtPeriodEnd
-      ? countdownLabel
-      : `Renews in ${countdownLabel.replace(" left", "")}`;
-  const endLabel = Number.isNaN(membershipEnd)
-    ? ""
-    : new Date(membershipEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  const membershipEndCopy = subscription?.source === "promo" || subscription?.cancelAtPeriodEnd
-    ? `Ends ${endLabel}`
-    : `Renews ${endLabel}`;
-  const membershipNotice = subscription ? `<div class="recharge-membership">
-    <div class="membership-card-top">
-      <span class="membership-summary-copy"><span>${esc(membershipKind)}</span><b>${esc(membershipStatus)}</b></span>
-      ${subscription.source === "promo" ? "" : '<button type="button" data-manage-subscription>Manage</button>'}
-    </div>
-    <div class="membership-progress-row">
-      <div class="membership-progress${membershipProgress <= 20 ? " is-low" : membershipProgress <= 50 ? " is-mid" : ""}" role="progressbar" aria-label="Membership time remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${membershipProgress}" aria-valuetext="${esc(countdownLabel)}">
-        <i style="width:${membershipProgress}%"></i>
-      </div>
-      <small>${esc(membershipEndCopy)} · ${membershipProgress}%</small>
-    </div>
-  </div>` : "";
   return `<section class="recharge-workspace pricing-page">
-    ${membershipNotice}
     <section class="pricing-panel" aria-label="Official AI plans">
       ${pointsShopMarkup({ billing, billingError, checkoutStatus, subscription })}
     </section>
