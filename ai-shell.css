@@ -2406,3 +2406,8 @@ html[data-av-ai-theme="on"] .search-suggest {
   opacity: 0;
   pointer-events: none;
 }
+
+#antivergil-ai .av-ai-panel:not(.is-settings-only):not(.is-history-only) .av-ai-transcript {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--transcript-fade, 0px));
+  mask-image: linear-gradient(to bottom, transparent, black var(--transcript-fade, 0px));
+}

@@ -1915,6 +1915,12 @@
   const activity = host.querySelector("[data-ai-activity]");
   const activityCopy = host.querySelector("[data-ai-activity-copy]");
   const transcript = host.querySelector("[data-ai-transcript]");
+  function updateTranscriptEdge() {
+    const fade = Math.min(32, Math.max(0, transcript.scrollTop));
+    transcript.style.setProperty("--transcript-fade", fade + "px");
+  }
+  transcript.addEventListener("scroll", updateTranscriptEdge, { passive: true });
+  updateTranscriptEdge();
   const attachmentsHost = host.querySelector("[data-ai-attachments]");
   const form = host.querySelector("[data-ai-form]");
   const fileInput = host.querySelector("[data-ai-file]");
