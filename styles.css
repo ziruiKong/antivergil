@@ -19254,16 +19254,17 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
   display: grid;
   gap: 7px;
   padding: 10px 14px;
-  border: 1px solid #deddd8;
+  border: 1px solid #d7d5cd;
   border-radius: 12px;
-  background: #f3f2ed;
+  background: linear-gradient(180deg, #f8f7f3 0%, #f1f0ea 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
 }
 
 .membership-card-top {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
 }
 
 .membership-mark {
@@ -19274,31 +19275,33 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
   border-radius: 999px;
   background: #242521;
   color: #fff;
-  font: 650 8px/1 var(--font);
-  letter-spacing: .09em;
+  font: 680 7.5px/1 var(--font);
+  letter-spacing: .12em;
 }
 
 .membership-summary-copy {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
 .membership-summary-copy > span {
   overflow: hidden;
-  color: #666860;
-  font: 600 8.5px/1.2 var(--font);
-  letter-spacing: .06em;
+  color: #4d5048;
+  font: 580 10.5px/1.2 var(--font);
+  letter-spacing: .01em;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .membership-summary-copy b {
   color: #20211e;
-  font: 650 15px/1.1 var(--font);
-  letter-spacing: -.025em;
+  padding-left: 12px;
+  border-left: 1px solid #cfcdc5;
+  font: 660 17px/1.05 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
   white-space: nowrap;
 }
 
@@ -19362,9 +19365,10 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
 }
 
 .membership-progress-row > small {
-  color: #5f6159;
-  font: 600 8.5px/1 var(--font);
-  letter-spacing: .035em;
+  color: #5a5d54;
+  font: 570 8.8px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
   white-space: nowrap;
 }
 

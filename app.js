@@ -11098,7 +11098,7 @@ function rechargePageMarkup({
   subscription = null,
 } = {}) {
   const membershipEnd = new Date(subscription?.currentPeriodEnd || "").getTime();
-  const membershipKind = subscription?.source === "promo" ? "7-day membership" : "Monthly membership";
+  const membershipKind = subscription?.source === "promo" ? "Supporter · 7-day" : "Supporter · Monthly";
   const membershipStart = new Date(
     subscription?.currentPeriodStart || (Number.isNaN(membershipEnd) ? "" : membershipEnd - 30 * 24 * 60 * 60 * 1000),
   ).getTime();
