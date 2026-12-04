@@ -8,19 +8,42 @@
   .paper{background:radial-gradient(ellipse at 90% 100%,#e7c97655,transparent 45%),repeating-linear-gradient(112deg,#ffffff09 0 1px,transparent 1px 3px),linear-gradient(114deg,#fff4bc,#ffec9d 75%,#fff6c4);border:1px solid #b6a06573;box-shadow:1px 3px 4px #36290038,3px 9px 16px -8px #34281080;border-radius:2px 3px 10px 2px}
   .tab{position:relative;padding:8px 15px;transform:rotate(-3deg);font:bold 14px Georgia}
   .tab:before,section:before{content:"";position:absolute;left:29%;top:-7px;width:42%;height:13px;transform:rotate(-7deg);background:repeating-linear-gradient(90deg,#b2a78422 0 1px,transparent 1px 3px),linear-gradient(#e4ddc5bc,#d9d1b5aa);box-shadow:0 1px 1px #64583c44;clip-path:polygon(1% 0,99% 2%,97% 24%,100% 48%,98% 70%,100% 97%,0 100%,2% 72%,0 44%,2% 24%)}
-  section{position:absolute;right:0;bottom:49px;width:min(340px,calc(100vw - 24px));padding:18px}h2{font:700 22px Georgia;margin:0}header{display:flex;align-items:center;justify-content:space-between}header button{background:none;border:0;font-size:22px}small{color:#645e47}form{margin:12px 0;display:grid;gap:8px}select,textarea{width:100%;min-width:0;background:#fff9dc;border:1px solid #ac9e69;padding:7px;border-radius:4px}textarea{resize:vertical;min-height:65px}form button,li button{border:1px solid #b4a779;border-radius:4px;background:#fffae3;padding:4px 9px}ul{list-style:none;padding:0;margin:0;max-height:24dvh;overflow:auto}li{border-top:1px solid #bbae7980;padding:8px 0}li p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}li button{margin-right:6px}.inside{max-height:64dvh;overflow:auto}
-  </style><button class="tab paper" aria-expanded="false">Notes</button><section class="paper" hidden><div class="inside"><header><h2>Notes</h2><button aria-label="Close notes">×</button></header><small></small><form><select aria-label="Attach note to"></select><textarea required maxlength="8000" aria-label="Note" placeholder="Write a private note…"></textarea><button>Save note</button></form><ul></ul></div></section>`;
+  section{position:absolute;right:0;bottom:49px;width:min(340px,calc(100vw - 24px));padding:18px}h2{font:700 22px Georgia;margin:0}header{display:flex;align-items:center;justify-content:space-between}header button{background:none;border:0;font-size:22px}small{color:#645e47}form{margin:12px 0;display:grid;gap:8px}.target,textarea{width:100%;min-width:0;background:#fff9dc;border:1px solid #ac9e69;padding:7px;border-radius:4px}textarea{resize:vertical;min-height:65px}form button,li button{border:1px solid #b4a779;border-radius:4px;background:#fffae3;padding:4px 9px}ul{list-style:none;padding:0;margin:0;max-height:24dvh;overflow:auto}li{border-top:1px solid #bbae7980;padding:8px 0}li p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}li button{margin-right:6px}.inside{max-height:64dvh;overflow:auto}
+  </style><button class="tab paper" aria-expanded="false">Notes</button><section class="paper" hidden><div class="inside"><header><h2>Notes</h2><button aria-label="Close notes">×</button></header><small></small><form><input class="target" maxlength="1200" aria-label="Custom label" placeholder="Custom label (optional)"><textarea required maxlength="8000" aria-label="Note" placeholder="Write a private note…"></textarea><button>Save note</button></form><ul></ul></div></section>`;
   const $ = s => root.querySelector(s);
   const owner = () => JSON.parse(localStorage.getItem("cu-auth-user") || "null")?.sub;
   let account, data, edit, recent=[];
-  const targets = el => {
-    if(el.matches("article[data-post-id]")) return ["Plaza #"+el.dataset.postId+" · "+(el.querySelector("h2,h3")?.textContent || "Thread")];
-    const code=el.dataset.code, section=el.dataset.section;
-    return ["Course · "+code,...(section?["Section · "+code+" · "+section+" · "+(el.querySelector(".cc-term")?.textContent || (typeof state!=="undefined"?state.term:"") || "")]:[])];
-  };
-  document.addEventListener("pointerdown",e=>{const el=e.target.closest?.(".course-card[data-code],article[data-post-id]");if(el)recent=targets(el)},true);
   function persist(){if(account && account===owner())localStorage.setItem("private-notes:"+account,JSON.stringify(data))}
-  function options(){const values=new Set(["Personal",data.target,...recent]);document.querySelectorAll(".course-card[data-code],article[data-post-id]").forEach(el=>{if(el.getClientRects().length)targets(el).forEach(v=>values.add(v))});$("select").replaceChildren(...Array.from(values).filter(Boolean).map(v=>new Option(v,v)));$("select").value=data.target||"Personal"}
+  let busy=false;
+  function queue(id,type,note){
+    (data.outbox??={})[id]={id,type,note:note?structuredClone(note):null};
+    persist();queueMicrotask(exchange);
+  }
+  async function exchange(){
+    const who=account;
+    if(!who||who!==owner()||busy)return;
+    const session=JSON.parse(localStorage.getItem("antivergil-schedule-session")||"null");
+    const url=window.COLUMBIA_AUTH?.scheduleApi?.replace(/schedule\/?$/,"notes");
+    if(session?.sub!==who||!url)return;
+    busy=true;
+    const headers={Authorization:"Bearer "+session.token,"Content-Type":"application/json"};
+    try{
+      if(!data.imported){data.outbox??={};for(const n of data.notes)data.outbox[n.id]??={id:n.id,type:"import",note:n};data.imported=true;persist()}
+      for(const op of Object.values(data.outbox||{})){
+        const res=await fetch(url,{method:"POST",headers,body:JSON.stringify(op)});
+        if(!res.ok)throw Error();
+        if(who!==owner()||who!==account)return;
+        if(data.outbox[op.id]===op)delete data.outbox[op.id];persist();
+      }
+      const res=await fetch(url,{headers,cache:"no-store"});if(!res.ok)throw Error();
+      const notes=await res.json();
+      if(who!==owner()||who!==account)return;
+      if(!Object.keys(data.outbox||{}).length){if(JSON.stringify(notes)!==JSON.stringify(data.notes)){data.notes=notes;persist();render()}$("small").textContent="Private · Synced to your account"}
+    }catch{if(who===account)$("small").textContent="Private · Sync pending"}finally{busy=false}
+  }
+  addEventListener("focus",exchange);addEventListener("online",exchange);
+  setInterval(()=>{if(!document.hidden)exchange()},15000);
+  function options(){ $(".target").value=data.target==="Personal"?"":data.target||"" }
   host.id="private-paper-board";
   host.style.cssText="";
   const placement=document.head.appendChild(document.createElement("style"));
@@ -48,7 +71,7 @@
     .sheet{min-height:160px;font-size:clamp(15px,1.28vw,19px);overflow-wrap:anywhere}.sheet span{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}
     section.paper{background:linear-gradient(120deg,#ffffff45,transparent 80%),var(--paper,#ffefb1)}
     @media(max-width:940px){.board{grid-template-columns:1fr}}
-    section.paper form{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 0}section.paper form>:is(select,textarea,label){grid-column:1/-1}section.paper textarea{min-height:54px}section.paper h2{font-size:19px}section.paper form button:has(+button[hidden]){grid-column:1/-1}
+    section.paper form{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 0}section.paper form>:is(.target,textarea,label){grid-column:1/-1}section.paper textarea{min-height:54px}section.paper h2{font-size:19px}section.paper form button:has(+button[hidden]){grid-column:1/-1}
     label{display:flex;align-items:center;gap:8px}
   `;
   // Keep interactions inside the notebook from dismissing its parent AI session.
@@ -70,23 +93,29 @@
     .sheet:nth-of-type(odd)::before{transform:translateX(-50%) rotate(3deg)}
   `;
   const form=$("form");
-  const label=document.createElement("label");
-  label.textContent="Paper color";
+  const label=document.createElement("div");
+  label.style.cssText="grid-column:1/-1;display:flex;align-items:center;gap:6px";label.textContent="Paper color";
   const color=label.appendChild(document.createElement("input"));
-  color.type="color";
+    color.type="hidden";
+  for(const [name,hex] of Object.entries({Butter:"#ffefb1",Rose:"#f8d8d1",Sage:"#e6efc3",Sky:"#d5e6ef",Lilac:"#e7ddf3",Peach:"#ffddbd"})){
+    const swatch=label.appendChild(document.createElement("button"));
+    swatch.type="button";swatch.title=name;swatch.setAttribute("aria-label",name);swatch.dataset.hex=hex;
+    swatch.style.cssText="width:21px;height:21px;padding:0;border-radius:50%;background:"+hex;
+    swatch.onclick=()=>{data.color=hex;paint();persist()};
+  }
   const remove=document.createElement("button");
   remove.type="button";remove.textContent="Delete note";
   form.lastElementChild.before(label);
   form.append(remove);
   color.oninput=()=>{data.color=color.value;paint();persist()};
-  function paint(){color.value=data.color||"#ffefb1";$("section").style.setProperty("--paper",color.value);remove.hidden=!data.edit}
+  function paint(){color.value=data.color||"#ffefb1";$("section").style.setProperty("--paper",color.value);for(const b of label.querySelectorAll("button")){const active=b.dataset.hex===color.value;b.style.outline=active?"2px solid #625a46":"";b.setAttribute("aria-pressed",active)}remove.hidden=!data.edit}
   function openNote(note){
     if(owner()!==account)return sync();
     data.edit=note?.id||null;data.draft=note?.text||"";data.color=note?.color||"#ffefb1";
-    data.target=note?.target||recent.at(-1)||"Personal";
+    data.target=note?.target||"";
     options();$("textarea").value=data.draft;paint();show(true);$("textarea").focus();
   }
-  remove.onclick=()=>{if(owner()!==account)return sync();data.notes=data.notes.filter(n=>n.id!==data.edit);data.edit=null;data.draft="";show(false);render()};
+  remove.onclick=()=>{if(owner()!==account)return sync();queue(data.edit,"remove");data.notes=data.notes.filter(n=>n.id!==data.edit);data.edit=null;data.draft="";show(false);render()};
   skin.textContent += `
     .board>.add{position:relative;width:36px;height:31px;padding:0;border:0;border-radius:1px 2px 6px 1px;background:linear-gradient(120deg,#fff7ce,#fae8a2);box-shadow:1px 3px 4px #57431340;font:21px/1 Georgia}
     .board>.add::before{content:"";position:absolute;top:-4px;left:9px;width:18px;height:8px;background:#ddd4b9ba;transform:rotate(-6deg)}
@@ -119,7 +148,7 @@
       place(clamp((e.clientX-start.dx)/Math.max(1,innerWidth/2-sheet.offsetWidth)),clamp((e.clientY-start.dy-12)/Math.max(1,innerHeight-sheet.offsetHeight-12)));
     };
     sheet.onpointerup=()=>{
-      if(start && moved){note.position={x:Number(sheet.style.getPropertyValue("--nx")),y:Number(sheet.style.getPropertyValue("--ny"))};persist()}
+      if(start && moved){note.position={x:Number(sheet.style.getPropertyValue("--nx")),y:Number(sheet.style.getPropertyValue("--ny"))};queue(note.id,"save",note)}
       start=null;
     };
     sheet.onpointercancel=()=>{start=null;if(note.position)place(note.position.x,note.position.y);else sheet.classList.remove("placed")};
@@ -138,10 +167,10 @@
     }
   }
   function show(open){$("section").hidden=!open;$(".tab").setAttribute("aria-expanded",String(open));data.open=open;persist()}
-  function sync(){account=owner();recent=[];data=JSON.parse(localStorage.getItem("private-notes:"+account)||"null")||{notes:[]};$("form").hidden=!account;$("form").style.display=account?"grid":"none";$("small").textContent=account?"Private · Saved in this browser":"Sign in to keep private notes.";options();$("textarea").value=data.draft||"";render();show(Boolean(account&&data.open))}
+  function sync(){account=owner();recent=[];data=JSON.parse(localStorage.getItem("private-notes:"+account)||"null")||{notes:[]};$("form").hidden=!account;$("form").style.display=account?"grid":"none";$("small").textContent=account?"Private · Account sync pending":"Sign in to keep private notes.";options();$("textarea").value=data.draft||"";render();show(Boolean(account&&data.open))}
   $(".tab").onclick=()=>{if(account!==owner())sync();if($("section").hidden){if(recent.length&&!data.draft)data.target=recent.at(-1);options()}show($("section").hidden)};
   $("header button").onclick=()=>show(false);
-  $("textarea").oninput=()=>{data.draft=$("textarea").value;persist()};$("select").onchange=()=>{data.target=$("select").value;persist()};
-  $("form").onsubmit=e=>{e.preventDefault();if(!account||account!==owner())return sync();const text=$("textarea").value.trim();if(!text)return;const note={...data.notes.find(n=>n.id===data.edit),color:color.value,id:data.edit||crypto.randomUUID(),target:$("select").value,text};data.notes=[note,...data.notes.filter(n=>n.id!==note.id)];data.draft="";data.edit=null;$("textarea").value="";show(false);render()};
-  addEventListener("storage",e=>{if(!e.key||e.key==="cu-auth-user"||e.key==="private-notes:"+account)sync()});setInterval(()=>{if(owner()!==account)sync()},500);sync();
+  $("textarea").oninput=()=>{data.draft=$("textarea").value;persist()};$(".target").oninput=()=>{data.target=$(".target").value;persist()};
+  $("form").onsubmit=e=>{e.preventDefault();if(!account||account!==owner())return sync();const text=$("textarea").value.trim();if(!text)return;const note={...data.notes.find(n=>n.id===data.edit),color:color.value,id:data.edit||crypto.randomUUID(),target:$(".target").value,text};queue(note.id,"save",note);data.notes=[note,...data.notes.filter(n=>n.id!==note.id)];data.draft="";data.edit=null;$("textarea").value="";show(false);render()};
+  addEventListener("storage",e=>{if(!e.key||e.key==="cu-auth-user"||e.key==="private-notes:"+account)sync()});setInterval(()=>{if(owner()!==account)sync()},500);sync();exchange();
 })();
