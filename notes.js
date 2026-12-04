@@ -76,7 +76,13 @@
   `;
   // Keep interactions inside the notebook from dismissing its parent AI session.
   for (const type of ["click", "keydown"]) {
-    root.addEventListener(type, event => event.stopPropagation());
+    root.addEventListener(type, event => {
+      if(type==="keydown" && event.key==="Escape" && !event.isComposing){
+        if($("section").hidden)return;
+        show(false);board.querySelector(".add")?.focus();
+      }
+      event.stopPropagation();
+    });
   }
   skin.textContent += `
     .sheet::before, section.paper::before {

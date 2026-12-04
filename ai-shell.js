@@ -1870,7 +1870,7 @@
       </aside>
       <section class="av-ai-panel" data-ai-panel hidden role="dialog" aria-modal="false" aria-label="${initialAssistantText.panelLabel}">
         <header class="av-ai-head">
-          <div class="av-ai-head-actions">
+          <div class="av-ai-head-actions"><button type="button" class="av-ai-menu-button" data-ai-dismiss aria-label="Close chat" title="Close chat">×</button>
             <button class="av-ai-menu-button" type="button" data-ai-menu-button aria-label="${initialAssistantText.menu}" aria-expanded="false" aria-controls="av-ai-menu-popover">⋯</button>
           </div>
           <div class="av-ai-menu-popover" id="av-ai-menu-popover" data-ai-menu-popover hidden>
@@ -2891,6 +2891,9 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   }
 
   function closePanel() {
+    clearTimeout(hoverOpenTimer);
+    clearTimeout(hoverCloseTimer);
+    hoverBlockedUntil = performance.now() + 650;
     panel.hidden = true;
     state.open = false;
     state.pinned = false;
@@ -4452,7 +4455,7 @@ Do not mention that you are an AI model.`,
     window.removeEventListener("pointermove", moveLauncher);
     window.removeEventListener("pointerup", finishDrag);
     window.removeEventListener("pointercancel", finishDrag);
-    if (longPressTriggered) return;
+    if (longPressTriggered || event.type === "pointercancel") return;
     if (!moved) {
       if (wasOpen && state.pinned) closePanel();
       else openPanel({ focus: true, pin: true });
@@ -4469,32 +4472,45 @@ Do not mention that you are an AI model.`,
       event.preventDefault();
       return;
     }
-    openPanel({ focus: true, pin: true });
-  });
-  launcher.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    openPanel({ focus: true, pin: true });
+    if (state.open && state.pinned) closePanel();
+    else openPanel({ focus: true, pin: true });
   });
 
   let hoverOpenTimer = 0;
   let hoverCloseTimer = 0;
   let menuHoverTimer = 0;
-  shell.addEventListener("pointerenter", () => {
+  let hoverBlockedUntil = 0;
+  const workspace = "#antivergil-ai, #private-paper-board";
+  function insideWorkspace(node) {
+    return node instanceof Element && Boolean(node.closest(workspace));
+  }
+  document.addEventListener("pointerover", event => {
+    if (event.pointerType !== "mouse" || !insideWorkspace(event.target)) return;
     clearTimeout(hoverCloseTimer);
+    if (event.target !== launcher && !launcher.contains(event.target)) return;
+    if (launcher.contains(event.relatedTarget) || performance.now() < hoverBlockedUntil) return;
     clearTimeout(hoverOpenTimer);
     hoverOpenTimer = setTimeout(() => {
-      if (!state.open && !dragState) openPanel({ pin: false });
-    }, 140);
+      if (!state.open && !dragState && launcher.matches(":hover")) openPanel();
+    }, 320);
   });
-  shell.addEventListener("pointerleave", () => {
+  document.addEventListener("pointerout", event => {
+    if (event.pointerType !== "mouse" || !insideWorkspace(event.target) || insideWorkspace(event.relatedTarget)) return;
     clearTimeout(hoverOpenTimer);
     clearTimeout(hoverCloseTimer);
-    if (state.pinned || panel.contains(document.activeElement)) return;
-    hoverCloseTimer = setTimeout(() => {
-      if (!state.pinned && !panel.contains(document.activeElement)) closePanel();
-    }, 420);
+    if (state.open && !state.pinned) hoverCloseTimer = setTimeout(() => {
+      if (state.open && !state.pinned) closePanel();
+    }, 900);
   });
+  function pinInteraction(event) {
+    if (state.open && insideWorkspace(event.target) && !launcher.contains(event.target)) {
+      clearTimeout(hoverCloseTimer);
+      state.pinned = true;
+    }
+  }
+  document.addEventListener("pointerdown", pinInteraction, true);
+  document.addEventListener("focusin", pinInteraction, true);
+  host.querySelector("[data-ai-dismiss]").addEventListener("click", closePanel);
   launcher.addEventListener("pointerenter", () => {
     clearTimeout(menuHoverTimer);
   });
