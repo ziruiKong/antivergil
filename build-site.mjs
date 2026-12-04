@@ -67,7 +67,7 @@ const appRoutes = [
 ];
 
 function withRootBase(html) {
-  html = html.replace("</body>", '<script src="/notes.js?v=workspace-hover-1" defer></script></body>');
+  html = html.replace("</body>", '<script src="/notes.js?v=note-save-close-1" defer></script></body>');
   if (/<base\s+href=["']\/["']/i.test(html)) return html;
   return html.replace(/<head(\s[^>]*)?>/i, (match) => `${match}\n  <base href="/" />`);
 }

@@ -1928,6 +1928,16 @@
   const send = host.querySelector(".av-ai-send");
   const menuPopover = host.querySelector("[data-ai-menu-popover]");
   const menuButton = host.querySelector("[data-ai-menu-button]");
+  const menuHome = menuButton.parentElement;
+  function positionMenuControls() {
+    const inHeader = panel.matches(".is-history-only,.is-settings-only,.is-hover-only");
+    const parent = inHeader ? menuHome : form;
+    if(menuButton.parentElement === parent)return;
+    if(inHeader){menuHome.append(menuButton);menuHome.after(menuPopover)}
+    else{form.querySelector("[data-ai-send]").before(menuButton);form.append(menuPopover)}
+  }
+  positionMenuControls();
+  new MutationObserver(positionMenuControls).observe(panel,{attributes:true,attributeFilter:["class"]});
   const launcher = host.querySelector("[data-ai-launcher]");
   const head = host.querySelector(".av-ai-head");
   const avatarImage = host.querySelector("[data-ai-avatar]");

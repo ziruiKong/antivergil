@@ -9,7 +9,7 @@
   .tab{position:relative;padding:8px 15px;transform:rotate(-3deg);font:bold 14px Georgia}
   .tab:before,section:before{content:"";position:absolute;left:29%;top:-7px;width:42%;height:13px;transform:rotate(-7deg);background:repeating-linear-gradient(90deg,#b2a78422 0 1px,transparent 1px 3px),linear-gradient(#e4ddc5bc,#d9d1b5aa);box-shadow:0 1px 1px #64583c44;clip-path:polygon(1% 0,99% 2%,97% 24%,100% 48%,98% 70%,100% 97%,0 100%,2% 72%,0 44%,2% 24%)}
   section{position:absolute;right:0;bottom:49px;width:min(340px,calc(100vw - 24px));padding:18px}h2{font:700 22px Georgia;margin:0}header{display:flex;align-items:center;justify-content:space-between}header button{background:none;border:0;font-size:22px}small{color:#645e47}form{margin:12px 0;display:grid;gap:8px}.target,textarea{width:100%;min-width:0;background:#fff9dc;border:1px solid #ac9e69;padding:7px;border-radius:4px}textarea{resize:vertical;min-height:65px}form button,li button{border:1px solid #b4a779;border-radius:4px;background:#fffae3;padding:4px 9px}ul{list-style:none;padding:0;margin:0;max-height:24dvh;overflow:auto}li{border-top:1px solid #bbae7980;padding:8px 0}li p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}li button{margin-right:6px}.inside{max-height:64dvh;overflow:auto}
-  </style><button class="tab paper" aria-expanded="false">Notes</button><section class="paper" hidden><div class="inside"><header><h2>Notes</h2><button aria-label="Close notes">×</button></header><small></small><form><input class="target" maxlength="1200" aria-label="Custom label" placeholder="Custom label (optional)"><textarea required maxlength="8000" aria-label="Note" placeholder="Write a private note…"></textarea><button>Save note</button></form><ul></ul></div></section>`;
+  </style><button class="tab paper" aria-expanded="false">Notes</button><section class="paper" hidden><div class="inside"><header><h2>Notes</h2><button aria-label="Close notes">×</button></header><small></small><form><input class="target" maxlength="1200" aria-label="Custom label" placeholder="Custom label (optional)"><textarea required maxlength="8000" aria-label="Note" placeholder="Write a private note…"></textarea><button type="submit">Save note</button></form><ul></ul></div></section>`;
   const $ = s => root.querySelector(s);
   const owner = () => JSON.parse(localStorage.getItem("cu-auth-user") || "null")?.sub;
   let account, data, edit, recent=[];
@@ -177,6 +177,22 @@
   $(".tab").onclick=()=>{if(account!==owner())sync();if($("section").hidden){if(recent.length&&!data.draft)data.target=recent.at(-1);options()}show($("section").hidden)};
   $("header button").onclick=()=>show(false);
   $("textarea").oninput=()=>{data.draft=$("textarea").value;persist()};$(".target").oninput=()=>{data.target=$(".target").value;persist()};
-  $("form").onsubmit=e=>{e.preventDefault();if(!account||account!==owner())return sync();const text=$("textarea").value.trim();if(!text)return;const note={...data.notes.find(n=>n.id===data.edit),color:color.value,id:data.edit||crypto.randomUUID(),target:$(".target").value,text};queue(note.id,"save",note);data.notes=[note,...data.notes.filter(n=>n.id!==note.id)];data.draft="";data.edit=null;$("textarea").value="";show(false);render()};
-  addEventListener("storage",e=>{if(!e.key||e.key==="cu-auth-user"||e.key==="private-notes:"+account)sync()});setInterval(()=>{if(owner()!==account)sync()},500);sync();exchange();
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(!account || account!==owner())return sync();
+    const text=$("textarea").value.trim();
+    if(!text){$("textarea").focus();return}
+    const previous=data;
+    const note={...data.notes.find(n=>n.id===data.edit),color:color.value,id:data.edit||crypto.randomUUID(),target:$(".target").value,text};
+    data={...data,notes:[note,...data.notes.filter(n=>n.id!==note.id)],edit:null,draft:"",open:false,
+      outbox:{...data.outbox,[note.id]:{id:note.id,type:"save",note}}};
+    try{persist()}catch{data=previous;$("small").textContent="Could not save in this browser. Your draft is still here.";return}
+    $("section").hidden=true;
+    $(".tab").setAttribute("aria-expanded","false");
+    $("textarea").value="";
+    render();
+    board.querySelector(".sheet")?.focus({preventScroll:true});
+    queueMicrotask(exchange);
+  };
+  addEventListener("storage",e=>{if(!e.key||e.key==="cu-auth-user")sync();else if(e.key==="private-notes:"+account && e.newValue){const updated=JSON.parse(e.newValue);data.notes=updated.notes;data.outbox=updated.outbox;render()}});setInterval(()=>{if(owner()!==account)sync()},500);sync();exchange();
 })();
