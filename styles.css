@@ -19886,7 +19886,7 @@ body.auth-authenticated[data-view="recharge"] .pricing-page:has(.recharge-member
 }
 
 body.auth-authenticated[data-view="recharge"] .pricing-page:has(.recharge-membership) .pricing-grid {
-  height: min(440px, 100%);
+  height: min(480px, 100%);
 }
 
 body.auth-authenticated[data-view="recharge"] .pricing-page:has(.recharge-membership) .pricing-card {
