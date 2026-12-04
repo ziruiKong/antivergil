@@ -11127,7 +11127,6 @@ function rechargePageMarkup({
     : `Renews ${endLabel}`;
   const membershipNotice = subscription ? `<div class="recharge-membership">
     <div class="membership-card-top">
-      <span class="membership-mark">MEMBER</span>
       <span class="membership-summary-copy"><span>${esc(membershipKind)}</span><b>${esc(membershipStatus)}</b></span>
       ${subscription.source === "promo" ? "" : '<button type="button" data-manage-subscription>Manage</button>'}
     </div>
