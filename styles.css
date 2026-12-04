@@ -19295,11 +19295,11 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
 
 .membership-progress {
   position: relative;
-  height: 6px;
+  height: 8px;
   overflow: hidden;
-  border: 0;
+  border: 1px solid rgba(255, 255, 255, .72);
   border-radius: 999px;
-  background: #d8d7d1;
+  background: #deddd7;
   box-shadow: none;
 }
 
@@ -19307,17 +19307,17 @@ body.auth-authenticated #my-page .my-points-badge:focus-visible {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #242521;
+  background: #777970;
   box-shadow: none;
   transition: width 300ms ease;
 }
 
 .membership-progress.is-mid i {
-  background: #77786f;
+  background: #96978f;
 }
 
 .membership-progress.is-low i {
-  background: #bd7627;
+  background: #b68b5d;
 }
 
 .membership-progress-row {

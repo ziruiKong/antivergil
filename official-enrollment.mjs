@@ -28,6 +28,23 @@ function parseSisUpdate(html) {
   return new Date(`20${year}-${month}-${day}T${hour}:${minute}:00-05:00`).toISOString();
 }
 
+function cleanHtmlText(value) {
+  return String(value || "")
+    .replace(/<br\s*\/?>/gi, "; ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#(?:0*39|x0*27);/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function officialInstructorName(value) {
+  const name = cleanHtmlText(value);
+  return name && !/^(?:staff|tba)$/i.test(name) ? name : "";
+}
+
 export function parseSubjectPage(html) {
   const records = new Map();
   const blockPattern = /<div class="course-details"><dl>([\s\S]*?)<\/dl><\/div>/gi;
@@ -38,6 +55,9 @@ export function parseSubjectPage(html) {
     const enrollment = body.match(
       /Enrollment:<\/dt><dd>(\d+)\s+students(?:\s+\((\d+)\s+max\))?\s+as of\s+([^<]+)<\/dd>/i,
     );
+    const instructor = officialInstructorName(
+      body.match(/Instructors?:\s*<\/dt>\s*<dd>([\s\S]*?)<\/dd>/i)?.[1] || "",
+    );
     if (!call || !enrollment) continue;
     const date = parseDate(enrollment[3]);
     if (!date) continue;
@@ -45,6 +65,7 @@ export function parseSubjectPage(html) {
       callNumber: call,
       enrolled: Number(enrollment[1]),
       capacity: enrollment[2] == null ? null : Number(enrollment[2]),
+      instructor,
       date,
     });
   }
@@ -155,6 +176,9 @@ function appendOfficialDay(history, courses, officialByCall, officialDate) {
     series.sort((a, b) => a[0].localeCompare(b[0]));
     course.enrolled = official.enrolled;
     course.capacity = official.capacity;
+    if (official.instructor && (!course.instructor || /^(?:staff|tba)$/i.test(String(course.instructor).trim()))) {
+      course.instructor = official.instructor;
+    }
     course.enrollSeries = series;
     course.enrollLastDate = official.date;
 
@@ -216,6 +240,56 @@ function appendOfficialDay(history, courses, officialByCall, officialDate) {
   history.lastDataDate = officialDate;
   history.updatedAt = nyNow();
   return { matched, changedSections: entry.changedSections, netChange: entry.netChange };
+}
+
+export async function backfillOfficialInstructors({
+  term,
+  coursesPath,
+  concurrency = 6,
+}) {
+  const courses = JSON.parse(fs.readFileSync(coursesPath, "utf8"));
+  const subjects = [...new Set(courses.map((course) => course.deptCode).filter(Boolean))];
+  const page = termFolder(term);
+  const errors = [];
+  const pages = await mapLimit(subjects, concurrency, async (subject) => {
+    const url = `${OFFICIAL_BASE}/${encodeURIComponent(subject)}/${page}`;
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      const response = await fetch(url, { headers: REQUEST_HEADERS });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return { subject, ...parseSubjectPage(await response.text()) };
+    } catch (error) {
+      errors.push(`${subject}: ${error.message}`);
+      return { subject, records: new Map() };
+    }
+  });
+  const officialByCall = new Map();
+  for (const result of pages) {
+    for (const [callNumber, record] of result.records) {
+      if (record.instructor) officialByCall.set(callNumber, record.instructor);
+    }
+  }
+  let updated = 0;
+  for (const course of courses) {
+    if (course.instructor && !/^(?:staff|tba)$/i.test(String(course.instructor).trim())) continue;
+    const instructor = officialByCall.get(String(course.callNumber || ""));
+    if (!instructor) continue;
+    course.instructor = instructor;
+    updated++;
+  }
+  writeFile(coursesPath, JSON.stringify(courses));
+  writeFile(
+    coursesPath.replace(/\.json$/, ".js"),
+    `window.COURSES_${term.replace(/-/g, "_").toUpperCase()} = ${JSON.stringify(courses)};`,
+  );
+  return {
+    term,
+    subjects: subjects.length,
+    subjectsUpdated: pages.filter((result) => result.records.size).length,
+    officialInstructors: officialByCall.size,
+    updated,
+    errors,
+  };
 }
 
 export async function refreshOfficialEnrollment({

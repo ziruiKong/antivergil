@@ -1448,7 +1448,7 @@ function loadTermBundle(term) {
     const s = document.createElement("script");
     s.src = state.school === "miami"
       ? `data/oxford/courses-${term}.js?v=${OXFORD_DATA_VERSION}`
-      : `data/courses-${term}.js`;
+      : `data/courses-${term}.js?v=official-instructors-20261203-1`;
     s.onload = () => {
       const data = window[globalName];
       if (data && data.length) TERM_DATA[term] = data;
