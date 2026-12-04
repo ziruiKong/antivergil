@@ -20113,50 +20113,38 @@ body.auth-authenticated #my-page .my-membership-field[hidden] {
   display: none;
 }
 body.auth-authenticated #my-page .my-membership-badge {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 26px;
-  padding: 3px 10px 5px;
-  overflow: hidden;
-  border: 1px solid #242521;
-  border-radius: 999px;
-  background: #242521;
-  color: #fff;
+  gap: 6px;
+  min-height: 24px;
+  padding: 3px 7px;
+  border: 1px solid var(--my-border);
+  border-radius: 4px;
+  background: var(--my-inset);
+  color: var(--sa-ink);
   font: 500 11px/1.2 var(--font);
   white-space: nowrap;
   cursor: pointer;
 }
 body.auth-authenticated #my-page .my-membership-badge::after {
-  position: absolute;
-  right: auto;
-  bottom: 0;
-  left: 0;
-  width: var(--membership-progress, 0%);
-  height: 2px;
-  background: rgba(255, 255, 255, .52);
-  content: "";
+  content: none;
 }
 body.auth-authenticated #my-page .my-membership-badge > span {
-  padding-right: 8px;
-  border-right: 1px solid rgba(255, 255, 255, .22);
-  color: rgba(255, 255, 255, .68);
-  font-size: 8px;
-  font-weight: 650;
-  letter-spacing: .08em;
+  color: var(--sa-ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
   text-transform: uppercase;
 }
 body.auth-authenticated #my-page .my-membership-badge > b {
-  color: #fff;
-  font-size: 10.5px;
-  font-weight: 650;
+  color: var(--sa-ink);
+  font-size: 11px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 body.auth-authenticated #my-page .my-membership-badge:hover,
 body.auth-authenticated #my-page .my-membership-badge:focus-visible {
-  border-color: #3a3c36;
-  background: #343630;
+  background: #fff;
   outline: none;
 }
 body.auth-authenticated #my-page .my-identity .my-name-row h1 {
