@@ -25,9 +25,9 @@
   host.style.cssText="";
   const placement=document.head.appendChild(document.createElement("style"));
   placement.textContent=`
-    #private-paper-board{display:none;position:fixed;z-index:10001;left:max(3px,env(safe-area-inset-left));top:clamp(110px,19vh,210px);width:min(45vw,620px)}
+    #private-paper-board{display:none;position:fixed;z-index:10001;left:max(3px,env(safe-area-inset-left));top:clamp(60px,9vh,92px);width:min(45vw,620px)}
     body:has(#av-ai-panel:not([hidden]):not(.is-hover-only):not(.is-settings-only)) #private-paper-board{display:block}
-    @media(max-width:760px){#private-paper-board{top:76px;width:min(60vw,360px)}}
+    @media(max-width:760px){#private-paper-board{top:56px;width:min(60vw,360px)}}
   `;
   const skin=root.appendChild(document.createElement("style"));
   skin.textContent=`
@@ -87,16 +87,54 @@
     options();$("textarea").value=data.draft;paint();show(true);$("textarea").focus();
   }
   remove.onclick=()=>{if(owner()!==account)return sync();data.notes=data.notes.filter(n=>n.id!==data.edit);data.edit=null;data.draft="";show(false);render()};
+  skin.textContent += `
+    .board>.add{position:relative;width:36px;height:31px;padding:0;border:0;border-radius:1px 2px 6px 1px;background:linear-gradient(120deg,#fff7ce,#fae8a2);box-shadow:1px 3px 4px #57431340;font:21px/1 Georgia}
+    .board>.add::before{content:"";position:absolute;top:-4px;left:9px;width:18px;height:8px;background:#ddd4b9ba;transform:rotate(-6deg)}
+    .sheet{touch-action:none;user-select:none;cursor:grab}.sheet:active{cursor:grabbing}
+    .sheet.placed{position:fixed;width:min(275px,44vw);max-height:92dvh;left:calc(var(--nx) * (50vw - min(275px,44vw)));top:clamp(12px,calc(var(--ny) * 100dvh - var(--ny) * var(--height)),calc(100dvh - var(--height)));z-index:1}
+    .board>.add{z-index:2}
+  `;
+  function enableDragging(sheet,note){
+    let start=null, moved=false;
+    function place(x,y){
+      sheet.classList.add("placed");
+      sheet.style.setProperty("--nx",x);
+      sheet.style.setProperty("--ny",y);
+      sheet.style.setProperty("--height",sheet.offsetHeight+"px");
+    }
+    if(note.position)place(note.position.x,note.position.y);
+
+    sheet.onpointerdown=e=>{
+      if(e.button!==0 || !e.isPrimary)return;
+      const rect=sheet.getBoundingClientRect();
+      start={x:e.clientX,y:e.clientY,dx:e.clientX-rect.left,dy:e.clientY-rect.top};
+      moved=false;sheet.setPointerCapture(e.pointerId);
+    };
+    sheet.onpointermove=e=>{
+      if(!start || !e.isPrimary)return;
+      if(!moved && Math.hypot(e.clientX-start.x,e.clientY-start.y)<5)return;
+      moved=true;
+      sheet.classList.add("placed");
+      const clamp=n=>Math.max(0,Math.min(1,n));
+      place(clamp((e.clientX-start.dx)/Math.max(1,innerWidth/2-sheet.offsetWidth)),clamp((e.clientY-start.dy)/Math.max(1,innerHeight-sheet.offsetHeight)));
+    };
+    sheet.onpointerup=()=>{
+      if(start && moved){note.position={x:Number(sheet.style.getPropertyValue("--nx")),y:Number(sheet.style.getPropertyValue("--ny"))};persist()}
+      start=null;
+    };
+    sheet.onpointercancel=()=>{start=null;if(note.position)place(note.position.x,note.position.y);else sheet.classList.remove("placed")};
+    sheet.onclick=e=>{if(!moved||e.detail===0)openNote(note);moved=false};
+  }
   function render(){
     paint();board.replaceChildren();
     const add=board.appendChild(document.createElement("button"));
-    add.className="add";add.textContent="+ Add note";add.onclick=()=>openNote();
+    add.className="add";add.textContent="+";add.setAttribute("aria-label","Add note");add.title="Add note";add.onclick=()=>openNote();
     for(const note of data.notes){
       const sheet=board.appendChild(document.createElement("button"));
       sheet.className="sheet";sheet.style.setProperty("--paper",note.color||"#ffefb1");
       if(note.target && note.target!=="Personal")sheet.appendChild(document.createElement("strong")).textContent=note.target;
       sheet.appendChild(document.createElement("span")).textContent=note.text;
-      sheet.onclick=()=>openNote(note);
+      enableDragging(sheet,note);
     }
   }
   function show(open){$("section").hidden=!open;$(".tab").setAttribute("aria-expanded",String(open));data.open=open;persist()}
@@ -104,6 +142,6 @@
   $(".tab").onclick=()=>{if(account!==owner())sync();if($("section").hidden){if(recent.length&&!data.draft)data.target=recent.at(-1);options()}show($("section").hidden)};
   $("header button").onclick=()=>show(false);
   $("textarea").oninput=()=>{data.draft=$("textarea").value;persist()};$("select").onchange=()=>{data.target=$("select").value;persist()};
-  $("form").onsubmit=e=>{e.preventDefault();if(!account||account!==owner())return sync();const text=$("textarea").value.trim();if(!text)return;const note={color:color.value,id:data.edit||crypto.randomUUID(),target:$("select").value,text};data.notes=[note,...data.notes.filter(n=>n.id!==note.id)];data.draft="";data.edit=null;$("textarea").value="";show(false);render()};
+  $("form").onsubmit=e=>{e.preventDefault();if(!account||account!==owner())return sync();const text=$("textarea").value.trim();if(!text)return;const note={...data.notes.find(n=>n.id===data.edit),color:color.value,id:data.edit||crypto.randomUUID(),target:$("select").value,text};data.notes=[note,...data.notes.filter(n=>n.id!==note.id)];data.draft="";data.edit=null;$("textarea").value="";show(false);render()};
   addEventListener("storage",e=>{if(!e.key||e.key==="cu-auth-user"||e.key==="private-notes:"+account)sync()});setInterval(()=>{if(owner()!==account)sync()},500);sync();
 })();
