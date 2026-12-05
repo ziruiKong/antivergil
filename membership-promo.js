@@ -1,44 +1,27 @@
 (function () {
-  if (location.pathname.startsWith("/membership")) return;
-  const seenKey = "antivergil-7day-promo-seen";
+  if (["/membership", "/about", "/login"].some((path) => location.pathname === path || location.pathname.startsWith(`${path}/`))) return;
   const claimedKey = "antivergil-7day-promo-claimed";
-  try {
-    if (localStorage.getItem(claimedKey)) return;
-    const seen = Number(localStorage.getItem(seenKey) || 0);
-    if (seen && Date.now() - seen < 7 * 24 * 60 * 60 * 1000) return;
-  } catch {
-    return;
+
+  function hasClaimed() {
+    try { return Boolean(localStorage.getItem(claimedKey)); } catch { return false; }
   }
 
-  function seenRecently() {
-    try {
-      const seen = Number(localStorage.getItem(seenKey) || 0);
-      return seen && Date.now() - seen < 7 * 24 * 60 * 60 * 1000;
-    } catch {
-      return false;
-    }
-  }
-
-  function markSeen() {
-    try { localStorage.setItem(seenKey, String(Date.now())); } catch {}
-  }
+  if (hasClaimed()) return;
 
   function show() {
-    if (document.querySelector(".membership-promo-backdrop") || seenRecently()) return;
+    if (document.querySelector(".membership-promo-backdrop") || hasClaimed()) return;
     const consent = document.querySelector("#consent");
     if (consent?.open) {
       consent.addEventListener("close", show, { once: true });
       return;
     }
-    markSeen();
     const backdrop = document.createElement("div");
     backdrop.className = "membership-promo-backdrop";
     backdrop.innerHTML = `<section class="membership-promo-dialog" role="region" aria-label="Seven-day membership offer">
       <button class="membership-promo-close" type="button" aria-label="Close offer">×</button>
-      <span class="promo-kicker">7 days free</span>
-      <h2 id="membership-promo-title">Try Supporter for a week.</h2>
-      <p>Verify your email to unlock 7 days of Supporter plus 2,000 membership points. One click activates it automatically.</p>
-      <a class="promo-cta" href="/membership/">Claim 7 days free</a>
+      <a class="membership-promo-link" href="/membership/" aria-label="Try Supporter free for 7 days">
+        <img src="/assets/supporter-week-poster.png?v=20261205-1" alt="7 days free — Try Supporter for a week">
+      </a>
     </section>`;
     document.body.append(backdrop);
     const close = () => backdrop.remove();
@@ -49,7 +32,6 @@
     backdrop.addEventListener("click", (event) => {
       if (event.target === backdrop) close();
     });
-    backdrop.querySelector(".promo-cta")?.addEventListener("click", markSeen);
   }
 
   async function checkMembership() {
@@ -66,7 +48,6 @@
         if (response.ok) {
           const data = await response.json();
           if (data?.subscription && ["active", "trialing", "past_due"].includes(data.subscription.status)) {
-            markSeen();
             return;
           }
         }

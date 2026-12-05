@@ -3,6 +3,7 @@ const AUTH_COOKIE = "antivergil-auth";
 const AUTH_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 const NEXT_KEY = "antivergil-next";
 const DEFAULT_NEXT = "/browse/";
+const SCHEDULE_SESSION_KEY = "antivergil-schedule-session";
 const $ = (selector) => document.querySelector(selector);
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let statusTimer = 0;
@@ -177,6 +178,8 @@ let verificationCredential = "";
 let manualEmailMode = false;
 let resendAvailableAt = 0;
 const emailAuthEndpoint = new URL("/api/email-auth", window.COLUMBIA_AUTH?.scheduleApi || location.origin).href;
+const scheduleSessionCheckEndpoint = new URL("/api/schedule", window.COLUMBIA_AUTH?.scheduleApi || location.origin);
+scheduleSessionCheckEndpoint.searchParams.set("points", "1");
 let recaptchaScriptPromise = null;
 let recaptchaWidgetId = null;
 let recaptchaResolve = null;
@@ -379,12 +382,53 @@ function savedUser() {
 }
 
 let authRedirectStarted = false;
-function redirectSavedUser() {
+function clearSavedAuthentication() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(SCHEDULE_SESSION_KEY);
+  } catch (_) {}
+  try {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${AUTH_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  } catch (_) {}
+}
+
+async function redirectSavedUser() {
   if (localCodePreview || authRedirectStarted) return;
   const user = savedUser();
   if (!user) return;
 
   authRedirectStarted = true;
+  const localPreviewHost = ["localhost", "127.0.0.1"].includes(location.hostname);
+  if (user.provider !== "local" && !localPreviewHost) {
+    let session = null;
+    try { session = JSON.parse(localStorage.getItem(SCHEDULE_SESSION_KEY) || "null"); } catch (_) {}
+    if (!user.sub || session?.sub !== user.sub || !/^[\w-]{43}$/.test(String(session?.token || ""))) {
+      clearSavedAuthentication();
+      authRedirectStarted = false;
+      setStatus("Your saved sign-in expired. Verify your email to sign in again.", "info");
+      return;
+    }
+    try {
+      const response = await fetch(scheduleSessionCheckEndpoint, {
+        headers: { Authorization: `Bearer ${session.token}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (response.status === 401) {
+        clearSavedAuthentication();
+        authRedirectStarted = false;
+        setStatus("Your saved sign-in expired. Verify your email to sign in again.", "info");
+        return;
+      }
+      if (!response.ok) throw new Error("Could not verify the saved sign-in.");
+    } catch (_) {
+      authRedirectStarted = false;
+      setStatus("Could not verify your saved sign-in. Check your connection and try again.", "error");
+      return;
+    }
+  }
+
   restoreRemoteProfile(user);
   const next = safeNextPath();
   if (!window.AntivergilProfile?.read(user.email)) {

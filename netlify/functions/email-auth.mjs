@@ -56,11 +56,9 @@ export default async function emailAuth(request) {
     }
 
     const { sql } = getDatabase();
-    const [grant] = await sql`SELECT google_subject FROM email_verification_grants
-      WHERE google_subject = ${subject} AND email = ${email} AND verified_until > now()`;
     const code = body.code;
 
-    if (code === undefined && !grant) {
+    if (code === undefined) {
       if (recaptchaPartiallyConfigured) return send({ error: 'Email security verification is not fully configured.' }, 503);
       if (recaptchaSiteKey && recaptchaSecretKey) {
         const recaptchaToken = String(body.recaptchaToken || '').trim();
@@ -93,17 +91,12 @@ export default async function emailAuth(request) {
       return send({ sent: true, email });
     }
 
-    if (!grant) {
-      if (!/^\d{6}$/.test(String(code))) return send({ error: 'Enter the six-digit code.' }, 400);
-      const hash = digest(email + ':' + code);
-      const rows = await sql`UPDATE email_login_codes SET attempts = attempts + 1 WHERE email = ${email} AND expires_at > now() AND attempts < 5 RETURNING code_hash, attempts`;
-      if (!rows.length || rows[0].code_hash !== hash) return send({ error: 'Invalid or expired code.' }, 401);
-      const consumed = await sql`DELETE FROM email_login_codes WHERE email = ${email} AND code_hash = ${hash} AND attempts <= 5 RETURNING email`;
-      if (!consumed.length) return send({ error: 'Code already used. Request another.' }, 401);
-      await sql`INSERT INTO email_verification_grants (google_subject, email, verified_until)
-        VALUES (${subject}, ${email}, now() + interval '24 hours')
-        ON CONFLICT (google_subject) DO UPDATE SET email = excluded.email, verified_until = excluded.verified_until`;
-    }
+    if (!/^\d{6}$/.test(String(code))) return send({ error: 'Enter the six-digit code.' }, 400);
+    const hash = digest(email + ':' + code);
+    const rows = await sql`UPDATE email_login_codes SET attempts = attempts + 1 WHERE email = ${email} AND expires_at > now() AND attempts < 5 RETURNING code_hash, attempts`;
+    if (!rows.length || rows[0].code_hash !== hash) return send({ error: 'Invalid or expired code.' }, 401);
+    const consumed = await sql`DELETE FROM email_login_codes WHERE email = ${email} AND code_hash = ${hash} AND attempts <= 5 RETURNING email`;
+    if (!consumed.length) return send({ error: 'Code already used. Request another.' }, 401);
 
     const [existing] = await sql`SELECT subject FROM course_alert_recipients WHERE email = ${email} ORDER BY subject LIMIT 1`;
     const accountSubject = existing?.subject || subject;

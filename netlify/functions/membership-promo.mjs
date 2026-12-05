@@ -134,10 +134,6 @@ async function activateMembership(sql, token) {
   await sql`INSERT INTO course_alert_recipients (subject, email)
     VALUES (${claim.subject}, ${email})
     ON CONFLICT (subject) DO UPDATE SET email = excluded.email`;
-  await sql`INSERT INTO email_verification_grants (google_subject, email, verified_until)
-    VALUES (${claim.subject}, ${email}, now() + interval '24 hours')
-    ON CONFLICT (google_subject) DO UPDATE
-    SET email = excluded.email, verified_until = excluded.verified_until`;
   const [grant] = await sql`WITH grant_record AS (
       INSERT INTO membership_promo_grants (subject, email, starts_at, ends_at)
       VALUES (${claim.subject}, ${email}, now(), now() + interval '7 days')

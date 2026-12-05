@@ -1,8 +1,7 @@
 .membership-promo-backdrop {
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   position: fixed;
   left: 22px;
-  bottom: 22px;
+  bottom: 42px;
   z-index: 2147483000;
   display: block;
   pointer-events: none;
@@ -10,94 +9,85 @@
 
 .membership-promo-dialog {
   position: relative;
-  width: min(370px, calc(100vw - 44px));
-  padding: 25px 26px 23px;
-  border: 1px solid #d66b20;
-  border-radius: 15px;
-  background: #f28a3e;
-  box-shadow: 0 14px 36px rgba(78, 42, 14, .2);
-  color: #24150b;
-  text-align: left;
+  box-sizing: border-box;
+  width: min(230px, calc(100vw - 44px), calc((100vh - 44px) * .75));
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(94, 44, 24, .45);
+  border-radius: 3px;
+  background: #cf6d3d;
+  box-shadow: 0 14px 34px rgba(30, 29, 24, .22), 0 2px 5px rgba(30, 29, 24, .12);
+  line-height: 0;
   pointer-events: auto;
-  animation: membership-promo-in 360ms cubic-bezier(.2, .8, .2, 1) both;
+  animation: membership-promo-in 480ms cubic-bezier(.2, .8, .2, 1) both;
 }
 
-.membership-promo-dialog .promo-kicker {
+.membership-promo-link {
   display: block;
-  margin-bottom: 10px;
-  color: #5f2c0c;
-  font: 600 10px/1 var(--font);
-  letter-spacing: .13em;
-  text-transform: uppercase;
+  width: 100%;
+  color: inherit;
 }
 
-.membership-promo-dialog h2 {
-  margin: 0;
-  font: 640 28px/1.06 var(--font);
-  letter-spacing: -.04em;
-}
-
-.membership-promo-dialog p {
-  margin: 10px 0 0;
-  color: #4d260d;
-  font: 450 12.5px/1.5 var(--font);
-}
-
-.membership-promo-dialog .promo-cta {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  margin-top: 17px;
-  padding: 0 18px;
-  border-radius: 7px;
-  background: #25170d;
-  color: #fff8f2;
-  font: 620 11px/1 var(--font);
-  text-decoration: none;
+.membership-promo-link img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
 }
 
 .membership-promo-close {
   position: absolute;
+  z-index: 1;
   top: 8px;
-  right: 9px;
+  right: 8px;
   width: 28px;
   height: 28px;
+  padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 0;
+  appearance: none;
   background: transparent;
-  color: #6f3510;
-  font-size: 18px;
+  color: transparent;
+  font-size: 0;
+  line-height: 0;
   cursor: pointer;
+  transition: transform 160ms ease;
 }
 
-.membership-promo-close:hover,
-.membership-promo-close:focus-visible {
-  outline: none;
-  background: rgba(76, 38, 12, .1);
-  color: #1d1008;
+.membership-promo-close::before,
+.membership-promo-close::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: #3f2419;
+  content: "";
+  transform-origin: center;
 }
+
+.membership-promo-close::before { transform: translate(-50%, -50%) rotate(45deg); }
+.membership-promo-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.membership-promo-close:hover { transform: scale(1.12); }
+.membership-promo-close:hover::before,
+.membership-promo-close:hover::after { background: #fff8ee; }
+.membership-promo-close:focus-visible { outline: 2px solid #fff8ee; outline-offset: 3px; border-radius: 50%; }
 
 @media (max-width: 560px) {
   .membership-promo-backdrop {
     right: 12px;
-    bottom: 12px;
+    bottom: max(32px, env(safe-area-inset-bottom));
     left: 12px;
   }
 
   .membership-promo-dialog {
-    width: 100%;
-    padding: 22px 21px 20px;
+    width: min(230px, 100%, calc((100vh - 24px) * .75));
   }
-
-  .membership-promo-dialog h2 { font-size: 25px; }
 }
 
 @keyframes membership-promo-in {
-  from { opacity: 0; transform: translateX(-24px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .membership-promo-dialog { animation: none; }
+  0% { opacity: 0; transform: translateY(16px) scale(.94); }
+  72% { opacity: 1; transform: translateY(-2px) scale(1.01); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }

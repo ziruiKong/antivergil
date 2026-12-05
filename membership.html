@@ -6,7 +6,7 @@
   <title>7 days of Supporter · Antivergil</title>
   <base href="/" />
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
-  <link rel="stylesheet" href="membership.css?v=seven-day-2" />
+  <link rel="stylesheet" href="membership.css?v=flat-black-2" />
 </head>
 <body>
   <header class="promo-header">
@@ -18,20 +18,18 @@
 
   <main class="promo-shell">
     <section class="promo-card" aria-live="polite">
-      <div class="promo-mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M32 53S12 41 12 25.7A10.7 10.7 0 0 1 32 20a10.7 10.7 0 0 1 20 5.7C52 41 32 53 32 53Z"/>
-          <path d="M24 32h16M32 24v16"/>
-        </svg>
+      <div class="card-stage" tabindex="0" role="group" aria-label="Supporter card. Drag or use arrow keys to rotate.">
+        <div class="card-model" aria-hidden="true">
+          <div class="card-face express"><b>ANTIVERGIL EXPRESS<sup>®</sup></b><div class="engraving"><i id="card-year">––––</i><div class="cameo"><img id="card-avatar" hidden alt=""><span id="card-initial">A</span></div><i id="card-day">––––</i></div><footer><span id="card-name">Supporter</span><span class="tenure"><svg viewBox="0 0 220 52" aria-label="Member Since"><defs><path id="ribbon-type" d="M9 30 Q36 44 60 32 Q109 6 151 27 Q182 45 212 25"/></defs><path d="M10 14 Q38 31 64 17 Q110 -6 151 15 Q182 32 210 12 L218 33 Q183 53 151 36 Q110 15 65 38 Q34 54 2 35 Z" fill="#10100f" stroke="#eee4cf" stroke-width="1.3"/><text fill="#fff4de" font-size="13" font-family="Arial,sans-serif" letter-spacing="2.8"><textPath href="#ribbon-type" startOffset="50%" text-anchor="middle">MEMBER SINCE</textPath></text></svg><em id="card-since">—</em></span></footer></div>
+          <div class="card-face card-reverse"><div class="magstripe"></div><div class="signature">Antivergil Express</div><div class="back-terms"><b>Supporter membership</b><p>7 days of access with 2,000 points to use during your membership.</p><p>One offer per account.</p></div></div>
+        </div>
       </div>
-      <p class="promo-eyebrow" id="promo-eyebrow">7 days on us</p>
-      <h1 id="promo-title">A week of Supporter, free.</h1>
-      <p class="promo-copy" id="promo-copy">Enter your email and we’ll send a private activation link. One click verifies your email, starts your 7-day membership, and adds 2,000 membership points automatically.</p>
+      <p id="promo-eyebrow" hidden></p>
+      <h1 id="promo-title">Claim your free week</h1>
+      <p class="promo-copy" id="promo-copy"></p>      <form class="promo-form" id="membership-promo-form">
 
-      <form class="promo-form" id="membership-promo-form">
-        <label for="membership-email">Email address</label>
         <div class="promo-input-row">
-          <input id="membership-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required />
+          <input id="membership-email" aria-label="Email address" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required />
           <button type="submit">Send activation link</button>
         </div>
       </form>
@@ -48,11 +46,11 @@
       </div>
 
       <p class="promo-status" id="promo-status" role="status"></p>
-      <p class="promo-fineprint">Includes 2,000 points that remain usable while the membership is active. One membership per account. The activation link expires after 20 minutes.</p>
+
     </section>
   </main>
 
   <script src="data/auth-config.js?v=20261126-privacy-1"></script>
-  <script src="membership.js?v=seven-day-2"></script>
+  <script src="profile-store.js?v=forest-avatar-2"></script><script defer src="membership-card.js?v=solid-4"></script><script src="membership.js?v=seven-day-2"></script>
 </body>
 </html>

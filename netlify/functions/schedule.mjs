@@ -339,6 +339,10 @@ export default async function schedule(request) {
           AND reason IN ('plaza_post', 'plaza_reply')
           AND delta > 0
           AND created_at >= new_york_day_start()`;
+      const [firstMembership] = await sql`SELECT LEAST(
+        (SELECT MIN(starts_at) FROM membership_promo_grants WHERE subject = ${id}),
+        (SELECT MIN(created_at) FROM ai_point_subscriptions WHERE subject = ${id})
+      ) AS "startedAt"`;
       const [activeMembership] = await sql`SELECT provider, pack_id AS "packId",
           status,
           points_per_cycle AS "pointsPerCycle",
@@ -398,6 +402,7 @@ export default async function schedule(request) {
         restriction: restriction || null,
         events,
         leaderboard,
+        membershipStartedAt: firstMembership?.startedAt || null,
         subscription: subscription || null,
       });
     }
