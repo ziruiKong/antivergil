@@ -10345,7 +10345,7 @@ function renderMyPage() {
   const titleForCode = (code) => currentCourses.find((course) => course.code === code)?.title || "Course";
   const friendCode = String(window.CampusSocial?.getFriendCode?.() || "");
   const friendCodePending = !friendCode && Boolean(authUser.sub) && Boolean(window.AntivergilScheduleCloud?.social);
-  const level = pointLevel(profileBalance?.subject === authUser.sub ? profileBalance.lifetime : 0);
+  const level = pointLevel(profileBalance && profileBalance.subject === authUser.sub ? profileBalance.lifetime : 0);
   const profile = currentProfile();
   const majorOption = profile ? window.AntivergilProfile.major(profile) : null;
   const majorFullLabel = profile ? window.AntivergilProfile.majorLabel(profile) : "";
