@@ -1470,7 +1470,7 @@ function loadCourseHistoryIndex() {
   if (courseHistoryIndexPromise) return courseHistoryIndexPromise;
   courseHistoryIndexPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = `data/course-history-index.js?v=${COURSE_HISTORY_INDEX_VERSION}`;
+    script.src = `/data/course-history-index.js?v=${COURSE_HISTORY_INDEX_VERSION}`;
     script.onload = () => {
       const index = window.ANTIVERGIL_COURSE_HISTORY;
       if (!index?.courses?.length) {
