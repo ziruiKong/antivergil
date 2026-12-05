@@ -10345,7 +10345,7 @@ function renderMyPage() {
   const titleForCode = (code) => currentCourses.find((course) => course.code === code)?.title || "Course";
   const friendCode = String(window.CampusSocial?.getFriendCode?.() || "");
   const friendCodePending = !friendCode && Boolean(authUser.sub) && Boolean(window.AntivergilScheduleCloud?.social);
-  const level = pointLevel(0);
+  const level = pointLevel(profileBalance?.subject === authUser.sub ? profileBalance.lifetime : 0);
   const profile = currentProfile();
   const majorOption = profile ? window.AntivergilProfile.major(profile) : null;
   const majorFullLabel = profile ? window.AntivergilProfile.majorLabel(profile) : "";
@@ -10431,6 +10431,7 @@ function renderMyPage() {
           ["netlify", "Netlify", "https://www.netlify.com/", "#00a6a6"],
           ["alibabacloud", "Alibaba Cloud", "https://www.alibabacloud.com/", "#ff6a00"],
           ["postgresql", "PostgreSQL", "https://www.postgresql.org/", "#4169e1"],
+          ["stripe", "Stripe", "https://stripe.com/", "#635bff"],
           ["google", "Google", "https://www.google.com/", "#4285f4"],
           ["github", "GitHub", "https://github.com/", "#6e40c9"],
           ["openai", "Codex", "https://openai.com/codex/", "#10a37f"],
@@ -11001,9 +11002,12 @@ async function chooseProfileAvatar(avatarUrl) {
   }
 }
 
+let profileBalance = null;
 function applyProfilePoints(points, lifetimePoints = points) {
-  const total = Math.max(0, Number(points) || 0);
-  const lifetime = Math.max(total, Number(lifetimePoints) || 0);
+  if (!Number.isFinite(points)) return;
+  const total = Math.max(0, points);
+  const lifetime = Math.max(0, Number(lifetimePoints) || 0);
+  profileBalance = { subject: authUser.sub, lifetime };
   document.querySelectorAll("[data-profile-points]").forEach((badge) => {
     const value = badge.querySelector("b");
     if (value) value.textContent = String(total);
@@ -11026,7 +11030,9 @@ async function refreshProfilePoints() {
   const badges = [...document.querySelectorAll("[data-profile-points]")];
   if (!badges.length) return;
   const requestId = ++profilePointsRequest;
+  const subject = authUser?.sub;
   badges.forEach((badge) => {
+    if (profileBalance && profileBalance.subject === subject) return;
     badge.classList.add("is-loading");
     badge.setAttribute("aria-label", "Loading Antivergil points");
   });
@@ -11034,15 +11040,22 @@ async function refreshProfilePoints() {
   if (!authUser?.sub || !cloud?.enabled || typeof cloud.points !== "function") return;
   try {
     const result = await cloud.points(authUser);
-    if (requestId === profilePointsRequest) {
+    if (requestId === profilePointsRequest && authUser?.sub === subject) {
       applyProfilePoints(result?.points, result?.lifetimePoints);
       applyProfileMembership(result?.subscription);
       applyProfileRestriction(result?.restriction);
     }
-  } catch {
-    if (requestId === profilePointsRequest) {
-      badges.forEach((badge) => badge.classList.remove("is-loading"));
+  } catch (error) {
+    if (requestId !== profilePointsRequest || authUser?.sub !== subject) return;
+    if (error.status === 401 && location.hostname === "antivergil.cc") {
+      redirectToLogin(location.pathname + location.search);
+      return;
     }
+    badges.forEach((badge) => {
+      badge.classList.remove("is-loading");
+      badge.title = "Balance could not be refreshed";
+      badge.setAttribute("aria-label", badge.title);
+    });
   }
 }
 
@@ -11056,7 +11069,6 @@ function syncProfileRecord(detail) {
     const button = root.querySelector("button");
     if (button) button.disabled = !code;
   });
-  if (Number.isFinite(Number(detail?.points))) applyProfilePoints(detail.points);
 }
 
 document.addEventListener("antivergil-profile-record-updated", (event) => {
@@ -11077,142 +11089,6 @@ function pointEventLabel(reason) {
   })[reason] || "Point adjustment";
 }
 
-function pointsShopMarkup({
-  billing = null,
-  billingError = "",
-  checkoutStatus = "",
-  subscription = null,
-} = {}) {
-  const packs = Array.isArray(billing?.packs) ? billing.packs : [];
-  const configured = billing?.configured === true;
-  const oneTimePacks = packs.filter((pack) => !pack.recurring);
-  const membershipPack = packs.find((pack) => pack.recurring);
-  const selectedPack = oneTimePacks.find((pack) => pack.id === "starter")
-    || oneTimePacks[1]
-    || oneTimePacks[0]
-    || null;
-  const formatPrice = (pack) => new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: String(pack.currency || "usd").toUpperCase(),
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }).format(Number(pack.amountCents || 0) / 100);
-  const currentMembership = membershipPack
-    && subscription?.source !== "promo"
-    && ["active", "trialing", "past_due"].includes(subscription?.status);
-  const selectedPoints = Number(selectedPack?.points || 0).toLocaleString("en-US");
-  const selectedAction = selectedPack
-    ? configured ? `Buy ${selectedPoints} points` : "Checkout unavailable"
-    : "Points unavailable";
-  const pointsOptions = oneTimePacks.map((pack) => {
-    const selected = pack.id === selectedPack?.id;
-    return `<button class="pricing-option${selected ? " is-selected" : ""}" type="button"
-        data-select-pack="${esc(pack.id)}" data-points="${Number(pack.points)}"
-        aria-pressed="${selected}">
-      <b>${esc(formatPrice(pack))}</b>
-      <span>${Number(pack.points).toLocaleString("en-US")} points</span>
-    </button>`;
-  }).join("");
-  const freeCard = `<article class="pricing-card is-free">
-    <div class="pricing-card-head">${planIconMarkup("free")}</div>
-    <div class="pricing-card-copy">
-      <h2>Free</h2>
-      <p>For browsing, planning, and everyday campus access.</p>
-    </div>
-    <div class="pricing-price">
-      <strong>$0</strong>
-      <span>Always free</span>
-    </div>
-    <button class="pricing-action is-secondary" type="button" disabled>Current plan</button>
-    <p class="pricing-subaction">No card required</p>
-    <ul class="pricing-features">
-      <li>Browse courses and instructors</li>
-      <li>View schedules and Campus Map</li>
-      <li>Access Community and Plaza</li>
-      <li>5 starting points on signup</li>
-      <li>Browse course materials and reviews</li>
-    </ul>
-  </article>`;
-  const pointsCard = `<article class="pricing-card is-points">
-    <div class="pricing-card-head">
-      ${planIconMarkup("points")}
-      <span class="pricing-badge">One-time</span>
-    </div>
-    <div class="pricing-card-copy">
-      <h2>Points</h2>
-      <p>Top up Official AI messages only when you need them.</p>
-    </div>
-    <div class="pricing-options" role="group" aria-label="Choose a points package">
-      ${pointsOptions}
-    </div>
-    <button class="pricing-action" type="button" data-buy-points="${esc(selectedPack?.id || "")}"${configured && selectedPack ? "" : " disabled"}>
-      ${esc(selectedAction)}
-    </button>
-    <p class="pricing-subaction">One-time payment · No subscription</p>
-    <ul class="pricing-features">
-      <li>Points power Official AI messages</li>
-      <li>Credits stay in your balance</li>
-      <li>No automatic renewal</li>
-      <li>Purchased points do not affect leaderboard rank</li>
-      <li>Points do not expire while your account is active</li>
-    </ul>
-  </article>`;
-  const membershipPrice = membershipPack ? formatPrice(membershipPack) : "";
-  const supporterCard = membershipPack ? `<article class="pricing-card is-membership">
-      <div class="pricing-card-head">
-        ${planIconMarkup("member")}
-        <span class="pricing-badge">Monthly</span>
-      </div>
-      <div class="pricing-card-copy">
-        <h2>Supporter</h2>
-        <p>Support independent student tools and get monthly AI capacity.</p>
-      </div>
-      <div class="pricing-price">
-        <strong>${esc(membershipPrice)}</strong>
-        <span>USD / month · ${Number(membershipPack.points).toLocaleString("en-US")} points</span>
-      </div>
-      <button class="pricing-action" type="button" data-buy-points="${esc(membershipPack.id)}"${configured && !currentMembership ? "" : " disabled"}>
-        ${currentMembership ? "Current plan" : configured ? "Become a supporter" : "Checkout unavailable"}
-      </button>
-      <p class="pricing-subaction">No commitment · Cancel anytime</p>
-      <ul class="pricing-features">
-        <li>${Number(membershipPack.points).toLocaleString("en-US")} points every billing cycle</li>
-        <li>Renews automatically each month</li>
-        <li>Cancel anytime through Stripe</li>
-        <li>Manage payment details</li>
-        <li>Membership points expire when membership ends</li>
-        <li>Support ongoing site development</li>
-      </ul>
-    </article>` : "";
-  const shopPacks = `${freeCard}${oneTimePacks.length ? pointsCard : ""}${supporterCard}`;
-  const status = checkoutStatus === "success"
-    ? `<p class="points-shop-status is-success">Checkout complete. Points are credited after Stripe confirms the payment.</p>`
-    : checkoutStatus === "cancelled"
-      ? `<p class="points-shop-status">Checkout cancelled. No charge was made.</p>`
-      : billingError
-        ? `<p class="points-shop-status is-error">${esc(billingError)}</p>`
-        : "";
-  return `${shopPacks
-    ? `<div class="pricing-grid">${shopPacks}</div>`
-    : billing
-      ? '<div class="points-shop-unavailable">Point packages are unavailable right now.</div>'
-      : '<div class="points-shop-loading">Loading available point packages…</div>'}
-    ${status}`;
-}
-
-function planIconMarkup(id = "") {
-  const artwork = id === "free"
-    ? '<path d="M9 13.5c5.8-2.2 10.4-1.3 15 1.9 4.6-3.2 9.2-4.1 15-1.9v23c-5.8-2.2-10.4-1.3-15 1.9-4.6-3.2-9.2-4.1-15-1.9z"/><path d="M24 15.4v23"/>'
-    : id === "points"
-      ? '<circle cx="24" cy="24" r="13"/><path d="M24 16.5v15M16.5 24h15"/>'
-      : '<path d="M24 38S10 29.7 10 19.3A7.3 7.3 0 0 1 24 16a7.3 7.3 0 0 1 14 3.3C38 29.7 24 38 24 38Z"/>';
-  return `<span class="pricing-icon" aria-hidden="true">
-    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      ${artwork}
-    </svg>
-  </span>`;
-}
-
 function pointsPageMarkup({
   events = [],
   leaderboard = [],
@@ -11223,10 +11099,10 @@ function pointsPageMarkup({
   restriction = null,
   error = "",
   loading = false,
-  synced = true,
+  synced = !loading && !error,
 }) {
-  const permanent = Math.max(0, Number(permanentPoints) || 0);
-  const membership = Math.max(0, Number(membershipPoints) || 0);
+  const permanent = Number.isFinite(permanentPoints) ? permanentPoints : "—";
+  const membership = Number.isFinite(membershipPoints) ? membershipPoints : "—";
   const plazaToday = Math.max(0, Number(dailyPlazaPoints) || 0);
   const plazaCap = Math.max(1, Number(dailyPlazaCap) || 5);
   const restrictionUntil = restriction
@@ -11316,17 +11192,56 @@ function pointsPageMarkup({
   </section>`;
 }
 
-function rechargePageMarkup({
-  billing = null,
-  billingError = "",
-  checkoutStatus = "",
-  subscription = null,
-} = {}) {
-  return `<section class="recharge-workspace pricing-page">
-    <section class="pricing-panel" aria-label="Official AI plans">
-      ${pointsShopMarkup({ billing, billingError, checkoutStatus, subscription })}
-    </section>
-    <p class="pricing-footnote">Points power Official AI messages. Membership points are used first and any unused membership points are cleared when membership ends. One-time and membership points do not affect the lifetime contribution leaderboard. Secure payment is handled by Stripe.</p>
+function rechargePageMarkup({ billing = null, billingError = "", checkoutStatus = "", subscription = null, balance = null } = {}) {
+  const packs = billing?.packs || [];
+  const activeMember = subscription && subscription.source !== "promo" && ["active", "trialing", "past_due"].includes(subscription.status);
+  const initial = packs.find(pack => pack.id === "starter") || packs[0];
+  const price = pack => new Intl.NumberFormat("en-US", {
+    style: "currency", currency: pack.currency, minimumFractionDigits: 0, maximumFractionDigits: 2,
+  }).format(pack.amountCents / 100);
+  const actionLabel = pack => {
+    if (pack.recurring && activeMember) return "Manage membership";
+    return pack.recurring ? `Subscribe · ${price(pack)}/mo` : `Continue · ${price(pack)}`;
+  };
+  const packRows = packs.map((pack, i) => `<button type="button" class="atm-option"
+    data-select-pack="${esc(pack.id)}" data-action-label="${esc(actionLabel(pack))}"
+    data-recurring="${Boolean(pack.recurring)}" data-portal="${Boolean(activeMember && pack.recurring)}"
+    aria-pressed="${pack === initial}">
+    <span class="atm-choice-index">${String(i + 1).padStart(2, "0")}</span>
+    <span><b>${Number(pack.points).toLocaleString("en-US")} pts</b><small>${pack.recurring ? "Supporter · monthly" : "One-time top-up"}</small></span>
+    <strong>${esc(price(pack))}${pack.recurring ? "/mo" : ""}</strong></button>`).join("");
+  const keys = ["1","2","3","4","5","6","7","8","9","•","0","00"].map(key => {
+    const index = Number(key) - 1;
+    return index >= 0 && packs[index]
+      ? `<button type="button" data-atm-key="${index}" aria-label="Select package ${key}">${key}</button>`
+      : `<span aria-hidden="true">${key}</span>`;
+  }).join("");
+  const notice = billingError || (!billing ? "Loading packages…" : !packs.length ? "No packages available." :
+    !billing.configured ? "Checkout is currently unavailable." : checkoutStatus === "cancelled" ? "Checkout cancelled. No charge was made." : "");
+  return `<section class="av-atm" aria-label="Antivergil points terminal">
+    <header class="atm-crown"><img src="/assets/antivergil-connected-logo.png" alt="Antivergil"><span>Points terminal</span><i aria-hidden="true"></i></header>
+    <div class="atm-fascia">
+      <div class="atm-monitor">
+        <div class="atm-hood" aria-hidden="true"></div>
+        <div class="atm-bezel"><div class="atm-glass">
+          <header class="atm-display-header"><h1>Add points</h1><div><small>Balance</small><b>${Number.isFinite(balance) ? balance.toLocaleString("en-US") : "—"} pts</b></div></header>
+          <div class="atm-menu" role="group" aria-label="Payment packages">${packRows}</div>
+          ${notice ? `<p role="status" class="atm-message">${esc(notice)}</p>` : ""}
+          ${initial ? `<div class="atm-checkout-line"><span data-atm-terms>${initial.recurring ? "Renews monthly. Cancel anytime." : "Single payment · Stripe"}</span>
+          <button type="button" class="atm-pay" ${initial.recurring && activeMember ? "data-manage-subscription" : `data-buy-points="${esc(initial.id)}"`}${billing?.configured ? "" : " disabled"}>${esc(actionLabel(initial))}</button></div>` : ""}
+        </div></div>
+        <div class="atm-dispenser" aria-hidden="true"><span></span></div>
+      </div>
+      <aside class="atm-hardware" aria-hidden="true">
+        <div class="atm-receipt-unit"><b>Receipt</b><i></i><span></span></div>
+        <div class="atm-card-unit"><b>Card reader</b><div class="atm-reader"><i></i></div>
+        <div class="atm-card-sign"><i></i><span></span></div></div>
+        <div class="atm-grille"></div>
+      </aside>
+    </div>
+    <div class="atm-deck"><div class="atm-pad">${keys}</div>
+    <div class="atm-deck-links"><a href="/points/">Balance <span>↗</span></a><button type="button" data-atm-enter${billing?.configured && initial ? "" : " disabled"}>Enter <span>↵</span></button></div></div>
+    <footer class="atm-plinth"><details><summary>Plans and point terms</summary><p>Browsing and planning are free. One-time points stay in your account. Supporter renews monthly and can be cancelled through Stripe. Membership points are spent first and expire when the membership ends. Paid points do not count toward the contribution leaderboard.</p></details></footer>
   </section>`;
 }
 
@@ -11422,25 +11337,33 @@ async function renderRechargePage() {
     toast("Checkout cancelled. No charge was made.");
   }
   host.onclick = async (event) => {
+    const key = event.target.closest("[data-atm-key]");
+    if (key) {
+      host.querySelectorAll("[data-select-pack]")[Number(key.dataset.atmKey)]?.click();
+      return;
+    }
+    if (event.target.closest("[data-atm-enter]")) {
+      host.querySelector(".atm-pay")?.click();
+      return;
+    }
     const option = event.target.closest("[data-select-pack]");
     if (option) {
-      const card = option.closest(".pricing-card");
-      card?.querySelectorAll("[data-select-pack]").forEach((item) => {
-        const selected = item === option;
-        item.classList.toggle("is-selected", selected);
-        item.setAttribute("aria-pressed", String(selected));
-      });
-      const action = card?.querySelector("[data-buy-points]");
-      if (action) {
-        action.dataset.buyPoints = option.dataset.selectPack;
-        action.textContent = `Buy ${Number(option.dataset.points || 0).toLocaleString("en-US")} points`;
-      }
+      const action = host.querySelector(".atm-pay");
+      if (!action || action.dataset.pending) return;
+      host.querySelectorAll("[data-select-pack]").forEach(item => item.setAttribute("aria-pressed", String(item === option)));
+      action.toggleAttribute("data-manage-subscription", option.dataset.portal === "true");
+      if (option.dataset.portal === "true") delete action.dataset.buyPoints;
+      else action.dataset.buyPoints = option.dataset.selectPack;
+      action.textContent = option.dataset.actionLabel;
+      host.querySelector("[data-atm-terms]").textContent = option.dataset.recurring === "true"
+        ? "Renews monthly. Cancel anytime." : "Single payment · Stripe";
       return;
     }
     const manageButton = event.target.closest("[data-manage-subscription]");
     if (manageButton) {
       if (!cloud?.billing || !authUser) return;
       const original = manageButton.textContent;
+      manageButton.dataset.pending = "1";
       manageButton.disabled = true;
       manageButton.textContent = "Opening membership…";
       try {
@@ -11448,6 +11371,7 @@ async function renderRechargePage() {
         if (!result?.url) throw new Error("Membership management is unavailable.");
         location.assign(result.url);
       } catch (error) {
+        delete manageButton.dataset.pending;
         manageButton.disabled = false;
         manageButton.textContent = original;
         toast(error.message || "Membership management is unavailable.");
@@ -11461,6 +11385,7 @@ async function renderRechargePage() {
       return;
     }
     const original = button.innerHTML;
+    button.dataset.pending = "1";
     button.disabled = true;
     button.textContent = "Opening secure checkout…";
     try {
@@ -11472,6 +11397,7 @@ async function renderRechargePage() {
       location.assign(result.url);
     } catch (error) {
       button.disabled = false;
+      delete button.dataset.pending;
       button.innerHTML = original;
       toast(error.message || "Secure checkout could not be started.");
     }
@@ -11492,6 +11418,7 @@ async function renderRechargePage() {
     if (billingResult.status !== "fulfilled") throw billingResult.reason;
     host.innerHTML = rechargePageMarkup({
       billing: billingResult.value,
+      balance: pointsResult.status === "fulfilled" ? pointsResult.value?.points : null,
       checkoutStatus,
       subscription: pointsResult.status === "fulfilled" ? pointsResult.value?.subscription || null : null,
     });
@@ -12664,6 +12591,16 @@ async function init() {
   window.CampusSocial?.setAccount(authUser, state.term);
   syncProfileRecord();
   refreshProfilePoints();
+  let lastBalanceCheck = Date.now();
+  const refreshVisibleBalance = () => {
+    if (document.hidden || !authUser?.sub || Date.now() - lastBalanceCheck < 1500) return;
+    lastBalanceCheck = Date.now();
+    refreshProfilePoints();
+    if (document.body.dataset.view === "points") renderPointsPage();
+  };
+  window.addEventListener("focus", refreshVisibleBalance);
+  window.addEventListener("online", refreshVisibleBalance);
+  document.addEventListener("visibilitychange", refreshVisibleBalance);
   if (window.AntivergilScheduleCloud?.enabled) {
     const refreshVisibleSchedule = () => {
       if (!document.hidden && ["calendar", "map", "me"].includes(document.body.dataset.view)) refreshCloudSchedule();

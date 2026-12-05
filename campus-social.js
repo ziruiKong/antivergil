@@ -793,13 +793,14 @@
         detail: { announcements: (social.messages || []).filter((entry) => entry.official && entry.attachment?.kind === "ad") },
       }));
       document.dispatchEvent(new CustomEvent("antivergil-profile-record-updated", {
-        detail: { ready: true, code: social.code || "", points: Number(social.points) || 0 },
+        detail: { ready: true, code: social.code || "" },
       }));
       return social;
     }).catch((error) => {
-      if (!social && user?.sub === account) renderFriends(error.message);
+      if (user?.sub !== account) return;
+      if (!social) renderFriends(error.message);
       document.dispatchEvent(new CustomEvent("antivergil-profile-record-updated", {
-        detail: { ready: true, code: social?.code || "", points: Number(social?.points) || 0 },
+        detail: { ready: true, code: social?.code || "" },
       }));
     }).finally(() => { request = null; });
     return request;
