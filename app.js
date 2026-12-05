@@ -2308,7 +2308,7 @@ async function historicalCourseNumberMatches(number) {
   try {
     const index = await loadCourseHistoryIndex();
     return (index.courses || [])
-      .filter(([code]) => String(code || "").match(/(?:^|\s)(\d{3,4}[A-Z]?)$/i)?.[1]?.replace(/[A-Z]$/i, "") === number)
+      .filter(([code]) => String(code || "").match(/(?:^|\s)[A-Z]*?(\d{3,4})[A-Z]?$/i)?.[1] === number)
       .slice(0, 4)
       .map(([code, title, , , , termMask]) => ({
         code,
@@ -3357,7 +3357,10 @@ async function renderSearchResults() {
     if (q) labels.push(`<span class="search-query">“${esc(q)}”</span>`);
     if (department !== "all") labels.push(`<span class="search-query">${esc(department)}</span>`);
     if (instructor) labels.push(`<span class="search-query">${esc(instructor)}</span>`);
-    sub.innerHTML = hasQuery
+    sub.innerHTML = !list.length && historicalMatches.length
+      ? `<span class="search-count">${historicalMatches.length} past catalog match${historicalMatches.length === 1 ? "" : "es"}</span>
+         <span class="search-for">for</span> ${labels.join(" · ")}`
+      : hasQuery
       ? `<span class="search-count"><b>${list.length}</b> result${list.length === 1 ? "" : "s"}</span>
          <span class="search-for">${department !== "all" || instructor ? "matching" : "for"}</span> ${labels.join(" · ")}`
       : `<span class="search-hint">Search by course, department, or instructor in the top bar.</span>`;
@@ -3376,8 +3379,8 @@ async function renderSearchResults() {
     ? ""
     : historicalMatches.length
       ? `<div class="notice info search-historical-match" style="grid-column:1/-1">
-          <strong>No sections for ${esc(numericQuery)} in ${esc(state.term.replace("-", " "))}.</strong>
-          <span>Past catalog matches: ${historicalMatches.map((match) => `<b>${esc(match.code)}</b> — ${esc(match.title)}${match.terms.length ? ` <small>(${esc(match.terms.join(", "))})</small>` : ""}`).join(" · ")}</span>
+          <strong>${historicalMatches.map((match) => `<b>${esc(match.code)}</b> — ${esc(match.title)}`).join(" · ")}</strong>
+          <span>No sections in ${esc(state.term.replace("-", " "))}.${historicalMatches.some((match) => match.terms.length) ? ` Past catalog offerings: ${historicalMatches.map((match) => esc(match.terms.join(", "))).join(" · ")}.` : ""}</span>
         </div>`
       : '<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>';
   listEl.innerHTML = list.slice(0, limit)
