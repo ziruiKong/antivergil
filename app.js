@@ -3384,7 +3384,7 @@ async function renderSearchResults() {
         </div>`
       : '<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>';
   listEl.innerHTML = list.slice(0, limit)
-    .map((course) => cardHTML(course, { reason: courseMatchReason(course, q) }))
+    .map((course) => cardHTML(course))
     .join("") || emptyMessage;
   renderSearchOverview(q || instructor || department, list, revealResults);
 }
@@ -7310,7 +7310,8 @@ function setupCourseValidator() {
     const pointerInside = x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
     const leadingEdgeInside = Math.abs(rect.left + rect.width / 2 - bounds.left - bounds.width / 2) < bounds.width * .4
       && rect.top >= bounds.top - 12 && rect.top <= bounds.bottom + 12;
-    if (!pointerInside && !leadingEdgeInside) return;
+    const paperCoversSlot = rect.left < bounds.right && rect.right > bounds.left && rect.top <= bounds.top + bounds.height / 2 && rect.bottom >= bounds.top + bounds.height / 2;
+    if (!pointerInside && !leadingEdgeInside && !paperCoversSlot) return;
     event.preventDefault();
     drawer.dataset.feeding = "reading";
     const status = $("#validator-status-text");
