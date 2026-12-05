@@ -1246,8 +1246,9 @@ function switchView(id, opts = {}) {
   if (document.body.dataset.view === "map" && id !== "map") window.CampusSocial?.stop();
   document.body.dataset.view = id;
   const courseValidator = $("#course-validator");
-  if (courseValidator) courseValidator.hidden = id !== "browse";
-  if (id !== "browse") document.body.classList.remove("validator-open", "validator-dragging");
+  const hasTicketCanvas = id === "browse" || id === "search";
+  if (courseValidator) courseValidator.hidden = !hasTicketCanvas;
+  if (!hasTicketCanvas) document.body.classList.remove("validator-open", "validator-dragging");
   if (id === "calendar") {
     document.body.style.overflow = "auto";
     document.documentElement.style.overflow = "";
@@ -2302,6 +2303,23 @@ function searchCoursesByFields({ course = "", department = "all", instructor = "
   return courseNeedle ? fuzzyCourseRanking(candidates, courseNeedle) : candidates;
 }
 
+async function historicalCourseNumberMatches(number) {
+  if (state.school !== "columbia" || !/^\d{3,4}$/.test(number)) return [];
+  try {
+    const index = await loadCourseHistoryIndex();
+    return (index.courses || [])
+      .filter(([code]) => String(code || "").match(/(?:^|\s)(\d{3,4}[A-Z]?)$/i)?.[1]?.replace(/[A-Z]$/i, "") === number)
+      .slice(0, 4)
+      .map(([code, title, , , , termMask]) => ({
+        code,
+        title,
+        terms: historyTermsFromMask(index, termMask),
+      }));
+  } catch {
+    return [];
+  }
+}
+
 function diversifySearchRows(rows, limit = 18, perCourse = 2) {
   const counts = new Map();
   const selected = [];
@@ -3108,10 +3126,10 @@ function searchOverviewHTML(text) {
   return blocks.join("");
 }
 
-function searchOverviewThinking(label, detail = "") {
+function searchOverviewThinking(label) {
   return `<div class="search-ai-thinking">
     <span class="search-ai-thinking-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span><b>${esc(label)}</b>${detail ? `<small>${esc(detail)}</small>` : ""}</span>
+    <span><b>${esc(label)}</b></span>
   </div>`;
 }
 
@@ -3200,7 +3218,7 @@ function renderSearchOverview(query, rows, onSettled) {
   const localSummary = `<p><strong>${data.sectionCount}</strong> matching ${data.sectionCount === 1 ? "section" : "sections"} across <strong>${data.courseCount}</strong> ${data.courseCount === 1 ? "course" : "courses"}${data.instructorCount ? `, taught by ${data.instructorCount} listed ${data.instructorCount === 1 ? "instructor" : "instructors"}` : ""}. The verified matching sections are listed below.</p>`;
   host.hidden = false;
   host.innerHTML = `<section class="search-ai-overview-card">
-    <div class="search-ai-overview-body" data-search-ai-overview-body>${searchOverviewThinking("Understanding your search", `Reviewing ${data.sectionCount} matching sections and their real meeting times…`)}</div>
+    <div class="search-ai-overview-body" data-search-ai-overview-body>${searchOverviewThinking("Understanding your search")}</div>
     <div class="search-ai-table-stage" data-search-ai-table></div>
   </section>`;
   const showTable = (overviewData, preferredCodes = []) => {
@@ -3214,10 +3232,7 @@ function renderSearchOverview(query, rows, onSettled) {
   const generate = (overviewData) => {
     const body = host.querySelector("[data-search-ai-overview-body]");
     if (body) {
-      body.innerHTML = searchOverviewThinking(
-        "Comparing teaching quality and schedule fit",
-        `Reading instructor scores, department rankings, prerequisites and ${overviewData.sectionCount} matching sections…`,
-      );
+      body.innerHTML = searchOverviewThinking("Comparing teaching quality and schedule fit");
     }
     const ai = window.AntivergilAI?.searchOverview;
     if (typeof ai !== "function") {
@@ -3329,6 +3344,12 @@ async function renderSearchResults() {
       return (Number.isFinite(bOpen) ? bOpen : -Infinity) - (Number.isFinite(aOpen) ? aOpen : -Infinity);
     });
   }
+  let historicalMatches = [];
+  const numericQuery = String(interpreted.query || q).trim();
+  if (!list.length && /^\d{3,4}$/.test(numericQuery)) {
+    historicalMatches = await historicalCourseNumberMatches(numericQuery);
+    if (requestId !== searchResultsRequestId) return;
+  }
   const aiAssisted = isAiAssistedSearchQuery(q);
   if (aiAssisted && list.length) list = diversifySearchRows(list, 18, 2);
   if (sub) {
@@ -3353,7 +3374,12 @@ async function renderSearchResults() {
   };
   const emptyMessage = aiAssisted
     ? ""
-    : '<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>';
+    : historicalMatches.length
+      ? `<div class="notice info search-historical-match" style="grid-column:1/-1">
+          <strong>No sections for ${esc(numericQuery)} in ${esc(state.term.replace("-", " "))}.</strong>
+          <span>Past catalog matches: ${historicalMatches.map((match) => `<b>${esc(match.code)}</b> — ${esc(match.title)}${match.terms.length ? ` <small>(${esc(match.terms.join(", "))})</small>` : ""}`).join(" · ")}</span>
+        </div>`
+      : '<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>';
   listEl.innerHTML = list.slice(0, limit)
     .map((course) => cardHTML(course, { reason: courseMatchReason(course, q) }))
     .join("") || emptyMessage;
@@ -7214,8 +7240,9 @@ function setupCourseValidator() {
   if (!drawer || drawer.dataset.ready) return;
   drawer.dataset.ready = "true";
     document.body.classList.remove("validator-open");
+  const validatorViews = new Set(["browse", "search"]);
   const setOpen = (open) => {
-    if (open && document.body.dataset.view !== "browse") return;
+    if (open && !validatorViews.has(document.body.dataset.view)) return;
     document.body.classList.toggle("validator-open", open);
   };
   const paint = () => {
@@ -7234,8 +7261,13 @@ function setupCourseValidator() {
   const board = $("#view-browse");
   const list = $("#course-list");
   const header = $(".topbar");
+  const activeCanvas = () => document.body.dataset.view === "search"
+    ? { board: $("#view-search"), list: $("#search-results") }
+    : { board, list };
   function positionValidator() {
-    if (document.body.dataset.view !== "browse" || !list.firstElementChild) return;
+    if (!validatorViews.has(document.body.dataset.view)) return;
+    const active = activeCanvas();
+    if (!active.list?.firstElementChild || !active.board) return;
     const viewport = window.visualViewport;
     const top = Math.max(viewport?.offsetTop || 0, header.getBoundingClientRect().bottom);
     const bottom = (viewport?.offsetTop || 0) + (viewport?.height || innerHeight);
@@ -7246,21 +7278,22 @@ function setupCourseValidator() {
     drawer.style.setProperty("--case-room", Math.max(1, bottom - top - 2 * gutter) + "px");
     drawer.style.setProperty("--case-left", left + gutter + "px");
     drawer.style.setProperty("--case-limit", width - 2 * gutter + "px");
-    const scale = parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1;
+    const scale = parseFloat(getComputedStyle(active.list).getPropertyValue("--ticket-scale")) || 1;
     drawer.style.setProperty("--feed-width", 394 * scale + "px");
-    const transform = getComputedStyle(board).transform;
+    const transform = getComputedStyle(active.board).transform;
     const shift = transform === "none" ? 0 : new DOMMatrix(transform).m41;
-    const origin = list.getBoundingClientRect().left - shift;
-    board.style.setProperty("--reveal-distance", Math.max(0, drawer.getBoundingClientRect().right + gutter - origin) + "px");
+    const origin = active.list.getBoundingClientRect().left - shift;
+    active.board.style.setProperty("--reveal-distance", Math.max(0, drawer.getBoundingClientRect().right + gutter - origin) + "px");
   }
   const layoutObserver = new ResizeObserver(positionValidator);
   layoutObserver.observe(header);
   layoutObserver.observe(list);
+  layoutObserver.observe($("#search-results"));
   window.addEventListener("resize", positionValidator);
   window.visualViewport?.addEventListener("resize", positionValidator);
   window.visualViewport?.addEventListener("scroll", positionValidator);
   window.addEventListener("antivergil-ticket-grab", () => {
-    if (document.body.dataset.view !== "browse") return;
+    if (!validatorViews.has(document.body.dataset.view)) return;
     positionValidator();
     paint();
     setOpen(true);
@@ -7268,7 +7301,7 @@ function setupCourseValidator() {
   window.addEventListener("antivergil-ticket-release", () => { if (!drawer.dataset.feeding) setOpen(false); });
   window.addEventListener("antivergil-ticket-drop", async event => {
     const { x, y, code, section, paper, finish } = event.detail;
-    if (!paper || drawer.dataset.feeding || document.body.dataset.view !== "browse") return;
+    if (!paper || drawer.dataset.feeding || !validatorViews.has(document.body.dataset.view)) return;
     const bounds = slot.getBoundingClientRect();
     const rect = paper.getBoundingClientRect();
     const pointerInside = x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
@@ -7314,7 +7347,7 @@ function setupCourseValidator() {
       if (ticketMotion.matches) curlValidatorPaper(paper);
       await move(intake, 620);
       await wait(950);
-      if (document.body.dataset.view !== "browse") return;
+      if (!validatorViews.has(document.body.dataset.view)) return;
       const before = state.schedule.length;
       drawer.dataset.transport = "internal";
       addSectionsToSchedule(code, section);
@@ -12704,7 +12737,7 @@ const ticketResizeObserver = new ResizeObserver((entries) => {
     const columns = window.innerWidth >= 760 ? 3 : window.innerWidth >= 520 ? 2 : 1;
     const scale = (width - (columns - 1) * gap) / (columns * 394);
     entry.target.style.setProperty("--ticket-scale", String(scale));
-    if (entry.target.id === "course-list") document.querySelector("#validator-tickets")?.style.setProperty("--ticket-scale", String(scale));
+    if (["course-list", "search-results"].includes(entry.target.id)) document.querySelector("#validator-tickets")?.style.setProperty("--ticket-scale", String(scale));
   }
 });
 document.querySelectorAll("#course-list, #search-results").forEach((list) => {
@@ -12729,9 +12762,8 @@ function enableTicketGrab(list) {
   let suppressClick = false;
 
   function createDragLayer(ticket, bounds) {
-    if (list.id !== "course-list") return ticket;
+    if (!["course-list", "search-results"].includes(list.id)) return ticket;
     const layer = document.createElement("div");
-    layer.id = "course-list";
     layer.className = "course-list ticket-drag-portal";
     layer.setAttribute("aria-hidden", "true");
     Object.assign(layer.style, {
@@ -12769,8 +12801,7 @@ function enableTicketGrab(list) {
     const visualTicket = activeHold.visualTicket;
     const startedAt = performance.now();
     const animate = now => {
-      const browse = document.querySelector("#view-browse");
-      const canvasShift = browse ? browse.getBoundingClientRect().left - activeHold.browseLeft : 0;
+      const canvasShift = activeHold.board ? activeHold.board.getBoundingClientRect().left - activeHold.boardLeft : 0;
       if (now - startedAt < 780 || Math.abs(canvasShift) > 0.5) {
         activeHold.returnFrame = requestAnimationFrame(animate);
       } else {
@@ -12847,14 +12878,16 @@ function enableTicketGrab(list) {
     const ticket = event.target.closest(".course-card");
     if (!ticket || ticket.classList.contains("ticket-returning")) return;
     const pointerId = event.pointerId;
+    const board = list.closest(".view");
     hold = {
       ticket,
+      board,
       pointerId,
       x: event.clientX,
       y: event.clientY,
       pointerX: event.clientX,
       pointerY: event.clientY,
-      browseLeft: document.querySelector("#view-browse")?.getBoundingClientRect().left ?? 0,
+      boardLeft: board?.getBoundingClientRect().left ?? 0,
       grabbed: false
     };
     hold.timer = setTimeout(() => {

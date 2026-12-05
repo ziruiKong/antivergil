@@ -27579,10 +27579,100 @@ body[data-view="browse"] #view-browse #course-list {
 
 /* Search results use the same independent Browse ticket edge, not joined sheets. */
 #search-results > .course-card > .stamp-shape {
-  -webkit-mask: none !important;
-  mask: none !important;
+  -webkit-mask: url("assets/stamp-card-mask.svg?v=20261122-stamp-8") center / 100% 100% no-repeat !important;
+  mask: url("assets/stamp-card-mask.svg?v=20261122-stamp-8") center / 100% 100% no-repeat !important;
 }
 
 #search-results > .course-card > .stamp-shape::after {
   content: none !important;
+}
+
+/* Search uses the same complete postage-ticket canvas and validator reveal as Browse. */
+body.validator-open main:has(> #view-search:not([hidden])) {
+  box-sizing: border-box !important;
+  width: auto !important;
+  max-width: 1280px !important;
+  margin: 0 auto !important;
+  padding: 12px 30px 96px !important;
+  transition: none !important;
+}
+
+#view-search {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  overflow-x: clip;
+  transform: translateX(0);
+  transition: transform 760ms cubic-bezier(.22, 1, .36, 1);
+  will-change: transform;
+}
+
+#view-search::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12px 0 0 -78px;
+  background: #f4f3ef;
+  pointer-events: none;
+}
+
+body.validator-open #view-search {
+  z-index: 10;
+  transform: translateX(var(--reveal-distance, 34vw));
+}
+
+body[data-view="search"] #course-validator {
+  display: block !important;
+  left: var(--case-left, 2vw);
+  top: var(--case-center, 55dvh);
+  translate: 0 -50%;
+  width: min(var(--case-limit, 96vw), calc(var(--feed-width, 31vw) + 48px)) !important;
+  z-index: 12 !important;
+  clip-path: inset(-18px calc(100% + 20px) -20px -20px);
+  transition: clip-path 760ms cubic-bezier(.22, 1, .36, 1) !important;
+}
+
+body[data-view="search"].validator-open #course-validator {
+  clip-path: inset(-18px -16px -20px -20px);
+}
+
+body:not([data-view="browse"]):not([data-view="search"]) #course-validator,
+body:not([data-view="browse"]):not([data-view="search"]) .validator-rail {
+  display: none !important;
+}
+
+:is(#course-list, #search-results) > .course-card.ticket-source-placeholder {
+  opacity: 1 !important;
+  visibility: hidden;
+  filter: none;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:is(#course-list, #search-results) > .ticket-source-placeholder :not(.course-pin),
+:is(#course-list, #search-results) > .ticket-source-placeholder::before,
+:is(#course-list, #search-results) > .ticket-source-placeholder::after {
+  visibility: hidden !important;
+}
+
+:is(#course-list, #search-results) > .ticket-source-placeholder > .course-pin {
+  visibility: visible;
+}
+
+@media (max-width: 700px) {
+  body.validator-open main:has(> #view-search:not([hidden])) {
+    max-width: none !important;
+    padding: 12px 12px 96px !important;
+  }
+  #view-search::before { left: -12px; }
+  body.validator-open #view-search { transform: translateX(50vw); }
+  body[data-view="search"] #course-validator {
+    width: min(44vw, calc((100dvh - var(--case-top) - 12px) * .632)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-search { transition: none; }
+  body[data-view="search"] #course-validator { transition: none !important; }
 }
