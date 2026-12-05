@@ -1933,9 +1933,16 @@
   function positionMenuControls() {
     const inHeader = panel.matches(".is-history-only,.is-settings-only,.is-hover-only");
     const parent = inHeader ? menuHome : form;
-    if(menuButton.parentElement === parent)return;
-    if(inHeader){menuHome.append(dismissButton,menuButton);menuHome.after(menuPopover)}
-    else{form.querySelector("[data-ai-send]").before(dismissButton,menuButton);form.append(menuPopover)}
+    if (menuButton.parentElement === parent) return;
+    if (inHeader) {
+      menuHome.append(dismissButton, menuButton);
+      menuHome.after(menuPopover);
+    } else {
+      const sendButton = form.querySelector(".av-ai-send");
+      if (sendButton) sendButton.before(dismissButton, menuButton);
+      else form.append(dismissButton, menuButton);
+      form.append(menuPopover);
+    }
   }
   positionMenuControls();
   new MutationObserver(positionMenuControls).observe(panel,{attributes:true,attributeFilter:["class"]});
