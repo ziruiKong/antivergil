@@ -185,12 +185,27 @@ function loadRecaptchaScript() {
   if (window.grecaptcha?.render) return Promise.resolve();
   if (recaptchaScriptPromise) return recaptchaScriptPromise;
   recaptchaScriptPromise = new Promise((resolve, reject) => {
+    const callbackName = "__antivergilRecaptchaReady";
     const script = document.createElement("script");
-    script.src = "https://www.google.com/recaptcha/api.js?render=explicit";
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
+    };
+    const timeout = window.setTimeout(() => {
+      cleanup();
+      reject(new Error("Security verification timed out. Reload and try again."));
+    }, 12000);
+    window[callbackName] = () => {
+      cleanup();
+      resolve();
+    };
+    script.src = `https://www.google.com/recaptcha/api.js?onload=${callbackName}&render=explicit`;
     script.async = true;
     script.defer = true;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error("Security verification could not load. Try again."));
+    script.onerror = () => {
+      cleanup();
+      reject(new Error("Security verification could not load. Check your connection and try again."));
+    };
     document.head.appendChild(script);
   }).catch(error => {
     recaptchaScriptPromise = null;
@@ -199,9 +214,25 @@ function loadRecaptchaScript() {
   return recaptchaScriptPromise;
 }
 
+function waitForRecaptchaReady() {
+  return new Promise((resolve, reject) => {
+    if (!window.grecaptcha?.ready) {
+      reject(new Error("Security verification did not initialize. Reload and try again."));
+      return;
+    }
+    const timeout = window.setTimeout(() => reject(new Error("Security verification timed out. Reload and try again.")), 8000);
+    window.grecaptcha.ready(() => {
+      window.clearTimeout(timeout);
+      if (typeof window.grecaptcha.render === "function") resolve();
+      else reject(new Error("Security verification did not initialize. Reload and try again."));
+    });
+  });
+}
+
 async function requestRecaptcha(siteKey) {
   if (!siteKey) throw new Error("Security verification is not configured.");
   await loadRecaptchaScript();
+  await waitForRecaptchaReady();
   const panel = $("#login-captcha");
   const mount = $("#login-captcha-widget");
   panel.hidden = false;
@@ -224,16 +255,24 @@ async function requestRecaptcha(siteKey) {
     panel.hidden = true;
     if (reject) reject(new Error("Security verification failed to load. Try again."));
   };
-  if (recaptchaWidgetId === null) {
-    recaptchaWidgetId = window.grecaptcha.render(mount, {
-      sitekey: siteKey,
-      size: window.matchMedia("(max-width: 400px)").matches ? "compact" : "normal",
-      callback: onVerified,
-      "expired-callback": () => setStatus("Security check expired. Complete it again.", "info"),
-      "error-callback": onError,
-    });
-  } else {
-    window.grecaptcha.reset(recaptchaWidgetId);
+  try {
+    if (recaptchaWidgetId === null) {
+      recaptchaWidgetId = window.grecaptcha.render(mount, {
+        sitekey: siteKey,
+        size: window.matchMedia("(max-width: 400px)").matches ? "compact" : "normal",
+        callback: onVerified,
+        "expired-callback": () => setStatus("Security check expired. Complete it again.", "info"),
+        "error-callback": onError,
+      });
+    } else {
+      window.grecaptcha.reset(recaptchaWidgetId);
+    }
+  } catch (error) {
+    recaptchaResolve = null;
+    recaptchaReject = null;
+    panel.hidden = true;
+    setStatus(error.message || "Security verification could not be displayed. Reload and try again.");
+    return Promise.reject(error);
   }
   return token;
 }
