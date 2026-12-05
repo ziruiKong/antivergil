@@ -176,9 +176,81 @@ let verificationCredential = "";
 let manualEmailMode = false;
 let resendAvailableAt = 0;
 const emailAuthEndpoint = new URL("/api/email-auth", window.COLUMBIA_AUTH?.scheduleApi || location.origin).href;
+let recaptchaScriptPromise = null;
+let recaptchaWidgetId = null;
+let recaptchaResolve = null;
+let recaptchaReject = null;
+
+function loadRecaptchaScript() {
+  if (window.grecaptcha?.render) return Promise.resolve();
+  if (recaptchaScriptPromise) return recaptchaScriptPromise;
+  recaptchaScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://www.google.com/recaptcha/api.js?render=explicit";
+    script.async = true;
+    script.defer = true;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("Security verification could not load. Try again."));
+    document.head.appendChild(script);
+  }).catch(error => {
+    recaptchaScriptPromise = null;
+    throw error;
+  });
+  return recaptchaScriptPromise;
+}
+
+async function requestRecaptcha(siteKey) {
+  if (!siteKey) throw new Error("Security verification is not configured.");
+  await loadRecaptchaScript();
+  const panel = $("#login-captcha");
+  const mount = $("#login-captcha-widget");
+  panel.hidden = false;
+  setStatus("Complete the security check to receive your sign-in email.", "info");
+  const token = new Promise((resolve, reject) => {
+    recaptchaResolve = resolve;
+    recaptchaReject = reject;
+  });
+  const onVerified = value => {
+    const resolve = recaptchaResolve;
+    recaptchaResolve = null;
+    recaptchaReject = null;
+    panel.hidden = true;
+    if (resolve) resolve(value);
+  };
+  const onError = () => {
+    const reject = recaptchaReject;
+    recaptchaResolve = null;
+    recaptchaReject = null;
+    panel.hidden = true;
+    if (reject) reject(new Error("Security verification failed to load. Try again."));
+  };
+  if (recaptchaWidgetId === null) {
+    recaptchaWidgetId = window.grecaptcha.render(mount, {
+      sitekey: siteKey,
+      size: window.matchMedia("(max-width: 400px)").matches ? "compact" : "normal",
+      callback: onVerified,
+      "expired-callback": () => setStatus("Security check expired. Complete it again.", "info"),
+      "error-callback": onError,
+    });
+  } else {
+    window.grecaptcha.reset(recaptchaWidgetId);
+  }
+  return token;
+}
+
 async function emailAuth(body) {
-  const response = await fetch(emailAuthEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const result = await response.json();
+  const request = payload => fetch(emailAuthEndpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  let response = await request(body);
+  let result = await response.json();
+  if (response.status === 428 && result.captchaRequired) {
+    const recaptchaToken = await requestRecaptcha(result.siteKey);
+    response = await request({ ...body, recaptchaToken });
+    result = await response.json();
+  }
   if (!response.ok) throw new Error(result.error || "Please try again.");
   return result;
 }

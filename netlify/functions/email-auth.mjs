@@ -16,6 +16,9 @@ const validEmail = value => {
 
 export default async function emailAuth(request) {
   const origin = request.headers.get('origin');
+  const recaptchaSiteKey = String(process.env.RECAPTCHA_SITE_KEY || '').trim();
+  const recaptchaSecretKey = String(process.env.RECAPTCHA_SECRET_KEY || '').trim();
+  const recaptchaPartiallyConfigured = Boolean(recaptchaSiteKey) !== Boolean(recaptchaSecretKey);
   const allowed = [new URL(request.url).origin, 'https://antivergil.cc'];
   const headers = { 'Cache-Control': 'no-store', Vary: 'Origin' };
   if (origin && !allowed.includes(origin)) return new Response(null, { status: 403 });
@@ -58,6 +61,25 @@ export default async function emailAuth(request) {
     const code = body.code;
 
     if (code === undefined && !grant) {
+      if (recaptchaPartiallyConfigured) return send({ error: 'Email security verification is not fully configured.' }, 503);
+      if (recaptchaSiteKey && recaptchaSecretKey) {
+        const recaptchaToken = String(body.recaptchaToken || '').trim();
+        if (!recaptchaToken) {
+          return send({ captchaRequired: true, siteKey: recaptchaSiteKey }, 428);
+        }
+        const verification = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ secret: recaptchaSecretKey, response: recaptchaToken }),
+          signal: AbortSignal.timeout(5000),
+        });
+        const verdict = await verification.json().catch(() => null);
+        const expectedHostname = origin ? new URL(origin).hostname.toLowerCase() : 'antivergil.cc';
+        const verifiedHostname = String(verdict?.hostname || '').toLowerCase();
+        if (!verification.ok || !verdict?.success || expectedHostname !== 'antivergil.cc' || verifiedHostname !== expectedHostname) {
+          return send({ error: 'Complete the security check and try again.' }, 403);
+        }
+      }
       const config = aliyunMailConfig();
       if (!config) return send({ error: 'Email sign-in is temporarily unavailable.' }, 503);
       const value = String(randomInt(100000, 1000000));

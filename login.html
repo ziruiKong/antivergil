@@ -8,7 +8,7 @@
   <script>if(/\/login\.html$/i.test(location.pathname))history.replaceState(null,"","/login/"+location.search);</script>
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-<link rel="stylesheet" href="login.css?v=20261126-verification-link-3" />
+<link rel="stylesheet" href="login.css?v=recaptcha-email-guard-20261205" />
 <link rel="stylesheet" href="membership-promo.css?v=seven-day-2" />
 </head>
 <body>
@@ -59,6 +59,10 @@
           <p class="login-status" id="login-status" aria-live="polite" hidden></p>
         </div>
       </div>
+      <section class="login-captcha" id="login-captcha" aria-live="polite" hidden>
+        <p>Verify you’re human to receive your sign-in email.</p>
+        <div id="login-captcha-widget"></div>
+      </section>
       <a class="verification-login-link" href="/login/">Back to sign in</a>
     </section>
   </main>
@@ -68,7 +72,7 @@
 <script src="schedule-cloud.js?v=plaza-search-1"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
   <script src="verification-input.js?v=1"></script>
-<script src="login.js?v=avatar-sync-3"></script>
+<script src="login.js?v=recaptcha-email-guard-20261205"></script>
 <script src="membership-promo.js?v=seven-day-2"></script>
 </body>
 </html>

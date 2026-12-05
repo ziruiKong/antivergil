@@ -354,6 +354,28 @@ a { -webkit-tap-highlight-color: transparent; }
   margin-top: 0;
 }
 
+.login-captcha {
+  position: absolute;
+  top: 50%;
+  right: clamp(16px, 5vw, 72px);
+  z-index: 4;
+  width: min(328px, calc(100% - 32px));
+  margin: 0;
+  padding: 10px;
+  overflow-x: auto;
+  border: 1px solid #d6d4cb;
+  background: #f8f7f2;
+  box-shadow: 0 12px 32px rgba(20, 20, 16, .12);
+  transform: translateY(-50%);
+}
+
+.login-captcha[hidden] { display: none !important; }
+.login-captcha p {
+  margin: 0 0 8px;
+  color: #484a43;
+  font: 500 11px/1.4 var(--font);
+}
+
 .email-form label {
   display: flex;
   flex-direction: column;
@@ -544,6 +566,14 @@ a { -webkit-tap-highlight-color: transparent; }
 
   .login-panel {
     bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  }
+
+  .login-captcha {
+    top: auto;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(112px, calc(env(safe-area-inset-bottom) + 112px));
+    width: min(328px, calc(100% - 32px));
+    transform: none;
   }
 
   .login-status {
