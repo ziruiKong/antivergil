@@ -25444,7 +25444,7 @@ body.auth-authenticated .topbar-term .topbar-points-chip {
 body.auth-authenticated .topbar-term .term-menu-btn {
   padding: 0 7px 0 11px;
   border-radius: 999px 0 0 999px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.035em;
 }
 
