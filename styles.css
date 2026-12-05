@@ -12753,14 +12753,14 @@ body.join-page-open {
     margin: -22px -22px 0;
     padding: 10px 22px 0;
   }
-  :is(#course-list, #search-results, #validator-tickets, .ticket-drag-portal) .course-card > .stamp-shape {
+}
+:is(#course-list, #search-results, #validator-tickets, .ticket-drag-portal) .course-card > .stamp-shape {
     -webkit-mask: url("assets/course-ticket-perforation.svg?v=20261203-1") center / 100% 100% no-repeat !important;
     mask: url("assets/course-ticket-perforation.svg?v=20261203-1") center / 100% 100% no-repeat !important;
     -webkit-mask-composite: source-over !important;
     mask-composite: add !important;
     mask-mode: alpha;
   }
-}
 
 :is(#course-list, #search-results, #validator-tickets, .ticket-drag-portal) > .course-card,
 :is(#course-list, #search-results, #validator-tickets, .ticket-drag-portal) > .course-card:hover {
