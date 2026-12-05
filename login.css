@@ -208,6 +208,14 @@ a { -webkit-tap-highlight-color: transparent; }
 
 .login-panel::-webkit-scrollbar { display: none; }
 .login-auth { margin: 0; }
+.login-auth[hidden] { display: none !important; }
+
+.login-panel.is-captcha {
+  width: min(328px, calc(100vw - 40px));
+  display: flex;
+  justify-content: center;
+  overflow: visible;
+}
 
 .google-login-mount {
   position: relative;
@@ -355,25 +363,19 @@ a { -webkit-tap-highlight-color: transparent; }
 }
 
 .login-captcha {
-  position: absolute;
-  top: 50%;
-  right: clamp(16px, 5vw, 72px);
-  z-index: 4;
-  width: min(328px, calc(100% - 32px));
+  width: 304px;
+  max-width: 100%;
   margin: 0;
-  padding: 10px;
-  overflow-x: auto;
-  border: 1px solid #d6d4cb;
-  background: #f8f7f2;
-  box-shadow: 0 12px 32px rgba(20, 20, 16, .12);
-  transform: translateY(-50%);
+  padding: 0;
 }
 
 .login-captcha[hidden] { display: none !important; }
-.login-captcha p {
-  margin: 0 0 8px;
-  color: #484a43;
-  font: 500 11px/1.4 var(--font);
+#login-captcha-widget {
+  width: 304px;
+  max-width: 100%;
+  min-height: 78px;
+  display: flex;
+  justify-content: center;
 }
 
 .email-form label {
@@ -568,12 +570,9 @@ a { -webkit-tap-highlight-color: transparent; }
     bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
   }
 
-  .login-captcha {
-    top: auto;
-    right: max(16px, env(safe-area-inset-right));
-    bottom: max(112px, calc(env(safe-area-inset-bottom) + 112px));
-    width: min(328px, calc(100% - 32px));
-    transform: none;
+  .login-panel.is-captcha {
+    bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+    width: min(328px, calc(100vw - 40px));
   }
 
   .login-status {

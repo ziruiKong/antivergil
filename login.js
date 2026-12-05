@@ -144,6 +144,7 @@ if (window.AntivergilScheduleCloud?.enabled) {
           verificationCredential = credential;
           await sendCode(); clearStatus();
         } catch (error) {
+          setCaptchaView(false);
           setStatus(error.message || "Cloud sign-in failed. Try again.");
         }
       },
@@ -229,14 +230,21 @@ function waitForRecaptchaReady() {
   });
 }
 
+function setCaptchaView(visible, restoreAuth = true) {
+  const panel = $("#login-panel");
+  const auth = $(".login-auth");
+  $("#login-captcha").hidden = !visible;
+  panel.classList.toggle("is-captcha", visible);
+  if (restoreAuth) auth.hidden = visible;
+}
+
 async function requestRecaptcha(siteKey) {
   if (!siteKey) throw new Error("Security verification is not configured.");
   await loadRecaptchaScript();
   await waitForRecaptchaReady();
-  const panel = $("#login-captcha");
   const mount = $("#login-captcha-widget");
-  panel.hidden = false;
-  setStatus("Complete the security check to receive your sign-in email.", "info");
+  setCaptchaView(true);
+  clearStatus();
   const token = new Promise((resolve, reject) => {
     recaptchaResolve = resolve;
     recaptchaReject = reject;
@@ -245,14 +253,13 @@ async function requestRecaptcha(siteKey) {
     const resolve = recaptchaResolve;
     recaptchaResolve = null;
     recaptchaReject = null;
-    panel.hidden = true;
     if (resolve) resolve(value);
   };
   const onError = () => {
     const reject = recaptchaReject;
     recaptchaResolve = null;
     recaptchaReject = null;
-    panel.hidden = true;
+    setCaptchaView(false);
     if (reject) reject(new Error("Security verification failed to load. Try again."));
   };
   try {
@@ -261,7 +268,7 @@ async function requestRecaptcha(siteKey) {
         sitekey: siteKey,
         size: window.matchMedia("(max-width: 400px)").matches ? "compact" : "normal",
         callback: onVerified,
-        "expired-callback": () => setStatus("Security check expired. Complete it again.", "info"),
+        "expired-callback": () => {},
         "error-callback": onError,
       });
     } else {
@@ -270,7 +277,7 @@ async function requestRecaptcha(siteKey) {
   } catch (error) {
     recaptchaResolve = null;
     recaptchaReject = null;
-    panel.hidden = true;
+    setCaptchaView(false);
     setStatus(error.message || "Security verification could not be displayed. Reload and try again.");
     return Promise.reject(error);
   }
@@ -311,6 +318,7 @@ async function sendCode() {
 }
 
 function showCodeEntry(email) {
+  setCaptchaView(false);
   verificationEmailAddress = email;
   $("#code-destination").textContent = email;
   lastSubmittedCode = "";
@@ -344,6 +352,7 @@ async function requestEmailCode() {
     }
     showCodeEntry(result.email || email);
   } catch (error) {
+    setCaptchaView(false);
     setStatus(error.message || "Could not send a code. Try again.");
   }
 }
