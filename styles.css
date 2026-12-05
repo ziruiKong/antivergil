@@ -11036,16 +11036,16 @@ body[data-view="calendar"] { overflow-y: auto; }
   background: radial-gradient(circle at 5px 5px, var(--sa-bg) 3.1px, transparent 3.5px) 0 0 / 11px 10px repeat-x;
 }
 :is(#course-list, .ticket-drag-portal) > .course-card.stamp-edge-right::after,
-:is(#search-results, #validator-tickets) > .course-card.stamp-edge-right::after { opacity: 1; }
+#validator-tickets > .course-card.stamp-edge-right::after { opacity: 1; }
 :is(#course-list, .ticket-drag-portal) > .course-card.stamp-edge-bottom::before,
-:is(#search-results, #validator-tickets) > .course-card.stamp-edge-bottom::before { opacity: 1; }
+#validator-tickets > .course-card.stamp-edge-bottom::before { opacity: 1; }
 :is(#course-list, .ticket-drag-portal) > .course-card .cc-top,
 :is(#search-results, #validator-tickets) > .course-card .cc-top { border-radius: 0; }
 @media (max-width: 980px) {
   :is(#course-list, .ticket-drag-portal) > .course-card.stamp-edge-right::after,
   :is(#course-list, .ticket-drag-portal) > .course-card.stamp-edge-bottom::before,
-  :is(#search-results, #validator-tickets) > .course-card.stamp-edge-right::after,
-  :is(#search-results, #validator-tickets) > .course-card.stamp-edge-bottom::before { opacity: 1; }
+  #validator-tickets > .course-card.stamp-edge-right::after,
+  #validator-tickets > .course-card.stamp-edge-bottom::before { opacity: 1; }
 }
 
 /* Connected postage-sheet treatment */
@@ -16830,9 +16830,9 @@ body.auth-authenticated #view-me .campus-friend-status.is-error {
 
 
 /* Join adjacent search tickets edge-to-edge, with one shared perforation. */
-:is(#search-results, #validator-tickets) > .course-card.stamp-edge-right::after { content: none !important; }
+#validator-tickets > .course-card.stamp-edge-right::after { content: none !important; }
 
-:is(#search-results, #validator-tickets) > .course-card.stamp-edge-right:not(.stamp-edge-left) > .stamp-shape {
+#validator-tickets > .course-card.stamp-edge-right:not(.stamp-edge-left) > .stamp-shape {
   -webkit-mask:
     radial-gradient(circle at 50% 0, transparent 2px, #000 2.4px) 0 0 / 12px 100% round no-repeat,
     radial-gradient(circle at 50% 100%, transparent 2px, #000 2.4px) 0 0 / 12px 100% round no-repeat,
@@ -16843,7 +16843,7 @@ body.auth-authenticated #view-me .campus-friend-status.is-error {
     radial-gradient(circle at 0 50%, transparent 2px, #000 2.4px) 0 0 / 100% 12px no-repeat round;
 }
 
-:is(#search-results, #validator-tickets) > .course-card.stamp-edge-left:not(.stamp-edge-right) > .stamp-shape {
+#validator-tickets > .course-card.stamp-edge-left:not(.stamp-edge-right) > .stamp-shape {
   -webkit-mask:
     radial-gradient(circle at 50% 0, transparent 2px, #000 2.4px) 0 0 / 12px 100% round no-repeat,
     radial-gradient(circle at 50% 100%, transparent 2px, #000 2.4px) 0 0 / 12px 100% round no-repeat,
@@ -16854,7 +16854,7 @@ body.auth-authenticated #view-me .campus-friend-status.is-error {
     radial-gradient(circle at 100% 50%, transparent 2px, #000 2.4px) 0 0 / 100% 12px no-repeat round;
 }
 
-:is(#search-results, #validator-tickets) > .course-card.stamp-edge-left.stamp-edge-right > .stamp-shape {
+#validator-tickets > .course-card.stamp-edge-left.stamp-edge-right > .stamp-shape {
   -webkit-mask:
     radial-gradient(circle at 50% 0, transparent 2px, #000 2.4px) 0 0 / 12px 100% round no-repeat,
     radial-gradient(circle at 50% 100%, transparent 2px, #000 2.4px) 0 0 / 12px 100% round no-repeat;
@@ -16863,7 +16863,7 @@ body.auth-authenticated #view-me .campus-friend-status.is-error {
     radial-gradient(circle at 50% 100%, transparent 2px, #000 2.4px) 0 0 / 12px 100% round no-repeat;
 }
 
-:is(#search-results, #validator-tickets) > .course-card.stamp-edge-left > .stamp-shape::after {
+#validator-tickets > .course-card.stamp-edge-left > .stamp-shape::after {
   content: "" !important;
   position: absolute;
   z-index: 1;
@@ -27575,16 +27575,6 @@ body[data-view="community"][data-community-mode="plaza"] .community-app > .commu
 /* Keep the course feed visually separated from the search divider. */
 body[data-view="browse"] #view-browse #course-list {
   padding-top: 24px !important;
-}
-
-/* Search results use the same independent Browse ticket edge, not joined sheets. */
-#search-results > .course-card > .stamp-shape {
-  -webkit-mask: url("assets/stamp-card-mask.svg?v=20261122-stamp-8") center / 100% 100% no-repeat !important;
-  mask: url("assets/stamp-card-mask.svg?v=20261122-stamp-8") center / 100% 100% no-repeat !important;
-}
-
-#search-results > .course-card > .stamp-shape::after {
-  content: none !important;
 }
 
 /* Search uses the same complete postage-ticket canvas and validator reveal as Browse. */
