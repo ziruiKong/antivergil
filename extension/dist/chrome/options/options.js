@@ -77,7 +77,11 @@ async function render() {
       field("Information on Vergil pages", "Shown right on vergil.columbia.edu: seats, the 7-day enrollment change and CULPA ratings next to each course, section and My Planner class; conflicts with your schedule; a course card when you rest the pointer on a course; and a “+ Antivergil plan” button. That button only adds to your personal Antivergil plan, never to Vergil's planner or registration.",
         toggle(settings.vergilHints, (on) => saveSettings({ vergilHints: on }), "Information on Vergil pages")),
       field("Floating window on Vergil", "A small “Vergil” tab on the right edge of vergil.columbia.edu that opens the whole extension (search, course details, plan, My Planner) in a window. It starts closed; drag it by its title bar, resize it from the corner.",
-        toggle(settings.vergilHud, (on) => saveSettings({ vergilHud: on }), "Floating window on Vergil"))),
+        toggle(settings.vergilHud, (on) => saveSettings({ vergilHud: on }), "Floating window on Vergil")),
+      field("Use my plan from antivergil.cc", "While an antivergil.cc tab is open and you are signed in there, read the courses you saved on the website (each section's class ID and course code only) so they can be added to Vergil's My Planner. Nothing else on the site is read and nothing is sent anywhere.",
+        toggle(settings.sitePlan, async (on) => { await saveSettings({ sitePlan: on }); ext.runtime.sendMessage({ type: "sync-vergil-watcher" }); }, "Use my plan from antivergil.cc")),
+      field("Offer to add to My Planner", "On vergil.columbia.edu, a small card lists plan courses that My Planner doesn't have. After you confirm, the extension opens each course on Vergil and presses Vergil's own “Add to Plan”. It only adds to My Planner and never registers you.",
+        toggle(settings.plannerSync, (on) => saveSettings({ plannerSync: on }), "Offer to add to My Planner"))),
 
     group("Privacy",
       h("div", { class: "field", style: "grid-template-columns:1fr" }, h("div", { class: "field-label" }, "What is stored"), h("ul", { class: "stored" },

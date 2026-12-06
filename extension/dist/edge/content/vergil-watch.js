@@ -51,7 +51,8 @@
     const term = new URL(location.href).searchParams.get("term");
     // My Planner (right side): only each card's course code and section number.
     const planner = plannerCards().map(plannerEntry).filter(Boolean);
-    return { term, focus, visible, calls, planner };
+    const plannerShown = [...document.querySelectorAll("h2")].some((h) => text(h) === "My Planner");
+    return { term, focus, visible, calls, planner, plannerShown };
   }
 
   const plannerCards = () => [...document.querySelectorAll("mat-card.planner-class-card")];
@@ -411,6 +412,216 @@
   window.addEventListener("resize", followLens, { passive: true });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLens(); });
 
+  /* ---------- Antivergil plan → My Planner ---------- */
+  // A small card at the bottom left lists plan courses that My Planner does not have. Nothing is
+  // added until the user confirms; then each course is opened on Vergil and Vergil's own
+  // "Add to Plan" button is pressed, one at a time, in this tab. Registration is never touched.
+
+  const SYNC_HOST = "vergil-ext-sync";
+  const SYNC_STYLE = `
+    :host { all: initial; position: fixed; left: 16px; bottom: 16px; z-index: 2147483002; }
+    * { box-sizing: border-box; }
+    .card { width: 340px; max-height: 70vh; overflow: auto; padding: 14px 16px; font: 400 13px/1.45 ${FONT}; color: #1F2023;
+      -webkit-font-smoothing: antialiased; background: #FFFFFF; border: 1px solid rgba(16,24,40,.08); border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 12px 32px rgba(16,24,40,.14); }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .grow { flex: 1; min-width: 0; }
+    .title { font-weight: 600; }
+    .muted { color: #6B7078; font-size: 12px; }
+    ul { list-style: none; margin: 10px 0; padding: 0; border-top: 1px solid #EEEFF1; }
+    li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #EEEFF1; }
+    li .code { font-weight: 500; }
+    li .state { margin-left: auto; font-size: 12px; color: #6B7078; }
+    li .ok { color: #1F6F4C; } li .bad { color: #A63D32; }
+    input[type=checkbox] { width: 16px; height: 16px; accent-color: #1F2023; margin: 0; }
+    .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+    button { all: unset; cursor: pointer; font: 500 13px/1 ${FONT}; padding: 8px 12px; border-radius: 999px; border: 1px solid #D5D8DC; color: #1F2023; background: #FFFFFF; }
+    button:hover { background: #F5F6F7; }
+    button.primary { background: #1F2023; color: #FFFFFF; border-color: #1F2023; }
+    button.primary:hover { background: #3A3B40; }
+    button[disabled] { opacity: .45; cursor: default; }
+    button:focus-visible { outline: 2px solid #8AA4C8; outline-offset: 2px; }
+    .x { padding: 4px 8px; border: 0; color: #6B7078; font-size: 16px; }
+    .bar { height: 4px; border-radius: 99px; background: #E6E8EB; overflow: hidden; margin-top: 10px; }
+    .bar b { display: block; height: 100%; background: #1F2023; transition: width .2s ease; }
+    .note { margin-top: 8px; font-size: 12px; color: #6B7078; }
+  `;
+  let offer = null; // { term, items, siteSeen, siteSignedIn } from the background
+  let run = null; // { term, items, index, results }
+  let syncView = "offer"; // offer | review
+  let picked = new Set();
+  let sync = null;
+  let running = false;
+
+  const offerKey = () => (offer ? `${offer.term}:${offer.items.map((i) => `${i.vergilCode}|${i.section}`).join(",")}` : "");
+
+  async function dismissedKey() {
+    try { return (await chrome.storage.local.get("plannerSyncDismissed")).plannerSyncDismissed || ""; } catch { return ""; }
+  }
+
+  function syncRoot() {
+    if (!sync) {
+      const host = document.createElement(SYNC_HOST);
+      const root = host.attachShadow({ mode: "closed" });
+      for (const type of ["click", "mousedown", "keydown"]) host.addEventListener(type, (e) => e.stopPropagation());
+      document.documentElement.append(host);
+      sync = { host, root };
+    }
+    return sync.root;
+  }
+  function hideSync() { sync?.host.remove(); sync = null; }
+
+  const el = (tag, className, textValue) => Object.assign(document.createElement(tag), className ? { className } : {}, textValue !== undefined ? { textContent: textValue } : {});
+  function btn(label, onClick, className = "") {
+    const b = el("button", className, label);
+    b.type = "button";
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  const itemLabel = (item) => `${item.code} · Section ${item.section}`;
+
+  async function drawSync() {
+    if (!alive) return;
+    if (run) { drawRun(); return; }
+    if (!offer?.items.length || (syncView === "offer" && (await dismissedKey()) === offerKey())) { hideSync(); return; }
+    const root = syncRoot();
+    root.replaceChildren(Object.assign(document.createElement("style"), { textContent: SYNC_STYLE }));
+    const card = el("div", "card");
+    const n = offer.items.length;
+    if (syncView === "offer") {
+      const head = el("div", "row");
+      const textBox = el("div", "grow");
+      textBox.append(el("div", "title", `${n} ${n === 1 ? "course" : "courses"} from Antivergil not in My Planner`),
+        el("div", "muted", offer.siteSeen ? `${offer.term} · from your plan on antivergil.cc` : `${offer.term} · from your Antivergil plan`));
+      head.append(textBox, btn("Review", () => { syncView = "review"; picked = new Set(offer.items.map((i) => i.classId)); drawSync(); }, "primary"),
+        btn("×", async () => { try { await chrome.storage.local.set({ plannerSyncDismissed: offerKey() }); } catch { /* orphaned */ } hideSync(); }, "x"));
+      card.append(head);
+    } else {
+      card.append(el("div", "title", "Add to Vergil's My Planner"), el("div", "muted", `${offer.term} · courses in your Antivergil plan that My Planner doesn't have`));
+      const ul = el("ul");
+      for (const item of offer.items) {
+        const li = el("li");
+        const box = el("input");
+        box.type = "checkbox";
+        box.checked = picked.has(item.classId);
+        box.setAttribute("aria-label", itemLabel(item));
+        box.addEventListener("change", () => { if (box.checked) picked.add(item.classId); else picked.delete(item.classId); drawSync(); });
+        li.append(box, el("span", "code", item.code), el("span", "muted", `Section ${item.section}`));
+        ul.append(li);
+      }
+      const count = offer.items.filter((i) => picked.has(i.classId)).length;
+      const actions = el("div", "actions");
+      const go = btn(`Add ${count} to My Planner`, startSync, "primary");
+      go.disabled = count === 0;
+      actions.append(btn("Cancel", () => { syncView = "offer"; drawSync(); }), go);
+      card.append(ul, el("div", "note", "This presses Vergil's own “Add to Plan” for each course, one at a time, in this tab. It only adds to My Planner — it does not register you for anything."), actions);
+    }
+    root.append(card);
+  }
+
+  function drawRun() {
+    const root = syncRoot();
+    root.replaceChildren(Object.assign(document.createElement("style"), { textContent: SYNC_STYLE }));
+    const card = el("div", "card");
+    const done = run.index >= run.items.length;
+    const added = run.results.filter((r) => r.ok).length;
+    const failed = run.results.length - added;
+    card.append(el("div", "title", done
+      ? `Added ${added} to My Planner${failed ? `, ${failed} not added` : ""}`
+      : `Adding to My Planner · ${run.index + 1} of ${run.items.length}`));
+    if (!done) card.append(el("div", "muted", itemLabel(run.items[run.index])));
+    const bar = el("div", "bar");
+    const fillEl = el("b");
+    fillEl.style.width = `${Math.round((run.index / run.items.length) * 100)}%`;
+    bar.append(fillEl);
+    card.append(bar);
+    const ul = el("ul");
+    run.items.forEach((item, i) => {
+      const li = el("li");
+      const r = run.results[i];
+      li.append(el("span", "code", item.code), el("span", "muted", `Section ${item.section}`),
+        el("span", `state ${r ? (r.ok ? "ok" : "bad") : ""}`, r ? (r.ok ? "Added" : r.error) : i === run.index ? "Working…" : "Waiting"));
+      ul.append(li);
+    });
+    card.append(ul);
+    const actions = el("div", "actions");
+    if (done) actions.append(btn("Done", async () => { await send({ type: "planner-sync-stop", clear: true }); run = null; syncView = "offer"; last = ""; schedule(); drawSync(); }, "primary"));
+    else actions.append(btn("Stop", async () => { const res = await send({ type: "planner-sync-stop" }); run = res?.run || null; drawSync(); }));
+    card.append(actions);
+    root.append(card);
+  }
+
+  async function startSync() {
+    const items = offer.items.filter((i) => picked.has(i.classId));
+    const res = await send({ type: "planner-sync-start", term: offer.term, items });
+    if (!res?.run) return;
+    run = res.run;
+    drawSync();
+    continueSync();
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function waitFor(find, timeout) {
+    const end = Date.now() + timeout;
+    for (;;) {
+      const found = find();
+      if (found) return found;
+      if (Date.now() > end || !alive) return null;
+      await sleep(250);
+    }
+  }
+
+  // One course: find it on this search page, open the section and press Vergil's "Add to Plan".
+  async function addOnPage(item) {
+    const panel = await waitFor(() => panelsOnPage().find((x) => codeOf(x) === item.vergilCode), 20000);
+    if (!panel) return { ok: false, error: "Not listed on Vergil for this term" };
+    if (!panel.classList.contains("mat-expanded")) panel.querySelector("mat-expansion-panel-header")?.click();
+    const row = await waitFor(() => rowsOf(panel).find((r) => text(r.querySelector(".cdk-column-section")) === item.section), 10000);
+    if (!row) return { ok: false, error: `Section ${item.section} not on Vergil` };
+    const planButtonOf = () => {
+      const detail = row.nextElementSibling;
+      if (!detail?.classList.contains("detail-expand-row")) return null;
+      return [...detail.querySelectorAll("button")].find((b) => /^(Add to Plan|Remove from Plan)$/.test(text(b))) || null;
+    };
+    let vergilButton = await waitFor(planButtonOf, 1500);
+    if (!vergilButton) { row.click(); vergilButton = await waitFor(planButtonOf, 6000); }
+    if (!vergilButton) return { ok: false, error: "Vergil showed no Add to Plan button" };
+    if (text(vergilButton) === "Remove from Plan") return { ok: true }; // already in My Planner
+    if (vergilButton.disabled) return { ok: false, error: "Vergil doesn't allow adding it" };
+    vergilButton.click();
+    const confirmed = await waitFor(() => text(planButtonOf()) === "Remove from Plan", 12000);
+    return confirmed ? { ok: true } : { ok: false, error: "Vergil didn't confirm" };
+  }
+
+  async function continueSync() {
+    if (running || !run || !alive) return;
+    running = true;
+    try {
+      while (run && run.index < run.items.length && alive) {
+        const item = run.items[run.index];
+        const here = new URL(location.href);
+        if (here.pathname !== "/vergil/search" || here.searchParams.get("keyword") !== item.vergilCode) {
+          location.assign(item.url); // the script starts again on the new page and carries on
+          return;
+        }
+        drawRun();
+        const result = await addOnPage(item);
+        const res = await send({ type: "planner-sync-step", ok: result.ok, error: result.error });
+        run = res?.run || null;
+        if (run) drawRun();
+        await sleep(600);
+      }
+    } finally {
+      running = false;
+    }
+  }
+
+  async function resumeSync() {
+    const res = await send({ type: "planner-sync-state" });
+    run = res?.run || null;
+    if (run) { drawRun(); continueSync(); }
+  }
+
   /* ---------- HUD: floating window over the page ---------- */
 
   const HUD_HOST = "vergil-ext-hud";
@@ -603,6 +814,7 @@
     document.querySelectorAll(HOST).forEach((el) => el.remove());
     lens?.host.remove();
     lens = null;
+    hideSync();
     hideHud();
   }
 
@@ -621,6 +833,12 @@
         updateHudStatus();
       });
       // Seats, trend and reviews come second: the public files can take a moment the first time.
+      if (!run) send({ type: "planner-offer", report: data }).then((res) => {
+        if (!res || run) return;
+        offer = res.offer || null;
+        if (syncView === "review" && !offer?.items.length) syncView = "offer";
+        drawSync();
+      });
       const asked = key;
       send({ type: "vergil-intel", report: data }).then((res) => {
         if (!res || asked !== last) return;
@@ -634,7 +852,7 @@
   const schedule = () => { if (!timer && alive) timer = setTimeout(tick, 300); };
   const observer = new MutationObserver((records) => {
     // Ignore our own hint hosts.
-    if (records.every((r) => [...r.addedNodes, ...r.removedNodes].every((n) => n.nodeName === HOST.toUpperCase() || n.nodeName === LENS_HOST.toUpperCase()) && r.type === "childList")) return;
+    if (records.every((r) => [...r.addedNodes, ...r.removedNodes].every((n) => [HOST, LENS_HOST, SYNC_HOST].includes(n.nodeName.toLowerCase())) && r.type === "childList")) return;
     schedule();
   });
   observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
@@ -643,10 +861,11 @@
   // Plan or settings changed (here, in the side panel or by sync): ask for fresh hints.
   try {
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === "local" && (changes.plans || changes.settings)) { last = ""; schedule(); }
+      if (area === "local" && (changes.plans || changes.settings || changes.sitePlan)) { last = ""; schedule(); }
       if (area === "local" && changes.settings) syncHud();
     });
   } catch { /* orphaned */ }
   schedule();
   syncHud();
+  resumeSync();
 })();

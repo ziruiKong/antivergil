@@ -56,6 +56,8 @@ export function cleanVergilReport(report) {
     calls: [...new Set((Array.isArray(report.calls) ? report.calls : []).filter((c) => typeof c === "string" && /^\d{5}$/.test(c)))].slice(0, 200),
     // Courses in Vergil's "My Planner" (code + section number only), read because the user asked.
     planner: planner.slice(0, 60),
+    // Whether the My Planner panel is on the page at all (if not, an empty list means "not read").
+    plannerShown: report.plannerShown === true,
   };
 }
 

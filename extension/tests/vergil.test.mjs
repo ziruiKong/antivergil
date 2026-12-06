@@ -51,9 +51,10 @@ test("page reports are cleaned to codes, section and call numbers only", () => {
     visible: ["COMS4111W", "CSOR4231E"],
     calls: [],
     planner: [],
+    plannerShown: false,
   });
   assert.equal(cleanVergilReport(null), null);
-  assert.deepEqual(cleanVergilReport({ focus: { code: "x", section: "1", callNumber: "abc" } }), { term: null, focus: null, visible: [], calls: [], planner: [] });
+  assert.deepEqual(cleanVergilReport({ focus: { code: "x", section: "1", callNumber: "abc" } }), { term: null, focus: null, visible: [], calls: [], planner: [], plannerShown: false });
   assert.equal(cleanVergilReport({ visible: Array.from({ length: 80 }, (_, i) => `ABCD${1000 + i}`) }).visible.length, 50);
 });
 

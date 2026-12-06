@@ -8,6 +8,7 @@ import { search } from "../lib/search.js";
 import { titleCase } from "../lib/format.js";
 import { VERGIL_MATCHES, cleanVergilReport, isVergilUrl, annotateVergil } from "../lib/vergil.js";
 import { vergilIntel } from "../lib/intel.js";
+import { cleanSitePlan, missingFromPlanner, plannerSearchUrl, catalogToVergil, sectionOf } from "../lib/planner-sync.js";
 import { loadEnrollmentHistory, loadReviews, loadCourseHistory } from "../lib/insights.js";
 
 const MENU = { search: "vergil-search", scan: "vergil-scan", panel: "vergil-panel" };
@@ -48,6 +49,63 @@ async function syncVergilWatcher() {
     await ext.scripting.unregisterContentScripts({ ids: [WATCH_ID] });
   }
   if (!want) await session.remove("vergilPages");
+}
+
+/* ---------- antivergil.cc plan → Vergil's My Planner ---------- */
+
+const SITE_ID = "site-plan";
+const SITE_MATCHES = ["https://antivergil.cc/*"];
+
+/** Reads the plan on antivergil.cc tabs while "Use my plan from antivergil.cc" is on. */
+async function syncSiteWatcher() {
+  const settings = await getSettings();
+  const registered = (await ext.scripting.getRegisteredContentScripts({ ids: [SITE_ID] }).catch(() => [])).length > 0;
+  if (settings.sitePlan && !registered) {
+    await ext.scripting.registerContentScripts([{
+      id: SITE_ID, matches: SITE_MATCHES, js: ["content/site-plan.js"], runAt: "document_idle", persistAcrossSessions: true,
+    }]);
+    for (const tab of await ext.tabs.query({ url: SITE_MATCHES })) {
+      ext.scripting.executeScript({ target: { tabId: tab.id }, files: ["content/site-plan.js"] }).catch(() => {});
+    }
+  } else if (!settings.sitePlan && registered) {
+    await ext.scripting.unregisterContentScripts({ ids: [SITE_ID] });
+  }
+  if (!settings.sitePlan) await ext.storage.local.remove("sitePlan");
+}
+
+async function saveSitePlan(plan) {
+  const value = { signedIn: plan?.signedIn === true, schedules: cleanSitePlan(plan?.schedules), at: Date.now() };
+  await ext.storage.local.set({ sitePlan: value });
+  return value;
+}
+
+/** Plan courses (antivergil.cc + this extension) that the Vergil page's My Planner does not have yet. */
+async function plannerOffer(report) {
+  const settings = await getSettings();
+  if (!settings.plannerSync || !report?.term || !report.plannerShown) return null;
+  const site = settings.sitePlan ? (await ext.storage.local.get("sitePlan")).sitePlan || null : null;
+  const fromSite = site?.schedules?.[report.term] || [];
+  const fromExtension = (await getPlan(report.term)).sections;
+  const items = missingFromPlanner(report.planner, fromSite, fromExtension)
+    .map((item) => ({ ...item, url: plannerSearchUrl(item, report.term) }))
+    .filter((item) => item.url);
+  return { term: report.term, items, siteSeen: Boolean(site), siteSignedIn: Boolean(site?.signedIn) };
+}
+
+// One run per tab, kept in memory-only session storage: { term, items, index, results: [{ ok, error }] }.
+async function plannerRuns() { return session.get("plannerRuns", {}); }
+async function setPlannerRun(tabId, run) {
+  const runs = await plannerRuns();
+  if (run) runs[tabId] = run; else delete runs[tabId];
+  await session.set("plannerRuns", runs);
+  return run;
+}
+function cleanRunItems(items) {
+  return (Array.isArray(items) ? items : []).slice(0, 30).map((item) => {
+    const vergilCode = catalogToVergil(item?.code);
+    const section = sectionOf(item?.classId);
+    return vergilCode === item?.vergilCode && section === item?.section ? { code: item.code, vergilCode, section, classId: item.classId } : null;
+  }).filter(Boolean);
 }
 
 async function saveVergilReport(tabId, report) {
@@ -121,13 +179,13 @@ async function planFromVergil(callNumber, add) {
 
 ext.permissions.onAdded.addListener(() => syncVergilWatcher());
 ext.permissions.onRemoved.addListener(() => syncVergilWatcher());
-ext.tabs.onRemoved.addListener((tabId) => saveVergilReport(tabId, null));
+ext.tabs.onRemoved.addListener((tabId) => { saveVergilReport(tabId, null); setPlannerRun(tabId, null); });
 ext.tabs.onUpdated.addListener((tabId, info) => {
   if (info.url && !isVergilUrl(info.url)) { saveVergilReport(tabId, null); clearVergilBadge(tabId); }
 });
 
-ext.runtime.onInstalled.addListener(() => { syncContextMenus(); applyActionBehavior(); syncVergilWatcher(); });
-ext.runtime.onStartup.addListener(() => { syncContextMenus(); applyActionBehavior(); syncVergilWatcher(); });
+ext.runtime.onInstalled.addListener(() => { syncContextMenus(); applyActionBehavior(); syncVergilWatcher(); syncSiteWatcher(); });
+ext.runtime.onStartup.addListener(() => { syncContextMenus(); applyActionBehavior(); syncVergilWatcher(); syncSiteWatcher(); });
 
 function openPanelFromGesture(tab) {
   // sidePanel.open must be called synchronously inside the user gesture, before any await.
@@ -206,6 +264,44 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
         () => { setVergilBadge(tabId, null); sendResponse({ ok: true, hints: null }); });
     return true;
   }
+  if (message?.type === "site-plan" && sender.tab && /^https:\/\/antivergil\.cc\//.test(sender.tab.url || sender.url || "")) {
+    getSettings().then((s) => (s.sitePlan ? saveSitePlan(message.plan) : null)).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (message?.type === "planner-offer" && fromVergil) {
+    plannerOffer(cleanVergilReport(message.report)).then((offer) => sendResponse({ ok: true, offer }), () => sendResponse({ ok: true, offer: null }));
+    return true;
+  }
+  if (message?.type === "planner-sync-start" && fromVergil) {
+    const term = /^\d{4}-(Spring|Summer|Fall)$/.test(message.term || "") ? message.term : null;
+    const items = cleanRunItems(message.items).map((item) => ({ ...item, url: plannerSearchUrl(item, term) }));
+    const run = term && items.length ? { term, items, index: 0, results: [] } : null;
+    setPlannerRun(sender.tab.id, run).then((r) => sendResponse({ ok: Boolean(r), run: r }));
+    return true;
+  }
+  if (message?.type === "planner-sync-state" && fromVergil) {
+    plannerRuns().then((runs) => sendResponse({ run: runs[sender.tab.id] || null }));
+    return true;
+  }
+  if (message?.type === "planner-sync-step" && fromVergil) {
+    plannerRuns().then(async (runs) => {
+      const run = runs[sender.tab.id];
+      if (!run || run.index >= run.items.length) return sendResponse({ run: run || null });
+      run.results.push({ ok: message.ok === true, error: message.ok ? null : String(message.error || "Failed").slice(0, 160) });
+      run.index += 1;
+      sendResponse({ run: await setPlannerRun(sender.tab.id, run) });
+    });
+    return true;
+  }
+  if (message?.type === "planner-sync-stop" && fromVergil) {
+    plannerRuns().then(async (runs) => {
+      const run = runs[sender.tab.id];
+      if (run && message.clear) await setPlannerRun(sender.tab.id, null);
+      else if (run) { run.items = run.items.slice(0, run.index); await setPlannerRun(sender.tab.id, run); }
+      sendResponse({ run: message.clear ? null : run || null });
+    });
+    return true;
+  }
   if (message?.type === "vergil-intel" && fromVergil) {
     vergilReadouts(cleanVergilReport(message.report)).then((intel) => sendResponse({ ok: true, intel }), () => sendResponse({ ok: true, intel: null }));
     return true;
@@ -220,7 +316,7 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
   if (message?.type === "sync-vergil-watcher") {
-    syncVergilWatcher().then(() => sendResponse({ ok: true }), (error) => sendResponse({ error: error.message }));
+    Promise.all([syncVergilWatcher(), syncSiteWatcher()]).then(() => sendResponse({ ok: true }), (error) => sendResponse({ error: error.message }));
     return true;
   }
   if (message?.type === "sync-context-menus") {

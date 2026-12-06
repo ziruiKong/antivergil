@@ -3,7 +3,7 @@
 Vergil（antivergil.cc）的轻量学术浏览助手：在任意网页上快速搜索课程、查看课程详情、维护选课计划（学分、时间冲突、今日课程）。
 它不是网站的缩小版，也不嵌入网站（没有 iframe）。
 
-- 当前版本：0.4.0（第一阶段 Foundation + 选课 MVP + Vergil 官网页面内信息）
+- 当前版本：0.5.0（第一阶段 Foundation + 选课 MVP + Vergil 官网页面内信息 + 同步到 My Planner）
 - 两个浏览器共用一套代码：`src/` → `dist/chrome`、`dist/edge`
 - **零依赖**：不需要 `npm install`，只要 Node 18+（仓库里用的是 Codex 自带的 node.exe）
 
@@ -61,6 +61,9 @@ Edge：
 - Account → Check：应显示「Schedule API rejected this extension's origin (HTTP 403 …)」，这是当前真实的后端状态。
 - Vergil 官网：Settings → Browser integration → Columbia websites 点 Allow（「Follow Vergil pages」「Information on Vergil pages」「Floating window on Vergil」默认都开），然后刷新 vergil.columbia.edu。
   - 信息直接显示在页面上（0.4.0）：每门课名下面一行显示状态、座位（进度条 + 百分比）、近 7 天人数变化、CULPA 评分；展开后的 section 行显示座位 x/y、近 7 天变化、这位老师在这门课的 CULPA 评分；My Planner 每张卡片头部下面一行显示座位和近 7 天变化。鼠标在课程行上停一下，旁边弹出课程卡片：座位、近 7 天、CULPA、本学期人数曲线（只有选课历史覆盖了这门课所有 section 才画）、各老师 CULPA、历年开课次数；滚动时卡片跟着课程走，移开或按 Esc 关闭。
+  - 同步到 My Planner（0.5.0）：在 antivergil.cc 上选的课会出现在 Vergil 里。
+    - 读取：打开 antivergil.cc 并登录后，扩展读出你在网站上保存的选课（每学期每个 section 的 classId 和课程编号，来自网站自己存的 `antivergil-profile-v1:<账号>:schedules`），存在扩展本地。只读这一项，不读资料、成绩、笔记或登录令牌，也不发给任何服务器。账号只用来找到这一项，不离开那个页面。设置里「Use my plan from antivergil.cc」可关。
+    - 同步：在显示 My Planner 的 Vergil 页面左下角出现一张小卡片「N courses from Antivergil not in My Planner」（网站的计划 + 扩展里的计划，减去 My Planner 已有的，按课程编号 + section 号对比）。点 Review 列出课程，可取消勾选；点 “Add N to My Planner” 后，扩展在这个标签里逐门打开 `/vergil/search?keyword=<Vergil 编号>&term=<学期>`（只会搜出这一门课），展开课程、找到对应 section，按 Vergil 自己的 “Add to Plan”，等按钮变成 “Remove from Plan” 才算成功；卡片显示进度和每门结果，可随时 Stop。只加 My Planner，不碰注册。设置里「Offer to add to My Planner」可关；点 × 后同一组课程不再提示。
   - 浮动窗口改为默认收起：页面右边缘只有一个 “Vergil” 小标签，点开才是完整的扩展窗口（搜索、课程详情、Plan、Calendar、Account）。拖标题栏移动，拖右下角改大小，点 “–” 收回；位置、大小、开关状态会记住。
   - 跟随：在 Vergil 上展开一门课，窗口自动打开这门课，Vergil 上打开的 section 排第一并标 “Open on Vergil”。Vergil 的学期和扩展学期不同时，提示并可一键切换。
   - 页面提示：Vergil 课程列表每门课旁边标 “Fits your schedule / N of M sections conflict / Conflicts with your schedule / In My Planner / In Antivergil plan / Not in Antivergil”；展开后的 section 行下面标冲突和 “+ Antivergil plan” 按钮（只加到 Antivergil 个人计划，不是 Vergil 的 planner，也不是注册）。My Planner 卡片之间有时间冲突时，卡片上标红。冲突同时对照 My Planner 和 Antivergil 计划。
@@ -123,7 +126,8 @@ Edge：
 
 ## 测试结果
 
-`node --test "extension/tests/*.test.mjs"`：55 个测试全部通过（2026-12-06）。覆盖：
+`node --test "extension/tests/*.test.mjs"`：59 个测试全部通过（2026-12-06）。覆盖：
+- 同步到 My Planner（`src/lib/planner-sync.js`）：编号互转（`COMS W4111 ↔ COMS4111W`、`QMSS GR5015 ↔ QMSS5015GR`、`COMS BC3168 ↔ COMS3168BC`）、学期参数（`2026-Spring → 20261`）、从 classId 取 section 号（真实 2026-Spring 目录里 99% 以上的 classId 带 section 号）、网站计划清洗（只留哥大学期和合法条目、去重）、只提示 My Planner 没有的 section 且不重复。
 - 页面内信息（`src/lib/intel.js`）：座位来自目录、近 7 天变化与曲线来自选课历史、CULPA 课程平均与“这位老师”的评分（忽略中间名缩写）、历年开课次数；选课历史只覆盖部分 section 时不画课程曲线（2026-Spring 的历史文件就是这样，否则 COMS W4771 会显示 9/99 而目录是 195/319）；没有的数据保持为空；曲线点数压缩但保留最后一个值。
 - Vergil 页面提示与 My Planner：报告清洗（My Planner 只留编号和 section 号，section 号支持 `001` / `AU1`）、My Planner 按编号 + section 号匹配目录、冲突同时对照 My Planner 与 Antivergil 计划、自己不和自己冲突、学期不一致时不出提示。
 - 趋势与评价：选课人数逐日累加与前值延续、近 7 天变化、未知 call number 不补零、课程历史按位解析且不执行脚本、CULPA 平均只算给了分的评价、老师档案未知数字保持未知、老师姓名匹配（忽略中间名缩写）；并对仓库里的真实数据文件做了格式检查。
@@ -142,7 +146,9 @@ Vergil 官网检查（2026-12-06，用户已登录的 vergil.columbia.edu，在�
 - 把真实提示数据画到真实页面上：10 门课和 1 个 section 行都出现提示，页面只发了一次报告（没有重绘循环）。例如 COMS W3134 两个 section 都和 My Planner 冲突 → “Conflicts with your schedule”；CSOR / BMCS 不在目录 → “Not in Antivergil”。section 行提示原本放在 Section 列会压到 Title 列，已改到 Day/Time 列下方。
 - 浮动窗口在 dev 预览里检查：默认 380×650 位于右侧、大小稳定（修了一个边框导致越来越宽的问题）、拖动后位置保存、收起成右边缘标签、恢复回原位置。HUD 里的跟随、高亮、冲突、My Planner 列表、趋势与评价都用真实 antivergil.cc 数据看过（COMS W4111：24/24 学期开课，CULPA 3.6/5 共 54 条，Donald F Ferguson 21 个学期的记录）。
 - 0.4.0 页面内信息（2026-12-06，同样只读）：在 node 里用仓库的真实 2026-Spring 目录、选课历史、CULPA、开课历史算出这一页的数据，再画到真实 Vergil 页面上。课程名下面一行显示状态 + 座位 + CULPA（如 COMS W3134：冲突、75%、CULPA 3.2 (95)），My Planner 卡片标题不再被挤（标签移到卡片头部下面一行）；鼠标停在 COMS W4111 上弹出卡片：97%（121/125，琥珀色）、CULPA 3.6 · 54、Donald Ferguson 3.3 · 3 等、24/24 学期开课。最初把数字放在课程行右侧窄列里会竖着堆叠，已改到课程名下方。
-- 没有在真实扩展环境里端到端跑过（iframe 嵌入、权限、消息都需要在 Edge / Chrome 里实际加载一次）。
+- 0.5.0 同步到 My Planner（2026-12-06，用户同意测试一门）：在真实 Vergil 上用源代码里的同步逻辑（后台消息用页面内替身）跑了一遍：卡片显示 “1 course from Antivergil not in My Planner” → Review → “Add 1 to My Planner” → 自动展开 COMS4111W、找到 section 002、按下 Vergil 的 “Add to Plan” → 按钮变成 “Remove from Plan”、My Planner 从 6 门变 7 门、卡片显示 “Added 1 to My Planner”。随后立刻按 “Remove from Plan” 移除，My Planner 恢复原来 6 门。之前也手动按过一次同一按钮确认流程（无确认框）。按 Vergil 编号搜索只返回这一门课。
+- antivergil.cc 读取没能用真实数据测：内置浏览器里没登录 antivergil.cc（我不代为登录）。读取格式来自网站源码 `profile-store.js`。
+- 没有在真实扩展环境里端到端跑过（iframe 嵌入、权限、消息、跨页面继续同步都需要在 Edge / Chrome 里实际加载一次）。
 
 ## 已知问题
 
