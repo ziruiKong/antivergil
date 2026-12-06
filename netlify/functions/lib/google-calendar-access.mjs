@@ -2,6 +2,9 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 
 export const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events";
 
+// Needs GOOGLE_WEB_CLIENT_ID and GOOGLE_WEB_CLIENT_SECRET in the Netlify environment (the Web
+// OAuth client also used by Google sign-in). GOOGLE_CALENDAR_TOKEN_KEY, if set, encrypts stored
+// calendar tokens instead of the client secret, so the secret can be rotated without losing them.
 function clientConfig() {
   const clientId = String(process.env.GOOGLE_WEB_CLIENT_ID || "").trim();
   const clientSecret = String(process.env.GOOGLE_WEB_CLIENT_SECRET || "").trim();
