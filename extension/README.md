@@ -3,7 +3,7 @@
 Vergil（antivergil.cc）的轻量学术浏览助手：在任意网页上快速搜索课程、查看课程详情、维护选课计划（学分、时间冲突、今日课程）。
 它不是网站的缩小版，也不嵌入网站（没有 iframe）。
 
-- 当前版本：0.1.0（第一阶段 Foundation + 选课 MVP）
+- 当前版本：0.2.0（第一阶段 Foundation + 选课 MVP + Vergil 官网跟随）
 - 两个浏览器共用一套代码：`src/` → `dist/chrome`、`dist/edge`
 - **零依赖**：不需要 `npm install`，只要 Node 18+（仓库里用的是 Codex 自带的 node.exe）
 
