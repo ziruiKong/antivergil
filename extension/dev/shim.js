@@ -41,7 +41,7 @@
       getURL: (p) => new URL(`/${p}`, location.origin).href,
       getManifest: () => ({ version: "0.1.0-dev" }),
       openOptionsPage: () => window.open("/options/options.html", "_blank"),
-      sendMessage: async () => ({}),
+      sendMessage: async (message) => (message?.type === "hud-tab" ? { tabId: tab.id } : {}),
       onMessage: event(), onInstalled: event(), onStartup: event(),
     },
     storage: {

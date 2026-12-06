@@ -130,6 +130,12 @@ function check(dir, manifest) {
   if (extra.length) problems.push(`manifest: unexpected permissions ${extra.join(", ")}`);
   const hosts = manifest.host_permissions.filter((h) => !ALLOWED_HOSTS.includes(h));
   if (hosts.length) problems.push(`manifest: unexpected host permissions ${hosts.join(", ")}`);
+  // Only the HUD page may be web-accessible, and only to Vergil.
+  for (const entry of manifest.web_accessible_resources || []) {
+    if (JSON.stringify(entry.resources) !== JSON.stringify(["hud/hud.html"])) problems.push(`manifest: unexpected web_accessible_resources ${entry.resources}`);
+    if (JSON.stringify(entry.matches) !== JSON.stringify(["https://vergil.columbia.edu/*"])) problems.push(`manifest: web_accessible_resources exposed to ${entry.matches}`);
+    for (const ref of entry.resources) if (!existsSync(path.join(dir, ref))) problems.push(`manifest: missing ${ref}`);
+  }
   for (const ref of [manifest.action.default_popup, manifest.side_panel.default_path, manifest.options_page, manifest.background.service_worker, ...Object.values(manifest.icons)]) {
     if (!existsSync(path.join(dir, ref))) problems.push(`manifest: missing ${ref}`);
   }

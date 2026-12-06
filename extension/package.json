@@ -1,6 +1,6 @@
 {
   "name": "vergil-extension",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Vergil browser extension for Chrome and Edge (Manifest V3). No runtime or build dependencies.",

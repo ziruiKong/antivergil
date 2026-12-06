@@ -1,11 +1,12 @@
 // Background service worker (MV3). Stateless: everything lives in chrome.storage.
 
 import { ext, session, hasSidePanel, setOpenPanelOnActionClick } from "../lib/compat.js";
-import { getSettings } from "../lib/store.js";
+import { getSettings, getPlan, addToPlan, removeFromPlan } from "../lib/store.js";
+import { getSession, syncTerm } from "../lib/api.js";
 import { loadCourses } from "../lib/courses.js";
 import { search } from "../lib/search.js";
 import { titleCase } from "../lib/format.js";
-import { VERGIL_MATCHES, cleanVergilReport, isVergilUrl } from "../lib/vergil.js";
+import { VERGIL_MATCHES, cleanVergilReport, isVergilUrl, annotateVergil } from "../lib/vergil.js";
 
 const MENU = { search: "vergil-search", scan: "vergil-scan", panel: "vergil-panel" };
 
@@ -54,11 +55,55 @@ async function saveVergilReport(tabId, report) {
   await session.set("vergilPages", pages);
 }
 
+/** Hints for the Vergil page, or null when they are off or the catalog can't be loaded. */
+async function vergilHints(report) {
+  const settings = await getSettings();
+  if (!report || !settings.vergilHints) return null;
+  const data = await loadCourses(settings.term).catch(() => null);
+  if (!data) return null;
+  return annotateVergil(report, data, await getPlan(settings.term));
+}
+
+/**
+ * Toolbar badge on Vergil tabs, so it is obvious the extension is active there:
+ * a red count of My Planner classes that overlap something, otherwise "ON".
+ */
+function setVergilBadge(tabId, hints) {
+  const conflicts = hints && !hints.mismatch
+    ? Object.values(hints.planner || {}).filter((p) => p.clashes?.length).length
+    : 0;
+  const text = conflicts ? String(Math.min(conflicts, 99)) : "ON";
+  const title = conflicts
+    ? `Vergil Extension: ${conflicts} ${conflicts === 1 ? "class" : "classes"} in My Planner overlap another class`
+    : "Vergil Extension: active on this Vergil page";
+  ext.action.setBadgeText({ tabId, text }).catch(() => {});
+  ext.action.setBadgeBackgroundColor({ tabId, color: conflicts ? "#B54A4A" : "#6588B5" }).catch(() => {});
+  ext.action.setBadgeTextColor?.({ tabId, color: "#FFFFFF" })?.catch?.(() => {});
+  ext.action.setTitle({ tabId, title }).catch(() => {});
+}
+
+function clearVergilBadge(tabId) {
+  ext.action.setBadgeText({ tabId, text: "" }).catch(() => {});
+  ext.action.setTitle({ tabId, title: "Vergil" }).catch(() => {});
+}
+
+/** "+ Antivergil plan" on a Vergil section row. Adds to the personal plan only, never registers. */
+async function planFromVergil(callNumber, add) {
+  const settings = await getSettings();
+  const data = await loadCourses(settings.term);
+  const section = data.sections.find((s) => s.callNumber === callNumber);
+  if (!section) return { ok: false, error: "Not in Antivergil" };
+  if (add) await addToPlan(settings.term, section);
+  else await removeFromPlan(settings.term, section);
+  if (await getSession()) syncTerm(settings.term).catch(() => {}); // status is stored by syncTerm
+  return { ok: true };
+}
+
 ext.permissions.onAdded.addListener(() => syncVergilWatcher());
 ext.permissions.onRemoved.addListener(() => syncVergilWatcher());
 ext.tabs.onRemoved.addListener((tabId) => saveVergilReport(tabId, null));
 ext.tabs.onUpdated.addListener((tabId, info) => {
-  if (info.url && !isVergilUrl(info.url)) saveVergilReport(tabId, null);
+  if (info.url && !isVergilUrl(info.url)) { saveVergilReport(tabId, null); clearVergilBadge(tabId); }
 });
 
 ext.runtime.onInstalled.addListener(() => { syncContextMenus(); applyActionBehavior(); syncVergilWatcher(); });
@@ -131,10 +176,24 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
     opened.then((ok) => sendResponse({ opened: ok }));
     return true;
   }
-  if (message?.type === "vergil-page" && sender.tab?.id !== undefined && isVergilUrl(sender.tab.url || sender.url)) {
+  const fromVergil = sender.tab?.id !== undefined && isVergilUrl(sender.tab.url || sender.url);
+  if (message?.type === "vergil-page" && fromVergil) {
     const report = cleanVergilReport(message.report);
-    saveVergilReport(sender.tab.id, report).then(() => sendResponse({ ok: true }));
+    const tabId = sender.tab.id;
+    saveVergilReport(tabId, report)
+      .then(() => vergilHints(report))
+      .then((hints) => { setVergilBadge(tabId, hints); sendResponse({ ok: true, hints }); },
+        () => { setVergilBadge(tabId, null); sendResponse({ ok: true, hints: null }); });
     return true;
+  }
+  if (message?.type === "vergil-plan" && fromVergil && /^\d{5}$/.test(message.callNumber || "")) {
+    planFromVergil(message.callNumber, Boolean(message.add)).then(sendResponse, (error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message?.type === "hud-tab") {
+    // Asked by hud/hud.html framed inside a Vergil tab: which tab am I in?
+    sendResponse({ tabId: fromVergil ? sender.tab.id : null });
+    return false;
   }
   if (message?.type === "sync-vergil-watcher") {
     syncVergilWatcher().then(() => sendResponse({ ok: true }), (error) => sendResponse({ error: error.message }));

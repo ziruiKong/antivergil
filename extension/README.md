@@ -3,7 +3,7 @@
 Vergil（antivergil.cc）的轻量学术浏览助手：在任意网页上快速搜索课程、查看课程详情、维护选课计划（学分、时间冲突、今日课程）。
 它不是网站的缩小版，也不嵌入网站（没有 iframe）。
 
-- 当前版本：0.2.0（第一阶段 Foundation + 选课 MVP + Vergil 官网跟随）
+- 当前版本：0.3.0（第一阶段 Foundation + 选课 MVP + Vergil 官网 HUD）
 - 两个浏览器共用一套代码：`src/` → `dist/chrome`、`dist/edge`
 - **零依赖**：不需要 `npm install`，只要 Node 18+（仓库里用的是 Codex 自带的 node.exe）
 
@@ -59,7 +59,15 @@ Edge：
 - 右键「Find course codes on this page」→ 右下角浮层列出页面里能在当前学期匹配到的课程。
 - Settings：切换 Light / Dark / System；切换学期；清除本地数据。
 - Account → Check：应显示「Schedule API rejected this extension's origin (HTTP 403 …)」，这是当前真实的后端状态。
-- 跟随 Vergil 官网：Settings → Browser integration → Columbia websites 点 Allow（「Follow Vergil pages」默认开）。打开侧边栏，再在 vergil.columbia.edu 搜索并展开一门课 → 侧边栏自动打开这门课，Vergil 上打开的 section 排第一并标 “Open on Vergil”，和计划冲突的 section 标红；顶部卡片列出页面上其他课程，Antivergil 目录里没有的课显示为删除线。Vergil 的学期和扩展学期不同时，卡片提示并可一键切换。
+- Vergil 官网 HUD：Settings → Browser integration → Columbia websites 点 Allow（「Follow Vergil pages」「Hints on Vergil pages」「Floating window on Vergil」默认都开），然后刷新 vergil.columbia.edu。
+  - 浮动窗口：页面右侧出现 “Vergil Extension” 窗口，里面是完整的扩展（搜索、课程详情、趋势与评价、Plan、Calendar、Account）。拖标题栏移动，拖右下角改大小，点 “–” 收到右边缘的 “Vergil” 标签；位置、大小、收起状态会记住。
+  - 跟随：在 Vergil 上展开一门课，窗口自动打开这门课，Vergil 上打开的 section 排第一并标 “Open on Vergil”。Vergil 的学期和扩展学期不同时，提示并可一键切换。
+  - 页面提示：Vergil 课程列表每门课旁边标 “Fits your schedule / N of M sections conflict / Conflicts with your schedule / In My Planner / In Antivergil plan / Not in Antivergil”；展开后的 section 行下面标冲突和 “+ Antivergil plan” 按钮（只加到 Antivergil 个人计划，不是 Vergil 的 planner，也不是注册）。My Planner 卡片之间有时间冲突时，卡片上标红。冲突同时对照 My Planner 和 Antivergil 计划。
+  - My Planner：窗口里列出右侧 My Planner 的课程、时间和冲突，可以一键 “Copy to Antivergil plan”。
+  - 趋势与评价（课程详情底部 “Trends & reviews”）：本学期选课人数曲线（全部 section 合计、近 7 天变化、各 section 人数）、历年开课次数与授课老师、CULPA 评分（课程平均、各老师平均）、老师档案（点 “Show instructor history” 后加载：历年人数、退课率、CULPA 评分）。
+  - 工具栏图标：在 Vergil 标签上显示徽标 “ON”（蓝色）；My Planner 里有课时间冲突时显示红色数字（冲突的课数），鼠标悬停有说明。
+  - My Planner 卡片的冲突标签单独占一行，不挤占课程名。
+  - 侧边栏仍然可用，内容和浮动窗口相同。
 - Account → Connect account：现在应显示「Integration blocked: the Vergil backend answered HTTP 404 …」；后端按契约上线后，会打开 antivergil.cc 的确认页并显示一次性代码。
 
 ## API 集成
@@ -88,14 +96,17 @@ Edge：
 | `storage` | 设置、计划、收藏、最近浏览、课程数据缓存（全部只在本机） |
 | `activeTab` | 用户点工具栏 / 右键菜单时，读取当前标签标题与地址、注入浮层 |
 | `scripting` | 在用户要求时注入 `content/overlay.js`；授权哥大网站后，用 `registerContentScripts` 只在 `vergil.columbia.edu` 注册 `content/vergil-watch.js` |
+| `web_accessible_resources` | 只有 `hud/hud.html`，只对 `https://vergil.columbia.edu/*` 开放，用来把浮动窗口嵌进 Vergil 页面（构建检查会拒绝任何其他文件或网站） |
 | `sidePanel` | 原生侧边栏 |
 | `contextMenus` | 「Search Vergil for …」「Find course codes on this page」「Open Vergil side panel」 |
 | 主机：`https://antivergil.cc/*` | 读取公开课程数据 |
 | 主机：`https://antivergil-schedule.netlify.app/*` | Vergil API（登录接通后用于同步） |
-| 可选主机：`https://*.columbia.edu/*` | 用户在设置里主动授权后，侧边栏可直接显示哥大网页的标题上下文，并跟随 Vergil 官网上展开的课程 |
+| 可选主机：`https://*.columbia.edu/*` | 用户在设置里主动授权后，侧边栏可直接显示哥大网页的标题上下文，并在 Vergil 官网上显示浮动窗口、页面提示、跟随展开的课程 |
 
 - manifest 里没有常驻 content script。未授权哥大网站时不会自动读取任何网页。浮层只读取一次页面可见文字，只把「像课程编号的字符串」发给扩展自己的后台去匹配，不发给任何服务器。
-- 授权且开启「Follow Vergil pages」后，`vergil-watch.js` 只在 `vergil.columbia.edu` 运行，只读取课程编号（如 `COMS4111W`）、展开的 section 号和 call number、URL 里的学期参数；不读取姓名、注册预约时间、My Planner 等个人信息，结果只存在 `chrome.storage.session`（关闭浏览器即清空），不发给任何服务器。撤销权限或关掉开关会立即注销该脚本。
+- 授权且开启「Follow Vergil pages」后，`vergil-watch.js` 只在 `vergil.columbia.edu` 运行，只读取：课程编号（如 `COMS4111W`）、已展开 section 的 section 号和 call number、URL 里的学期参数，以及右侧 My Planner 每张卡片的课程编号和 section 号（用户要求读取，用于冲突检查）。不读取姓名、注册预约时间、老师、教室、注册状态等其他信息。结果只存在 `chrome.storage.session`（关闭浏览器即清空），不发给任何服务器。撤销权限或关掉开关会立即注销该脚本。
+- 页面提示和浮动窗口的外框都在 Shadow DOM 里，不改动 Vergil 自己的文字和样式；点击提示不会触发 Vergil 的展开 / 选中。浮动窗口内容是扩展自己的页面（iframe），Vergil 页面无法读取其中内容。
+- 趋势与评价数据来自 antivergil.cc 的公开文件（`data/enrollment-history/<term>.json`、`course-history-index.js`、`culpa-reviews.json`、`instructors.json`），按需下载、只存在内存里；`course-history-index.js` 按 JSON 解析，不执行。
 - 不远程加载代码；CSP 为 `script-src 'self'`；构建脚本会检查 `eval`、`new Function`、字符串定时器、远程 import / script、`innerHTML`、疑似密钥，发现即构建失败。
 - 扩展里没有任何密钥。将来唯一的凭证是用户自己的 bearer token（由扩展连接流程签发）。
 - 会员权益只由服务端验证，扩展不在本地解锁任何功能。
@@ -110,7 +121,9 @@ Edge：
 
 ## 测试结果
 
-`node --test "extension/tests/*.test.mjs"`：42 个测试全部通过（2026-12-06）。覆盖：
+`node --test "extension/tests/*.test.mjs"`：51 个测试全部通过（2026-12-06）。覆盖：
+- Vergil 页面提示与 My Planner：报告清洗（My Planner 只留编号和 section 号，section 号支持 `001` / `AU1`）、My Planner 按编号 + section 号匹配目录、冲突同时对照 My Planner 与 Antivergil 计划、自己不和自己冲突、学期不一致时不出提示。
+- 趋势与评价：选课人数逐日累加与前值延续、近 7 天变化、未知 call number 不补零、课程历史按位解析且不执行脚本、CULPA 平均只算给了分的评价、老师档案未知数字保持未知、老师姓名匹配（忽略中间名缩写）；并对仓库里的真实数据文件做了格式检查。
 - Vergil 官网跟随：编号转换（`COMS4111W → COMS W4111`、`QMSS5015GR → QMSS GR5015`）、学期参数（`20261 → 2026-Spring`）、只认 `https://vergil.columbia.edu`、页面报告清洗（只留编号 / section / call number，最多 50 个）、目录匹配与 call number 兜底、目录里没有的课保持 missing、section 与计划的冲突判断。
 - 后端扩展连接（`netlify/functions/lib/extension-link.mjs`，内存存储，未连真实 Postgres）：来源限制、站点会话校验、完整流程、一次性 token、同一代码不能批准两次、取消、过期、错误输入；以及扩展客户端直连后端处理函数的端到端登录。
 - 扩展连接与同步（假 fetch + 内存存储）：后端缺失时报告阻塞、start → pending → 批准保存会话、拒绝非 antivergil.cc 的确认地址、无会话不发请求、首次同步合并、409 重试、401 清除会话、本地删除重放到云端。
@@ -121,7 +134,11 @@ Edge：
 
 浏览器界面检查（dev 预览，非真实扩展环境）：Popup 400px、Side Panel 300/360/400px、Settings 720px，浅色与深色，无横向溢出、无控制台错误。
 
-Vergil 官网检查（2026-12-06，用户已登录的 vergil.columbia.edu 课程搜索页，只读执行页面识别逻辑）：识别出学期 `20261`、展开的 `CSOR4231E` section 001 / call no. 13263 和页面上 10 门课；对照 2026-Spring 目录，7 门匹配，`CSOR4231E`、`CSOR4231W`、`BMCS4575E` 不在目录里，侧边栏如实标注。侧边栏的跟随、高亮、冲突、学期切换、未授权状态在 dev 预览里用模拟的页面报告检查过。
+Vergil 官网检查（2026-12-06，用户已登录的 vergil.columbia.edu，在我自己新开的标签里，只读，没有提交任何表单）：
+- 识别出学期 `20261`、页面上 10 门课、展开 section 的 call no.，以及 My Planner 的 6 门课（编号 + section 号）；6 门全部匹配 2026-Spring 目录，时间与 Vergil 卡片一致（如 QMSS GR5015 Wed 6:10–8:00pm）。
+- 把真实提示数据画到真实页面上：10 门课和 1 个 section 行都出现提示，页面只发了一次报告（没有重绘循环）。例如 COMS W3134 两个 section 都和 My Planner 冲突 → “Conflicts with your schedule”；CSOR / BMCS 不在目录 → “Not in Antivergil”。section 行提示原本放在 Section 列会压到 Title 列，已改到 Day/Time 列下方。
+- 浮动窗口在 dev 预览里检查：默认 380×650 位于右侧、大小稳定（修了一个边框导致越来越宽的问题）、拖动后位置保存、收起成右边缘标签、恢复回原位置。HUD 里的跟随、高亮、冲突、My Planner 列表、趋势与评价都用真实 antivergil.cc 数据看过（COMS W4111：24/24 学期开课，CULPA 3.6/5 共 54 条，Donald F Ferguson 21 个学期的记录）。
+- 没有在真实扩展环境里端到端跑过（iframe 嵌入、权限、消息都需要在 Edge / Chrome 里实际加载一次）。
 
 ## 已知问题
 
@@ -133,7 +150,12 @@ Vergil 官网检查（2026-12-06，用户已登录的 vergil.columbia.edu 课程
 - 浮层里点课程时，如果浏览器不认可这次点击为用户手势，侧边栏不会自动打开，浮层会提示点击工具栏图标。
 - 未打包扩展的 ID 每台机器不同，后端白名单需要用正式商店 ID，或在 manifest 加 `key` 固定开发 ID。
 - Vergil 官网跟随依赖它当前的页面结构（Angular Material 的 `mat-expansion-panel.panel-course`、`.identifier`、`.cdk-column-class_no`）；哥大改版后需要更新 `content/vergil-watch.js`。没在真实扩展里端到端跑过。
-- 跟随 Vergil 时，在侧边栏打开别的课程后，Vergil 上再展开新课会把侧边栏切过去；搜索框里有内容时不切换。
+- 跟随 Vergil 时，在窗口里打开别的课程后，Vergil 上再展开新课会把窗口切过去；搜索框里有内容时不切换。
+- 2026-Spring 的选课历史只覆盖约 2400 / 3661 个 section（COMS 大多没有），这些课显示 “No enrollment history”；2027-Spring 完整。
+- CULPA 缓存只有 2027-Spring 的 129 门课（53 门有评价），老师档案里有 CULPA 评分的只有 59 位；没有的显示 “No CULPA rating”，不估算。
+- 老师档案文件约 14 MB，所以要点按钮才下载，每次打开窗口后第一次点要等几秒。
+- 浮动窗口用 `web_accessible_resources` 嵌入，Vergil 页面可以借此知道装了这个扩展（看不到内容）。
+- 页面提示和 My Planner 读取依赖 Vergil 当前的页面结构（`mat-card.planner-class-card`、`.cdk-column-meeting_details` 等）。
 - Antivergil 目录不包含 Vergil 上所有科目（如 CSOR、BMCS），这些课只显示“不在目录里”，没有时间与冲突信息。
 
 ## 后续清单
@@ -143,5 +165,5 @@ Vergil 官网检查（2026-12-06，用户已登录的 vergil.columbia.edu 课程
 3. Advisor（`/api/ai`）、Calendar（`?gcal` 状态）、会员（`?card`）。
 4. 如用户同意安装依赖：迁移到 WXT + React + TypeScript + Zod + Vitest（来源：npm registry）。当前纯 ES module + JSDoc 的结构可以平移。
 5. 打包 Inter / Geist Mono 字体文件（需同意下载）。
-6. 第二阶段：Vergil 官网跟随已完成；之后可以在 Vergil 页面上就地显示冲突标记（Shadow DOM），以及在其他已授权的哥大页面上自动识别课程编号。
+6. 第二阶段：Vergil 官网 HUD（浮动窗口、页面提示、My Planner、趋势与评价）已完成；之后可以把选课人数曲线也画到 Vergil 的 section 行里、把老师档案按需拆成小文件（需要改网站的数据构建），以及在其他已授权的哥大页面上自动识别课程编号。
 7. 商店上架材料（隐私说明、截图）——本次不发布。

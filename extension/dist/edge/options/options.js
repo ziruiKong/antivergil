@@ -73,7 +73,11 @@ async function render() {
           ? button("Remove access", { size: "sm", variant: "danger", onClick: async () => { await removeColumbiaAccess(); ext.runtime.sendMessage({ type: "sync-vergil-watcher" }); render(); } })
           : button("Allow", { size: "sm", variant: "primary", onClick: async () => { await requestColumbiaAccess(); ext.runtime.sendMessage({ type: "sync-vergil-watcher" }); render(); } })),
       field("Follow Vergil pages", "On vergil.columbia.edu, the side panel opens the course you expand there and shows the section's time, conflicts with your plan and data from Antivergil. Only course codes, section and call numbers are read; nothing is sent to a server. Needs Columbia website access.",
-        toggle(settings.followVergil, async (on) => { await saveSettings({ followVergil: on }); ext.runtime.sendMessage({ type: "sync-vergil-watcher" }); }, "Follow Vergil pages"))),
+        toggle(settings.followVergil, async (on) => { await saveSettings({ followVergil: on }); ext.runtime.sendMessage({ type: "sync-vergil-watcher" }); }, "Follow Vergil pages")),
+      field("Hints on Vergil pages", "Small labels next to Vergil's courses and sections: in your plan, conflicts with your plan, and a “+ Antivergil plan” button. They only add to your personal Antivergil plan, never to Vergil's planner or registration.",
+        toggle(settings.vergilHints, (on) => saveSettings({ vergilHints: on }), "Hints on Vergil pages")),
+      field("Floating window on Vergil", "The whole extension (search, course details, trends, reviews, plan, My Planner) in a window on top of vergil.columbia.edu. Drag it by its title bar, resize it from the corner, minimize it to the tab on the right edge.",
+        toggle(settings.vergilHud, (on) => saveSettings({ vergilHud: on }), "Floating window on Vergil"))),
 
     group("Privacy",
       h("div", { class: "field", style: "grid-template-columns:1fr" }, h("div", { class: "field-label" }, "What is stored"), h("ul", { class: "stored" },

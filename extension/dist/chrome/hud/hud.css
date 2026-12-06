@@ -1,0 +1,6 @@
+/* HUD: the side panel app inside the floating window on Vergil. The window chrome (title bar,
+   collapse, drag) belongs to the content script; this page only fills the frame. */
+body.hud { min-width: 0; }
+.hud .head { padding: var(--space-2) var(--space-3); }
+.hud .context[hidden] { display: none; }
+.hud main { padding: var(--space-3) var(--space-3) var(--space-5); }

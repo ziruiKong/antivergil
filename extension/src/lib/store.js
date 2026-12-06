@@ -21,6 +21,8 @@ export const DEFAULT_SETTINGS = {
   contextMenus: true,
   pageContext: true, // show the current page's title/host in the side panel when the browser allows it
   followVergil: true, // on vergil.columbia.edu (once Columbia access is granted), follow the course being viewed
+  vergilHints: true, // and draw plan/conflict hints next to Vergil's courses and sections
+  vergilHud: true, // and show the floating Vergil Extension window (HUD) on top of Vergil
 };
 
 export async function getSettings() {

@@ -18,6 +18,7 @@ test("build produces chrome and edge with minimal permissions", () => {
     assert.deepEqual(manifest.host_permissions, ["https://antivergil.cc/*", "https://antivergil-schedule.netlify.app/*"]);
     assert.deepEqual(manifest.optional_host_permissions, ["https://*.columbia.edu/*"]);
     assert.equal(manifest.content_scripts, undefined, "no always-on content scripts");
+    assert.deepEqual(manifest.web_accessible_resources, [{ resources: ["hud/hud.html"], matches: ["https://vergil.columbia.edu/*"] }], "only the HUD page, only for Vergil");
     for (const size of [16, 32, 48, 128]) {
       const png = readFileSync(path.join(root, "dist", browser, `icons/icon-${size}.png`));
       assert.equal(png.readUInt32BE(16), size);

@@ -6,9 +6,10 @@ import { search, extractCodes } from "../lib/search.js";
 import { INTEGRATION, SITE } from "../lib/api.js";
 import { renderAccount } from "../shared/account.js";
 import { hasColumbiaAccess, requestColumbiaAccess } from "../lib/compat.js";
-import { saveSettings, TERMS } from "../lib/store.js";
-import { isVergilUrl, resolveVergilPage } from "../lib/vergil.js";
-import { titleCase } from "../lib/format.js";
+import { saveSettings, addToPlan, TERMS } from "../lib/store.js";
+import { isVergilUrl, resolveVergilPage, resolvePlanner } from "../lib/vergil.js";
+import { titleCase, meetingTime } from "../lib/format.js";
+import { conflictsWith, hasSection } from "../lib/plan.js";
 
 const TABS = [
   { id: "search", label: "Search", icon: "search" },
@@ -54,8 +55,21 @@ function setQuery(value) {
 
 /* ---------- Page context ---------- */
 
-async function refreshContext() {
+/** In the HUD (hud/hud.html, framed on a Vergil tab) the panel follows that tab, not the active one. */
+const HUD = document.body.classList.contains("hud");
+let hudTabId = null;
+
+async function currentTab() {
+  if (HUD) {
+    if (hudTabId === null) hudTabId = (await ext.runtime.sendMessage({ type: "hud-tab" }).catch(() => null))?.tabId ?? null;
+    return hudTabId === null ? null : ext.tabs.get(hudTabId).catch(() => null);
+  }
   const [active] = await ext.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => []);
+  return active;
+}
+
+async function refreshContext() {
+  const active = await currentTab();
   let context = null;
   if (active?.url && /^https?:/.test(active.url)) {
     // Readable when the user granted access (activeTab via toolbar/menu, or optional Columbia access).
@@ -102,6 +116,36 @@ function follow() {
     detailCode = resolved.focus.course.code;
     state.viewed(resolved.focus.course);
   }
+}
+
+/** Vergil's My Planner as read from the page: conflicts among its classes and with the Antivergil plan. */
+function plannerBlock() {
+  const entries = resolvePlanner(vergil.report, state.data);
+  if (!entries.length) return [];
+  const found = entries.filter((e) => e.section);
+  const items = [...state.planItems(), ...found.filter((e) => !hasSection(state.plan, e.section)).map((e) => ({ section: e.section }))];
+  const missing = found.filter((e) => !hasSection(state.plan, e.section));
+  const rows = entries.map((e) => {
+    const clashes = e.section ? [...new Set(conflictsWith(items, e.section).map((s) => s.code))] : [];
+    return h("li", { class: "planner-row" },
+      e.course
+        ? h("button", { type: "button", class: "link-button mono", onclick: () => openCourse(e.course) }, e.course.code)
+        : h("span", { class: "mono muted" }, e.vergilCode),
+      h("span", { class: "muted" }, e.sectionNumber ? `§${e.sectionNumber}` : ""),
+      e.section ? h("span", { class: "muted" }, meetingTime(e.section)) : h("span", { class: "muted" }, e.course ? "Section not in Antivergil" : "Not in Antivergil"),
+      clashes.length ? h("span", { class: "badge badge-danger", title: `Overlaps ${clashes.join(", ")}` }, `Overlaps ${clashes[0]}${clashes.length > 1 ? ` +${clashes.length - 1}` : ""}`)
+        : e.section && hasSection(state.plan, e.section) ? h("span", { class: "badge badge-accent" }, "In plan") : null);
+  });
+  return [
+    h("div", { class: "section-head" }, h("h2", { class: "section-title" }, `My Planner on Vergil (${entries.length})`),
+      missing.length ? button(`Copy ${missing.length} to Antivergil plan`, { size: "sm", variant: "ghost", icon: "plus", onClick: async () => {
+        for (const e of missing) await addToPlan(state.term, e.section);
+        await state.refreshLocal();
+        state.emit();
+        state.sync();
+      } }) : null),
+    h("ul", { class: "planner-list" }, rows),
+  ];
 }
 
 function vergilCard({ compact = false } = {}) {
@@ -154,6 +198,7 @@ function vergilCard({ compact = false } = {}) {
   } else if (!compact) {
     card.append(h("p", { class: "muted" }, "Expand a course on Vergil to see it here."));
   }
+  if (!compact) card.append(...plannerBlock());
   if (!compact && resolved.visible.length) {
     card.append(h("div", { class: "chips" }, resolved.visible.slice(0, 20).map((item) => item.course
       ? h("button", { type: "button", class: "chip", title: titleCase(item.course.title), onclick: () => openCourse(item.course) }, item.course.code)
@@ -163,6 +208,7 @@ function vergilCard({ compact = false } = {}) {
 }
 
 function renderContext() {
+  if (HUD) return; // the HUD sits on the page itself; no page-context bar
   const box = clear(document.getElementById("context"));
   if (state.settings?.pageContext === false) {
     box.append(icon("globe", 16), h("div", { class: "context-text" }, h("span", { class: "context-host" }, "Page context is off (Settings → Browser integration).")));
@@ -287,8 +333,8 @@ onStorageChange((changes, area) => {
   if (area === "session" && (changes.pageContext || changes.vergilPages)) refreshContext();
   if (area === "local" && changes.settings) refreshContext();
 });
-ext.tabs.onActivated.addListener(() => refreshContext());
-ext.tabs.onUpdated.addListener((id, info) => { if (info.title || info.url) refreshContext(); });
+if (!HUD) ext.tabs.onActivated.addListener(() => refreshContext());
+ext.tabs.onUpdated.addListener((id, info) => { if ((info.title || info.url) && (!HUD || id === hudTabId)) refreshContext(); });
 
 state.subscribe(() => { follow(); render(); });
 await state.init();

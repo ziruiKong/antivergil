@@ -9,6 +9,7 @@ import { resolvePlan, credits, findConflicts, conflictsWith, untimed, sectionsOn
 import { search } from "../lib/search.js";
 import { meetingTime, courseCredits, creditsLabel, enrollment, orUnknown, titleCase, DAY_SHORT, clock, timeAgo, UNKNOWN } from "../lib/format.js";
 import { INTEGRATION, siteSearchUrl, getSession, getSyncStatus, syncTerm } from "../lib/api.js";
+import { renderInsights } from "./insights-view.js";
 
 /** Holds the loaded term data + local plan, and re-emits when storage changes in any page. */
 export class State {
@@ -139,7 +140,7 @@ const fact = (label, value) => {
   return [h("dt", {}, label), h("dd", { class: unknown ? "unknown" : "" }, unknown ? UNKNOWN : value)];
 };
 
-export function renderDetail(container, state, course, { onBack, compact = false, highlightCall = null } = {}) {
+export function renderDetail(container, state, course, { onBack, compact = false, highlightCall = null, insights = !compact } = {}) {
   clear(container);
   const fav = state.isFavorite(course.code);
   const items = state.planItems();
@@ -161,7 +162,10 @@ export function renderDetail(container, state, course, { onBack, compact = false
       : h("p", { class: "desc muted" }, "Description: Unknown"),
     h("section", { class: "section" },
       h("h2", { class: "section-title" }, `Sections (${course.sections.length})`),
-      sections.map((section) => sectionCard(state, section, { items, onVergil: Boolean(highlightCall) && section.callNumber === highlightCall })))));
+      sections.map((section) => sectionCard(state, section, { items, onVergil: Boolean(highlightCall) && section.callNumber === highlightCall }))),
+    insights ? h("section", { class: "section insights", "data-code": course.code }) : null));
+  const box = container.querySelector(".insights");
+  if (box) renderInsights(box, state, course);
 }
 
 function sectionCard(state, section, { items = state.planItems(), onVergil = false } = {}) {

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Vergil Extension",
   "short_name": "Vergil",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Search Columbia courses, keep a course plan and check time conflicts while you browse. By Vergil (antivergil.cc).",
   "minimum_chrome_version": "116",
   "icons": {
@@ -34,6 +34,12 @@
   ],
   "optional_host_permissions": [
     "https://*.columbia.edu/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["hud/hud.html"],
+      "matches": ["https://vergil.columbia.edu/*"]
+    }
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'none'"

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vergil HUD</title>
+  <link rel="stylesheet" href="../styles/components.css">
+  <link rel="stylesheet" href="../sidepanel/sidepanel.css">
+  <link rel="stylesheet" href="hud.css">
+</head>
+<!-- The same app as the side panel, shown in a floating window on vergil.columbia.edu
+     (content/vergil-watch.js frames it). Only this page is web-accessible, only to Vergil. -->
+<body class="hud">
+  <header class="head">
+    <div id="context" class="context" aria-live="polite" hidden></div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Vergil"></nav>
+  </header>
+  <main id="main"></main>
+  <script type="module" src="../sidepanel/sidepanel.js"></script>
+</body>
+</html>
