@@ -876,7 +876,7 @@ a { -webkit-tap-highlight-color: transparent; }
   content: ""; position: absolute; inset: 3px; z-index: 3; pointer-events: none; border-radius: 3px;
   background:
     linear-gradient(35deg, transparent 46%, #3a2c14 46% 54%, transparent 54%) 12px 50% / 7px 7px no-repeat,
-    linear-gradient(-30deg, transparent 46%, #3a2c14 46% 54%, transparent 54%) calc(100% - 12px) 50% / 7px 7px no-repeat,
+    linear-gradient(-30deg, transparent 46%, #3a2c14 46% 54%, transparent 54%) right 12px center / 7px 7px no-repeat,
     radial-gradient(circle at 15.5px 50%, #e8d6a2 0 1.2px, #a3834a 2.4px 3.4px, #4a3818 3.8px, transparent 4.3px),
     radial-gradient(circle at calc(100% - 15.5px) 50%, #e8d6a2 0 1.2px, #a3834a 2.4px 3.4px, #4a3818 3.8px, transparent 4.3px);
 }
@@ -908,3 +908,34 @@ a { -webkit-tap-highlight-color: transparent; }
 @media (max-width:700px) { .login-typewriter { top: 43%; } }
 .login-typewriter { top: 37.5%; }
 @media (max-width:700px) { .login-typewriter { top: 41%; } }
+/* The Google iframe sits inside the plate: never move it on hover, or Chrome drops the click
+   (input to a cross-origin frame that has just moved is discarded). Hover only brightens. */
+.google-login-mount, .google-login-mount:hover { transform: none; transition: box-shadow 180ms ease; }
+/* Chrome now ignores clicks on a fully transparent Google button, so the real button stays opaque
+   underneath and the nameplate is painted over it: the enamel face and screws on ::before,
+   the brass bezel ring on ::after (both let clicks through). */
+.google-login-mount iframe { opacity: 1; }
+.google-login-mount::before {
+  background:
+    linear-gradient(35deg, transparent 46%, #3a2c14 46% 54%, transparent 54%) 12px 50% / 7px 7px no-repeat,
+    linear-gradient(-30deg, transparent 46%, #3a2c14 46% 54%, transparent 54%) right 12px center / 7px 7px no-repeat,
+    radial-gradient(circle at 15.5px 50%, #e8d6a2 0 1.2px, #a3834a 2.4px 3.4px, #4a3818 3.8px, transparent 4.3px),
+    radial-gradient(circle at calc(100% - 15.5px) 50%, #e8d6a2 0 1.2px, #a3834a 2.4px 3.4px, #4a3818 3.8px, transparent 4.3px),
+    radial-gradient(120% 140% at 50% 0%, #2a2926 0%, #0c0c0b 60%, #050505 100%);
+}
+.google-login-mount:hover::before {
+  background:
+    linear-gradient(35deg, transparent 46%, #3a2c14 46% 54%, transparent 54%) 12px 50% / 7px 7px no-repeat,
+    linear-gradient(-30deg, transparent 46%, #3a2c14 46% 54%, transparent 54%) right 12px center / 7px 7px no-repeat,
+    radial-gradient(circle at 15.5px 50%, #e8d6a2 0 1.2px, #a3834a 2.4px 3.4px, #4a3818 3.8px, transparent 4.3px),
+    radial-gradient(circle at calc(100% - 15.5px) 50%, #e8d6a2 0 1.2px, #a3834a 2.4px 3.4px, #4a3818 3.8px, transparent 4.3px),
+    radial-gradient(120% 140% at 50% 0%, #33312d 0%, #111110 60%, #070707 100%);
+}
+.google-login-mount::after {
+  inset: 0; padding: 3px; border-radius: 5px;
+  background: linear-gradient(180deg, #b8995a 0%, #8c6d35 45%, #6e5428 55%, #a3834a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, .45);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
