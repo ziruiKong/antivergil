@@ -4,19 +4,33 @@
   <style>
     html.app-booting body{visibility:hidden}
     body > #app-boot-screen{display:none}
-    html.app-booting body > #app-boot-screen{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;visibility:visible;background:#f7f6f1;color:#171713;font-family:ui-monospace,"DM Mono",monospace}
-    #app-boot-wordmark{position:relative;width:min(310px,58vw)}
+    html.app-booting body > #app-boot-screen,html.app-boot-leave body > #app-boot-screen{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;visibility:visible;background:#f7f6f1;color:#171713;font-family:ui-monospace,"DM Mono",monospace}
+    #app-boot-wordmark{position:relative;width:min(310px,58vw);animation:app-boot-rise .9s cubic-bezier(.16,1,.3,1) both;will-change:transform,opacity,filter}
     #app-boot-wordmark img{display:block;width:100%;height:auto}
-    #app-boot-wordmark > img{filter:grayscale(1);opacity:.2}
-    #app-boot-wordmark .is-progress{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 100% 0 0);animation:app-boot-fill 1.55s cubic-bezier(.22,.61,.36,1) forwards;will-change:clip-path}
-    @keyframes app-boot-fill{to{clip-path:inset(0 0 0 0)}}
-    @media(prefers-reduced-motion:reduce){#app-boot-wordmark .is-progress{animation:none;clip-path:inset(0 0 0 0)}}
+    #app-boot-wordmark > img{filter:grayscale(1);opacity:.14}
+    #app-boot-wordmark .is-progress{position:absolute;inset:0;-webkit-mask-image:linear-gradient(90deg,#000 40%,transparent 60%);mask-image:linear-gradient(90deg,#000 40%,transparent 60%);-webkit-mask-size:250% 100%;mask-size:250% 100%;-webkit-mask-position:100% 0;mask-position:100% 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:app-boot-fill 1.35s cubic-bezier(.65,0,.35,1) .2s forwards;will-change:mask-position}
+    @keyframes app-boot-rise{from{opacity:0;transform:translateY(10px) scale(.97);filter:blur(8px)}}
+    @keyframes app-boot-fill{to{-webkit-mask-position:0 0;mask-position:0 0}}
+    html.app-boot-leave body > #app-boot-screen{pointer-events:none;animation:app-boot-out .6s cubic-bezier(.7,0,.84,0) .05s forwards}
+    html.app-boot-leave #app-boot-wordmark{animation:app-boot-away .6s cubic-bezier(.7,0,.3,1) forwards}
+    html.app-boot-leave body > .app-shell{animation:app-boot-in .8s cubic-bezier(.16,1,.3,1) .12s both}
+    @keyframes app-boot-out{to{opacity:0;visibility:hidden}}
+    @keyframes app-boot-away{from{transform:none;filter:none}to{transform:scale(1.06);opacity:0;filter:blur(6px)}}
+    @keyframes app-boot-in{from{opacity:0}}
+    @media(prefers-reduced-motion:reduce){#app-boot-wordmark,html.app-boot-leave #app-boot-wordmark,html.app-boot-leave body > .app-shell{animation:none}#app-boot-wordmark .is-progress{animation:none;-webkit-mask-position:0 0;mask-position:0 0}html.app-boot-leave body > #app-boot-screen{animation-duration:.2s;animation-delay:0s}}
   </style>
   <script>
     window.__antivergilBootStart = performance.now();
+    window.__antivergilEndBoot = () => {
+      const root = document.documentElement;
+      if (!root.classList.contains("app-booting")) return;
+      root.classList.add("app-boot-leave");
+      root.classList.remove("app-booting");
+      window.setTimeout(() => root.classList.remove("app-boot-leave"), 900);
+    };
     window.__antivergilFinishBoot = () => {
-      const remaining = Math.max(0, 1550 - (performance.now() - window.__antivergilBootStart));
-      window.setTimeout(() => document.documentElement.classList.remove("app-booting"), remaining);
+      const remaining = Math.max(0, 1600 - (performance.now() - window.__antivergilBootStart));
+      window.setTimeout(window.__antivergilEndBoot, remaining);
     };
   </script>
   <script>
@@ -59,7 +73,7 @@
       }
     }
     })();
-    window.setTimeout(() => document.documentElement.classList.remove("app-booting"), 5000);
+    window.setTimeout(() => window.__antivergilEndBoot(), 5000);
   </script>
   <base href="/" />
   <meta charset="UTF-8" />
@@ -68,7 +82,7 @@
   <link rel="preload" as="image" href="/assets/antivergil-connected-logo.png" />
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-<link rel="stylesheet" href="styles.css?v=campus-baked-1" />
+<link rel="stylesheet" href="styles.css?v=side-tabs-4" />
 <link rel="stylesheet" href="/browse-intro.css?v=17" />
 <link rel="stylesheet" href="/academy.css?v=19" />
 <link rel="stylesheet" href="/recharge-atm.css?v=atm-mobile-11" />
@@ -453,7 +467,7 @@
 <script src="plaza.js?v=categories-9"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
 <script src="campus-social.js?v=account-balance-2"></script>
-  <script src="app.js?v=tech-ms-1"></script>
+  <script src="app.js?v=nav-no-community-1"></script>
   <button class="browse-intro-open" id="browse-intro-open" type="button" title="Watch how Browse works"><span aria-hidden="true">▶</span> How Browse works</button>
   <script src="browse-intro.js?v=8" defer></script>
   <script src="course-intro.js?v=8" defer></script>

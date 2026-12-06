@@ -1337,7 +1337,8 @@ const NAV_ICONS = {
 function buildNav() {
   const nav = $("#nav");
   const inkPath = "M110 27C105 14 82 7 56 7C30 7 8 13 5 23C2 34 24 44 53 46C80 48 105 40 111 31C116 24 105 16 94 12C82 8 68 7 55 8";
-  const items = currentNav().filter(([id]) => !["community", "plaza", "analysis"].includes(id) || authUser);
+  // Community stays reachable at /community/ but is no longer listed in the top nav.
+  const items = currentNav().filter(([id]) => id !== "community" && (!["plaza", "analysis"].includes(id) || authUser));
   nav.innerHTML = items.map(([id, label]) =>
     `<button data-view="${id}" title="${esc(label)}" aria-label="${esc(label)}">
       <span class="nav-label">
