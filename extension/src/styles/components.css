@@ -131,6 +131,18 @@ a:hover { text-decoration: underline; }
 .section-card { padding: var(--space-3); display: grid; gap: var(--space-2); }
 .section-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .section-card-current { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.meter { display: flex; align-items: center; gap: var(--space-2); }
+.meter-track {
+  flex: 1; height: 8px; border-radius: 2px; background: var(--surface-2); overflow: hidden; position: relative;
+  /* thin gaps every 5% make it read as segments */
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
+  mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
+}
+.meter-fill { display: block; height: 100%; background: var(--accent); }
+.meter-high .meter-fill { background: var(--warn); }
+.meter-full .meter-fill { background: var(--danger); }
+.meter-pct { font-size: var(--text-xs); color: var(--text-muted); min-width: 34px; text-align: right; }
+.hud .meter-fill { box-shadow: 0 0 8px currentColor; filter: drop-shadow(0 0 3px var(--accent)); }
 .insights { display: grid; gap: var(--space-3); }
 .insight { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--text-sm); }
 .insight p { margin: 0; }

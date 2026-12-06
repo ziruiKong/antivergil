@@ -4,6 +4,7 @@
 import { h, button, clear, notice } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { siteSearchUrl } from "../lib/api.js";
+import { meter } from "./views.js";
 import {
   loadEnrollmentHistory, loadCourseHistory, loadReviews, loadInstructors, isLoaded,
   enrollmentSeries, recentChange, courseHistory, courseReviews, instructorProfile, sameName,
@@ -67,6 +68,7 @@ async function drawEnrollment(box, state, course) {
           h("strong", { class: "mono" }, `${latest}${total.capacity ? ` / ${total.capacity}` : ""}`),
           h("span", { class: "muted" }, total.capacity ? `${Math.round((latest / total.capacity) * 100)}% full` : "capacity unknown"),
           week !== null ? h("span", { class: week > 0 ? "up" : week < 0 ? "down" : "muted" }, `${signed(week)} in 7 days`) : null)),
+      meter(latest, total.capacity, { label: "Enrollment, all sections" }),
       h("p", { class: "muted small" }, `${total.dates[0]} → ${total.dates.at(-1)}, all sections${data.dropDeadline ? ` · drop deadline ${data.dropDeadline}` : ""}`));
     if (course.sections.length > 1) {
       box.append(h("ul", { class: "insight-list" }, course.sections.map((s) => {

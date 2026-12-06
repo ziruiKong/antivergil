@@ -62,23 +62,29 @@
 
   /* ---------- hints ---------- */
 
+  // HUD look: dark chips with a thin cyan/red/amber edge, monospace caps, a status light.
+  const MONO = '"Geist Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace';
   const STYLE = `
     :host { all: initial; display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
     :host([data-block]) { display: flex; flex-wrap: wrap; margin: 6px 0 0; }
     :host([data-block]) .pill { white-space: normal; height: auto; min-height: 20px; }
     .pill, button {
-      font: 500 11px/18px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-      height: 20px; padding: 0 7px; border-radius: 6px; border: 1px solid transparent; white-space: nowrap;
-      display: inline-flex; align-items: center; gap: 4px;
+      font: 600 10.5px/18px ${MONO}; text-transform: uppercase; letter-spacing: .06em;
+      height: 20px; padding: 0 8px 0 7px; border-radius: 3px; border: 1px solid; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(7,12,18,.92);
     }
-    .ok { background: rgba(101,136,181,.12); color: #4F719D; }
-    .bad { background: rgba(181,74,74,.10); color: #B54A4A; }
-    .warn { background: rgba(196,145,40,.13); color: #9A6A12; }
-    .muted { background: #F0F2F5; color: #717780; }
-    button { cursor: pointer; background: #FFFFFF; color: #4F719D; border-color: #E3E6EA; }
-    button:hover { border-color: #6588B5; }
-    button:focus-visible { outline: 2px solid #6588B5; outline-offset: 1px; }
-    button[disabled] { opacity: .6; cursor: default; }
+    .pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; flex: none; }
+    .ok { color: #5ED3F3; border-color: rgba(94,211,243,.45); }
+    .bad { color: #FF6B7A; border-color: rgba(255,107,122,.55); animation: pulse 2.4s ease-in-out infinite; }
+    .warn { color: #FFC266; border-color: rgba(255,194,102,.5); }
+    .muted { color: #8A9BA8; border-color: rgba(138,155,168,.4); }
+    .muted::before { box-shadow: none; }
+    button { cursor: pointer; color: #9BE7FA; border-color: rgba(94,211,243,.6); }
+    button:hover { background: rgba(94,211,243,.16); box-shadow: 0 0 10px rgba(94,211,243,.35); }
+    button:focus-visible { outline: 2px solid #5ED3F3; outline-offset: 1px; }
+    button[disabled] { opacity: .6; cursor: default; box-shadow: none; }
+    @keyframes pulse { 50% { box-shadow: 0 0 10px rgba(255,107,122,.45); } }
+    @media (prefers-reduced-motion: reduce) { .bad { animation: none; } }
   `;
 
   /** One hint host per anchor; redrawn only when its content signature changes. */
@@ -198,26 +204,38 @@
   const HUD_HOST = "vergil-ext-hud";
   const HUD_STYLE = `
     :host { all: initial; position: fixed; z-index: 2147483000; font: 13px/1.4 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
-    .win { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%; background: #F8F9FB; border: 1px solid #E3E6EA;
-      border-radius: 10px; box-shadow: 0 8px 24px rgba(23,25,28,.16); overflow: hidden; resize: both; min-width: 300px; min-height: 240px; max-width: 640px; }
-    .bar { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 10px; background: #FFFFFF; border-bottom: 1px solid #E3E6EA;
-      cursor: grab; user-select: none; color: #17191C; font-weight: 600; font-size: 12px; flex: none; }
+    .win { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%;
+      background: rgba(6,10,15,.72); border: 1px solid rgba(94,211,243,.35); border-radius: 6px;
+      box-shadow: 0 14px 44px rgba(0,0,0,.45), 0 0 24px rgba(94,211,243,.12); overflow: hidden; resize: both;
+      min-width: 300px; min-height: 240px; max-width: 640px; }
+    /* Corner brackets */
+    .c { position: absolute; width: 12px; height: 12px; border: 2px solid #5ED3F3; pointer-events: none; z-index: 1; filter: drop-shadow(0 0 4px rgba(94,211,243,.7)); }
+    .c1 { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
+    .c2 { top: -1px; right: -1px; border-left: 0; border-bottom: 0; border-top-right-radius: 6px; }
+    .c3 { bottom: -1px; left: -1px; border-right: 0; border-top: 0; border-bottom-left-radius: 6px; }
+    .c4 { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
+    .bar { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px; background: rgba(9,16,24,.94);
+      border-bottom: 1px solid rgba(94,211,243,.28); cursor: grab; user-select: none; flex: none;
+      font: 600 10.5px/1 ${MONO}; letter-spacing: .16em; text-transform: uppercase; color: #9BE7FA; }
     .bar:active { cursor: grabbing; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #6588B5; }
-    .title { flex: 1; }
-    .bar button, .tab { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: #717780; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #5ED3F3; box-shadow: 0 0 8px #5ED3F3; animation: blink 2s ease-in-out infinite; }
+    .dot.alert { background: #FF6B7A; box-shadow: 0 0 8px #FF6B7A; }
+    .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status { color: #6E8696; letter-spacing: .1em; }
+    .status.alert { color: #FF6B7A; }
+    .bar button, .tab { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; color: #6E8696; }
     .bar button { width: 24px; height: 24px; }
-    .bar button:hover { background: #F0F2F5; color: #17191C; }
-    button:focus-visible, .tab:focus-visible { outline: 2px solid #6588B5; outline-offset: 1px; }
-    iframe { flex: 1; width: 100%; border: 0; background: #F8F9FB; }
-    .tab { position: fixed; right: 0; top: 45%; padding: 10px 6px; writing-mode: vertical-rl; background: #6588B5; color: #FFFFFF;
-      border-radius: 8px 0 0 8px; font-weight: 600; font-size: 12px; letter-spacing: .04em; box-shadow: 0 4px 12px rgba(23,25,28,.18); }
-    .tab:hover { background: #4F719D; }
-    @media (prefers-color-scheme: dark) {
-      .win, iframe { background: #15171A; border-color: #30353D; }
-      .bar { background: #1C1F24; border-color: #30353D; color: #F1F3F5; }
-      .bar button { color: #959BA5; } .bar button:hover { background: #252930; color: #F1F3F5; }
-    }
+    .bar button:hover { background: rgba(94,211,243,.14); color: #9BE7FA; }
+    button:focus-visible, .tab:focus-visible { outline: 2px solid #5ED3F3; outline-offset: 1px; }
+    iframe { flex: 1; width: 100%; border: 0; background: transparent; color-scheme: dark; }
+    .tab { position: fixed; right: 0; top: 45%; padding: 12px 7px; writing-mode: vertical-rl; gap: 8px;
+      background: rgba(7,12,18,.94); color: #9BE7FA; border: 1px solid rgba(94,211,243,.5); border-right: 0;
+      border-radius: 6px 0 0 6px; font: 600 11px/1 ${MONO}; letter-spacing: .22em; text-transform: uppercase;
+      box-shadow: 0 0 16px rgba(94,211,243,.25); }
+    .tab:hover { background: rgba(14,26,36,.96); box-shadow: 0 0 22px rgba(94,211,243,.45); }
+    .tab .dot { animation: none; }
+    @keyframes blink { 50% { opacity: .35; } }
+    @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
   `;
   function lineIcon(d) {
     const ns = "http://www.w3.org/2000/svg";
@@ -267,8 +285,10 @@
       const tab = document.createElement("button");
       tab.className = "tab";
       tab.type = "button";
-      tab.textContent = "Vergil";
-      tab.title = "Open the Vergil Extension window";
+      const light = document.createElement("span");
+      light.className = "dot" + (hudConflicts ? " alert" : "");
+      tab.append(light, document.createTextNode("Vergil"));
+      tab.title = hudConflicts ? `Open the Vergil Extension window (${hudConflicts} conflicts)` : "Open the Vergil Extension window";
       tab.addEventListener("click", () => { saveHud({ collapsed: false }); render(false); });
       root.append(tab);
       return;
@@ -285,14 +305,19 @@
     dot.className = "dot";
     const title = document.createElement("span");
     title.className = "title";
-    title.textContent = "Vergil Extension";
+    title.textContent = "Vergil // Link";
+    const status = document.createElement("span");
+    status.className = "status";
+    hud.dot = dot;
+    hud.status = status;
+    updateHudStatus();
     const min = document.createElement("button");
     min.type = "button";
     min.title = "Minimize";
     min.setAttribute("aria-label", "Minimize");
     min.append(lineIcon("M5 12h14"));
     min.addEventListener("click", () => { saveHud({ collapsed: true }); render(true); });
-    bar.append(dot, title, min);
+    bar.append(dot, title, status, min);
     // The frame is created once and kept, so its state survives minimizing.
     if (!hud.frame) {
       hud.frame = document.createElement("iframe");
@@ -300,7 +325,8 @@
       hud.frame.title = "Vergil Extension";
       hud.frame.allow = "";
     }
-    win.append(bar, hud.frame);
+    const corners = ["c1", "c2", "c3", "c4"].map((c) => Object.assign(document.createElement("span"), { className: `c ${c}` }));
+    win.append(...corners, bar, hud.frame);
     root.append(win);
     drag(bar, win);
   }
@@ -333,6 +359,17 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => saveHud({ w: win.offsetWidth, h: win.offsetHeight }), 400);
     }).observe(win);
+  }
+
+  // Conflicts among My Planner / Antivergil plan classes on this page, shown in the title bar.
+  let hudConflicts = 0;
+  function updateHudStatus() {
+    hudConflicts = hints && !hints.mismatch ? Object.values(hints.planner || {}).filter((p) => p.clashes?.length).length : 0;
+    if (!hud?.status) return;
+    const text = !hints ? "Standby" : hints.mismatch ? `Term ${hints.mismatch}` : hudConflicts ? `${hudConflicts} conflict${hudConflicts === 1 ? "" : "s"}` : "Online";
+    if (hud.status.textContent !== text) hud.status.textContent = text;
+    hud.status.className = "status" + (hudConflicts ? " alert" : "");
+    hud.dot.className = "dot" + (hudConflicts ? " alert" : "");
   }
 
   function hideHud() {
@@ -378,6 +415,7 @@
         if (!res) return;
         hints = res.hints || null;
         draw();
+        updateHudStatus();
       });
     }
     draw(); // Angular may have re-rendered rows; put hints back.

@@ -168,6 +168,16 @@ export function renderDetail(container, state, course, { onBack, compact = false
   if (box) renderInsights(box, state, course);
 }
 
+/** Segmented fill bar for enrolled / capacity; null when either number is unknown. */
+export function meter(enrolled, capacity, { label = "Enrollment" } = {}) {
+  if (typeof enrolled !== "number" || typeof capacity !== "number" || capacity <= 0) return null;
+  const pct = Math.min(100, Math.round((enrolled / capacity) * 100));
+  const tone = pct >= 100 ? " meter-full" : pct >= 85 ? " meter-high" : "";
+  return h("div", { class: "meter" + tone, role: "meter", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": String(capacity), "aria-valuenow": String(enrolled) },
+    h("span", { class: "meter-track" }, h("span", { class: "meter-fill", style: `width:${pct}%` })),
+    h("span", { class: "meter-pct mono" }, `${pct}%`));
+}
+
 function sectionCard(state, section, { items = state.planItems(), onVergil = false } = {}) {
   const inPlan = hasSection(state.plan, section);
   const clashes = conflictsWith(items, section);
@@ -182,6 +192,7 @@ function sectionCard(state, section, { items = state.planItems(), onVergil = fal
       action),
     clashes.length ? h("p", { class: "clash" }, icon("triangle-alert", 12),
       `Overlaps ${clashes.slice(0, 3).map((s) => s.code).join(", ")}${clashes.length > 3 ? ` +${clashes.length - 3}` : ""} in your plan`) : null,
+    meter(section.enrolled, section.capacity),
     h("dl", { class: "facts" },
       fact("Time", meetingTime(section)),
       fact("Instructor", section.instructor),
