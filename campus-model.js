@@ -132,7 +132,9 @@
   };
   // Diana Center's published seven stories conflict with the 5.4 m source value.
   const DIANA_CENTER_ID = 274985964;
-  const DOME_BUILDINGS = /^(low (memorial )?library|st\.? paul.s chapel|saint paul.s chapel)$/i;
+  const DOME_BUILDINGS = /^(low (memorial )?library|st\.? paul.s chapel|saint paul.s chapel|earl hall)$/i;
+  const LOW_LIBRARY_ID = 274995757;
+  const ST_PAULS_CHAPEL_ID = 274995768;
   // Building footprint and roof height from NYC BUILDING, BIN 1084846.
   const HAMILTON_HALL = { id: 1084846, name: 'Hamilton Hall', height: 30.1, poly: [
     [40.8065794, -73.9614450],
@@ -475,7 +477,7 @@
     return `<g aria-hidden="true" pointer-events="none">${detail.join("")}</g>`;
   }
 
-  function drawDome(project, center, ring, height, rise, low = false) {
+  function drawDome(project, center, ring, height, rise, low = false, fit = low ? .94 : .8) {
     const local = ring.map(([lat, lng]) => [
       (lng - center[1]) * 111320 * Math.cos(center[0] * Math.PI / 180),
       (lat - center[0]) * 110540,
@@ -489,7 +491,7 @@
       const fraction = clamp(-(x * dx + y * dy) / (dx * dx + dy * dy || 1), 0, 1);
       clearance = Math.min(clearance, Math.hypot(x + fraction * dx, y + fraction * dy));
     }
-    const radius = Math.min(low ? 17 : 13, clearance * (low ? .94 : .8));
+    const radius = Math.min(low ? 17 : 13, clearance * fit);
     if (radius < 2) return [];
     const tiers = low ? [[1,0],[1,.12],[.91,.42],[.77,.65],[.53,.85],[.29,.96],[0,1]]
       : [[1,0],[1,.24],[.91,.51],[.69,.75],[.38,.91],[0,1]];
@@ -681,7 +683,7 @@
       const wall = `<polygon class="${className} ${fillClass}" points="${pointsAttr(points)}" />`;
       const facadeProject = baseHeight ? (lat,lng,z) => project(lat,lng,baseHeight+z) : project;
       const front = building.id === 274995721 && [1,3,9].includes(index);
-      const lowFront = building.id === 274995757 && index === 12;
+      const lowFront = building.id === LOW_LIBRARY_ID && index === 12;
       const detail = building.id === 274995764
         ? northwestFacade(facadeProject,ring[index],ring[next],height-baseHeight)
         : className.includes("uris-tower")
@@ -750,6 +752,51 @@
       `<polygon points="${pointsAttr(points)}" fill="${fills[index]}" stroke="#819c93" stroke-width=".48"/>`))};
   }
 
+  function campusPoly(corners) {
+    return corners.map(([east,north]) => {
+      const {lat,lon} = campusOffset(east,north);
+      return [lat,lon];
+    });
+  }
+
+  function campusOctagon(east, north, radius) {
+    return campusPoly(Array.from({length:8}, (_,index) => {
+      const angle = (index + .5) * Math.PI / 4;
+      return [east + radius * Math.cos(angle), north + radius * Math.sin(angle)];
+    }));
+  }
+
+  // A pitched roof over a campus-grid rectangle; the ridge runs east-west or north-south.
+  function gableRoof(project, [west,south,east,north], eave, ridge, alongEast) {
+    const vertex = ([x,y],z) => {
+      const {lat,lon} = campusOffset(x,y);
+      return [...project(lat,lon,z),z];
+    };
+    const base = [[west,south],[east,south],[east,north],[west,north]].map((point) => vertex(point,eave));
+    const winding = base.reduce((sum,a,index) => {
+      const b = base[(index+1)%base.length];
+      return sum + a[0]*b[1] - b[0]*a[1];
+    },0);
+    const facing = (from,to) => (base[to][0]-base[from][0]) * winding < 0;
+    const midNorth = (south+north)/2, midEast = (west+east)/2;
+    const [r1,r2] = alongEast
+      ? [vertex([west,midNorth],ridge), vertex([east,midNorth],ridge)]
+      : [vertex([midEast,south],ridge), vertex([midEast,north],ridge)];
+    const [sw,se,ne,nw] = base;
+    const slopes = alongEast ? [[sw,se,r2,r1],[ne,nw,r1,r2]] : [[se,ne,r2,r1],[nw,sw,r1,r2]];
+    const gables = alongEast
+      ? [[3,0,[nw,sw,r1]],[1,2,[se,ne,r2]]]
+      : [[0,1,[sw,se,r1]],[2,3,[ne,nw,r2]]];
+    const faces = slopes.map((points,index) => surface(points,
+      `<polygon points="${pointsAttr(points)}" fill="${index ? "#a9c1ba" : "#c4d6cf"}" stroke="#819c93" stroke-width=".48"/>`));
+    for (const [from,to,points] of gables) {
+      if (!facing(from,to)) continue;
+      faces.push(surface(points,
+        `<polygon points="${pointsAttr(points)}" fill="#d8ccb5" stroke="#8c7d6a" stroke-width=".48"/>`));
+    }
+    return faces;
+  }
+
   function drawBuilding(project, building, selectedName, onCampus) {
     if (!building.poly || building.poly.length < 4) return null;
     const center = polygonCentroid(building.poly);
@@ -798,21 +845,39 @@
           project,box(x-2.6,197,x+2.6,202),center,height,shell+" uris-equipment",landmark,false,screenTop,
         )),
       ];
-    } else if (building.id === 274995757) {
+    } else if (building.id === LOW_LIBRARY_ID) {
+      // Greek-cross hall, a chamfered attic over the crossing, then a low drum under the saucer dome.
       const lower = { ...building, poly: building.poly.filter((_,index) => index !== 13) };
-      const rotunda = {
-        poly: [[-62,84],[-25,84],[-25,122],[-62,122]].map(([east,north]) => {
-          const {lat,lon} = campusOffset(east,north);
-          return [lat,lon];
-        }),
+      const attic = {
+        poly: campusPoly([[-56,84],[-31,84],[-25,90],[-25,116],[-31,122],[-56,122],[-62,116],[-62,90]]),
       };
-      const rotundaCenter = polygonCentroid(rotunda.poly);
-      const baseHeight = height*.63;
-      const domeBase = height*.78;
+      const rotundaCenter = polygonCentroid(attic.poly);
+      const drum = { poly: campusOctagon(-43.5,103,17.2) };
+      // Proportions of the facade: cornice a little under half the crown height.
+      const baseHeight = height*.46;
+      const atticTop = height*.555;
+      const domeBase = height*.61;
       faces = [
         ...extrudePrism(project,lower,center,baseHeight,className,landmark,false),
-        ...extrudePrism(project,rotunda,rotundaCenter,domeBase,className+" low-rotunda",landmark,false,baseHeight),
-        ...drawDome(project,rotundaCenter,rotunda.poly,domeBase,height-domeBase,true),
+        ...extrudePrism(project,attic,rotundaCenter,atticTop,className+" low-rotunda",landmark,false,baseHeight),
+        ...extrudePrism(project,drum,rotundaCenter,domeBase,className+" low-rotunda",landmark,false,atticTop),
+        ...drawDome(project,rotundaCenter,drum.poly,domeBase,height-domeBase-1.6,true),
+        ...extrudePrism(project,{poly:campusOctagon(-43.5,103,2.1)},rotundaCenter,height,className+" low-rotunda",landmark,false,height-2.6),
+      ];
+    } else if (building.id === ST_PAULS_CHAPEL_ID) {
+      // Brick Latin cross: gabled nave and transepts, an octagonal drum and dome over the crossing.
+      const eave = 13.5;
+      const drumTop = 24;
+      const crossing = [42.6,103];
+      const drum = { poly: campusOctagon(...crossing,7.4) };
+      const drumCenter = polygonCentroid(drum.poly);
+      faces = [
+        ...extrudePrism(project,{...building,name:""},center,eave,className,landmark,brick),
+        ...gableRoof(project,[22.4,95.1,59,111.1],eave,eave+5.6,true),
+        ...gableRoof(project,[36.7,90.6,48.5,115.5],eave,eave+5.6,false),
+        ...extrudePrism(project,drum,drumCenter,drumTop,className+" chapel-drum",landmark,brick,eave),
+        ...drawDome(project,drumCenter,drum.poly,drumTop,building.height-drumTop-2,false,.97),
+        ...extrudePrism(project,{poly:campusOctagon(...crossing,1.3)},drumCenter,building.height,className+" chapel-drum",landmark,false,building.height-2.6),
       ];
     } else if (building.id === 274995721) {
       // Join the two nearly collinear segments behind the main colonnade.
@@ -1386,8 +1451,15 @@
       if (id === 274995776) return 40.35; // NYC Building Footprints, BIN 1084473.
       return CITY_ROOF_HEIGHTS[id] || fallback;
     };
+    // Below-grade wings (Avery Extension) sit under a paved plaza, not above ground.
+    const isUnderground = (tags) => tags?.location === "underground" || Number(tags?.layer) < 0;
+    const undergroundWays = osm.filter((item) => item.type === "way" && item.tags?.building
+      && item.geometry?.length > 3 && isUnderground(item.tags));
+    const undergroundIds = new Set(undergroundWays.map((item) => item.id));
+    const undergroundNames = new Set(undergroundWays.map((item) => normalizeBuildingName(item.tags.name)));
     const osmBuildings = osm
-      .filter((item) => item.type === "way" && item.tags?.building && item.geometry?.length > 3)
+      .filter((item) => item.type === "way" && item.tags?.building && item.geometry?.length > 3
+        && !isUnderground(item.tags))
       .map((item) => {
         const poly = CITY_FOOTPRINTS[item.id] || item.geometry.map((point) => [point.lat, point.lon]);
         const center = polygonCentroid(poly);
@@ -1423,6 +1495,7 @@
           || [...campusNames].some((name) => name && (normalized.includes(name) || name.includes(normalized)));
       })
       .filter((building) => !coveredIds.has(building.id) && !coveredNames.has(normalizeBuildingName(building.name)))
+      .filter((building) => !undergroundIds.has(building.id) && !undergroundNames.has(normalizeBuildingName(building.name)))
       .map((building) => ({
         building: { ...building, height: groundHeight(building.id, building.height) },
         center: polygonCentroid(building.poly),
@@ -1529,6 +1602,11 @@
       return `<path class="campus-green-area" style="stroke:#80906d;stroke-width:.65" d="${polygonPath(project, way.geometry)}"><title>${escapeXml(way.id === 49432231 ? "South Field West" : way.id === 49432232 ? "South Field East" : way.tags.name || "Planting bed")}</title></path>`;
     }).join("");
 
+    const undergroundPlazas = undergroundWays
+      .filter((way) => isMainCampus(...polygonCentroid(way.geometry.map((point) => [point.lat, point.lon]))))
+      .map((way) => `<path d="${polygonPath(project, way.geometry)}" fill="#e6ddcc" stroke="#bfb19a" stroke-width=".7"><title>${escapeXml((way.tags.name || "Below-grade building") + " (below the plaza)")}</title></path>`)
+      .join("");
+
     const streets = [];
     const walks = [];
     const plazas = [];
@@ -1600,7 +1678,7 @@
       <rect width="${VIEW.width}" height="${VIEW.height}" fill="url(#campus-paper-grid)" opacity=".55"/>
       <g id="campus-model-camera">
         ${plate}
-        <g id="campus-model-ground">${greenMarkup}${brickBorders}${plazaTiles}${trees.map(({trunk})=>trunk).join("")}</g>
+        <g id="campus-model-ground">${undergroundPlazas}${greenMarkup}${brickBorders}${plazaTiles}${trees.map(({trunk})=>trunk).join("")}</g>
         <g id="campus-model-roads">${roadMarkup}<g fill="none" stroke="#a3947b" stroke-width=".68">${MODEL_STATE.roads ? stairTreads : ""}</g></g>
         <g id="campus-model-buildings">${buildingMarkup}</g>
         <g id="campus-model-transit">${drawSubwayEntrance(project)}</g>
