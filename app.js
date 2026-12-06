@@ -7631,7 +7631,22 @@ function renderCalendarSources() {
       <input type="checkbox" data-calendar-source="${source.id}" ${calendarSourceVisible(source.id) ? "checked" : ""} />
       <span class="calendar-source-check" aria-hidden="true"></span>
       <span>${esc(source.label)}</span>
-    </label>`).join("");
+    </label>`).join("") + googleCalendarLinkMarkup();
+}
+
+// Google Calendar is opt-in: a separate Google prompt, asked only when the user turns it on.
+function googleCalendarLinkMarkup() {
+  if (!authUser?.sub) return "";
+  if (state.googleCalendarConnected) {
+    return `<div class="calendar-google-link is-on">
+      <span>Synced with Google Calendar</span>
+      <button type="button" data-gcal-disconnect>Disconnect</button>
+    </div>`;
+  }
+  return `<div class="calendar-google-link">
+    <button type="button" data-gcal-connect ${googleCalendarConnecting ? "disabled" : ""}>${googleCalendarConnecting ? "Connecting…" : "Connect Google Calendar"}</button>
+    <p>Shows your Google events here and adds your classes to your Google Calendar. <a href="/privacy/#google">How we use it</a></p>
+  </div>`;
 }
 
 function renderCalendarInspector(events) {
@@ -13082,8 +13097,8 @@ function forgetGoogleCalendarToken() {
   try { sessionStorage.removeItem(GOOGLE_CALENDAR_TOKEN_KEY); } catch {}
 }
 
-// Calendar access is granted on Google's sign-in screen. The backend keeps it and hands out
-// short-lived access tokens, so the calendar connects to Google without asking the user.
+// Calendar access is granted once with Connect Google Calendar. The backend keeps it and hands
+// out short-lived access tokens, so later visits connect to Google without asking again.
 let googleCalendarAccessCheckedAt = 0;
 let googleCalendarAccessPending = null;
 async function ensureGoogleCalendarAccess({ force = false } = {}) {
@@ -13116,6 +13131,70 @@ async function ensureGoogleCalendarAccess({ force = false } = {}) {
   })();
   return googleCalendarAccessPending;
 }
+
+var googleCalendarConnecting = false; // var: the calendar may render before this line runs
+async function connectGoogleCalendar() {
+  const cloud = window.AntivergilScheduleCloud;
+  if (!authUser?.sub || !cloud?.enabled || !cloud.googleCalendar) { toast("Sign in to connect Google Calendar."); return; }
+  if (cloud.preview) { toast("Google Calendar can't connect in the local preview."); return; }
+  if (googleCalendarConnecting) return;
+  googleCalendarConnecting = true;
+  if ($("#cal-my-sources")) renderCalendarSources();
+  try {
+    await loadGoogleScript();
+    const code = await new Promise((resolve, reject) => {
+      const client = window.google.accounts.oauth2.initCodeClient({
+        client_id: window.COLUMBIA_AUTH.googleClientId,
+        scope: `openid ${GOOGLE_CALENDAR_SCOPE}`,
+        ux_mode: "popup",
+        ...(authUser.email ? { login_hint: authUser.email } : {}),
+        callback: (response) => {
+          if (response.error || !response.code) reject(new Error(response.error === "access_denied" ? "Calendar access was not allowed." : "Google did not finish. Try again."));
+          else resolve(response.code);
+        },
+        error_callback: (error) => reject(new Error(error?.type === "popup_closed" ? "" : "Allow pop-ups for this site, then try again.")),
+      });
+      client.requestCode();
+    });
+    const result = await cloud.googleCalendar(authUser, { authCode: code });
+    if (!result?.connected || !result.accessToken) throw new Error(result?.error || "Google Calendar did not connect.");
+    googleCalendarAccessToken = result.accessToken;
+    googleCalendarTokenExpiresAt = Number(result.expiresAt) - 60000;
+    googleCalendarAccessCheckedAt = Date.now();
+    state.googleCalendarConnected = true;
+    rememberGoogleCalendarToken();
+    toast("Google Calendar connected");
+    await syncGoogleCalendar();
+    queueGoogleCourseSync();
+  } catch (error) {
+    if (error?.message) toast(error.message);
+  } finally {
+    googleCalendarConnecting = false;
+    if ($("#cal-my-sources")) renderCalendarSources();
+  }
+}
+
+async function disconnectGoogleCalendar() {
+  try {
+    await window.AntivergilScheduleCloud?.googleCalendar(authUser, { disconnect: true });
+  } catch (error) {
+    toast(error?.message || "Could not disconnect Google Calendar.");
+    return;
+  }
+  googleCalendarAccessToken = "";
+  googleCalendarTokenExpiresAt = 0;
+  state.googleCalendarConnected = false;
+  state.googleCalendarEvents = [];
+  forgetGoogleCalendarToken();
+  try { localStorage.removeItem(googleCourseSyncKey()); } catch {}
+  toast("Google Calendar disconnected");
+  if ($("#cal-my-sources")) renderCalendar();
+}
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-gcal-connect]")) connectGoogleCalendar();
+  else if (event.target.closest("[data-gcal-disconnect]")) disconnectGoogleCalendar();
+});
 
 function googleCourseSyncKey() {
   return `cu-gcal-courses:${authUser?.sub || ""}:${state.term}`;

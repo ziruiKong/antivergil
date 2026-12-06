@@ -28610,3 +28610,14 @@ body.is-calendar-moving, body.is-calendar-moving * { cursor: grabbing !important
 @media (max-width: 680px) {
   #modal .course-review-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Google Calendar connect / disconnect, under My calendars */
+.calendar-google-link { display: grid; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e1da; }
+.calendar-google-link button { justify-self: start; padding: 6px 11px; border: 1px solid #c9c6bc; border-radius: 4px; background: #fbfbf8; color: #24251f; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.calendar-google-link button:hover:not(:disabled) { border-color: #6c6d65; }
+.calendar-google-link button:disabled { opacity: .6; cursor: default; }
+.calendar-google-link p { margin: 0; color: #6c6d65; font-size: 11px; line-height: 1.45; }
+.calendar-google-link p a { color: inherit; text-underline-offset: 2px; }
+.calendar-google-link.is-on { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.calendar-google-link.is-on span { color: #4f5049; font-size: 11px; }
+.calendar-google-link.is-on button { padding: 3px 8px; font-size: 11px; font-weight: 500; }

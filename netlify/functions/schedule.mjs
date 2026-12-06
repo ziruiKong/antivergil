@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { OAuth2Client } from "google-auth-library";
-import { googleCalendarAccessToken, removeGoogleCalendarAccess } from "./lib/google-calendar-access.mjs";
+import { exchangeGoogleCode, googleCalendarAccessToken, removeGoogleCalendarAccess, saveGoogleCalendarAccess, GOOGLE_CALENDAR_SCOPE } from "./lib/google-calendar-access.mjs";
 
 import { campusSocial, registerCampusPerson } from "./lib/campus-social.mjs";
 import { campusPlaza } from "./lib/campus-plaza.mjs";
@@ -283,7 +283,7 @@ export default async function schedule(request) {
     const cardRequest = params.has("card");
     const nameRequest = params.has("name");
     const calendarAccess = params.has("gcal");
-    if (!social && !alerts && !reviews && !profileRequest && !pointsRequest && !cardRequest && request.method === "POST") {
+    if (!social && !alerts && !reviews && !profileRequest && !pointsRequest && !cardRequest && !calendarAccess && request.method === "POST") {
       return send({ error: "Complete Google sign-in and email verification.", verificationRequired: true }, 401);
     }
 
@@ -302,6 +302,26 @@ export default async function schedule(request) {
       if (request.method === "DELETE") {
         await removeGoogleCalendarAccess(sql, id);
         return send({ connected: false });
+      }
+      if (request.method === "POST") {
+        // Calendar access is asked for on its own, only when the user turns on sync.
+        const { authCode } = await request.json().catch(() => ({}));
+        if (typeof authCode !== "string" || !authCode || authCode.length > 2000) return send({ error: "Choose your Google account again." }, 400);
+        const grant = await exchangeGoogleCode(authCode).catch(() => null);
+        if (!grant?.idToken) return send({ error: "Google did not confirm access. Try again." }, 401);
+        const ticket = await google.verifyIdToken({ idToken: grant.idToken, audience: process.env.GOOGLE_WEB_CLIENT_ID }).catch(() => null);
+        const googleSub = ticket?.getPayload()?.sub;
+        const sameAccount = googleSub && (googleSub === id || id === `email:${String(ticket.getPayload().email || "").toLowerCase()}`);
+        if (!sameAccount) return send({ error: "Use the Google account you signed in with." }, 403);
+        if (!grant.scope.split(/s+/).includes(GOOGLE_CALENDAR_SCOPE)) return send({ connected: false, error: "Calendar access was not allowed." }, 400);
+        const saved = await saveGoogleCalendarAccess(sql, id, grant);
+        if (!saved) {
+          const existing = await googleCalendarAccessToken(sql, id);
+          if (existing) return send({ connected: true, ...existing });
+          return send({ connected: false, error: "Google did not send a new key. Remove Antivergil at myaccount.google.com/permissions, then connect again." }, 409);
+        }
+        const access = await googleCalendarAccessToken(sql, id);
+        return send(access ? { connected: true, ...access } : { connected: false, error: "Calendar access could not be saved." });
       }
       if (request.method !== "GET") return send({ error: "Method not allowed." }, 405);
       const access = await googleCalendarAccessToken(sql, id);

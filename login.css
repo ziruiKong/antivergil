@@ -727,3 +727,6 @@ a { -webkit-tap-highlight-color: transparent; }
 
 .login-panel:has(#code-form.verification-error:not([hidden])) { border: 2px solid #ff3b4e; }
 .login-panel:has(#code-form.verification-success:not([hidden])) { border: 2px solid #16d978; }
+
+/* The legal line belongs to the first step only, not the verification-code card. */
+.login-auth:has(#code-form:not([hidden])) .login-legal { display: none; }

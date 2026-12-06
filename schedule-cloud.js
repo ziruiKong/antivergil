@@ -235,9 +235,10 @@
       url.searchParams.set("card", "1");
       return request(tier ? "POST" : "GET", tier ? { tier, ...(buy ? { buy: true } : {}), ...(use ? { use: true } : {}) } : null, session(user), url);
     },
-    googleCalendar(user, { disconnect = false } = {}) {
+    googleCalendar(user, { disconnect = false, authCode = "" } = {}) {
       const url = new URL(endpoint, location.href);
       url.searchParams.set("gcal", "1");
+      if (authCode) return request("POST", { authCode }, session(user), url);
       return request(disconnect ? "DELETE" : "GET", null, session(user), url);
     },
     preview,
