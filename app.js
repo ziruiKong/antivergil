@@ -9094,14 +9094,23 @@ function bindCalendarFeature() {
   function clearCalendarMovePreview() {
     calendarMovePreview?.remove();
     calendarMovePreview = null;
+    calendarMoveLast = { column: null, start: null };
     document.querySelectorAll(".calendar-event.is-move-source").forEach((node) => node.classList.remove("is-move-source"));
     clearTouchDropTarget();
   }
   // While an event is dragged, show where it will land: a copy snapped to 15 minutes in the target day.
+  let calendarMoveLast = { column: null, start: null };
   function showCalendarMovePreview(id, column, clientY) {
+    const start = column ? calendarMoveStart(column, clientY) : null;
+    // Pointer events arrive many times per frame; only touch the page when the landing spot changes.
+    if (calendarMovePreview?.isConnected && calendarMoveLast.column === column && calendarMoveLast.start === start) return;
+    const columnChanged = calendarMoveLast.column !== column;
+    calendarMoveLast = { column, start };
     const shown = (state.calendarRenderedEvents || []).find((entry) => entry.id === id);
-    document.querySelectorAll("[data-calendar-drop-date].is-touch-drop-target")
-      .forEach((target) => { if (target !== column) target.classList.remove("is-touch-drop-target"); });
+    if (columnChanged) {
+      document.querySelectorAll("[data-calendar-drop-date].is-touch-drop-target")
+        .forEach((target) => { if (target !== column) target.classList.remove("is-touch-drop-target"); });
+    }
     if (!shown || !column) {
       calendarMovePreview?.remove();
       calendarMovePreview = null;
@@ -9111,7 +9120,6 @@ function bindCalendarFeature() {
     const source = document.querySelector(`[data-calendar-event="${CSS.escape(id)}"]`);
     source?.classList.add("is-move-source");
     if (shown.allDay) return;
-    const start = calendarMoveStart(column, clientY);
     const end = Math.min(CALENDAR_END_MINUTES, start + Math.max(15, shown.end - shown.start));
     if (!calendarMovePreview) {
       calendarMovePreview = document.createElement("div");
@@ -9273,7 +9281,17 @@ function bindCalendarFeature() {
       block.classList.add("is-resizing");
       return;
     }
-    if (event.target.closest("[data-calendar-event]")) return;
+    const eventBlock = event.target.closest("[data-calendar-event]");
+    if (eventBlock) {
+      // Mouse moves use pointer events rather than native drag-and-drop, which only updates a few times a second.
+      if (eventBlock.getAttribute("draggable") !== "true" || !calendarSeriesFor(eventBlock.dataset.calendarEvent)) return;
+      calendarPointerEdit = {
+        mode: "move", id: eventBlock.dataset.calendarEvent, pointerId: event.pointerId,
+        x: event.clientX, y: event.clientY, grabOffset: event.clientY - eventBlock.getBoundingClientRect().top,
+        moved: false, column: null, frame: 0, lastX: 0, lastY: 0,
+      };
+      return;
+    }
     const column = event.target.closest("[data-calendar-drop-date]");
     if (!column) return;
     event.preventDefault();
@@ -9283,6 +9301,25 @@ function bindCalendarFeature() {
   window.addEventListener("pointermove", (event) => {
     const edit = calendarPointerEdit;
     if (!edit || event.pointerId !== edit.pointerId) return;
+    if (edit.mode === "move") {
+      if (!edit.moved && Math.hypot(event.clientX - edit.x, event.clientY - edit.y) < 5) return;
+      if (!edit.moved) {
+        edit.moved = true;
+        document.body.classList.add("is-calendar-moving");
+        window.getSelection?.()?.removeAllRanges();
+      }
+      edit.lastX = event.clientX;
+      edit.lastY = event.clientY;
+      if (!edit.frame) {
+        edit.frame = requestAnimationFrame(() => {
+          edit.frame = 0;
+          if (calendarPointerEdit !== edit) return;
+          edit.column = calendarColumnAtPoint(edit.lastX, edit.lastY);
+          showCalendarMovePreview(edit.id, edit.column, edit.lastY - edit.grabOffset);
+        });
+      }
+      return;
+    }
     if (!edit.moved && Math.abs(event.clientY - edit.y) < 5) return;
     edit.moved = true;
     const minutes = calendarMinutesAt(edit.column, event.clientY);
@@ -9316,6 +9353,15 @@ function bindCalendarFeature() {
     calendarPointerEdit = null;
     edit.ghost?.remove();
     edit.block?.classList.remove("is-resizing");
+    if (edit.mode === "move") {
+      if (edit.frame) cancelAnimationFrame(edit.frame);
+      document.body.classList.remove("is-calendar-moving");
+      clearCalendarMovePreview();
+      if (!edit.moved) return;
+      suppressCalendarClickUntil = performance.now() + 400;
+      if (!cancelled) moveCalendarEventToColumn(edit.id, calendarColumnAtPoint(event.clientX, event.clientY), event.clientY - edit.grabOffset);
+      return;
+    }
     if (!edit.moved) return;
     suppressCalendarClickUntil = performance.now() + 400;
     if (cancelled) {

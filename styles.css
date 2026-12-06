@@ -22685,7 +22685,7 @@ body[data-view="community"] .community-conversations {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.plaza-empty { display: grid; justify-items: start; gap: 7px; padding: 34px 22px; border: 1px dashed #d2d2cb; border-radius: 8px; }
+.plaza-empty { column-span: all; break-inside: avoid; display: grid; justify-items: start; gap: 7px; padding: 34px 22px; border: 1px dashed #d2d2cb; border-radius: 8px; }
 .plaza-empty b { font: 600 17px/1.2 var(--sa-font); }
 .plaza-empty p { margin: 0 0 5px; color: #72756d; font: 11px/1.4 var(--sa-font); }
 .plaza-loading { display: grid; gap: 8px; }
@@ -28163,8 +28163,10 @@ body[data-view="community"] #view-community #community-plaza-root .plaza-post-la
 .calendar-move-preview {
   left: 2%; width: calc(100% - 4px); z-index: 25; pointer-events: none;
   box-shadow: 0 6px 16px rgba(36, 36, 34, .18), 0 0 0 1.5px var(--event-color, #5f6b5a);
-  transition: top .08s ease-out;
+  transition: top .06s ease-out;
+  will-change: top;
 }
+body.is-calendar-moving, body.is-calendar-moving * { cursor: grabbing !important; user-select: none; }
 .calendar-move-preview.is-same-spot { opacity: .55; box-shadow: none; }
 .calendar-drag-ghost {
   position: absolute; left: 2px; right: 4px; z-index: 20; min-height: 14px;
