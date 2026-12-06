@@ -26,9 +26,12 @@ SET peak_permanent_points = GREATEST(person.peak_permanent_points, history.peak)
 FROM history
 WHERE history.subject = person.subject;
 
+-- The FROM clause of an UPDATE cannot refer to the row being updated, so read the balance in a subquery.
 UPDATE campus_people person
-SET peak_permanent_points = GREATEST(person.peak_permanent_points, balance.permanent_points)
-FROM LATERAL membership_point_balances(person.subject) balance;
+SET peak_permanent_points = GREATEST(
+  person.peak_permanent_points,
+  COALESCE((SELECT balance.permanent_points FROM membership_point_balances(person.subject) balance), 0)
+);
 
 -- Keep the peak current whenever an account's points change. Row-level AFTER triggers run at
 -- the end of the statement, so membership charges written in the same statement as the credit
