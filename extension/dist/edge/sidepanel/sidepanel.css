@@ -23,6 +23,15 @@ main { display: grid; gap: var(--space-4); padding: var(--space-3) var(--space-3
   background: var(--surface-2); font: 500 var(--text-xs) var(--font-mono); cursor: pointer;
 }
 .chip:hover { border-color: var(--accent); color: var(--accent-strong); }
+.vergil-card { padding: var(--space-3); display: grid; gap: var(--space-2); border-color: var(--accent); }
+.vergil-head { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+.vergil-head .icon { color: var(--accent); }
+.vergil-head .muted { font-weight: 400; }
+.vergil-focus { display: grid; gap: 2px; font-size: var(--text-sm); }
+.vergil-focus .row-code { font-family: var(--font-mono); }
+.vergil-focus .chip { justify-self: start; }
+.vergil-card p { margin: 0; font-size: var(--text-sm); }
+.chip[disabled] { cursor: default; color: var(--text-muted); text-decoration: line-through; opacity: 0.7; }
 .advisor-input { display: flex; gap: var(--space-2); }
 .advisor-input input {
   flex: 1; min-width: 0; height: 36px; padding: 0 var(--space-3);

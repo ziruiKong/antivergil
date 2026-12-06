@@ -78,6 +78,16 @@ export function findConflicts(items) {
   return conflicts;
 }
 
+/** Plan sections that overlap `section` in time (the section itself is skipped). */
+export function conflictsWith(items, section) {
+  if (!section || section.start === null || !section.days?.length) return [];
+  const key = sectionKey(section);
+  return items
+    .map((item) => item.section)
+    .filter((other) => other && sectionKey(other) !== key && other.start !== null
+      && other.days.some((d) => section.days.includes(d)) && other.start < section.end && section.start < other.end);
+}
+
 export function untimed(items) {
   return items.filter((item) => !item.section || item.section.start === null || !item.section.days.length);
 }

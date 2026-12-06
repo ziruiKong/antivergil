@@ -5,7 +5,7 @@ import { icon } from "../lib/icons.js";
 import { loadCourses } from "../lib/courses.js";
 import { onStorageChange } from "../lib/compat.js";
 import { getSettings, getPlan, getRecent, getFavorites, addToPlan, removeFromPlan, toggleFavorite, pushRecent, KEYS } from "../lib/store.js";
-import { resolvePlan, credits, findConflicts, untimed, sectionsOn, hasSection, layoutDay } from "../lib/plan.js";
+import { resolvePlan, credits, findConflicts, conflictsWith, untimed, sectionsOn, hasSection, layoutDay } from "../lib/plan.js";
 import { search } from "../lib/search.js";
 import { meetingTime, courseCredits, creditsLabel, enrollment, orUnknown, titleCase, DAY_SHORT, clock, timeAgo, UNKNOWN } from "../lib/format.js";
 import { INTEGRATION, siteSearchUrl, getSession, getSyncStatus, syncTerm } from "../lib/api.js";
@@ -139,9 +139,14 @@ const fact = (label, value) => {
   return [h("dt", {}, label), h("dd", { class: unknown ? "unknown" : "" }, unknown ? UNKNOWN : value)];
 };
 
-export function renderDetail(container, state, course, { onBack, compact = false } = {}) {
+export function renderDetail(container, state, course, { onBack, compact = false, highlightCall = null } = {}) {
   clear(container);
   const fav = state.isFavorite(course.code);
+  const items = state.planItems();
+  // The section open on Vergil goes first.
+  const sections = highlightCall
+    ? [...course.sections].sort((a, b) => (b.callNumber === highlightCall) - (a.callNumber === highlightCall))
+    : course.sections;
   container.append(h("article", { class: "detail" },
     h("div", { class: "actions" },
       onBack ? button("Back", { icon: "chevron-left", variant: "ghost", size: "sm", onClick: onBack }) : null,
@@ -156,19 +161,23 @@ export function renderDetail(container, state, course, { onBack, compact = false
       : h("p", { class: "desc muted" }, "Description: Unknown"),
     h("section", { class: "section" },
       h("h2", { class: "section-title" }, `Sections (${course.sections.length})`),
-      course.sections.map((section) => sectionCard(state, section)))));
+      sections.map((section) => sectionCard(state, section, { items, onVergil: Boolean(highlightCall) && section.callNumber === highlightCall })))));
 }
 
-function sectionCard(state, section) {
+function sectionCard(state, section, { items = state.planItems(), onVergil = false } = {}) {
   const inPlan = hasSection(state.plan, section);
+  const clashes = conflictsWith(items, section);
   const action = inPlan
     ? button("Remove", { icon: "x", size: "sm", variant: "danger", onClick: () => state.remove(section) })
     : button("Add to Plan", { icon: "plus", size: "sm", variant: "primary", onClick: () => state.add(section).catch((e) => alert(e.message)) });
-  return h("div", { class: "card section-card" },
+  return h("div", { class: "card section-card" + (onVergil ? " section-card-current" : "") },
     h("div", { class: "section-card-head" },
       h("span", {}, h("span", { class: "mono" }, section.classId), " ", section.type ? h("span", { class: "badge" }, section.type.toLowerCase()) : null,
+        onVergil ? h("span", { class: "badge badge-accent" }, icon("map-pin", 12), "Open on Vergil") : null,
         inPlan ? h("span", { class: "badge badge-accent" }, icon("check", 12), "In plan") : null),
       action),
+    clashes.length ? h("p", { class: "clash" }, icon("triangle-alert", 12),
+      `Overlaps ${clashes.slice(0, 3).map((s) => s.code).join(", ")}${clashes.length > 3 ? ` +${clashes.length - 3}` : ""} in your plan`) : null,
     h("dl", { class: "facts" },
       fact("Time", meetingTime(section)),
       fact("Instructor", section.instructor),

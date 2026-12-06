@@ -53,6 +53,7 @@
     windows: { getCurrent: async () => ({ id: 1 }) },
     sidePanel: { open: async () => { location.href = "/sidepanel/sidepanel.html"; }, setPanelBehavior: async () => {} },
     scripting: { executeScript: async () => { throw new Error("not available in dev preview"); } },
-    permissions: { contains: async () => false, request: async () => false, remove: async () => true },
+    // ?granted=1 pretends the optional Columbia access was granted.
+    permissions: { contains: async () => params.get("granted") === "1", request: async () => false, remove: async () => true },
   };
 })();

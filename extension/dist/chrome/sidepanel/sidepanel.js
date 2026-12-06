@@ -5,6 +5,10 @@ import { State, renderResults, renderDetail, renderPlan, renderWeek, renderToday
 import { search, extractCodes } from "../lib/search.js";
 import { INTEGRATION, SITE } from "../lib/api.js";
 import { renderAccount } from "../shared/account.js";
+import { hasColumbiaAccess, requestColumbiaAccess } from "../lib/compat.js";
+import { saveSettings, TERMS } from "../lib/store.js";
+import { isVergilUrl, resolveVergilPage } from "../lib/vergil.js";
+import { titleCase } from "../lib/format.js";
 
 const TABS = [
   { id: "search", label: "Search", icon: "search" },
@@ -20,6 +24,9 @@ let tab = "search";
 let query = "";
 let detailCode = null;
 let pageContext = null;
+/** Active tab on vergil.columbia.edu: { tabId, granted, report } or null. */
+let vergil = null;
+let followKey = null;
 
 applyTheme();
 
@@ -58,7 +65,101 @@ async function refreshContext() {
     if (saved?.tabId === active.id) context = { ...saved, source: "popup" };
   }
   pageContext = state.settings?.pageContext === false ? null : context;
-  renderContext();
+  const before = JSON.stringify(vergil);
+  vergil = null;
+  if (active?.url && isVergilUrl(active.url)) {
+    const granted = await hasColumbiaAccess().catch(() => false);
+    const report = granted ? (await session.get("vergilPages", {}))[active.id] || null : null;
+    vergil = { tabId: active.id, granted, report };
+  }
+  if (JSON.stringify(vergil) !== before) {
+    follow();
+    render();
+  } else renderContext();
+}
+
+/* ---------- Following vergil.columbia.edu ---------- */
+
+/** Vergil's term matches the catalog the panel has loaded (or the page shows no term). */
+const vergilTermMatches = () => !vergil?.report?.term || vergil.report.term === state.term;
+
+function vergilResolved() {
+  if (!vergil?.report || !state.data || !vergilTermMatches()) return null;
+  return resolveVergilPage(vergil.report, state.data);
+}
+
+/** Opens the course expanded on Vergil, once per newly expanded course/section. */
+function follow() {
+  if (!state.settings?.followVergil) return;
+  const focus = vergil?.report?.focus;
+  if (!focus) { followKey = null; return; }
+  const resolved = vergilResolved();
+  if (!resolved) return; // wait for data / matching term
+  const key = `${vergil.tabId}|${focus.code}|${focus.callNumber}`;
+  if (key === followKey) return;
+  followKey = key;
+  if (resolved.focus?.course && tab === "search" && !query.trim()) {
+    detailCode = resolved.focus.course.code;
+    state.viewed(resolved.focus.course);
+  }
+}
+
+function vergilCard({ compact = false } = {}) {
+  if (!vergil) return null;
+  const card = h("section", { class: "card vergil-card", "aria-label": "Vergil page" });
+  const report = vergil.report;
+  card.append(h("div", { class: "vergil-head" }, icon("map-pin", 14), h("span", {}, "On Vergil"),
+    report?.term ? h("span", { class: "muted" }, `· ${report.term}`) : null));
+  if (!vergil.granted) {
+    card.append(h("p", { class: "muted" }, "Allow access to Columbia websites and this panel follows the course you open on Vergil: times, sections, conflicts with your plan."),
+      h("div", { class: "actions" }, button("Allow Columbia access", { size: "sm", variant: "primary", icon: "lock", onClick: async () => {
+        const ok = await requestColumbiaAccess().catch(() => false);
+        if (ok) await ext.runtime.sendMessage({ type: "sync-vergil-watcher" }).catch(() => {});
+        refreshContext();
+      } })));
+    return card;
+  }
+  if (!state.settings.followVergil) {
+    card.append(h("p", { class: "muted" }, "Following Vergil pages is off."),
+      h("div", { class: "actions" }, button("Turn on", { size: "sm", icon: "refresh-cw", onClick: async () => {
+        await saveSettings({ followVergil: true });
+        await ext.runtime.sendMessage({ type: "sync-vergil-watcher" }).catch(() => {});
+      } })));
+    return card;
+  }
+  if (!report) {
+    card.append(h("p", { class: "muted" }, "Waiting for the Vergil page. Search for a course there and expand it; if nothing shows up, reload the Vergil tab once."));
+    return card;
+  }
+  if (!vergilTermMatches()) {
+    const known = TERMS.includes(report.term);
+    card.append(notice("warn", `Vergil shows ${report.term}`, known
+      ? `This panel uses ${state.term}.`
+      : `Antivergil has no ${report.term} data, so these courses can't be matched.`),
+    known ? h("div", { class: "actions" }, button(`Switch to ${report.term}`, { size: "sm", variant: "primary", onClick: () => saveSettings({ term: report.term }) })) : null);
+    return card;
+  }
+  const resolved = vergilResolved();
+  if (!resolved) { card.append(h("p", { class: "muted" }, "Loading course data…")); return card; }
+  const focus = resolved.focus;
+  if (focus) {
+    const where = [focus.sectionNumber && `Section ${focus.sectionNumber}`, focus.callNumber && `call no. ${focus.callNumber}`].filter(Boolean).join(" · ");
+    card.append(h("div", { class: "vergil-focus" },
+      focus.course
+        ? (detailCode === focus.course.code
+          ? h("span", {}, h("span", { class: "row-code" }, focus.course.code), " ", titleCase(focus.course.title))
+          : h("button", { type: "button", class: "chip", onclick: () => openCourse(focus.course) }, `Show ${focus.course.code}`))
+        : h("span", {}, h("span", { class: "row-code" }, focus.vergilCode), h("span", { class: "muted" }, ` is not in the Antivergil ${state.term} catalog.`)),
+      where ? h("span", { class: "muted" }, `Open on Vergil: ${where}`) : null));
+  } else if (!compact) {
+    card.append(h("p", { class: "muted" }, "Expand a course on Vergil to see it here."));
+  }
+  if (!compact && resolved.visible.length) {
+    card.append(h("div", { class: "chips" }, resolved.visible.slice(0, 20).map((item) => item.course
+      ? h("button", { type: "button", class: "chip", title: titleCase(item.course.title), onclick: () => openCourse(item.course) }, item.course.code)
+      : h("button", { type: "button", class: "chip", disabled: true, title: `Not in the Antivergil ${state.term} catalog` }, item.vergilCode))));
+  }
+  return card;
 }
 
 function renderContext() {
@@ -75,10 +176,10 @@ function renderContext() {
   }
   const host = new URL(pageContext.url).hostname;
   const codes = state.data ? extractCodes(pageContext.title).filter((code) => search(state.data.courses, code).exact.length) : [];
-  box.append(icon("globe", 16),
+  box.append(...[icon("globe", 16),
     h("div", { class: "context-text" }, h("span", { class: "context-title" }, pageContext.title || host), h("span", { class: "context-host" }, host)),
     button(null, { icon: "scan-search", size: "sm", variant: "ghost", "aria-label": "Find course codes on this page", onClick: scanPage }),
-    codes.length ? h("div", { class: "chips" }, codes.slice(0, 6).map((code) => h("button", { type: "button", class: "chip", onclick: () => setQuery(code) }, code))) : null);
+    codes.length ? h("div", { class: "chips" }, codes.slice(0, 6).map((code) => h("button", { type: "button", class: "chip", onclick: () => setQuery(code) }, code))) : null].filter(Boolean));
 }
 
 async function scanPage() {
@@ -95,7 +196,11 @@ async function scanPage() {
 function searchView() {
   const view = h("div", { class: "view" });
   if (detailCode && state.data?.byCode.get(detailCode)) {
-    renderDetail(view, state, state.data.byCode.get(detailCode), { onBack: () => { detailCode = null; render(); } });
+    const focus = vergilResolved()?.focus;
+    const highlightCall = focus?.course?.code === detailCode ? focus.callNumber : null;
+    const detail = h("div", { class: "view" });
+    renderDetail(detail, state, state.data.byCode.get(detailCode), { highlightCall, onBack: () => { detailCode = null; render(); } });
+    view.append(...[vergilCard({ compact: true }), detail].filter(Boolean));
     return view;
   }
   const input = h("input", { type: "search", placeholder: "Search courses, e.g. QMSS 5015", autocomplete: "off", spellcheck: "false", value: query });
@@ -121,9 +226,10 @@ function searchView() {
     renderPlanSummary(summary, state, { onOpenPlan: () => { tab = "plan"; render(); } });
     results.append(today, summary);
   };
-  view.append(h("label", { class: "search-field" }, icon("search", 18), h("span", { class: "sr-only" }, "Search courses"), input), results);
+  view.append(...[vergilCard(), h("label", { class: "search-field" }, icon("search", 18), h("span", { class: "sr-only" }, "Search courses"), input), results].filter(Boolean));
   draw();
   queueMicrotask(() => {
+    if (vergil) return; // don't pull focus away from the Vergil page
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
   });
@@ -178,12 +284,13 @@ async function takePendingQuery() {
 
 onStorageChange((changes, area) => {
   if (area === "session" && changes.pendingQuery?.newValue) takePendingQuery();
-  if (area === "session" && changes.pageContext) refreshContext();
+  if (area === "session" && (changes.pageContext || changes.vergilPages)) refreshContext();
+  if (area === "local" && changes.settings) refreshContext();
 });
 ext.tabs.onActivated.addListener(() => refreshContext());
 ext.tabs.onUpdated.addListener((id, info) => { if (info.title || info.url) refreshContext(); });
 
-state.subscribe(render);
+state.subscribe(() => { follow(); render(); });
 await state.init();
 await takePendingQuery();
 await refreshContext();

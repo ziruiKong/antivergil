@@ -130,6 +130,8 @@ a:hover { text-decoration: underline; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .section-card { padding: var(--space-3); display: grid; gap: var(--space-2); }
 .section-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.section-card-current { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.clash { margin: 0; display: flex; align-items: center; gap: var(--space-1); color: var(--danger); font-size: var(--text-sm); }
 
 /* Tabs (side panel) */
 .tabs { display: flex; gap: 2px; padding: var(--space-1); background: var(--surface-2); border-radius: var(--radius-lg); }

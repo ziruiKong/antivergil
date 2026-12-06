@@ -59,6 +59,7 @@ Edge：
 - 右键「Find course codes on this page」→ 右下角浮层列出页面里能在当前学期匹配到的课程。
 - Settings：切换 Light / Dark / System；切换学期；清除本地数据。
 - Account → Check：应显示「Schedule API rejected this extension's origin (HTTP 403 …)」，这是当前真实的后端状态。
+- 跟随 Vergil 官网：Settings → Browser integration → Columbia websites 点 Allow（「Follow Vergil pages」默认开）。打开侧边栏，再在 vergil.columbia.edu 搜索并展开一门课 → 侧边栏自动打开这门课，Vergil 上打开的 section 排第一并标 “Open on Vergil”，和计划冲突的 section 标红；顶部卡片列出页面上其他课程，Antivergil 目录里没有的课显示为删除线。Vergil 的学期和扩展学期不同时，卡片提示并可一键切换。
 - Account → Connect account：现在应显示「Integration blocked: the Vergil backend answered HTTP 404 …」；后端按契约上线后，会打开 antivergil.cc 的确认页并显示一次性代码。
 
 ## API 集成
@@ -86,14 +87,15 @@ Edge：
 |---|---|
 | `storage` | 设置、计划、收藏、最近浏览、课程数据缓存（全部只在本机） |
 | `activeTab` | 用户点工具栏 / 右键菜单时，读取当前标签标题与地址、注入浮层 |
-| `scripting` | 在用户要求时注入 `content/overlay.js` |
+| `scripting` | 在用户要求时注入 `content/overlay.js`；授权哥大网站后，用 `registerContentScripts` 只在 `vergil.columbia.edu` 注册 `content/vergil-watch.js` |
 | `sidePanel` | 原生侧边栏 |
 | `contextMenus` | 「Search Vergil for …」「Find course codes on this page」「Open Vergil side panel」 |
 | 主机：`https://antivergil.cc/*` | 读取公开课程数据 |
 | 主机：`https://antivergil-schedule.netlify.app/*` | Vergil API（登录接通后用于同步） |
-| 可选主机：`https://*.columbia.edu/*` | 用户在设置里主动授权后，侧边栏可直接显示哥大网页的标题上下文 |
+| 可选主机：`https://*.columbia.edu/*` | 用户在设置里主动授权后，侧边栏可直接显示哥大网页的标题上下文，并跟随 Vergil 官网上展开的课程 |
 
-- 没有常驻 content script，不会自动读取任何网页。浮层只读取一次页面可见文字，只把「像课程编号的字符串」发给扩展自己的后台去匹配，不发给任何服务器。
+- manifest 里没有常驻 content script。未授权哥大网站时不会自动读取任何网页。浮层只读取一次页面可见文字，只把「像课程编号的字符串」发给扩展自己的后台去匹配，不发给任何服务器。
+- 授权且开启「Follow Vergil pages」后，`vergil-watch.js` 只在 `vergil.columbia.edu` 运行，只读取课程编号（如 `COMS4111W`）、展开的 section 号和 call number、URL 里的学期参数；不读取姓名、注册预约时间、My Planner 等个人信息，结果只存在 `chrome.storage.session`（关闭浏览器即清空），不发给任何服务器。撤销权限或关掉开关会立即注销该脚本。
 - 不远程加载代码；CSP 为 `script-src 'self'`；构建脚本会检查 `eval`、`new Function`、字符串定时器、远程 import / script、`innerHTML`、疑似密钥，发现即构建失败。
 - 扩展里没有任何密钥。将来唯一的凭证是用户自己的 bearer token（由扩展连接流程签发）。
 - 会员权益只由服务端验证，扩展不在本地解锁任何功能。
@@ -108,7 +110,8 @@ Edge：
 
 ## 测试结果
 
-`node --test "extension/tests/*.test.mjs"`：35 个测试全部通过（2026-12-06）。覆盖：
+`node --test "extension/tests/*.test.mjs"`：42 个测试全部通过（2026-12-06）。覆盖：
+- Vergil 官网跟随：编号转换（`COMS4111W → COMS W4111`、`QMSS5015GR → QMSS GR5015`）、学期参数（`20261 → 2026-Spring`）、只认 `https://vergil.columbia.edu`、页面报告清洗（只留编号 / section / call number，最多 50 个）、目录匹配与 call number 兜底、目录里没有的课保持 missing、section 与计划的冲突判断。
 - 后端扩展连接（`netlify/functions/lib/extension-link.mjs`，内存存储，未连真实 Postgres）：来源限制、站点会话校验、完整流程、一次性 token、同一代码不能批准两次、取消、过期、错误输入；以及扩展客户端直连后端处理函数的端到端登录。
 - 扩展连接与同步（假 fetch + 内存存储）：后端缺失时报告阻塞、start → pending → 批准保存会话、拒绝非 antivergil.cc 的确认地址、无会话不发请求、首次同步合并、409 重试、401 清除会话、本地删除重放到云端。
 - 搜索：查询解析、`QMSS 5015 → QMSS GR5015` 置顶（模拟数据 + 真实 2027-Spring 数据）、前缀缩小精确匹配、相关课程分区、按标题 / 讲师 / 系别搜索、页面文本提取课程编号。
@@ -116,7 +119,9 @@ Edge：
 - 数据校验：缺失或异常字段变成 Unknown，不猜测。
 - 构建：两个浏览器都生成、权限集合精确等于最小集合、没有常驻 content script、图标尺寸正确。
 
-浏览器界面检查（dev 预览，非真实扩展环境）：Popup 400px、Side Panel 300/360px、Settings 720px，浅色与深色，无横向溢出、无控制台错误。
+浏览器界面检查（dev 预览，非真实扩展环境）：Popup 400px、Side Panel 300/360/400px、Settings 720px，浅色与深色，无横向溢出、无控制台错误。
+
+Vergil 官网检查（2026-12-06，用户已登录的 vergil.columbia.edu 课程搜索页，只读执行页面识别逻辑）：识别出学期 `20261`、展开的 `CSOR4231E` section 001 / call no. 13263 和页面上 10 门课；对照 2026-Spring 目录，7 门匹配，`CSOR4231E`、`CSOR4231W`、`BMCS4575E` 不在目录里，侧边栏如实标注。侧边栏的跟随、高亮、冲突、学期切换、未授权状态在 dev 预览里用模拟的页面报告检查过。
 
 ## 已知问题
 
@@ -127,6 +132,9 @@ Edge：
 - 学期列表在构建时从仓库 `data/courses-<term>.json` 生成（最新 6 个）；新学期数据上线后需要重新构建扩展。
 - 浮层里点课程时，如果浏览器不认可这次点击为用户手势，侧边栏不会自动打开，浮层会提示点击工具栏图标。
 - 未打包扩展的 ID 每台机器不同，后端白名单需要用正式商店 ID，或在 manifest 加 `key` 固定开发 ID。
+- Vergil 官网跟随依赖它当前的页面结构（Angular Material 的 `mat-expansion-panel.panel-course`、`.identifier`、`.cdk-column-class_no`）；哥大改版后需要更新 `content/vergil-watch.js`。没在真实扩展里端到端跑过。
+- 跟随 Vergil 时，在侧边栏打开别的课程后，Vergil 上再展开新课会把侧边栏切过去；搜索框里有内容时不切换。
+- Antivergil 目录不包含 Vergil 上所有科目（如 CSOR、BMCS），这些课只显示“不在目录里”，没有时间与冲突信息。
 
 ## 后续清单
 
@@ -135,5 +143,5 @@ Edge：
 3. Advisor（`/api/ai`）、Calendar（`?gcal` 状态）、会员（`?card`）。
 4. 如用户同意安装依赖：迁移到 WXT + React + TypeScript + Zod + Vitest（来源：npm registry）。当前纯 ES module + JSDoc 的结构可以平移。
 5. 打包 Inter / Geist Mono 字体文件（需同意下载）。
-6. 第二阶段浮层：在已授权的哥大页面上自动识别课程编号（仍需用户开启）。
+6. 第二阶段：Vergil 官网跟随已完成；之后可以在 Vergil 页面上就地显示冲突标记（Shadow DOM），以及在其他已授权的哥大页面上自动识别课程编号。
 7. 商店上架材料（隐私说明、截图）——本次不发布。

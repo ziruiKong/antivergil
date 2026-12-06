@@ -67,11 +67,13 @@ async function render() {
       field("Show page context", "Shows the current page's title in the side panel, only for tabs Vergil has access to.",
         toggle(settings.pageContext, (on) => saveSettings({ pageContext: on }), "Show page context")),
       field("Columbia websites (optional)", columbia
-        ? "Granted for *.columbia.edu. The side panel can read those pages' titles without a click. Course-code scanning still runs only when you ask."
-        : "Not granted. Grant access to *.columbia.edu so the side panel shows context on university pages without a click.",
+        ? "Granted for *.columbia.edu. The side panel can read those pages' titles without a click, and can follow the course you open on vergil.columbia.edu. Course-code scanning on other pages still runs only when you ask."
+        : "Not granted. Grant access to *.columbia.edu so the side panel shows context on university pages and can follow the course you open on vergil.columbia.edu.",
         columbia
-          ? button("Remove access", { size: "sm", variant: "danger", onClick: async () => { await removeColumbiaAccess(); render(); } })
-          : button("Allow", { size: "sm", variant: "primary", onClick: async () => { await requestColumbiaAccess(); render(); } }))),
+          ? button("Remove access", { size: "sm", variant: "danger", onClick: async () => { await removeColumbiaAccess(); ext.runtime.sendMessage({ type: "sync-vergil-watcher" }); render(); } })
+          : button("Allow", { size: "sm", variant: "primary", onClick: async () => { await requestColumbiaAccess(); ext.runtime.sendMessage({ type: "sync-vergil-watcher" }); render(); } })),
+      field("Follow Vergil pages", "On vergil.columbia.edu, the side panel opens the course you expand there and shows the section's time, conflicts with your plan and data from Antivergil. Only course codes, section and call numbers are read; nothing is sent to a server. Needs Columbia website access.",
+        toggle(settings.followVergil, async (on) => { await saveSettings({ followVergil: on }); ext.runtime.sendMessage({ type: "sync-vergil-watcher" }); }, "Follow Vergil pages"))),
 
     group("Privacy",
       h("div", { class: "field", style: "grid-template-columns:1fr" }, h("div", { class: "field-label" }, "What is stored"), h("ul", { class: "stored" },

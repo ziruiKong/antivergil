@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS = {
   openPanelOnActionClick: false,
   contextMenus: true,
   pageContext: true, // show the current page's title/host in the side panel when the browser allows it
+  followVergil: true, // on vergil.columbia.edu (once Columbia access is granted), follow the course being viewed
 };
 
 export async function getSettings() {
