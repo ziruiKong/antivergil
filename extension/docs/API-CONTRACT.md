@@ -1,67 +1,77 @@
-# Vergil Extension — Backend Contract (proposed, NOT implemented)
+# Vergil Extension — Backend Contract
 
-The extension cannot sign in or sync today. This document is what the backend
-(`netlify/functions/`, Netlify site `antivergil-schedule`) needs to add. Nothing
-here is deployed; the extension shows "Integration blocked" until it is.
+Status: **implemented in the repository, not deployed.** Code:
+`netlify/functions/extension-auth.mjs`, `netlify/functions/lib/extension-link.mjs`,
+migration `netlify/database/migrations/20261208000001_extension_links.sql`,
+origin allowlist in `netlify/functions/schedule.mjs`, confirmation page
+`extension-link.html` + `extension-link.js` (route `/extension-link/`).
+Tests: `extension/tests/backend-link.test.mjs` (in-memory store, no Postgres).
 
 Base URL: `https://antivergil-schedule.netlify.app`
 
-## 0. Why it is blocked today
+## To go live (needs the owner)
 
-- `schedule.mjs` and `email-auth.mjs` answer `403 {"error":"Origin not allowed."}`
-  (or an empty 403) for `Origin: chrome-extension://<id>`.
-- Sign-in requires an emailed code; requesting the code requires reCAPTCHA whose
-  hostname must be `antivergil.cc`. An extension page is not that host.
+1. Publish the extension (or fix a dev ID with a manifest `key`) to know its ID(s).
+2. Set `EXTENSION_ORIGINS` on the Netlify site, comma separated, e.g.
+   `chrome-extension://<chrome-id>,chrome-extension://<edge-id>`. Only
+   `chrome-extension://` or `extension://` followed by 32 letters a–p is accepted.
+   While it is empty, every extension request is answered `403 Origin not allowed.`
+3. Deploy the backend (Netlify build: `netlify/` changed) so the migration runs,
+   and the site (GitHub Pages) so `/extension-link/` exists.
 
 ## 1. Origin allowlist
 
-Add an env var `EXTENSION_ORIGINS` (comma separated), e.g.
-`chrome-extension://<chrome-web-store-id>,chrome-extension://<edge-addons-id>`.
-Both functions treat these exactly like `https://antivergil.cc` for CORS.
-Unpacked development IDs change per machine unless the manifest carries a `key`;
-add dev IDs to the env var of a preview deploy only.
+`/api/schedule` treats `EXTENSION_ORIGINS` like `https://antivergil.cc` for CORS,
+so an extension with a bearer token can use the existing schedule API.
+`/api/email-auth` is unchanged: the extension never signs in with email or Google itself.
 
 ## 2. Extension link (device-style hand-off)
 
 The user signs in on the website (existing flow, reCAPTCHA intact), then approves
 the extension. The extension never sees a password, Google credential or email code.
+All calls are `POST` with a JSON body.
 
-### 2.1 Start — `POST /api/extension-auth?start`
-Request: `{ "client": "vergil-extension", "version": "0.1.0", "browser": "chrome" | "edge" }`
-Response 200:
+| Step | Call | Allowed origin | Auth |
+|---|---|---|---|
+| start | `/api/extension-auth?start` | allow-listed extension | none |
+| lookup | `/api/extension-auth?lookup` | antivergil.cc | site bearer session |
+| approve / cancel | `/api/extension-auth?approve` | antivergil.cc | site bearer session |
+| poll | `/api/extension-auth?poll` | allow-listed extension | none (device code) |
+
+### 2.1 start
+Request `{ "client": "vergil-extension", "version": "0.1.0", "browser": "chrome" | "edge" }` →
 ```json
-{ "deviceCode": "<43-char base64url, secret, kept by extension>",
-  "userCode": "ABCD-EFGH",
-  "verificationUrl": "https://antivergil.cc/login.html?extension=ABCD-EFGH",
+{ "deviceCode": "<43-char base64url, secret>", "userCode": "BCDF-GHJK",
+  "verificationUrl": "https://antivergil.cc/extension-link/?code=BCDF-GHJK",
   "interval": 5, "expiresIn": 600 }
 ```
-Server stores `sha256(deviceCode)`, `userCode`, `expires_at`, `approved_subject = null`.
+Only `sha256(deviceCode)` is stored. User codes use `BCDFGHJKLMNPQRSTVWXZ23456789`
+(no vowels, no 0/O/1/I). Expired rows are deleted on each start; at most 5000 active.
 
-### 2.2 Approve (website, signed in) — `POST /api/extension-auth?approve`
-Headers: `Authorization: Bearer <site session token>`
-Request: `{ "userCode": "ABCD-EFGH" }` → `200 { "approved": true }`
-The site shows the browser name and asks the user to confirm before calling this.
+### 2.2 lookup (website)
+`{ "userCode": "bcdf ghjk" }` → `{ "userCode": "BCDF-GHJK", "browser": "chrome", "expiresIn": 512 }`,
+or `404` when expired / already used, `401` without a valid site session.
 
-### 2.3 Poll — `POST /api/extension-auth?poll`
-Request: `{ "deviceCode": "…" }`
-- `428 { "pending": true }` — not approved yet (extension waits `interval` s)
-- `410 { "error": "expired" }`
-- `200 { "token": "<43-char bearer>", "expiresAt": "ISO", "user": { "sub", "name", "email", "picture", "provider" } }`
-  The row is deleted on success (one-time). The token is a normal
-  `course_schedule_sessions` row, optionally with `client = 'extension'` so the
-  Account page can list and revoke it.
+### 2.3 approve / cancel (website)
+`{ "userCode", "approve": true }` → `{ "approved": true }` (only once per code);
+`{ "userCode", "approve": false }` → `{ "approved": false }` and the request is deleted.
+The page shows the code, the browser and the account, and warns to continue only
+if the user started it in their own browser.
 
-### 2.4 Sign out — `DELETE /api/schedule` (existing, unchanged)
+### 2.4 poll
+`{ "deviceCode" }` →
+- `428 { "pending": true }` — not approved yet
+- `410 { "error": "expired" }` — expired, cancelled or already used
+- `200 { "token": "<43-char bearer>", "expiresAt": "ISO", "user": { "sub", "name", "email", "provider" } }`
+  One-time: the row is deleted, and the token is a normal 30-day `course_schedule_sessions` row.
+
+### 2.5 sign out — `DELETE /api/schedule` (existing, unchanged)
 
 ## 3. Plan sync (existing endpoint, unchanged)
 
 - `GET /api/schedule` → `{ schedules: [{ term, sections:[{classId, code}], revision }], calendar }`
-- `PUT /api/schedule` `{ term, sections, revision }` → saved row, or `409` when
-  `revision` is stale; the client refetches, re-applies its local add/remove set,
-  and retries (same algorithm as `schedule-cloud.js`). Max 100 sections per term.
-
-The extension stores only `{ classId, code }` per section, the same shape the
-server validates, so a plan made in the extension appears on the website and back.
+- `PUT /api/schedule` `{ term, sections, revision }` → saved row, or `409` when `revision`
+  is stale; the client refetches, re-applies its local add/remove set and retries.
 
 ## 4. Membership / points
 
@@ -70,6 +80,5 @@ The extension never decides membership locally.
 
 ## 5. Advisor / Calendar (Phase 3)
 
-- Advisor: `POST /api/ai` with the bearer token (contract of `ai.mjs` unchanged).
-- Calendar: `GET /api/schedule?gcal=1` (status). Connecting Google Calendar stays on
-  the website (it needs the GIS code popup on `antivergil.cc`).
+- Advisor: `POST /api/ai` — `ai.mjs` has its own origin check and would need the same allowlist.
+- Calendar: `GET /api/schedule?gcal=1` works with the allowlist; connecting Google Calendar stays on the website.

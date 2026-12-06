@@ -67,18 +67,18 @@ Edge：
 |---|---|---|
 | 课程数据 | `https://antivergil.cc/data/courses-<term>.json`（GitHub Pages，ACAO `*`） | ✅ 已接入，真实数据，缓存在 `chrome.storage.local`，6 小时刷新 |
 | 网站深链 | `https://antivergil.cc/#/search?q=<code>` | ✅ |
-| 登录（扩展连接） | `POST /api/extension-auth?start` → 网站确认 → `?poll` | ⛔ 客户端已按契约实现（`startLink` / `waitForLink`，「Connect account」按钮），后端接口不存在，界面显示真实的 HTTP 状态 |
-| 选课计划同步 | `GET/PUT https://antivergil-schedule.netlify.app/api/schedule`（`{term, sections:[{classId, code}], revision}`，409 重试） | ⛔ 客户端已实现（`src/lib/api.js` `syncTerm`：首次合并本地与云端、之后按上次确认的快照重放增删、409 重试、401 自动退出）；加入/移除课程后自动同步，等待登录接通 |
+| 登录（扩展连接） | `POST /api/extension-auth?start` → 网站 `/extension-link/` 确认 → `?poll` | 🟡 前后端都已在仓库实现并测试，**未部署**；上线前需要设置 `EXTENSION_ORIGINS` 并部署（见 docs/API-CONTRACT.md）。线上目前仍返回 404，界面显示真实状态 |
+| 选课计划同步 | `GET/PUT https://antivergil-schedule.netlify.app/api/schedule`（`{term, sections:[{classId, code}], revision}`，409 重试） | ⛔ 客户端已实现（`src/lib/api.js` `syncTerm`：首次合并本地与云端、之后按上次确认的快照重放增删、409 重试、401 自动退出）；加入/移除课程后自动同步，等待后端部署 |
 | Advisor | `/api/ai` | ⛔ 需要登录 |
 | Google Calendar | `/api/schedule?gcal` | ⛔ 需要登录；授权仍在网站完成 |
 | 会员 / 积分 | `/api/schedule?card` / `?points` | ⛔ 需要登录；只由服务端判定 |
 
-阻塞原因（2026-12-06 实测）：
+线上阻塞原因（2026-12-06 实测，仓库里的后端改动尚未部署）：
 - `GET /api/schedule` 带 `Origin: chrome-extension://…` → `403 {"error":"Origin not allowed."}`；不带 Origin → `401`。
 - `POST /api/email-auth` 带扩展 Origin → `403`。邮箱验证码请求还要求 reCAPTCHA hostname 为 `antivergil.cc`。
 - `/api/extension-auth` → `404`（不存在）。
 
-需要后端补的接口见 [docs/API-CONTRACT.md](docs/API-CONTRACT.md)：扩展来源白名单（`EXTENSION_ORIGINS`）+ 设备式「扩展连接」流程（start / approve / poll）。界面里所有相关位置都显示 “integration blocked”，没有任何 mock 数据冒充已完成。
+后端实现与上线步骤见 [docs/API-CONTRACT.md](docs/API-CONTRACT.md)：扩展来源白名单（`EXTENSION_ORIGINS`）+ 设备式「扩展连接」流程（start / lookup / approve / poll），网站确认页 `/extension-link/`。界面里所有相关位置都显示 “integration blocked”，没有任何 mock 数据冒充已完成。
 
 ## 权限与隐私
 
@@ -108,7 +108,8 @@ Edge：
 
 ## 测试结果
 
-`node --test "extension/tests/*.test.mjs"`：27 个测试全部通过（2026-12-06）。覆盖：
+`node --test "extension/tests/*.test.mjs"`：35 个测试全部通过（2026-12-06）。覆盖：
+- 后端扩展连接（`netlify/functions/lib/extension-link.mjs`，内存存储，未连真实 Postgres）：来源限制、站点会话校验、完整流程、一次性 token、同一代码不能批准两次、取消、过期、错误输入；以及扩展客户端直连后端处理函数的端到端登录。
 - 扩展连接与同步（假 fetch + 内存存储）：后端缺失时报告阻塞、start → pending → 批准保存会话、拒绝非 antivergil.cc 的确认地址、无会话不发请求、首次同步合并、409 重试、401 清除会话、本地删除重放到云端。
 - 搜索：查询解析、`QMSS 5015 → QMSS GR5015` 置顶（模拟数据 + 真实 2027-Spring 数据）、前缀缩小精确匹配、相关课程分区、按标题 / 讲师 / 系别搜索、页面文本提取课程编号。
 - 计划：添加 / 去重 / 移除、100 条上限（与服务端一致）、学分（未知学分单独计数）、冲突规则（与网站一致，相邻不算冲突）、今日课程（1=周一…7=周日）、缺失课程保留并标注、同步合并算法。
@@ -129,7 +130,7 @@ Edge：
 
 ## 后续清单
 
-1. 后端：实现 `EXTENSION_ORIGINS` 白名单和 `/api/extension-auth`（start / approve / poll），网站 `login.html?extension=` 增加确认页。
+1. 上线：确定扩展 ID → 在 Netlify 设置 `EXTENSION_ORIGINS` → 部署后端（运行迁移）和网站（`/extension-link/`）→ 用真实账号端到端测一次。SQL 部分没有在真实 Postgres 上跑过。
 2. 扩展：连接流程和计划同步客户端已完成，后端上线后用真实账号端到端验证；之后加会话列表与撤销。
 3. Advisor（`/api/ai`）、Calendar（`?gcal` 状态）、会员（`?card`）。
 4. 如用户同意安装依赖：迁移到 WXT + React + TypeScript + Zod + Vitest（来源：npm registry）。当前纯 ES module + JSDoc 的结构可以平移。

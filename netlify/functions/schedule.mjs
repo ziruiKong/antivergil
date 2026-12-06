@@ -10,6 +10,8 @@ import { courseAlerts, isMailDeliveryConfigured } from "./lib/course-alerts.mjs"
 
 import { courseComments } from "./lib/course-comments.mjs";
 
+import { extensionOrigins } from "./lib/extension-link.mjs";
+
 const google = new OAuth2Client();
 const sessionLifetime = 30 * 24 * 60 * 60 * 1000;
 const termPattern = /^(?:oxford:)?\d{4}-(Spring|Summer|Fall|Winter)$/;
@@ -257,7 +259,8 @@ function cardSummary({ member, trial = false, peakPermanentPoints, cards }) {
 export default async function schedule(request) {
   const origin = request.headers.get("origin");
   const requestOrigin = new URL(request.url).origin;
-  const allowedOrigin = origin && [requestOrigin, "https://antivergil.cc"].includes(origin);
+  // The Vergil browser extension (EXTENSION_ORIGINS) signs in through /api/extension-auth and uses the same bearer sessions.
+  const allowedOrigin = origin && [requestOrigin, "https://antivergil.cc", ...extensionOrigins()].includes(origin);
   const headers = { "Cache-Control": "no-store", Vary: "Origin", "X-Antivergil-Calendar-Sync": "1", "X-Antivergil-Friends": "1", "X-Antivergil-Enrollment-Alerts": "1", "X-Antivergil-Community": "2", "X-Antivergil-Plaza": "1" };
   if (allowedOrigin) {
     headers["Access-Control-Allow-Origin"] = origin;
