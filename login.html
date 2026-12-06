@@ -8,7 +8,7 @@
   <script>if(/\/login\.html$/i.test(location.pathname))history.replaceState(null,"","/login/"+location.search);</script>
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-<link rel="stylesheet" href="login.css?v=legal-code-step-1" />
+<link rel="stylesheet" href="login.css?v=nameplate-5" />
 </head>
 <body>
   <main class="login-shell">
@@ -25,22 +25,13 @@
     <section class="login-main" aria-labelledby="login-title">
       <h1 class="visually-hidden" id="login-title">Sign in to Antivergil</h1>
 
-      <div class="login-marquee" aria-hidden="true">
-        <div class="login-marquee-track">
-          <span>Plan your semester</span>
-          <span>Plan your semester</span>
-        </div>
-      </div>
-
-      <figure class="login-visual">
-        <img src="assets/butler-library-night.jpg?v=20261124-butler-night-1" alt="Alma Mater facing Butler Library at dusk" />
-      </figure>
+      <figure class="login-typewriter" aria-hidden="true"></figure>
 
       <div class="login-panel" id="login-panel">
         <div class="login-auth">
           <div class="google-login-mount" id="google-login-mount"></div>
           <button class="google-login" id="google-login" type="button">
-            <span>Continue with Google</span>
+            <span>Google sign in</span>
           </button>
 
           <button class="email-register-link" id="show-email-register" type="button">Continue with email</button>
@@ -56,7 +47,6 @@
 
           <form id="code-form" class="email-form" hidden><p class="verification-notice">A six-digit code has been sent to<br><strong id="code-destination"></strong></p><div class="code-input-wrap"><div class="code-digit-display" aria-hidden="true"><span class="code-digit"></span><span class="code-digit"></span><span class="code-digit"></span><span class="code-digit"></span><span class="code-digit"></span><span class="code-digit"></span></div><input id="verification-code" aria-label="Six-digit verification code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></div><p id="verification-feedback" role="status" aria-live="polite"></p><div class="verification-actions"><button type="button" id="change-email">Switch account</button><button type="button" id="resend-code">Resend code</button></div></form>
           <p class="login-status" id="login-status" aria-live="polite" hidden></p>
-          <p class="login-legal" style="margin:14px 0 0;font-size:11px;line-height:1.5;opacity:.7">By continuing you agree to the <a href="/privacy/" style="color:inherit">Privacy Policy</a> and <a href="/guidelines/" style="color:inherit">Community Guidelines</a>.</p>
         </div>
         <section class="login-captcha" id="login-captcha" aria-label="Human verification" hidden>
           <div id="login-captcha-widget"></div>
@@ -72,5 +62,7 @@
   <script src="privacy.js?v=20261126-privacy-1"></script>
   <script src="verification-input.js?v=1"></script>
 <script src="login.js?v=google-basic-signin-2"></script>
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
+<script type="module" src="login-typewriter.js?v=3d-paper-4"></script>
 </body>
 </html>
