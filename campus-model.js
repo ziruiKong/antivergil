@@ -247,26 +247,16 @@
     return { lat, lon };
   }
 
-  /*
-   * Morningside's upper campus is a built platform. College Walk and South Field sit at street
-   * level; Low Plaza is one flight (about 3.4 m) up, and Low's terrace a second flight (4.2 m)
-   * above that. Only the two Low flights climb gradually; elsewhere each level ends in a
-   * retaining wall, and the platform stands above Broadway and Amsterdam on its edges.
-   */
-  const LOWER_FLIGHT = { west: -86, east: -2, south: 12, north: 22, rise: 3.4 };
-  const UPPER_FLIGHT = { west: -64, east: -23, south: 56, north: 72, rise: 4.2 };
-  const LOW_TERRACE_BREAKS = [12,21,22,56,71,72];
-
-  function terraceRise(east, north, flight) {
-    const onStairs = east > flight.west && east < flight.east;
-    const start = onStairs ? flight.south : flight.north - 1;
-    return clamp((north - start) / (flight.north - start), 0, 1) * flight.rise;
-  }
+  // College Walk and South Field sit at street level; Low Plaza rises one flight (3.4 m) and
+  // Low's terrace a second (4.2 m). The platform stands above Broadway and Amsterdam on its edges.
+  const LOW_TERRACE_BREAKS = [12,22,56,72];
 
   function campusElevation(lat,lng) {
     const [east,north] = campusMeters(lat,lng);
     if (east < -164.15 || east > 77.15 || north > 303.15) return 0;
-    return terraceRise(east, north, LOWER_FLIGHT) + terraceRise(east, north, UPPER_FLIGHT);
+    const lower = clamp((north-12)/10,0,1)*3.4;
+    const upper = clamp((north-56)/16,0,1)*4.2;
+    return lower + upper;
   }
 
   function campusArea(project, corners, elevation = 0) {
@@ -1451,7 +1441,7 @@
     }).join("");
   }
 
-  function lowLibraryTerrace(project, buildingRings = []) {
+  function lowLibraryTerrace(project) {
     const solid = (west,east,south,north,bottom,top,capColor="#ddd3c2") => {
       const outline = [[west,south],[east,south],[east,north],[west,north]];
       const vertex = ([x,y],z) => {
@@ -1521,34 +1511,9 @@
       ...solid(-62,-25,72,74,6.9,7.6),
       ...solid(-87,-84,12,22,0,3.4),
       ...solid(-4,-1,12,22,0,3.4),
-      // Retaining walls (with a low parapet) where each terrace level ends away from the stairs.
-      ...terraceWallSpans(buildingRings).flatMap(([west,east,line,bottom,top]) =>
-        solid(west,east,line-.5,line+.5,bottom,top+.75,"#d6cab6")),
     ];
   }
 
-  function terraceWallSpans(buildingRings) {
-    const spans = [];
-    const walls = [
-      [21.5, 0, LOWER_FLIGHT.rise, [[-164,LOWER_FLIGHT.west-1],[LOWER_FLIGHT.east+1,77]]],
-      [71.5, LOWER_FLIGHT.rise, LOWER_FLIGHT.rise + UPPER_FLIGHT.rise, [[-164,-78],[-10,77]]],
-    ];
-    for (const [line, bottom, top, ranges] of walls) {
-      for (const [from, to] of ranges) {
-        let start = null;
-        for (let east = from; east <= to; east += 1) {
-          const blocked = buildingRings.some((ring) => pointInPolygon(east, line, ring));
-          if (!blocked && start === null) start = east;
-          if ((blocked || east + 1 > to) && start !== null) {
-            const end = blocked ? east - 1 : east;
-            if (end - start >= 2) spans.push([start, end, line, bottom, top]);
-            start = null;
-          }
-        }
-      }
-    }
-    return spans;
-  }
 
   function campusTrees(project, buildings) {
     const positions = [
@@ -1994,7 +1959,7 @@
         model?.faces.forEach((face)=>{face.offset+=base;});
         return model;
       }).filter(Boolean),
-      {faces:lowLibraryTerrace(projectLevel, centralBuildings.filter(({center}) => isMainCampus(...center)).map(({building}) => building.poly.map(([lat,lon]) => campusMeters(lat,lon))))},
+      {faces:lowLibraryTerrace(projectLevel)},
       ...trees.map(({faces})=>({faces})),
       ...monuments,
       revsonPlaza(projectLevel),

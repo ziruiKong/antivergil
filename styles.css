@@ -10900,11 +10900,11 @@ body[data-view="calendar"] { overflow-y: auto; }
   fill: #f7f7f2;
   stroke: #4f4f49;
   stroke-width: .7;
-  opacity: .78;
+  opacity: 0; /* keyboard focus target only; the whole building highlights instead */
   cursor: pointer;
   vector-effect: non-scaling-stroke;
 }
-.campus-building-node.landmark { opacity: 1; stroke: var(--sa-brown); }
+.campus-building-node.landmark { stroke: var(--sa-brown); }
 .campus-course-cursor { --course-pin-color: #bb3151; pointer-events: none; }
 .campus-course-cursor.off-campus { --course-pin-color: #285d8b; }
 .course-cursor-pin,
