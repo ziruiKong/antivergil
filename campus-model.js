@@ -634,45 +634,90 @@
     return `<g aria-hidden="true" pointer-events="none">${detail.join("")}</g>`;
   }
 
-  // Uris tower: pale concrete. The long faces carry tall vertical fins with dark glass between
-  // them; the short end walls stay blank.
+  // Uris tower: pale concrete frame. Long faces carry tall fins with dark glass and a slim
+  // mullion between each pair; a solid band caps the glass. End walls are blank concrete.
   function urisWindowWall(project,a,b,height) {
     const length=geoDistanceMeters(...a,...b);
-    if(length<27) return "";
     const point=(x,z)=>project(a[0]+(b[0]-a[0])*x,a[1]+(b[1]-a[1])*x,z*height);
     const panel=(a,b,c,d,fill)=>`<polygon points="${pointsAttr([point(a,c),point(b,c),point(b,d),point(a,d)])}" fill="${fill}"/>`;
-    const left=.06, right=.94, low=.03, high=.94;
-    const parts=[panel(left,right,low,high,"#4f5b62")];
+    if(length<27) {
+      // End wall: a shadow line under the cap and faint form-work joints.
+      const parts=[panel(0,1,.925,.935,"#9fa39f")];
+      for(let joint=1;joint<4;joint+=1) parts.push(panel(0,1,joint*.23-.002,joint*.23+.002,"#bfc2be"));
+      return `<g aria-hidden="true" pointer-events="none">${parts.join("")}</g>`;
+    }
+    const left=.075, right=.925, low=.025, high=.9;
+    const parts=[panel(left,right,low,high,"#46525a"),panel(left,right,high,high+.012,"#8e9592")];
     const floors=9;
+    const fins=Math.round(length/2.6);
+    for(let index=0;index<fins;index+=1) {
+      const x=left+(right-left)*(index+.5)/fins;
+      parts.push(panel(x-.0018,x+.0018,low,high,"#6f7c82"));
+    }
     for(let floor=1;floor<floors;floor+=1) {
       const z=low+floor*(high-low)/floors;
-      parts.push(panel(left,right,z-.006,z+.006,"#7c878b"));
+      parts.push(panel(left,right,z-.005,z+.004,"#75828a"),panel(left,right,z+.004,z+.008,"#5a676f"));
     }
-    const fins=Math.round(length/2.6);
     for(let index=0;index<=fins;index+=1) {
       const x=left+(right-left)*index/fins;
-      parts.push(panel(x-.007,x+.007,low,high,"#d3d5d1"),panel(x+.004,x+.009,low,high,"#a9adaa"));
+      parts.push(panel(x-.0065,x+.004,low,high,"#d6d8d4"),panel(x+.004,x+.0085,low,high,"#a6aaa7"));
     }
+    parts.push(panel(left-.006,left,low,high,"#9fa39f"),panel(right,right+.006,low,high,"#e0e1dd"));
     return `<g aria-hidden="true" pointer-events="none">${parts.join("")}</g>`;
   }
 
-  // Uris base: pale stone with punched windows; long walls get a central glazed entrance bay.
+  // Uris base, pale stone. The long west wing has continuous ribbon windows; other walls have
+  // punched windows with deep reveals, and long fronts a tall glazed entrance bay.
   function urisBaseWall(project,a,b,height) {
     const length=geoDistanceMeters(...a,...b);
     if(length<6) return "";
     const point=(x,z)=>project(a[0]+(b[0]-a[0])*x,a[1]+(b[1]-a[1])*x,z*height);
     const panel=(a,b,c,d,fill)=>`<polygon points="${pointsAttr([point(a,c),point(b,c),point(b,d),point(a,d)])}" fill="${fill}"/>`;
-    const parts=[panel(0,1,.93,1,"#b9bbb7")];
-    const bays=Math.max(2,Math.round(length/3.6));
+    const [ae]=campusMeters(...a), [be]=campusMeters(...b);
+    const parts=[panel(0,1,.93,.95,"#a4a7a3"),panel(0,1,.95,1,"#d9dbd7"),panel(0,1,0,.045,"#9b9e9a")];
+    if(Math.abs(ae-be)<1.5 && length>30) {
+      for(let floor=0;floor<3;floor+=1) {
+        const low=.14+floor*.26;
+        parts.push(panel(.04,.96,low,low+.14,"#55616a"),panel(.04,.96,low+.14,low+.155,"#eeefeb"));
+        const mullions=Math.round(length/1.6);
+        for(let index=1;index<mullions;index+=1) {
+          const x=.04+.92*index/mullions;
+          parts.push(panel(x-.0022,x+.0022,low,low+.14,"#b9bdba"));
+        }
+      }
+      return `<g aria-hidden="true" pointer-events="none">${parts.join("")}</g>`;
+    }
+    const entrance=length>30;
+    const bays=Math.max(2,Math.round(length/3.4));
     for(let floor=0;floor<3;floor+=1) {
-      const low=.12+floor*.27;
+      const low=.13+floor*.27;
       for(let bay=0;bay<bays;bay+=1) {
-        const mid=(bay+.5)/bays, half=.17/bays;
-        parts.push(panel(mid-half,mid+half,low,low+.15,"#58636a"));
+        const mid=(bay+.5)/bays, half=.15/bays;
+        if(entrance && Math.abs(mid-.5)<.07) continue;
+        parts.push(panel(mid-half,mid+half,low,low+.15,"#56616a"),
+          panel(mid-half,mid-half*.7,low,low+.15,"#8e938f"),
+          panel(mid-half*1.1,mid+half*1.1,low-.012,low,"#eceeea"));
       }
     }
-    if(length>30) parts.push(panel(.46,.54,.05,.85,"#4d585f"));
+    if(entrance) {
+      parts.push(panel(.445,.555,.04,.86,"#46525a"));
+      for(let index=1;index<6;index+=1) parts.push(panel(.445+.11*index/6-.002,.445+.11*index/6+.002,.04,.86,"#b9bdba"));
+      for(let row=1;row<8;row+=1) parts.push(panel(.445,.555,.04+row*.1-.003,.04+row*.1+.003,"#8d9692"));
+    }
     return `<g aria-hidden="true" pointer-events="none">${parts.join("")}</g>`;
+  }
+
+  // Low glass pyramid on the Uris base roof.
+  function urisSkylight(project,east,north,half,z) {
+    const corner=(x,y)=>{const {lat,lon}=campusOffset(east+x,north+y);return [...project(lat,lon,z),z];};
+    const apexGeo=campusOffset(east,north);
+    const apex=[...project(apexGeo.lat,apexGeo.lon,z+1.4),z+1.4];
+    const ring=[corner(-half,-half),corner(half,-half),corner(half,half),corner(-half,half)];
+    return ring.map((point,index)=>{
+      const next=ring[(index+1)%4];
+      const fill=index===0?"#8fa6ad":index===1?"#b4c6ca":"#7b9097";
+      return surface([point,next,apex],`<polygon points="${pointsAttr([point,next,apex])}" fill="${fill}" stroke="#5d6e72" stroke-width=".3"/>`);
+    });
   }
 
   // Rooftop screen of vertical louvres around Uris's mechanical floor.
@@ -753,7 +798,7 @@
         ? northwestFacade(facadeProject,ring[index],ring[next],wallHeight)
         : className.includes("uris-tower")
         ? urisWindowWall(facadeProject,ring[index],ring[next],wallHeight)
-        : className.includes("uris-cooling") ? ""
+        : /uris-(cooling|fan|bulkhead)/.test(className) ? ""
         : className.includes("uris-equipment") ? urisLouvres(facadeProject,ring[index],ring[next],wallHeight)
         : className.includes(" uris") ? urisBaseWall(facadeProject,ring[index],ring[next],wallHeight)
         : plinth ? ""
@@ -1024,10 +1069,16 @@
         ...extrudePrism(project,{...building,levels:4},center,base,shell,landmark,false),
         ...extrudePrism(project,box(-71,187,-15,209),center,towerTop,shell+" uris-tower",landmark,false,base),
         ...extrudePrism(project,box(-67,192,-19,206),center,screenTop,shell+" uris-equipment",landmark,false,towerTop),
-        // Round cooling towers standing inside the louvred screen.
-        ...[-60,-52,-41,-33,-25].flatMap((x)=>extrudePrism(
-          project,{poly:campusOctagon(x,199,2.5)},center,height,shell+" uris-cooling",landmark,false,screenTop-.6,
-        )),
+        // Cooling towers inside the louvred screen: a cased box with a round fan shroud on top.
+        ...[-60,-52.5,-40.5,-33,-25].flatMap((x)=>[
+          ...extrudePrism(project,box(x-3.3,195.6,x+3.3,202.4),center,height-1.1,shell+" uris-cooling",landmark,false,screenTop-.8),
+          ...extrudePrism(project,{poly:campusOctagon(x,199,2.6)},center,height,shell+" uris-fan",landmark,false,height-1.1),
+        ]),
+        // Base roof: stair bulkheads and a pyramid skylight, as on the real deck.
+        ...extrudePrism(project,box(-62,175,-56,180.5),center,base+2.6,shell+" uris-bulkhead",landmark,false,base),
+        ...extrudePrism(project,box(-27,174.5,-21,179.5),center,base+2.2,shell+" uris-bulkhead",landmark,false,base),
+        ...extrudePrism(project,box(-16,211,-11,216),center,base+2.4,shell+" uris-bulkhead",landmark,false,base),
+        ...urisSkylight(project,-41,180,2.2,base),
       ];
     } else if (building.id === LOW_LIBRARY_ID) {
       // Greek-cross hall, a chamfered attic over the crossing, then a low drum under the saucer dome.
@@ -1907,7 +1958,13 @@
         .campus-block.uris-equipment.campus-block-roof { fill:#7d7b75; }
         .campus-block.uris-cooling.campus-block-side-a { fill:#9a9c98; stroke:#6c6f6b; stroke-width:.35; }
         .campus-block.uris-cooling.campus-block-side-b { fill:#b4b6b1; stroke:#6c6f6b; stroke-width:.35; }
-        .campus-block.uris-cooling.campus-block-roof { fill:#5e625f; stroke:#a3a6a1; stroke-width:.5; }
+        .campus-block.uris-cooling.campus-block-roof { fill:#8d908c; stroke:#6c6f6b; stroke-width:.35; }
+        .campus-block.uris-fan.campus-block-side-a { fill:#a9aca8; stroke:#717470; stroke-width:.3; }
+        .campus-block.uris-fan.campus-block-side-b { fill:#c3c5c1; stroke:#717470; stroke-width:.3; }
+        .campus-block.uris-fan.campus-block-roof { fill:#4f5350; stroke:#b4b7b2; stroke-width:.45; }
+        .campus-block.uris-bulkhead.campus-block-side-a { fill:#a9aca8; stroke:#7b7e7a; stroke-width:.35; }
+        .campus-block.uris-bulkhead.campus-block-side-b { fill:#c6c8c4; stroke:#7b7e7a; stroke-width:.35; }
+        .campus-block.uris-bulkhead.campus-block-roof { fill:#6f6d68; }
       </style>
       <filter id="campus-model-shadow" x="-20%" y="-30%" width="150%" height="170%">
         <feDropShadow dx="0" dy="13" stdDeviation="12" flood-color="#222" flood-opacity=".10"/>
