@@ -11695,106 +11695,44 @@ function pointEventLabel(reason) {
   })[reason] || "Point adjustment";
 }
 
-function pointsPageMarkup({
-  events = [],
-  leaderboard = [],
-  permanentPoints = null,
-  membershipPoints = null,
-  dailyPlazaPoints = 0,
-  dailyPlazaCap = 5,
-  restriction = null,
-  error = "",
-  loading = false,
-  synced = !loading && !error,
-}) {
-  const permanent = Number.isFinite(permanentPoints) ? permanentPoints : "—";
-  const membership = Number.isFinite(membershipPoints) ? membershipPoints : "—";
-  const plazaToday = Math.max(0, Number(dailyPlazaPoints) || 0);
-  const plazaCap = Math.max(1, Number(dailyPlazaCap) || 5);
+// The kiosk's Points history screen: balances, today's Plaza points and recent activity.
+function atmHistoryMarkup(points) {
+  if (!points) return `<section class="atm-os-step is-history">
+    <div class="atm-os-prompt"><h1>Points history</h1><p>Loading your activity…</p></div>
+  </section>`;
+  const num = (value) => Math.max(0, Number(value) || 0).toLocaleString("en-US");
+  const plazaToday = Math.max(0, Number(points.dailyPlazaPoints) || 0);
+  const plazaCap = Math.max(1, Number(points.dailyPlazaCap) || 5);
+  const restriction = points.restriction;
   const restrictionUntil = restriction
     ? [restriction.uploadsMutedUntil, restriction.communityMutedUntil, restriction.pointsMutedUntil]
-      .filter(Boolean)
-      .map((value) => new Date(value).getTime())
+      .map((value) => new Date(value || 0).getTime())
       .filter((value) => Number.isFinite(value) && value > Date.now())
       .sort((a, b) => b - a)[0]
     : 0;
-  const restrictionLabel = restrictionUntil
-    ? new Date(restrictionUntil).toLocaleString("en-US", {
-        timeZone: "America/New_York",
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : "";
+  const events = Array.isArray(points.events) ? points.events : [];
   const rows = events.map((event) => {
     const delta = Number(event.delta) || 0;
     const date = new Date(event.createdAt);
-    const when = Number.isNaN(date.getTime())
-      ? "Unknown time"
-      : date.toLocaleString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
-          timeZone: "America/New_York",
-        });
-    const eventDetail = ["points_purchase", "points_subscription", "points_refund"].includes(event.reason)
-      ? "Secure checkout"
-      : event.course || "Course materials";
-    return `<li class="point-event ${delta < 0 ? "is-negative" : "is-positive"}">
-      <span class="point-event-mark" aria-hidden="true">${delta < 0 ? "−" : "+"}</span>
-      <span class="point-event-copy"><b>${esc(pointEventLabel(event.reason))}</b><span>${esc(eventDetail)}</span></span>
-      <span class="point-event-meta"><b>${delta > 0 ? "+" : ""}${delta}</b><time datetime="${esc(event.createdAt || "")}">${esc(when)}</time></span>
+    const when = Number.isNaN(date.getTime()) ? "" : date.toLocaleString("en-US", {
+      month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York",
+    });
+    const detail = ["points_purchase", "points_subscription", "points_refund"].includes(event.reason)
+      ? "Secure checkout" : event.course || "Course materials";
+    return `<li class="${delta < 0 ? "is-negative" : "is-positive"}">
+      <span><b>${esc(pointEventLabel(event.reason))}</b><small>${esc(detail)}${when ? ` · ${esc(when)}` : ""}</small></span>
+      <strong>${delta > 0 ? "+" : ""}${delta.toLocaleString("en-US")}</strong>
     </li>`;
   }).join("");
-  const leaderboardRows = leaderboard.map((person, index) => {
-    const personLifetime = Math.max(0, Number(person.lifetimePoints) || 0);
-    const personLevel = pointLevel(personLifetime);
-    return `<li class="point-rank ${person.mine ? "is-mine" : ""}">
-      <span class="point-rank-number">${String(index + 1).padStart(2, "0")}</span>
-      <span class="point-rank-copy"><b>${esc(person.name || "Student")}</b><small>Lv. ${personLevel.level} · ${esc(personLevel.label)}</small></span>
-      <span class="point-rank-score"><strong>${personLifetime}</strong><small>Lifetime</small></span>
-    </li>`;
-  }).join("");
-  return `<section class="points-workspace">
-    <header class="points-hero">
-      <div class="points-heading"><h1>Points</h1></div>
-      <a class="points-add-link" href="/points/add/">Add points</a>
-    </header>
-    <div class="points-summary points-balance-only">
-      <div class="points-balance-stat" aria-label="${permanent} permanent points">
-        <span>Permanent points</span><b>${permanent}</b>
-      </div>
-      <div class="points-balance-stat" aria-label="${membership} membership points">
-        <span>Membership points</span><b>${membership}</b>
-      </div>
-    </div>
-    <div class="points-policy-row">
-      <span>Plaza points today <b>${plazaToday} / ${plazaCap}</b>${plazaToday >= plazaCap ? " · Daily cap reached" : ""}</span>
-      ${restrictionLabel ? `<span class="points-policy-warning"><b>Account limited</b> Uploads and community posting are paused until ${esc(restrictionLabel)}. Point earning resumes tomorrow.</span>` : ""}
-    </div>
-    <div class="points-content">
-      <section class="points-activity">
-        <header>
-          <h2>Point history</h2>
-          <div class="points-activity-head-actions">
-            ${synced ? '<span class="points-synced">Synced</span>' : ""}
-            ${events.length > 6 ? '<button class="points-history-toggle" type="button" data-points-history-toggle aria-expanded="false">Show all</button>' : ""}
-          </div>
-        </header>
-        ${loading ? '<div class="points-loading"><i></i><i></i><i></i></div>' : error
-          ? `<div class="points-empty"><b>Point history could not be loaded.</b><span>${esc(error)}</span><button type="button" data-points-retry>Try again</button></div>`
-          : rows
-            ? `<ol class="point-events">${rows}</ol>`
-            : '<div class="points-empty"><b>No point activity yet.</b><span>Upload a course PDF or contribute to Plaza to earn your first point.</span></div>'}
-      </section>
-      <aside class="points-leaderboard" aria-labelledby="points-leaderboard-title">
-        <header><h2 id="points-leaderboard-title">Lifetime leaderboard</h2><p>Ranked by lifetime earned points. Spending points does not lower rank or level.</p></header>
-        ${leaderboardRows ? `<ol class="point-rankings">${leaderboardRows}</ol>` : '<p class="points-rank-empty">The leaderboard appears after the first contribution.</p>'}
-      </aside>
-    </div>
+  return `<section class="atm-os-step is-history">
+    <div class="atm-os-prompt"><h1>Points history</h1><p>Plaza points today <b>${plazaToday} / ${plazaCap}</b>${plazaToday >= plazaCap ? " · Daily cap reached" : ""}</p></div>
+    <dl class="atm-os-summary atm-history-balances">
+      <div><dt>Permanent points</dt><dd>${num(points.permanentPoints)}</dd></div>
+      <div><dt>Membership points</dt><dd>${num(points.membershipPoints)}</dd></div>
+    </dl>
+    ${restrictionUntil ? `<p class="atm-message">Account limited until ${esc(new Date(restrictionUntil).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}. Uploads and community posting are paused.</p>` : ""}
+    ${rows ? `<ol class="atm-history-list">${rows}</ol>`
+      : '<p class="atm-history-empty"><b>No point activity yet.</b>Upload a course PDF or contribute to Plaza to earn your first point.</p>'}
   </section>`;
 }
 
@@ -11886,7 +11824,7 @@ function rechargeServicesMarkup(card, { activeMember = false, greeting = "", fir
   const services = [
     card ? option("cards", "Member cards", card.needsClaim ? `${MEMBER_CARD_TIERS[card.eligibleTier].name} card ready to claim` : `${activeName} card in use`) : "",
     option("add", "Add points", `<span class="atm-when-out">Insert your card to top up</span><span class="atm-when-in">Top up your balance</span>`),
-    option("history", "Points history", "Balance, activity and leaderboard"),
+    option("history", "Points history", "Balances and recent activity"),
     option("membership", "Membership", activeMember ? "Supporter plan active" : "Supporter plan and benefits"),
   ].join("");
   const peak = Math.max(0, Number(card?.peakPermanentPoints) || 0);
@@ -12043,7 +11981,7 @@ function rechargeReceiptMarkup({ events = [], balance = null, billing = null, ca
   </div>`;
 }
 
-function rechargePageMarkup({ billing = null, billingError = "", checkoutStatus = "", subscription = null, balance = null, card = null, preview = false, upgradeLater = false } = {}) {
+function rechargePageMarkup({ billing = null, billingError = "", checkoutStatus = "", subscription = null, balance = null, points = null, card = null, preview = false, upgradeLater = false } = {}) {
   const packs = billing?.packs || [];
   const activeCard = card?.activeTier ? { tier: card.activeTier, ...card.cards[card.activeTier] } : null;
   const offerClaim = Boolean(card?.needsClaim && (!activeCard || !upgradeLater));
@@ -12129,6 +12067,7 @@ function rechargePageMarkup({ billing = null, billingError = "", checkoutStatus 
                 </dl>
               </section>
               ${rechargeServicesMarkup(card, { activeMember, greeting, firstName: activeCard ? firstName : "", balance })}
+              ${atmHistoryMarkup(points)}
               <section class="atm-os-step is-ejecting" role="alert">
                 <i class="atm-take-card" aria-hidden="true"><b></b><span></span></i>
                 <h1>Please take your card</h1>
@@ -12167,79 +12106,11 @@ function rechargePageMarkup({ billing = null, billingError = "", checkoutStatus 
   </section>`;
 }
 
-async function renderPointsPage() {
-  const host = $("#points-page");
-  if (!host) return;
-  if (!authUser) {
-    redirectToLogin("/points/");
-    return;
-  }
-  host.onclick = (event) => {
-    const toggle = event.target.closest("[data-points-history-toggle]");
-    if (toggle) {
-      const activity = host.querySelector(".points-activity");
-      const expanded = activity?.classList.toggle("is-history-expanded") || false;
-      toggle.setAttribute("aria-expanded", String(expanded));
-      toggle.textContent = expanded ? "Show less" : "Show all";
-      return;
-    }
-    if (event.target.closest("[data-points-retry]")) renderPointsPage();
-  };
-  const cloud = window.AntivergilScheduleCloud;
-  const cachedTotal = Math.max(0, Number(window.CampusSocial?.getPoints?.()) || 0);
-  const checkoutParams = new URLSearchParams(location.search);
-  const checkoutStatus = ["success", "cancelled"].includes(checkoutParams.get("checkout"))
-    ? checkoutParams.get("checkout")
-    : "";
-  if (checkoutStatus) {
-    checkoutParams.delete("checkout");
-    checkoutParams.delete("session_id");
-    const query = checkoutParams.toString();
-    history.replaceState(history.state, "", `${location.pathname}${query ? `?${query}` : ""}`);
-    if (checkoutStatus === "success") {
-      toast("Payment received. Your points will update after confirmation.");
-      window.setTimeout(() => {
-        if ((document.body.dataset.view || "") === "points") renderPointsPage();
-      }, 1600);
-    } else {
-      toast("Checkout cancelled. No charge was made.");
-    }
-  }
-  host.innerHTML = pointsPageMarkup({ total: cachedTotal, loading: true });
-  if (!cloud?.enabled || !cloud.points) {
-    host.innerHTML = pointsPageMarkup({
-      total: cachedTotal,
-      synced: false,
-      error: "Point history requires a connected cloud account.",
-      checkoutStatus,
-    });
-    return;
-  }
-  try {
-    const result = await cloud.points(authUser);
-    host.innerHTML = pointsPageMarkup({
-      total: Math.max(0, Number(result.points) || 0),
-      lifetimePoints: Math.max(0, Number(result.lifetimePoints) || 0),
-      permanentPoints: Math.max(0, Number(result.permanentPoints) || 0),
-      membershipPoints: Math.max(0, Number(result.membershipPoints) || 0),
-      dailyPlazaPoints: Math.max(0, Number(result.dailyPlazaPoints) || 0),
-      dailyPlazaCap: Math.max(1, Number(result.dailyPlazaCap) || 5),
-      restriction: result.restriction || null,
-      eventCount: Number(result.eventCount) || 0,
-      spentPoints: Number(result.spentPoints) || 0,
-      events: Array.isArray(result.events) ? result.events : [],
-      leaderboard: Array.isArray(result.leaderboard) ? result.leaderboard : [],
-      checkoutStatus,
-      subscription: result.subscription || null,
-    });
-  } catch (error) {
-    host.innerHTML = pointsPageMarkup({
-      total: cachedTotal,
-      synced: false,
-      error: error.message || "Try again in a moment.",
-      checkoutStatus,
-    });
-  }
+// The Points page now lives in the kiosk: send /points/ there with the history screen open.
+function renderPointsPage() {
+  const params = new URLSearchParams(location.search);
+  params.set("history", "1");
+  location.replace(`/points/add/?${params}`);
 }
 
 async function renderRechargePage() {
@@ -12252,11 +12123,14 @@ async function renderRechargePage() {
   const cloud = window.AntivergilScheduleCloud;
   const params = new URLSearchParams(location.search);
   const checkoutStatus = params.get("checkout") === "cancelled" ? "cancelled" : "";
-  if (checkoutStatus) {
-    params.delete("checkout");
+  const checkoutSuccess = params.get("checkout") === "success";
+  const openHistory = params.has("history");
+  if (checkoutStatus || checkoutSuccess || openHistory) {
+    ["checkout", "session_id", "history"].forEach((key) => params.delete(key));
     const query = params.toString();
     history.replaceState(history.state, "", `${location.pathname}${query ? `?${query}` : ""}`);
-    toast("Checkout cancelled. No charge was made.");
+    if (checkoutStatus) toast("Checkout cancelled. No charge was made.");
+    if (checkoutSuccess) toast("Payment received. Your points will update after confirmation.");
   }
   // Everything the kiosk shows; paint() redraws it after a claim or a preview change.
   const view = { checkoutStatus, preview: Boolean(cloud?.preview), billing: null, billingError: "", balance: null, subscription: null, card: null };
@@ -12268,7 +12142,7 @@ async function renderRechargePage() {
     try { upgradeLater = Boolean(view.card && sessionStorage.getItem(laterKey(view.card.eligibleTier))); } catch {}
     const wasOut = Boolean(host.querySelector(".av-atm.card-out"));
     const session = keepSession
-      ? ["is-active", "is-inserted", "is-contactless", "is-services", "is-cards-view"].filter((name) => host.querySelector(`.av-atm.${name}`))
+      ? ["is-active", "is-inserted", "is-contactless", "is-services", "is-cards-view", "is-history-view"].filter((name) => host.querySelector(`.av-atm.${name}`))
       : [];
     host.innerHTML = rechargePageMarkup({ ...view, upgradeLater });
     if (session.length) host.querySelector(".av-atm")?.classList.add(...session);
@@ -12773,7 +12647,7 @@ async function renderRechargePage() {
     const terminal = host.querySelector(".av-atm");
     if (!terminal || terminal.classList.contains("is-processing") || terminal.classList.contains("is-inserting")) return;
     if (terminal.classList.contains("is-contactless")) {
-      terminal.classList.remove("is-active", "is-inserted", "is-contactless", "is-confirming", "is-services", "is-cards-view");
+      terminal.classList.remove("is-active", "is-inserted", "is-contactless", "is-confirming", "is-services", "is-cards-view", "is-history-view");
       toast("Session ended.");
       return;
     }
@@ -12784,7 +12658,7 @@ async function renderRechargePage() {
     if (terminal.classList.contains("is-inserted")) {
       // End the session: the card comes back out of the slit and the screen asks the
       // user to take it, then returns to welcome once it is taken or after a few seconds.
-      terminal.classList.remove("is-inserted", "is-confirming", "is-services", "is-cards-view");
+      terminal.classList.remove("is-inserted", "is-confirming", "is-services", "is-cards-view", "is-history-view");
       terminal.classList.add("is-active", "is-ejecting", "is-dispensing");
       window.clearTimeout(ejectTimer);
       // Once it has slid out of the slit, the card is handed back on its own.
@@ -12795,7 +12669,7 @@ async function renderRechargePage() {
       return;
     }
     if (terminal.classList.contains("is-active")) {
-      terminal.classList.remove("is-active", "is-services", "is-cards-view", "is-confirming");
+      terminal.classList.remove("is-active", "is-services", "is-cards-view", "is-history-view", "is-confirming");
     }
     // Card resting in the slot: hand it back.
     handOut();
@@ -12841,6 +12715,7 @@ async function renderRechargePage() {
         if (points) {
           view.balance = points.points ?? view.balance;
           view.events = points.events || view.events;
+          view.points = points;
         }
         paint({ keepSession: true });
         toast(`Your ${name} card is ready. ${price} points were spent.`);
@@ -12902,6 +12777,7 @@ async function renderRechargePage() {
         const result = await cloud.previewAction(previewAction.dataset.previewAction);
         view.balance = result.points?.points ?? view.balance;
         view.events = result.points?.events || view.events;
+        view.points = result.points || view.points;
         view.subscription = result.points?.subscription || null;
         view.card = result.card || view.card;
         if (previewAction.dataset.previewAction === "reset") {
@@ -12933,7 +12809,11 @@ async function renderRechargePage() {
         terminal?.classList.add("is-cards-view");
         return;
       }
-      if (choice === "history") { location.assign("/points/"); return; }
+      if (choice === "history") {
+        terminal?.classList.add("is-history-view");
+        terminal?.querySelector(".atm-os-step.is-history")?.scrollTo?.(0, 0);
+        return;
+      }
       if (choice === "membership") {
         if (!view.subscription || view.subscription.source === "promo" || !cloud?.billing) {
           location.assign("/membership/");
@@ -12949,11 +12829,11 @@ async function renderRechargePage() {
         return;
       }
       if (terminal?.classList.contains("is-inserted")) {
-        terminal.classList.remove("is-services", "is-cards-view");
+        terminal.classList.remove("is-services", "is-cards-view", "is-history-view");
         terminal.querySelector('[data-select-pack][aria-pressed="true"]')?.focus();
         return;
       }
-      terminal?.classList.remove("is-active", "is-services", "is-cards-view");
+      terminal?.classList.remove("is-active", "is-services", "is-cards-view", "is-history-view");
       window.setTimeout(() => cardPort()?.click(), 260);
       return;
     }
@@ -12993,7 +12873,7 @@ async function renderRechargePage() {
         ejectCard();
         return;
       }
-      terminal?.classList.remove("is-active", "is-confirming", "is-processing", "is-services", "is-cards-view");
+      terminal?.classList.remove("is-active", "is-confirming", "is-processing", "is-services", "is-cards-view", "is-history-view");
       terminal?.querySelector("[data-atm-open]")?.focus();
       return;
     }
@@ -13043,8 +12923,8 @@ async function renderRechargePage() {
     }
     if (event.target.closest("[data-atm-back]")) {
       const terminal = host.querySelector(".av-atm");
-      if (terminal?.classList.contains("is-cards-view")) {
-        terminal.classList.remove("is-cards-view");
+      if (terminal?.classList.contains("is-cards-view") || terminal?.classList.contains("is-history-view")) {
+        terminal.classList.remove("is-cards-view", "is-history-view");
         return;
       }
       if (terminal?.classList.contains("is-inserted") && !terminal.classList.contains("is-confirming")) {
@@ -13104,6 +12984,8 @@ async function renderRechargePage() {
     }
   };
   paint();
+  // Links to the old Points page arrive with the history screen open.
+  if (openHistory) host.querySelector(".av-atm")?.classList.add("is-active", "is-services", "is-history-view");
   if (!cloud?.enabled || !cloud.billing) {
     view.billing = { configured: false, packs: [] };
     view.billingError = "Points checkout requires the connected cloud account.";
@@ -13118,6 +13000,7 @@ async function renderRechargePage() {
   if (pointsResult.status === "fulfilled") {
     view.balance = pointsResult.value?.points ?? null;
     view.events = pointsResult.value?.events || [];
+    view.points = pointsResult.value || null;
     view.subscription = pointsResult.value?.subscription || null;
   }
   // Without a card service (an older backend), the kiosk works as it did before cards.
@@ -13128,7 +13011,17 @@ async function renderRechargePage() {
     view.billing = { configured: false, packs: [] };
     view.billingError = billingResult.reason?.message || "Points checkout is temporarily unavailable.";
   }
-  paint();
+  paint({ keepSession: true });
+  if (checkoutSuccess) {
+    window.setTimeout(async () => {
+      const points = await cloud.points?.(authUser).catch(() => null);
+      if (!points) return;
+      view.balance = points.points ?? view.balance;
+      view.events = points.events || view.events;
+      view.points = points;
+      paint({ keepSession: true });
+    }, 1600);
+  }
 }
 
 const GOOGLE_CALENDAR_SCOPE = window.COLUMBIA_AUTH?.googleCalendarScope || "https://www.googleapis.com/auth/calendar.events";
@@ -14336,7 +14229,6 @@ async function init() {
     if (document.hidden || !authUser?.sub || Date.now() - lastBalanceCheck < 1500) return;
     lastBalanceCheck = Date.now();
     refreshProfilePoints();
-    if (document.body.dataset.view === "points") renderPointsPage();
   };
   window.addEventListener("focus", refreshVisibleBalance);
   window.addEventListener("online", refreshVisibleBalance);

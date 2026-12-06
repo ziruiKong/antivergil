@@ -2953,3 +2953,42 @@ body.auth-authenticated[data-view="recharge"] .recharge-page {
   width: 100%;
   max-width: none;
 }
+
+/* ---------- Points history screen ---------- */
+.av-atm.is-services.is-history-view .atm-os-step.is-services { display: none; }
+.av-atm.is-services.is-history-view .atm-os-step.is-history {
+  display: grid;
+  animation: atm-os-in .22s ease both;
+}
+.atm-os-step.is-history {
+  display: none;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  align-content: start;
+  gap: clamp(8px, 2.4cqh, 18px);
+  padding: clamp(10px, 4cqh, 30px) 6cqw clamp(8px, 2cqh, 16px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.atm-history-balances { width: 100%; max-width: 640px; }
+.atm-history-balances dd { font-size: clamp(16px, 3.6cqmin, 26px); font-variant-numeric: tabular-nums; }
+.atm-history-list {
+  width: 100%; max-width: 640px; margin: 0 auto; padding: 0; list-style: none;
+  border-top: 1px solid var(--os-line, rgba(255, 255, 255, .14));
+}
+.atm-history-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: clamp(7px, 1.8cqh, 12px) 4px;
+  border-bottom: 1px solid var(--os-line, rgba(255, 255, 255, .1));
+}
+.atm-history-list span { display: grid; gap: 2px; min-width: 0; }
+.atm-history-list b { color: var(--os-text, #fff); font-weight: 500; font-size: clamp(12px, 2.6cqmin, 16px); }
+.atm-history-list small { color: var(--os-soft, #a9c4ea); font-size: clamp(10px, 2cqmin, 12.5px); }
+.atm-history-list strong { flex: none; font-variant-numeric: tabular-nums; font-size: clamp(13px, 2.8cqmin, 18px); color: #9fe3b5; }
+.atm-history-list .is-negative strong { color: #ffb4a8; }
+.atm-history-empty {
+  display: grid; gap: 4px; justify-items: center; margin: clamp(10px, 4cqh, 30px) 0 0;
+  color: var(--os-soft, #a9c4ea); font-size: clamp(11px, 2.2cqmin, 14px); text-align: center;
+}
+.atm-history-empty b { color: var(--os-text, #fff); font-weight: 500; }
+.av-atm.is-history-view .atm-os-key.is-cancel { display: none !important; }
+.av-atm.is-history-view .atm-os-key.is-back { display: inline-block; }

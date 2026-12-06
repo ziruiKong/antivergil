@@ -3087,7 +3087,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         <div class="av-ai-official-balance">
           <div><span>Available</span><b>${Number(official.points).toLocaleString()}</b><small>points</small></div>
           <div><span>Per message</span><b>${Number(official.costPoints)}</b><small>point</small></div>
-          <a href="/points/">Points activity</a>
+          <a href="/points/add/?history=1">Points history</a>
         </div>
         ${!sessionToken()
           ? '<p class="av-ai-official-warning">Sign in to use Official AI.</p>'
