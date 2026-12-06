@@ -1,0 +1,245 @@
+/* Browse intro: a spotlight walk over a real ticket, flat ink-on-paper captions. */
+.browse-tour {
+  --bt-ink: #242422;
+  --bt-paper: #f6f6f2;
+  --bt-soft: #8a8a82;
+  --bt-ease: cubic-bezier(.22, 1, .36, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  pointer-events: none;
+  animation: bt-in .35s ease both;
+}
+.browse-tour.is-leaving { animation: bt-out .3s ease both; }
+@keyframes bt-in { from { opacity: 0; } }
+@keyframes bt-out { to { opacity: 0; } }
+
+/* Blocks the page while the tour runs; lets go during the drag so the validator shows through. */
+.bt-shield { position: absolute; inset: 0; pointer-events: auto; }
+.browse-tour.is-dragging .bt-shield { pointer-events: none; }
+
+.bt-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 6px;
+  box-shadow: 0 0 0 200vmax rgba(243, 243, 240, .84), 0 0 0 1.5px var(--bt-ink);
+  transition: transform .55s var(--bt-ease), width .55s var(--bt-ease), height .55s var(--bt-ease), opacity .35s ease;
+}
+.browse-tour.is-dragging .bt-spot,
+.browse-tour.is-done .bt-spot { opacity: 0; }
+
+.bt-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(340px, calc(100vw - 32px));
+  padding: 18px 20px 16px;
+  border-radius: 4px;
+  background: var(--bt-ink);
+  color: var(--bt-paper);
+  pointer-events: auto;
+  transition: transform .55s var(--bt-ease);
+  font-family: "Helvetica Neue", Arial, sans-serif;
+}
+.bt-tip.is-swap .bt-title,
+.bt-tip.is-swap .bt-body { animation: bt-rise .55s var(--bt-ease) both; }
+.bt-tip.is-swap .bt-body { animation-delay: .06s; }
+@keyframes bt-rise { from { opacity: 0; transform: translateY(6px); } }
+
+.bt-tip-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.bt-count { color: var(--bt-soft); font: 500 11px/1 "DM Mono", ui-monospace, monospace; letter-spacing: .08em; white-space: nowrap; }
+.bt-bar { position: relative; flex: 1; height: 1.5px; overflow: hidden; background: rgba(246, 246, 242, .18); }
+.bt-bar i { position: absolute; inset: 0; background: var(--bt-paper); transform: scaleX(0); transform-origin: left; animation: bt-bar linear forwards; }
+.browse-tour.is-done .bt-bar i { animation: none; transform: none; }
+@keyframes bt-bar { to { transform: none; } }
+
+.bt-title { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.1; letter-spacing: -.035em; }
+.bt-body { margin: 8px 0 0; color: rgba(246, 246, 242, .72); font-size: 13.5px; line-height: 1.45; }
+
+.bt-controls, .bt-end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.bt-end { display: none; }
+.browse-tour.is-done .bt-controls { display: none; }
+.browse-tour.is-done .bt-end { display: flex; }
+.browse-tour.is-dragging .bt-controls { visibility: hidden; }
+.bt-tip button {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid rgba(246, 246, 242, .35);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bt-paper);
+  font: 500 12px/1 "DM Mono", ui-monospace, monospace;
+  cursor: pointer;
+}
+.bt-tip button:disabled { opacity: .3; cursor: default; }
+.bt-tip .bt-next, .bt-tip .bt-start { background: var(--bt-paper); color: var(--bt-ink); border-color: var(--bt-paper); }
+.bt-tip button:focus-visible, .bt-skip:focus-visible { outline: 2px solid var(--bt-paper); outline-offset: 2px; }
+
+.bt-skip {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  padding: 9px 14px;
+  border: 1px solid var(--bt-ink);
+  border-radius: 999px;
+  background: var(--bt-paper);
+  color: var(--bt-ink);
+  font: 500 12px/1 "DM Mono", ui-monospace, monospace;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.browse-tour.is-done .bt-skip { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .browse-tour *, .browse-tour { transition: none !important; animation-duration: 0s !important; }
+}
+
+/* Replay entry: bottom-left, stacked above the "As of" data badge and styled like it. */
+.browse-intro-open {
+  position: fixed;
+  left: 16px;
+  bottom: 48px;
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid #d8d8d2;
+  border-radius: 0;
+  background: rgba(243, 243, 240, .9);
+  color: #242422;
+  font: 10px/1.4 "DM Mono", ui-monospace, monospace;
+  cursor: pointer;
+}
+.browse-intro-open span { font-size: 7px; }
+.browse-intro-open:hover { border-color: #242422; }
+body:not([data-view="browse"]) .browse-intro-open { display: none; }
+
+/* Demo hand for the drag step: sits above the carried ticket and the validator. */
+.bt-hand {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483647;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 3px 4px rgba(36, 36, 34, .28));
+  transition: opacity .25s ease;
+}
+.bt-hand.is-in { opacity: 1; }
+.bt-hand.is-gliding { transition: transform .55s cubic-bezier(.22, 1, .36, 1), opacity .25s ease; }
+.bt-hand.is-leaving { opacity: 0; transition: transform .7s cubic-bezier(.22, 1, .36, 1), opacity .5s ease .15s; }
+.bt-hand span { position: absolute; inset: 0; transition: opacity .12s ease, scale .15s ease; }
+.bt-hand svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.bt-hand .bt-hand-closed { opacity: 0; }
+.bt-hand.is-grabbing .bt-hand-open { opacity: 0; }
+.bt-hand.is-grabbing .bt-hand-closed { opacity: 1; scale: .94; }
+body.validator-open .browse-intro-open,
+body:has(.browse-tour) .browse-intro-open { display: none; }
+
+/* Flat caption card: paper, one ink rule, square controls. */
+.bt-tip {
+  padding: 16px 18px 14px;
+  border: 1px solid var(--bt-ink);
+  border-radius: 0;
+  background: #fbfbf8;
+  color: var(--bt-ink);
+  box-shadow: none;
+}
+.bt-tip::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--bt-ink);
+}
+.bt-count { color: #8a8a82; }
+.bt-bar { height: 1px; background: rgba(36, 36, 34, .14); }
+.bt-bar i { background: var(--bt-ink); }
+.bt-title { font-size: 20px; font-weight: 600; letter-spacing: -.03em; }
+.bt-body { color: #5c5c56; font-size: 13px; }
+.bt-controls, .bt-end { gap: 0; margin-top: 14px; border-top: 1px solid rgba(36, 36, 34, .14); padding-top: 12px; }
+.browse-tour.is-dragging .bt-controls { display: none; }
+.bt-tip button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--bt-ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--bt-ink);
+  font-size: 11px;
+  letter-spacing: .04em;
+}
+.bt-tip button + button { border-left: 0; }
+.bt-tip .bt-next, .bt-tip .bt-start { background: var(--bt-ink); color: #fbfbf8; border-color: var(--bt-ink); }
+.bt-tip button:not(:disabled):hover { background: #ecece6; }
+.bt-tip .bt-next:hover, .bt-tip .bt-start:hover { background: #3a3a37; }
+.bt-tip button:focus-visible { outline: 2px solid var(--bt-ink); outline-offset: 2px; }
+.bt-skip { border-radius: 0; background: #fbfbf8; }
+.bt-spot { border-radius: 0; box-shadow: 0 0 0 200vmax rgba(243, 243, 240, .86), 0 0 0 1px var(--bt-ink); }
+
+/* Entry button docked under the right end of the search bar (inside the sticky top bar). */
+.topbar > .browse-intro-open {
+  position: absolute;
+  left: auto;
+  right: 12px;
+  top: calc(100% + 4px);
+  bottom: auto;
+}
+.bt-tip .bt-prev { display: inline-grid; place-items: center; width: 38px; padding: 0; }
+.bt-tip .bt-prev svg { display: block; }
+/* Skip sits left of the AI launcher (bottom-right, 58px) instead of under it. */
+.bt-skip { right: 96px; bottom: 30px; }
+
+/* Course popup tour: the Guide entry sits at the right end of the course header. */
+.m-folder-head { position: relative; }
+.course-intro-open {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid #d8d8d2;
+  background: transparent;
+  color: #242422;
+  font: 10px/1.4 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+.course-intro-open span { font-size: 7px; }
+.course-intro-open:hover { border-color: #242422; }
+.course-tour .bt-spot { border-radius: 4px; }
+.course-tour.is-done .bt-tip { transition: transform .55s var(--bt-ease); }
+
+
+/* Guide button on the kiosk's top bezel */
+.av-atm .atm-intro-open {
+  position: absolute;
+  top: calc(var(--atm-bezel, 18px) / 2);
+  left: 50%;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border: 1px solid rgba(60, 64, 70, .28);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f6f7f8, #dfe2e6);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0, 0, 0, .12);
+  color: #3a3f46;
+  font: 600 10px/1.4 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.av-atm .atm-intro-open span { font-size: 7px; }
+.av-atm .atm-intro-open:hover { border-color: rgba(60, 64, 70, .6); color: #111; }
+.atm-tour .bt-spot { border-radius: 14px; }
+body:has(.browse-tour) #antivergil-ai { visibility: hidden !important; }
+@media (max-width: 760px) { .atm-tour .bt-skip { top: 12px; bottom: auto; right: 12px; } }

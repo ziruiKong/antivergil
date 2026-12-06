@@ -47,6 +47,12 @@ const runtimeFiles = [
   "ai-shell.css",
   "ai-shell.js",
   "notes.js",
+  "browse-intro.css",
+  "browse-intro.js",
+  "course-intro.js",
+  "atm-intro.js",
+  "academy.css",
+  "academy.js",
 ];
 
 const appRoutes = [

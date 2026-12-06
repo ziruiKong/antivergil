@@ -3757,7 +3757,7 @@ function bindCourseCommunity(host, course, section, files) {
           ? `<span class="course-review-score" aria-label="${comment.rating} out of 5 stars">${"★".repeat(comment.rating)}${"☆".repeat(5 - comment.rating)}</span>`
           : "";
         return `<li><div class="course-review-byline"><strong>${own && index === 0 ? "You · anonymous" : "Anonymous student"}</strong>${stars}</div><p>${esc(comment.body)}</p></li>`;
-      }).join("") || "<li>No reviews yet.</li>";
+      }).join("") || '<li class="course-reviews-empty"><b>No reviews yet</b><span>Be the first to share how this course went.</span></li>';
       for (const option of form.querySelectorAll('[name="rating"]')) {
         option.checked = Number(option.value) === (own ? own.rating ?? 0 : Number(readCourseRatings()[code]?.value) || 0);
       }
@@ -3977,31 +3977,29 @@ function openCourse(code, sectionId = "") {
   const an = enrollAnalysis(selectedCard);
   const enrollmentHistory = an ? renderEnrollAnalysis(selectedCard, an) : "";
   const termComparison = renderComparison(comparisonFor(c.code));
+  const academyPanel = window.AntivergilAcademy?.panelHTML(c.code) || "";
   body.innerHTML = `
     <div class="m-folder${locked ? " course-detail-locked" : ""}">
       <div class="m-folder-tabs" role="tablist" aria-label="Course details">
         <button class="m-folder-tab active" type="button" role="tab" id="m-tab-overview" aria-controls="m-panel-overview" aria-selected="true" data-mtab="overview">Overview</button>
         <button class="m-folder-tab" type="button" role="tab" id="m-tab-materials" aria-controls="m-panel-materials" aria-selected="false" tabindex="-1" data-mtab="materials">Materials</button>
-        ${enrollmentHistory || termComparison ? '<button class="m-folder-tab" type="button" role="tab" id="m-tab-enrollment" aria-controls="m-panel-enrollment" aria-selected="false" tabindex="-1" data-mtab="enrollment">History</button>' : ""}
         <button class="m-folder-tab" type="button" role="tab" id="m-tab-reviews" aria-controls="m-panel-reviews" aria-selected="false" tabindex="-1" data-mtab="reviews">Reviews</button>
+        ${academyPanel ? '<button class="m-folder-tab" type="button" role="tab" id="m-tab-academy" aria-controls="m-panel-academy" aria-selected="false" tabindex="-1" data-mtab="academy">Resources</button>' : ""}
       </div>
       <div class="m-folder-head">
         <div class="course-code-label">${esc(c.code)} · Section ${esc(sectionLabel(selected))}</div>
         <h2>${esc(c.title)}</h2>
-        <div class="m-sub"><button class="m-dept-link" type="button" data-department="${esc(c.deptCode)}">${esc(c.dept)} ↗</button></div>
+        <div class="m-sub"><button class="m-dept-link" type="button" data-department="${esc(c.deptCode)}">${esc(c.dept)}</button></div>
+        <div class="modal-actions">
+          <button class="btn ghost" data-addplan="${esc(c.code)}">Add to plan</button>
+          <button class="btn primary" data-addcal="${esc(c.code)}">Add to schedule</button>
+        </div>
       </div>
       <section class="m-folder-panel" id="m-panel-overview" role="tabpanel" aria-labelledby="m-tab-overview" data-mpanel="overview" tabindex="0">
         <div class="course-overview">
           <div class="course-overview-main">
-            <div class="course-seat-summary">
-              <div><b>Enrolled</b><strong>${selected.enrolled ?? "—"}</strong></div>
-              <div><b>Capacity</b><strong>${selected.capacity ?? "—"}</strong></div>
-              <div><b>Open seats</b><strong>${Number.isFinite(selected.enrolled) && selected.capacity > 0 ? Math.max(0, selected.capacity - selected.enrolled) : "—"}</strong></div>
-            </div>
-            <details class="m-desc-details course-disclosure" open>
-              <summary>Description</summary>
-              <div class="m-desc">${esc(description)}</div>
-            </details>
+            <h3 class="ov-label">About</h3>
+            <div class="m-desc">${esc(description)}</div>
           </div>
           <aside class="course-overview-side" aria-label="Section details">
             <div class="course-facts">
@@ -4019,15 +4017,30 @@ function openCourse(code, sectionId = "") {
             <p id="course-email-status" role="status"></p>
           </aside>
         </div>
-        <section class="course-section-details" aria-label="Teaching sections">
-          <div class="m-grid">
+        <section class="ov-block" aria-label="Enrollment">
+          <h3 class="ov-label">Enrollment</h3>
+          <div class="ov-block-body">
+            <div class="course-seat-summary">
+              <div><b>Enrolled</b><strong>${selected.enrolled ?? "—"}</strong></div>
+              <div><b>Capacity</b><strong>${selected.capacity ?? "—"}</strong></div>
+              <div><b>Open seats</b><strong>${Number.isFinite(selected.enrolled) && selected.capacity > 0 ? Math.max(0, selected.capacity - selected.enrolled) : "—"}</strong></div>
+            </div>
+            ${Number.isFinite(selected.enrolled) && selected.capacity > 0 ? `<div class="course-seat-meter${selected.enrolled >= selected.capacity ? " is-full" : ""}" role="img" aria-label="${selected.enrolled} of ${selected.capacity} seats taken"><b><i style="width:${Math.min(100, Math.round(selected.enrolled / selected.capacity * 100))}%"></i></b><span>${Math.round(selected.enrolled / selected.capacity * 100)}% full</span></div>` : ""}
+            ${enrollmentHistory || termComparison ? `<div class="course-overview-history">${enrollmentHistory}${termComparison}</div>` : ""}
+          </div>
+        </section>
+        <section class="ov-block" aria-label="Requirements">
+          <h3 class="ov-label">Requirements</h3>
+          <div class="ov-block-body m-grid">
             <div class="m-prereq-cell"><b>Prerequisites</b>${prereqHTML}</div>
             <div class="m-prereq-cell"><b>School access (Open To)</b><span>${openToHTML}</span></div>
             <div class="m-prereq-cell"><b>Major / program restrictions</b><span>${majorRestrictionHTML}</span>${eligibilityWarning ? `<span class="course-eligibility-note is-warning"><b aria-hidden="true">!</b>${esc(eligibilityWarning.message)}</span>` : ""}${restrictionNoteHTML}<small>Catalog exports can lag behind Vergil. Confirm the current rule before enrolling.</small></div>
             <div class="m-prereq-cell"><b>Approvals required</b><span>${esc(approvalText)}</span></div>
           </div>
-          <h3 class="section-title m-folder-section-title">Section details</h3>
-          <div class="course-sections-scroll"><table class="sections-table">
+        </section>
+        <section class="ov-block" aria-label="All sections">
+          <h3 class="ov-label">All sections</h3>
+          <div class="ov-block-body course-sections-scroll"><table class="sections-table">
             <thead><tr><th>Section</th><th>Instructor</th><th>Days</th><th>Time</th><th>Location</th><th>Enrolled</th></tr></thead>
             <tbody>
             ${c.sections.map((s) => `
@@ -4047,34 +4060,40 @@ function openCourse(code, sectionId = "") {
           </table></div>
         </section>
       </section>
-      ${enrollmentHistory || termComparison ? `
-        <section class="m-folder-panel" id="m-panel-enrollment" role="tabpanel" aria-labelledby="m-tab-enrollment" data-mpanel="enrollment" tabindex="0" hidden>
-          ${enrollmentHistory}
-          ${termComparison}
-        </section>` : ""}
+      ${academyPanel ? `<section class="m-folder-panel" id="m-panel-academy" role="tabpanel" aria-labelledby="m-tab-academy" data-mpanel="academy" hidden>${academyPanel}</section>` : ""}
       <section class="m-folder-panel" id="m-panel-reviews" role="tabpanel" aria-labelledby="m-tab-reviews" data-mpanel="reviews" hidden>
         <div class="course-review-layout">
           <section aria-labelledby="course-discussion-title">
-            <h3 id="course-discussion-title">Course reviews</h3>
+            <header class="course-review-head">
+              <h3 id="course-discussion-title">Course reviews</h3>
+              <span>Anonymous · from Columbia students</span>
+            </header>
             <div id="course-discussion">
-              <form><fieldset class="course-review-rating"><legend>Rating <small>(optional)</small></legend>
-                  <div>${[1, 2, 3, 4, 5].map((star) => `<label><input type="radio" name="rating" value="${star}" aria-label="${star} of 5 stars"><span aria-hidden="true">★</span></label>`).join("")}
-                    <label class="course-rating-none"><input type="radio" name="rating" value="0" aria-label="No rating"><span>None</span></label>
+              <ul data-community-list></ul>
+              <form class="course-review-compose">
+                <div class="course-review-compose-head">
+                  <b>Write a review</b>
+                  <fieldset class="course-review-rating"><legend class="sr-only">Rating (optional)</legend>
+                    <div>${[1, 2, 3, 4, 5].map((star) => `<label><input type="radio" name="rating" value="${star}" aria-label="${star} of 5 stars"><span aria-hidden="true">★</span></label>`).join("")}
+                      <label class="course-rating-none"><input type="radio" name="rating" value="0" aria-label="No rating"><span>None</span></label>
+                    </div>
+                  </fieldset>
+                </div>
+                <label for="course-comment" class="sr-only">Your comment</label>
+                <textarea id="course-comment" name="entry" maxlength="1000" rows="3" required placeholder="What should other students know? Workload, teaching, exams…"></textarea>
+                <div class="course-review-compose-foot">
+                  <small>Published anonymously to signed-in students.</small>
+                  <div class="community-actions">
+                    <button class="btn ghost" type="button" data-remove hidden>Remove review</button>
+                    <button class="btn primary" type="submit" disabled>Post comment</button>
                   </div>
-                </fieldset>
-                <label for="course-comment">Your comment</label>
-                <textarea id="course-comment" name="entry" maxlength="1000" rows="3" required placeholder="What should other students know?"></textarea>
-                <small>Published anonymously to signed-in students.</small>
-                <div class="community-actions">
-                  <button class="btn primary" type="submit" disabled>Post comment</button>
-                  <button class="btn ghost" type="button" data-remove hidden>Remove review</button>
                 </div>
               </form>
               <p role="status"></p>
-              <ul data-community-list></ul>
             </div>
           </section>
           <aside aria-label="Ratings and external reviews">
+            <h4 class="course-review-aside-title">Elsewhere</h4>
             <div class="culpa-review-host" id="culpa-review-host"></div>
           </aside>
         </div>
@@ -4100,10 +4119,6 @@ function openCourse(code, sectionId = "") {
           </div>
         </section>
       </section>
-      <div class="modal-actions">
-        <button class="btn ghost" data-addplan="${esc(c.code)}">Add to plan</button>
-        <button class="btn primary" data-addcal="${esc(c.code)}">Add to schedule</button>
-      </div>
       ${locked ? `
         <div class="course-lock-overlay">
           <div class="course-lock-card">
@@ -7425,7 +7440,7 @@ function setupCourseValidator() {
   });
   window.addEventListener("antivergil-ticket-release", () => { if (!drawer.dataset.feeding) setOpen(false); });
   window.addEventListener("antivergil-ticket-drop", async event => {
-    const { x, y, code, section, paper, finish } = event.detail;
+    const { x, y, code, section, paper, finish, demo = false } = event.detail;
     if (!paper || drawer.dataset.feeding || !validatorViews.has(document.body.dataset.view)) return;
     const bounds = slot.getBoundingClientRect();
     const rect = paper.getBoundingClientRect();
@@ -7435,6 +7450,7 @@ function setupCourseValidator() {
     const paperCoversSlot = rect.left < bounds.right && rect.right > bounds.left && rect.top <= bounds.top + bounds.height / 2 && rect.bottom >= bounds.top + bounds.height / 2;
     if (!pointerInside && !leadingEdgeInside && !paperCoversSlot) return;
     event.preventDefault();
+    let demoTicket = null;
     drawer.dataset.feeding = "reading";
     const status = $("#validator-status-text");
     const throat = slot.querySelector(".feed-throat").getBoundingClientRect();
@@ -7476,8 +7492,20 @@ function setupCourseValidator() {
       if (!validatorViews.has(document.body.dataset.view)) return;
       const before = state.schedule.length;
       drawer.dataset.transport = "internal";
-      addSectionsToSchedule(code, section);
-      const added = state.schedule.length > before;
+      if (!demo) addSectionsToSchedule(code, section);
+      // A demo feed files a copy of the ticket behind the glass, so the whole trip is shown.
+      if (demo) {
+        const source = [...document.querySelectorAll("#course-list .course-card, #search-results .course-card")]
+          .find((card) => card.dataset.code === code && (card.dataset.section || "") === section);
+        if (source) {
+          demoTicket = source.cloneNode(true);
+          demoTicket.className = "course-card";
+          demoTicket.removeAttribute("style");
+          demoTicket.querySelector(".course-pin")?.remove();
+          $("#validator-tickets").append(demoTicket);
+        }
+      }
+      const added = demo || state.schedule.length > before;
       if (!added) delete drawer.dataset.transport;
       drawer.dataset.feeding = added ? "accepted" : "returned";
       status.textContent = "";
@@ -7489,7 +7517,7 @@ function setupCourseValidator() {
         $("#validator-tickets").lastElementChild?.classList.add("just-filed");
         delete drawer.dataset.transport;
       }
-      await wait(1050);
+      await wait(demo ? 1900 : 1050);
       if (!added) {
         const offset = getComputedStyle(paper).translate.split(" ").map(parseFloat);
         setOpen(false);
@@ -7498,6 +7526,7 @@ function setupCourseValidator() {
     } finally {
       setOpen(false);
       finish();
+      if (demoTicket) setTimeout(() => demoTicket.remove(), 900);
       delete drawer.dataset.transport;
       delete drawer.dataset.feeding;
       status.textContent = "";
@@ -12423,6 +12452,14 @@ async function renderRechargePage() {
     const panel = host.querySelector(".atm-ports")?.getBoundingClientRect();
     const card = held.getBoundingClientRect();
     if (!panel) return null;
+    // Phones: the ports are a short strip under the screen. The card rests on the receipt half,
+    // so the reader slot and the screen's bottom keys stay clear.
+    if (panel.width > panel.height * 2) {
+      return {
+        left: panel.left + panel.width * .75 - card.width / 2 - o.x,
+        top: panel.top + (panel.height - card.height) / 2 - o.y,
+      };
+    }
     return {
       left: panel.left + (panel.width - card.width) / 2 - o.x,
       top: panel.top + (panel.height - card.height) / 2 - o.y,
@@ -14409,7 +14446,8 @@ function enableTicketGrab(list) {
     if (grabbed && visualTicket !== ticket && event?.type === "pointerup") {
       filed = !window.dispatchEvent(new CustomEvent("antivergil-ticket-drop", { cancelable:true, detail: {
         paper:visualTicket, finish:() => removeDragLayer(activeHold),
-        x: event.clientX, y: event.clientY, code: ticket.dataset.code, section: ticket.dataset.section || ""
+        x: event.clientX, y: event.clientY, code: ticket.dataset.code, section: ticket.dataset.section || "",
+        demo: Boolean(activeHold.demo)
       }}));
     }
     if (grabbed) window.dispatchEvent(new CustomEvent("antivergil-ticket-release"));
@@ -14460,7 +14498,9 @@ function enableTicketGrab(list) {
       pointerX: event.clientX,
       pointerY: event.clientY,
       boardLeft: board?.getBoundingClientRect().left ?? 0,
-      grabbed: false
+      grabbed: false,
+      // The Browse intro drives this gesture to show feeding the validator without enrolling.
+      demo: Boolean(event.antivergilDemo)
     };
     hold.timer = setTimeout(() => {
       if (hold?.pointerId !== pointerId) return;
@@ -14485,7 +14525,7 @@ function enableTicketGrab(list) {
       clearTimeout(hold.timer);
       const bounds = hold.ticket.getBoundingClientRect();
       hold.visualTicket = createDragLayer(hold.ticket, bounds);
-      hold.ticket.setPointerCapture(event.pointerId);
+      try { hold.ticket.setPointerCapture(event.pointerId); } catch {}
       hold.grabbed = true;
       hold.ticket.classList.remove("ticket-press-ready");
       hold.visualTicket.classList.add("ticket-grabbed");

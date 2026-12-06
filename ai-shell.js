@@ -828,6 +828,7 @@
           "read, publish, reply to, vote on, and manage Plaza discussions",
           "research current external information on the live web and cite sources",
           "navigate the site and customize its visual theme, including the colors of these chat bubbles",
+          "play a guided intro of the Browse page when the user asks how to get started there",
         ],
         constraints: [
           "Use verified site data and registered tools; never invent records or successful actions.",
@@ -995,6 +996,18 @@
     const merged = { ...current, ...next };
     setBubbleColors(merged);
     return `Updated the chat bubble colors: ${Object.entries(merged).map(([key, value]) => `${key} ${value}`).join(", ")}.`;
+  });
+
+  registerTool("start_browse_intro", {
+    description: "Play the guided Browse intro: a walkthrough of a real course ticket (code, title, instructor, term, format, credits, days, time, seats, drop rate, add button) ending with a ticket fed into the Course Validator. Use it when the user asks how to get started, how to use the site or Browse, or to be shown around, and the current page is Browse. It only plays on the Browse page.",
+    input: { type: "object", properties: {} },
+  }, async () => {
+    if (document.body.dataset.view !== "browse" || !window.AntivergilBrowseIntro?.open) {
+      return "The guided intro only plays on the Browse page. Tell the user to open Browse (the course catalog) and ask again, or offer to explain the basics in chat.";
+    }
+    closePanel();
+    setTimeout(() => window.AntivergilBrowseIntro.open(), 320);
+    return "Started the guided Browse intro on the page and closed the chat so the user can watch. Reply in one short sentence; do not repeat the walkthrough in text.";
   });
 
   registerTool("reset_theme", {

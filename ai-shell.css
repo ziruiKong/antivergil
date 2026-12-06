@@ -2437,3 +2437,37 @@ html[data-av-ai-theme="on"] .search-suggest {
 
 #antivergil-ai .av-ai-panel:not(.is-history-only,.is-settings-only,.is-hover-only) .av-ai-head{display:none}
 #antivergil-ai .av-ai-composer:has([data-ai-dismiss]){grid-template-columns:auto minmax(0,1fr) auto auto auto}
+
+/* Phones: the assistant becomes a pull tab on the right edge, halfway down the screen,
+   so it never covers page content at the bottom. */
+@media (max-width: 760px) {
+  #antivergil-ai .av-ai-shell,
+  #antivergil-ai .av-ai-shell.is-docked {
+    top: 50% !important;
+    right: 0 !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: auto;
+    transform: translateY(-50%);
+  }
+  #antivergil-ai .av-ai-launcher {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 56px;
+    padding: 0 0 0 3px;
+    border: 1px solid #34342f;
+    border-right: 0;
+    border-radius: 14px 0 0 14px;
+    overflow: hidden;
+    background: #f8f7f2;
+    box-shadow: -4px 4px 14px rgba(29, 30, 26, .14);
+    transition: width .18s ease, transform .18s ease;
+  }
+  #antivergil-ai .av-ai-launcher:hover,
+  #antivergil-ai .av-ai-launcher:focus-visible { width: 46px; transform: none; }
+  #antivergil-ai .av-ai-launcher img,
+  #antivergil-ai .av-ai-launcher > span { width: 34px; height: 34px; }
+  /* The greeting bubble opens to the left of the tab instead of above it. */
+  #antivergil-ai .av-ai-nudge { right: calc(100% + 10px); bottom: auto; top: 50%; transform: translateY(-50%); width: min(300px, calc(100vw - 70px)); }
+}

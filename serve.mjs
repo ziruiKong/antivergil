@@ -246,9 +246,94 @@ async function readJsonBody(req) {
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 100_000) break;
+    if (raw.length > 2_000_000) break;
   }
   try { return raw ? JSON.parse(raw) : {}; } catch (_) { return {}; }
+}
+
+// A one-page PDF with a line of text, so preview downloads open as real files.
+function previewSamplePdf(text) {
+  const stream = `BT /F1 18 Tf 72 720 Td (${text.replace(/[()\\]/g, "")}) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((object, index) => {
+    const at = pdf.length;
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return at;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((at) => `${String(at).padStart(10, "0")} 00000 n \n`).join("")}`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1").toString("base64");
+}
+
+// Course Materials and Reviews for the preview account. Every course starts with one sample
+// file from "another student"; uploads, downloads, removals and reviews then work end to end.
+function previewCourseCommunity(req, send, state, params, body) {
+  const code = String(params.get("reviews") || "").trim().toUpperCase().replace(/\s+/g, " ").slice(0, 40);
+  if (!code) return send({ error: "Choose a course." }, 400);
+  state.courseFiles ||= {};
+  state.courseReviews ||= {};
+  const total = () => state.permanent + state.membership;
+  if (params.has("files")) {
+    const files = state.courseFiles[code] ||= [{
+      id: `sample-${code.replace(/\W+/g, "-").toLowerCase()}`,
+      name: `${code} study guide (preview sample).pdf`,
+      content: previewSamplePdf(`${code} study guide - local preview sample`),
+      own: false,
+      createdAt: new Date().toISOString(),
+    }];
+    const id = params.get("file");
+    if (req.method === "GET" && id) {
+      const file = files.find((item) => item.id === id);
+      if (!file) return send({ error: "That file is no longer available." }, 404);
+      writePreviewState(state);
+      return send({ name: file.name, content: file.content });
+    }
+    if (req.method === "GET") {
+      writePreviewState(state);
+      return send({ files: files.map(({ id: fileId, name, own }) => ({ id: fileId, name, own })), points: total() });
+    }
+    if (req.method === "PUT") {
+      const name = String(body.name || "").replace(/[\\/\x00-\x1f]/g, "-").slice(0, 150);
+      const content = String(body.content || "");
+      const bytes = Buffer.from(content, "base64");
+      if (!/\.pdf$/i.test(name) || bytes.subarray(0, 5).toString("latin1") !== "%PDF-") return send({ error: "Only PDF files can be shared." }, 400);
+      if (bytes.length > 1048576) return send({ error: "Choose a PDF up to 1 MB." }, 413);
+      files.unshift({ id: `own-${Date.now().toString(36)}`, name, content, own: true, createdAt: new Date().toISOString() });
+      state.permanent += 1;
+      previewEvent(state, 1, "course_file_upload");
+      writePreviewState(state);
+      return send({ ok: true, points: total() });
+    }
+    if (req.method === "DELETE") {
+      const index = files.findIndex((item) => item.id === id && item.own);
+      if (index < 0) return send({ error: "You can only remove files you shared." }, 404);
+      const [removed] = files.splice(index, 1);
+      const reversed = new Date(removed.createdAt).toDateString() === new Date().toDateString();
+      if (reversed && state.permanent > 0) { state.permanent -= 1; previewEvent(state, -1, "course_file_removed"); }
+      writePreviewState(state);
+      return send({ ok: true, reversed, points: total() });
+    }
+    return send({ error: "Method not allowed." }, 405);
+  }
+  const reviews = state.courseReviews[code] ||= { own: null };
+  if (req.method === "PUT") {
+    const text = String(body.body || "").trim().slice(0, 1000);
+    if (!text) return send({ error: "Write a comment first." }, 400);
+    const rating = Number.isInteger(body.rating) && body.rating >= 1 && body.rating <= 5 ? body.rating : null;
+    reviews.own = { body: text, rating, createdAt: new Date().toISOString() };
+  } else if (req.method === "DELETE") {
+    reviews.own = null;
+  }
+  writePreviewState(state);
+  return send({ own: reviews.own, comments: [] });
 }
 
 async function handlePreviewApi(req, res, urlPath) {
@@ -367,6 +452,7 @@ async function handlePreviewApi(req, res, urlPath) {
       return send({ term: body.term, ...row });
     }
   }
+  if (params.has("reviews")) return previewCourseCommunity(req, send, state, params, body);
   if (params.has("name") && req.method === "GET") return send({ name: null });
   if (params.has("profile") && req.method === "GET") return send({ profile: null });
   return send({ error: "This feature is not available in the local preview." }, 501);
@@ -382,6 +468,8 @@ const server = http.createServer(async (req, res) => {
   else if (cleanPath === "/membership") urlPath = "/membership.html";
   else if (cleanPath === "/onboarding") urlPath = "/profile.html";
   else if (cleanPath === "/browse-preview") urlPath = "/browse-preview.html";
+  // Course permalinks (/course/coms-w3107/?term=…) are client routes, like on the live site.
+  else if (/^\/course\/[^/.]+$/.test(cleanPath)) urlPath = "/index.html";
   else if (new Set([
     "/browse",
     "/rankings",

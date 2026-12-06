@@ -1,0 +1,306 @@
+/* Course modal "Academy" tab: a display shelf in a wooden cabinet. Every object faces out:
+   book covers, video case fronts and framed course sites. Hovering one shows a preview card;
+   videos play above the shelf. */
+#m-panel-academy { padding: 20px 22px; }
+.academy-panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.academy-panel-head h3,
+.academy-panel-head span { font: 600 10.5px/1.3 "DM Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.academy-panel-head h3 { margin: 0; color: #242422; }
+.academy-panel-head span { color: #8a8a82; }
+
+/* ---------- Cabinet: top board, side walls, panelled back wall ---------- */
+.ac-case-room {
+  --wood: #94673b;
+  position: relative;
+  overflow: hidden;
+  border-top: 14px solid var(--wood);
+  border-radius: 3px 3px 0 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(70, 45, 20, .08) 0 1px, transparent 1px 132px),
+    radial-gradient(90% 70% at 50% 30%, rgba(255, 250, 236, .5), transparent 70%),
+    linear-gradient(#ddd3be, #cdbfa3);
+  box-shadow: inset 0 26px 24px -18px rgba(40, 24, 8, .6);
+}
+.ac-case-room::before,
+.ac-case-room::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 6;
+  width: 16px;
+  pointer-events: none;
+}
+.ac-case-room::before { left: 0; background: linear-gradient(90deg, #7d5530, #a2744a 55%, #6b4626); box-shadow: 8px 0 14px rgba(40, 24, 8, .35); }
+.ac-case-room::after { right: 0; background: linear-gradient(90deg, #6b4626, #a2744a 45%, #7d5530); box-shadow: -8px 0 14px rgba(40, 24, 8, .35); }
+
+.ac-shelf {
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  min-height: 300px;
+  padding: 40px 40px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.ac-slot { display: flex; flex: 0 0 auto; align-items: flex-end; }
+
+/* Objects lean back slightly against the wall and stand behind the front rail. */
+.ac-item {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: block;
+  margin: 0 0 -12px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transform: perspective(700px) rotateX(6deg);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(7px -3px 7px rgba(40, 24, 8, .32));
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1), filter .45s ease;
+}
+.ac-item:hover,
+.ac-item:focus-visible { transform: perspective(700px) rotateX(0deg) translateY(-12px) scale(1.03); filter: drop-shadow(12px 8px 14px rgba(40, 24, 8, .38)); }
+.ac-item:focus-visible { outline: 2px solid #242422; outline-offset: 4px; }
+
+/* Shelf plank: lit top surface, grained front edge, and a low rail in front of the objects. */
+.ac-ledge {
+  position: relative;
+  height: 40px;
+  background:
+    linear-gradient(rgba(255, 244, 222, .35), rgba(255, 244, 222, 0) 14px),
+    linear-gradient(#c49565 0 14px, transparent 14px),
+    repeating-linear-gradient(91deg, transparent 0 22px, rgba(60, 34, 12, .14) 22px 23px, transparent 23px 57px, rgba(60, 34, 12, .1) 57px 59px),
+    linear-gradient(#9a6b3d, #82572f);
+  box-shadow: inset 0 -3px 0 rgba(40, 22, 8, .35), 0 12px 18px -8px rgba(40, 22, 8, .55);
+}
+.ac-ledge::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  z-index: 4;
+  height: 12px;
+  border-top: 1px solid rgba(255, 244, 222, .5);
+  background: linear-gradient(#b5875a, #8d6138);
+  box-shadow: 0 3px 4px rgba(40, 22, 8, .35);
+}
+.ac-ledge::after { content: ""; position: absolute; left: 0; right: 0; top: 16px; height: 1px; background: rgba(40, 22, 8, .5); }
+
+/* ---------- Book (front cover) ---------- */
+.ac-book { width: 148px; height: 210px; }
+.ac-book::after {
+  /* Page block peeking out on the fore-edge. */
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 0;
+  bottom: 3px;
+  width: 7px;
+  border-radius: 0 2px 2px 0;
+  background: repeating-linear-gradient(90deg, #f4efe1 0 1px, #d8d0bb 1px 2px);
+}
+.ac-book-cover {
+  position: absolute;
+  inset: 0 5px 0 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 2px 4px 4px 2px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .05) 0 1px, transparent 1px 3px),
+    var(--cloth);
+  color: var(--letter);
+}
+.ac-book-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Hinge groove and a soft sheen over the whole cover. */
+.ac-book-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .38) 0, rgba(255, 255, 255, .18) 3px, transparent 6px, rgba(0, 0, 0, .16) 9px, transparent 12px),
+    linear-gradient(125deg, rgba(255, 255, 255, .18), transparent 35%, transparent 75%, rgba(0, 0, 0, .12));
+  pointer-events: none;
+}
+.ac-book-plate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: space-between;
+  padding: 22px 16px 18px 20px;
+  text-align: left;
+}
+.ac-book-plate::before { content: ""; position: absolute; inset: 9px 8px 9px 13px; border: 1px solid currentColor; opacity: .5; }
+.ac-book-plate b { font: 700 16px/1.2 Georgia, "Times New Roman", serif; text-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+.ac-book-plate small { font: 600 9px/1.3 Georgia, "Times New Roman", serif; letter-spacing: .08em; text-transform: uppercase; }
+
+/* ---------- Video case (front) ---------- */
+.ac-dvd {
+  width: 150px;
+  height: 212px;
+  padding: 7px 7px 7px 16px;
+  border-radius: 5px;
+  background: linear-gradient(160deg, #2c2c2a, #151514 60%, #222220);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(0, 0, 0, .6);
+}
+.ac-dvd-hinge {
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  bottom: 6px;
+  width: 9px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(0deg, #121211 0 3px, #2e2e2b 3px 4px);
+}
+.ac-dvd-insert {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--sleeve);
+  color: var(--ink);
+  text-align: left;
+}
+.ac-dvd-top { display: flex; align-items: center; gap: 5px; padding: 6px 7px; overflow: hidden; font: 600 7.5px/1 "DM Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.ac-dvd-top i { display: grid; place-items: center; flex: 0 0 auto; width: 16px; height: 11px; border-radius: 2px; background: var(--ink); color: var(--sleeve); font-size: 6px; font-style: normal; }
+.ac-dvd-art { flex: 1; background-color: #111; background-position: center; background-size: cover; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
+.ac-dvd-title { display: -webkit-box; padding: 7px 8px 9px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font: 800 12px/1.15 "Helvetica Neue", Arial, sans-serif; }
+/* Clear plastic sleeve over the whole front. */
+.ac-dvd::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: linear-gradient(115deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .06) 26%, transparent 38%, transparent 72%, rgba(255, 255, 255, .1) 84%, transparent 92%);
+  pointer-events: none;
+}
+.ac-dvd.is-playing { transform: perspective(700px) rotateX(0deg) translateY(-16px) scale(1.04); filter: drop-shadow(0 0 0 #000) drop-shadow(12px 8px 14px rgba(40, 24, 8, .4)); }
+.ac-dvd.is-playing .ac-dvd-top i { animation: ac-blink 1.2s ease-in-out infinite; }
+@keyframes ac-blink { 50% { opacity: .35; } }
+
+/* ---------- Framed site or repo ---------- */
+.ac-frame {
+  width: 204px;
+  height: 150px;
+  padding: 10px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #b0824f, #7a522c 50%, #9c7041);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 210, .4), inset 0 -1px 0 rgba(0, 0, 0, .35);
+}
+.ac-frame-pic {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border: 6px solid #f7f4ea;
+  background: #fbfbf8;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1), 0 0 0 1px rgba(40, 22, 8, .5);
+}
+.ac-frame-pic img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
+.ac-frame-plate { position: absolute; inset: 0; display: grid; align-content: center; gap: 4px; padding: 8px 12px; text-align: left; }
+.ac-frame-plate small { color: #8a8a82; font: 500 8px/1 "DM Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.ac-frame-plate b { color: #242422; font-size: 13px; line-height: 1.2; }
+.ac-frame-pic::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(120deg, rgba(255, 255, 255, .3), transparent 35%); pointer-events: none; }
+
+/* ---------- Hover preview card ---------- */
+.ac-peek {
+  position: absolute;
+  top: 18px;
+  z-index: 5;
+  display: grid;
+  gap: 4px;
+  width: 230px;
+  padding: 10px 10px 12px;
+  border: 1px solid rgba(36, 36, 34, .2);
+  border-radius: 6px;
+  background: #fdfdfb;
+  box-shadow: 0 14px 30px rgba(30, 20, 8, .28);
+  pointer-events: none;
+}
+.ac-peek.is-in { animation: ac-peek .28s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes ac-peek { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+.ac-peek-pic { position: relative; aspect-ratio: 16 / 10; overflow: hidden; margin-bottom: 4px; border-radius: 3px; background: #e7e5dd; }
+.ac-peek-pic img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
+.ac-peek-pic.is-cover img { inset: 7% 0; width: auto; max-width: 80%; height: 86%; margin: 0 auto; object-fit: contain; box-shadow: 0 4px 10px rgba(36, 36, 34, .25); }
+.ac-peek-pic img + .academy-plate { display: none; }
+.academy-plate {
+  position: absolute;
+  inset: 7% 0;
+  display: grid;
+  align-content: space-between;
+  width: 46%;
+  height: 86%;
+  margin: 0 auto;
+  padding: 7px 6px;
+  border: 1px solid #242422;
+  background: #fbfbf8;
+  text-align: left;
+}
+.ac-peek-pic.is-wide .academy-plate { inset: 14% 0; width: 84%; height: 72%; }
+.academy-plate b { font-size: 10px; font-weight: 700; line-height: 1.2; }
+.academy-plate small { color: #77766d; font: 500 7.5px/1.3 "DM Mono", ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; }
+.academy-meta { overflow: hidden; color: #8a8a82; font: 500 9.5px/1.4 "DM Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; text-overflow: ellipsis; }
+.academy-meta b { color: #242422; font-weight: 600; }
+.ac-peek-title { color: #242422; font-size: 13.5px; line-height: 1.3; }
+.ac-peek p { margin: 0; color: #6b6b63; font-size: 12px; line-height: 1.4; }
+.ac-peek-hint { margin-top: 4px; color: #242422; font: 600 9.5px/1 "DM Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ---------- Player (above the shelf) ---------- */
+.ac-stage { position: relative; max-width: 480px; margin: 0 auto 14px; }
+.academy-frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 4px; background: #000; }
+.ac-stage-close {
+  position: absolute;
+  top: 0;
+  right: -38px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #242422;
+  border-radius: 50%;
+  background: #fbfbf8;
+  color: #242422;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.academy-disclaimer { margin: 12px 0 0; color: #8a8a82; font-size: 11px; line-height: 1.5; }
+
+/* No visible scrollbars in the course popup panels or along the shelf. */
+#modal .m-folder-panel,
+.ac-shelf { scrollbar-width: none; -ms-overflow-style: none; }
+#modal .m-folder-panel::-webkit-scrollbar,
+.ac-shelf::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-item, .ac-peek.is-in { transition: none; animation: none; }
+  .ac-case.is-playing .ac-case-logo { animation: none; }
+}
+.ac-peek { top: 30px; width: 210px; padding: 12px 12px 13px; }
+
+/* Dragging along the shelf. */
+.ac-item { touch-action: pan-y; user-select: none; -webkit-user-drag: none; }
+.ac-item img { -webkit-user-drag: none; pointer-events: none; }
+.ac-shelf.is-sorting .ac-item { cursor: grabbing; }
+.ac-item.is-dragging {
+  z-index: 8;
+  cursor: grabbing;
+  filter: drop-shadow(16px 18px 16px rgba(40, 24, 8, .42));
+  transition: filter .2s ease;
+}
+.ac-item.is-settling { transition: transform .4s cubic-bezier(.22, 1, .36, 1), filter .4s ease; }
+
+/* Video case: the thumbnail keeps its full 16:9 frame (no cropping); the title fills the rest. */
+.ac-dvd-art { flex: none; width: 100%; aspect-ratio: 16 / 9; background-size: 100% 100%; background-repeat: no-repeat; }
+.ac-dvd-title { flex: 1; display: flex; align-items: flex-end; -webkit-line-clamp: unset; padding-top: 10px; font-size: 13px; }
+.ac-dvd-title { display: -webkit-box; -webkit-line-clamp: 5; }
+/* Video case header: the source wraps to a second line instead of being cut off. */
+.ac-dvd-top { align-items: flex-start; padding: 6px 7px 5px; white-space: normal; line-height: 1.25; letter-spacing: .04em; overflow-wrap: anywhere; }
+.ac-dvd-top i { margin-top: 0; }

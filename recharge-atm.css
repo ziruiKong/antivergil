@@ -2992,3 +2992,93 @@ body.auth-authenticated[data-view="recharge"] .recharge-page {
 .atm-history-empty b { color: var(--os-text, #fff); font-weight: 500; }
 .av-atm.is-history-view .atm-os-key.is-cancel { display: none !important; }
 .av-atm.is-history-view .atm-os-key.is-back { display: inline-block; }
+
+/* ---------- Phones: screen on top, card reader and receipt slot side by side below ----------
+   (Restated last so the wider-reader rule above does not keep the ports in a side column.) */
+@media (max-width: 760px) {
+  .atm-upper {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 760px) {
+  /* Card session screen on a narrow glass: one-line header, smaller greeting, no overlap. */
+  .atm-os-bar > span { display: none; }
+  .atm-os-bar time { white-space: nowrap; }
+  .atm-os-greeting h1 { font-size: 21px; line-height: 1.15; }
+  .atm-os-greeting h1 small { font-size: inherit; }
+  .atm-os-greeting { margin-bottom: 10px; }
+  .atm-os-account small { display: none; }
+  .atm-os-account em { white-space: nowrap; }
+}
+@media (max-width: 760px) {
+  /* One column of options: every bar points the same way and stops short of the glass edge. */
+  .atm-screen .atm-menu { grid-template-columns: minmax(0, 1fr); column-gap: 0; row-gap: 10px; padding-right: 14px; }
+  .atm-screen .atm-option,
+  .atm-screen .atm-option[aria-pressed="true"],
+  .atm-screen .atm-option:nth-child(even),
+  .atm-screen .atm-option[aria-pressed="true"]:nth-child(even) {
+    flex-direction: row;
+    min-height: 58px;
+    padding: 0 16px 0 0;
+    gap: 12px;
+    border: 1px solid var(--os-line);
+    border-left: 0;
+    border-radius: 0 999px 999px 0;
+    text-align: left;
+  }
+  .atm-screen .atm-option .atm-key-pointer,
+  .atm-option:nth-child(even) .atm-key-pointer { width: 12px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .atm-screen .atm-option b { font-size: 16px; }
+  .atm-screen .atm-option small { font-size: 12px; }
+  .atm-os-step.is-services .atm-option strong { font-size: 22px; }
+
+  /* Bottom bar: compact eject key and balance, each on one line. */
+  .atm-os-keys { gap: 8px; align-items: center; min-width: 0; }
+  .atm-os-key { flex: none; white-space: nowrap; min-width: 0; min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .av-atm.is-inserted:not(.is-ejecting) .atm-os-account { gap: 6px; min-width: 0; }
+  .atm-os-account span { display: none; }
+  .atm-os-account b { font-size: 18px; white-space: nowrap; }
+  .atm-os-account b::before { content: "Balance "; color: rgba(205, 216, 228, .82); font-size: 11px; font-weight: 300; }
+  .av-atm.is-inserted:not(.is-services):not(.is-confirming) .atm-os-account b::before { content: none; }
+}
+
+/* Narrow kiosk screens (phone and tablet): one column of options, all pointing the same way,
+   and a bottom bar whose keys and balance never wrap. */
+@container (max-width: 560px) {
+  .atm-screen .atm-menu { padding-right: 4cqw; }
+  .atm-screen .atm-option:nth-child(even),
+  .atm-screen .atm-option[aria-pressed="true"]:nth-child(even) {
+    flex-direction: row;
+    padding: 0 3cqw 0 0;
+    border: 1px solid var(--os-line);
+    border-left: 0;
+    border-radius: 0 999px 999px 0;
+    text-align: left;
+  }
+  .atm-screen .atm-option:nth-child(even):hover,
+  .atm-screen .atm-option:nth-child(even):focus-visible { border-color: rgba(200, 235, 255, .9); }
+}
+.atm-os-key { white-space: nowrap; }
+.atm-os-account b,
+.atm-os-account em { white-space: nowrap; }
+@media (max-width: 1024px) {
+  .atm-os-account small { display: none; }
+}
+
+/* Member cards on a narrow screen: a short caption, so the front card stays in view */
+@container (max-width: 640px) {
+  .atm-card-wheel .atm-card-tile figcaption { margin-top: 12px; gap: 4px; }
+  .atm-card-wheel .atm-card-tile figcaption:has(em) > small { display: none; }
+  .atm-card-buy small { display: none; }
+  .atm-card-buy { margin-top: 2px; }
+  .atm-card-wheel .atm-card-tile { translate: 0 -50%; width: 74%; }
+  .atm-card-wheel .atm-card-tile figcaption em,
+  .atm-card-buy .atm-os-claim { white-space: nowrap; }
+}
+
+/* Member cards at every width: name, progress and the action only */
+.atm-card-wheel .atm-card-tile figcaption:has(em) > small,
+.atm-card-buy small { display: none; }
+.atm-card-wheel .atm-card-tile figcaption em,
+.atm-card-buy .atm-os-claim { white-space: nowrap; }
