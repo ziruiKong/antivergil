@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vergil</title>
+  <link rel="stylesheet" href="../styles/components.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="https://antivergil.cc/" target="_blank" rel="noopener">
+      <img src="../icons/icon-32.png" width="20" height="20" alt="">
+      <span>Vergil</span>
+    </a>
+    <span class="term mono" id="term"></span>
+    <span class="grow"></span>
+    <span id="top-actions" class="actions"></span>
+  </header>
+  <main>
+    <label class="search-field" id="search-label">
+      <span id="search-icon"></span>
+      <span class="sr-only">Search courses</span>
+      <input id="q" type="search" placeholder="Search courses, e.g. QMSS 5015" autocomplete="off" spellcheck="false" autofocus>
+    </label>
+    <div id="results" class="stack" hidden></div>
+    <div id="detail" class="stack" hidden></div>
+    <div id="home" class="stack">
+      <div id="status"></div>
+      <section id="today" class="section"></section>
+      <section id="plan" class="section"></section>
+      <section id="recent" class="section"></section>
+      <section id="favorites" class="section"></section>
+    </div>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

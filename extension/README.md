@@ -1,0 +1,136 @@
+# Vergil Extension（Chrome / Edge，Manifest V3）
+
+Vergil（antivergil.cc）的轻量学术浏览助手：在任意网页上快速搜索课程、查看课程详情、维护选课计划（学分、时间冲突、今日课程）。
+它不是网站的缩小版，也不嵌入网站（没有 iframe）。
+
+- 当前版本：0.1.0（第一阶段 Foundation + 选课 MVP）
+- 两个浏览器共用一套代码：`src/` → `dist/chrome`、`dist/edge`
+- **零依赖**：不需要 `npm install`，只要 Node 18+（仓库里用的是 Codex 自带的 node.exe）
+
+## 目录
+
+```
+extension/
+  src/
+    manifest.base.json        唯一的 manifest，构建时按浏览器微调
+    background/service-worker.js   右键菜单、打开侧边栏、按需注入浮层、课程编号匹配
+    content/overlay.js        页面浮层（只在用户点击时注入，closed Shadow DOM）
+    popup/                    Popup（400px）
+    sidepanel/                原生 Side Panel（280–600px 自适应）：Search / Plan / Advisor / Calendar / Account
+    options/                  Settings：外观、学术、浏览器集成、隐私、账户
+    shared/views.js           Popup 与 Side Panel 共用的视图
+    lib/                      compat（浏览器兼容层）、schema（数据校验）、search、plan、store、courses、api、icons、format、dom
+    styles/                   设计令牌 tokens.css + 组件 components.css
+  scripts/build.mjs           构建 + 图标生成 + 静态安全检查
+  scripts/preview.mjs         仅开发用：在普通标签里预览界面（注入 dev/shim.js）
+  tests/                      node:test 单元测试
+  docs/IMPLEMENTATION-PLAN.md 代码审查结论与实施计划
+  docs/API-CONTRACT.md        需要后端补的接口契约
+  dist/chrome, dist/edge      构建产物（可直接 Load unpacked）
+```
+
+## 本地开发
+
+PowerShell（系统没有全局 node 时用完整路径）：
+
+```powershell
+$node = "C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1204-27-0_26.1204.27.0_x64__3k8sg7r9htsxt\dependencies\node\bin\node.exe"
+& $node extension/scripts/build.mjs          # 构建 chrome + edge
+& $node --test "extension/tests/*.test.mjs"  # 跑测试（含一次完整构建）
+```
+
+只看界面（不加载扩展）：`& $node extension/scripts/build.mjs chrome; & $node extension/scripts/preview.mjs 8020`，然后打开 `http://localhost:8020/popup/popup.html`、`/sidepanel/sidepanel.html`、`/options/options.html`。预览用 `dev/shim.js` 模拟 chrome.* API，只用于看布局，**不能代替**在真实浏览器里加载扩展。
+
+## 安装测试（Load unpacked）
+
+Chrome：
+1. 打开 `chrome://extensions`，右上角打开「开发者模式」。
+2. 点「加载已解压的扩展程序」，选择 `extension/dist/chrome`。
+3. 把 Vergil 固定到工具栏。改代码后重新构建，再在扩展卡片上点刷新。
+
+Edge：
+1. 打开 `edge://extensions`，左侧打开「开发人员模式」。
+2. 点「加载解压缩的扩展」，选择 `extension/dist/edge`。
+
+手动测试清单：
+- 点工具栏图标 → Popup：搜 `QMSS 5015`，第一条应是 `QMSS GR5015`，下面单独一组 “Related courses”。
+- 打开课程 → `Add to Plan` → Popup 首页的计划摘要和学分变化；加一门同一时间段的课，侧边栏 Plan 里显示冲突。
+- 选中网页上的文字 → 右键「Search Vergil for “…”」→ 侧边栏打开并搜索。
+- 右键「Find course codes on this page」→ 右下角浮层列出页面里能在当前学期匹配到的课程。
+- Settings：切换 Light / Dark / System；切换学期；清除本地数据。
+- Account → Check：应显示「Schedule API rejected this extension's origin (HTTP 403 …)」，这是当前真实的后端状态。
+
+## API 集成
+
+| 用途 | 地址 | 状态 |
+|---|---|---|
+| 课程数据 | `https://antivergil.cc/data/courses-<term>.json`（GitHub Pages，ACAO `*`） | ✅ 已接入，真实数据，缓存在 `chrome.storage.local`，6 小时刷新 |
+| 网站深链 | `https://antivergil.cc/#/search?q=<code>` | ✅ |
+| 登录 | 无扩展可用的入口 | ⛔ 集成阻塞 |
+| 选课计划同步 | `GET/PUT https://antivergil-schedule.netlify.app/api/schedule`（`{term, sections:[{classId, code}], revision}`，409 重试） | ⛔ 客户端代码已写（`src/lib/api.js` `syncPlan`），但拿不到 token |
+| Advisor | `/api/ai` | ⛔ 需要登录 |
+| Google Calendar | `/api/schedule?gcal` | ⛔ 需要登录；授权仍在网站完成 |
+| 会员 / 积分 | `/api/schedule?card` / `?points` | ⛔ 需要登录；只由服务端判定 |
+
+阻塞原因（2026-12-06 实测）：
+- `GET /api/schedule` 带 `Origin: chrome-extension://…` → `403 {"error":"Origin not allowed."}`；不带 Origin → `401`。
+- `POST /api/email-auth` 带扩展 Origin → `403`。邮箱验证码请求还要求 reCAPTCHA hostname 为 `antivergil.cc`。
+- `/api/extension-auth` → `404`（不存在）。
+
+需要后端补的接口见 [docs/API-CONTRACT.md](docs/API-CONTRACT.md)：扩展来源白名单（`EXTENSION_ORIGINS`）+ 设备式「扩展连接」流程（start / approve / poll）。界面里所有相关位置都显示 “integration blocked”，没有任何 mock 数据冒充已完成。
+
+## 权限与隐私
+
+| 权限 | 用途 |
+|---|---|
+| `storage` | 设置、计划、收藏、最近浏览、课程数据缓存（全部只在本机） |
+| `activeTab` | 用户点工具栏 / 右键菜单时，读取当前标签标题与地址、注入浮层 |
+| `scripting` | 在用户要求时注入 `content/overlay.js` |
+| `sidePanel` | 原生侧边栏 |
+| `contextMenus` | 「Search Vergil for …」「Find course codes on this page」「Open Vergil side panel」 |
+| 主机：`https://antivergil.cc/*` | 读取公开课程数据 |
+| 主机：`https://antivergil-schedule.netlify.app/*` | Vergil API（登录接通后用于同步） |
+| 可选主机：`https://*.columbia.edu/*` | 用户在设置里主动授权后，侧边栏可直接显示哥大网页的标题上下文 |
+
+- 没有常驻 content script，不会自动读取任何网页。浮层只读取一次页面可见文字，只把「像课程编号的字符串」发给扩展自己的后台去匹配，不发给任何服务器。
+- 不远程加载代码；CSP 为 `script-src 'self'`；构建脚本会检查 `eval`、`new Function`、字符串定时器、远程 import / script、`innerHTML`、疑似密钥，发现即构建失败。
+- 扩展里没有任何密钥。将来唯一的凭证是用户自己的 bearer token（由扩展连接流程签发）。
+- 会员权益只由服务端验证，扩展不在本地解锁任何功能。
+- 选课计划是个人清单，文案一律是 “Add to Plan”，界面明确写着不代表注册。
+
+## 设计系统
+
+- 颜色：浅色 `#F8F9FB / #FFFFFF / #F0F2F5 / #17191C / #717780 / #E3E6EA`，强调色 `#6588B5`；深色 `#15171A / #1C1F24 / #252930 / #F1F3F5 / #959BA5 / #30353D`，强调色 `#89A9D1`。
+- 字体：Inter → 系统无衬线；课程编号和数字用 Geist Mono → 系统等宽字体（tabular-nums）。
+- 间距 4/8px，圆角 6/8/10px，图标为内联的 Lucide 路径（ISC 许可）。
+- Light / Dark / System 三种主题；没有纸张纹理、邮票锯齿、玻璃拟态、大面积渐变或 emoji。
+
+## 测试结果
+
+`node --test "extension/tests/*.test.mjs"`：18 个测试全部通过（2026-12-06）。覆盖：
+- 搜索：查询解析、`QMSS 5015 → QMSS GR5015` 置顶（模拟数据 + 真实 2027-Spring 数据）、前缀缩小精确匹配、相关课程分区、按标题 / 讲师 / 系别搜索、页面文本提取课程编号。
+- 计划：添加 / 去重 / 移除、100 条上限（与服务端一致）、学分（未知学分单独计数）、冲突规则（与网站一致，相邻不算冲突）、今日课程（1=周一…7=周日）、缺失课程保留并标注、同步合并算法。
+- 数据校验：缺失或异常字段变成 Unknown，不猜测。
+- 构建：两个浏览器都生成、权限集合精确等于最小集合、没有常驻 content script、图标尺寸正确。
+
+浏览器界面检查（dev 预览，非真实扩展环境）：Popup 400px、Side Panel 300/360px、Settings 720px，浅色与深色，无横向溢出、无控制台错误。
+
+## 已知问题
+
+- 没有在真实 Chrome / Edge 里以 Load unpacked 方式跑过（本环境无法加载未打包扩展），需要人工按上面的清单测一遍。
+- 字体没有打包 Inter / Geist Mono 文件，回退到系统字体（打包字体需要下载字体文件，未经同意不下载）。
+- 周视图里同一时间的两门冲突课会重叠绘制（已标红）。
+- 课程数据只缓存一个学期；离线时可用旧缓存，并显示 “Showing saved course data”。
+- 学期列表是写死的（2027-Spring、2026-Fall、2026-Spring、2025-Fall）。
+- 浮层里点课程时，如果浏览器不认可这次点击为用户手势，侧边栏不会自动打开，浮层会提示点击工具栏图标。
+- 未打包扩展的 ID 每台机器不同，后端白名单需要用正式商店 ID，或在 manifest 加 `key` 固定开发 ID。
+
+## 后续清单
+
+1. 后端：实现 `EXTENSION_ORIGINS` 白名单和 `/api/extension-auth`（start / approve / poll），网站 `login.html?extension=` 增加确认页。
+2. 扩展：接入扩展连接流程，启用计划同步（`syncPlan` 已写好）、Account 页显示账号与会话撤销。
+3. Advisor（`/api/ai`）、Calendar（`?gcal` 状态）、会员（`?card`）。
+4. 如用户同意安装依赖：迁移到 WXT + React + TypeScript + Zod + Vitest（来源：npm registry）。当前纯 ES module + JSDoc 的结构可以平移。
+5. 打包 Inter / Geist Mono 字体文件（需同意下载）。
+6. 第二阶段浮层：在已授权的哥大页面上自动识别课程编号（仍需用户开启）。
+7. 商店上架材料（隐私说明、截图）——本次不发布。

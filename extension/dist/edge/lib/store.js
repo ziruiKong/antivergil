@@ -1,0 +1,84 @@
+// Local state: settings, recent, favorites, plans. All in chrome.storage.local, nothing leaves the browser.
+
+import { local } from "./compat.js";
+import { cleanPlan, emptyPlan, addSection, removeSection } from "./plan.js";
+
+export const KEYS = {
+  settings: "settings",
+  recent: "recent",
+  favorites: "favorites",
+  plans: "plans",
+};
+
+export const DEFAULT_TERM = "2027-Spring";
+export const TERMS = ["2027-Spring", "2026-Fall", "2026-Spring", "2025-Fall"];
+
+export const DEFAULT_SETTINGS = {
+  theme: "system", // light | dark | system
+  term: DEFAULT_TERM,
+  openPanelOnActionClick: false,
+  contextMenus: true,
+  pageContext: true, // show the current page's title/host in the side panel when the browser allows it
+};
+
+export async function getSettings() {
+  const saved = await local.get(KEYS.settings, {});
+  const settings = { ...DEFAULT_SETTINGS, ...saved };
+  if (!TERMS.includes(settings.term)) settings.term = DEFAULT_TERM;
+  if (!["light", "dark", "system"].includes(settings.theme)) settings.theme = "system";
+  return settings;
+}
+
+export async function saveSettings(patch) {
+  const next = { ...(await getSettings()), ...patch };
+  await local.set(KEYS.settings, next);
+  return next;
+}
+
+const brief = (course) => ({ code: course.code, title: course.title || null });
+
+export async function getRecent() {
+  return (await local.get(KEYS.recent, [])).filter((item) => item?.code);
+}
+
+export async function pushRecent(course) {
+  const list = (await getRecent()).filter((item) => item.code !== course.code);
+  list.unshift({ ...brief(course), at: Date.now() });
+  await local.set(KEYS.recent, list.slice(0, 12));
+}
+
+export async function getFavorites() {
+  return (await local.get(KEYS.favorites, [])).filter((item) => item?.code);
+}
+
+export async function toggleFavorite(course) {
+  const list = await getFavorites();
+  const exists = list.some((item) => item.code === course.code);
+  const next = exists ? list.filter((item) => item.code !== course.code) : [brief(course), ...list].slice(0, 200);
+  await local.set(KEYS.favorites, next);
+  return !exists;
+}
+
+export async function getPlan(term) {
+  const plans = await local.get(KEYS.plans, {});
+  return plans[term] ? cleanPlan(plans[term]) : emptyPlan();
+}
+
+async function writePlan(term, plan) {
+  const plans = await local.get(KEYS.plans, {});
+  plans[term] = plan;
+  await local.set(KEYS.plans, plans);
+  return plan;
+}
+
+export async function addToPlan(term, section) {
+  return writePlan(term, addSection(await getPlan(term), section));
+}
+
+export async function removeFromPlan(term, section) {
+  return writePlan(term, removeSection(await getPlan(term), section));
+}
+
+export async function clearKeys(keys) {
+  await local.remove(keys);
+}

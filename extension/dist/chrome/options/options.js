@@ -1,0 +1,99 @@
+import { ext, browserName, setOpenPanelOnActionClick, hasSidePanel, hasColumbiaAccess, requestColumbiaAccess, removeColumbiaAccess } from "../lib/compat.js";
+import { applyTheme, h, button, clear, notice } from "../lib/dom.js";
+import { getSettings, saveSettings, TERMS, KEYS, clearKeys } from "../lib/store.js";
+import { cacheInfo, clearCache, loadCourses, DATA_ORIGIN } from "../lib/courses.js";
+import { INTEGRATION, probeBackend, describeProbe, API_ORIGIN, SITE } from "../lib/api.js";
+import { timeAgo } from "../lib/format.js";
+
+applyTheme();
+const root = document.getElementById("root");
+const body = h("div", { style: "display:grid;gap:var(--space-5)" });
+root.append(body);
+
+const field = (label, help, control) => h("div", { class: "field" },
+  h("div", {}, h("div", { class: "field-label" }, label), help ? h("div", { class: "field-help" }, help) : null), control);
+const group = (title, ...fields) => h("section", { class: "group" }, h("h2", {}, title), h("div", { class: "card" }, ...fields));
+const toggle = (checked, onChange, label) => {
+  const input = h("input", { type: "checkbox", class: "switch", "aria-label": label });
+  input.checked = checked;
+  input.addEventListener("change", () => onChange(input.checked));
+  return input;
+};
+
+let probe = null;
+
+async function render() {
+  const settings = await getSettings();
+  const columbia = await hasColumbiaAccess().catch(() => false);
+  const caches = await cacheInfo();
+  clear(body);
+
+  const segmented = h("div", { class: "segmented", role: "group", "aria-label": "Theme" },
+    ["light", "dark", "system"].map((value) => h("button", {
+      type: "button", "aria-pressed": String(settings.theme === value),
+      onclick: async () => { await saveSettings({ theme: value }); render(); },
+    }, value[0].toUpperCase() + value.slice(1))));
+
+  const termSelect = h("select", { "aria-label": "Term" }, TERMS.map((term) => h("option", { value: term, selected: term === settings.term }, term)));
+  termSelect.addEventListener("change", async () => { await saveSettings({ term: termSelect.value }); render(); });
+
+  const cacheText = caches.length
+    ? caches.map((c) => `${c.term}: ${c.sections} sections, updated ${timeAgo(c.fetchedAt)}`).join(" · ")
+    : "No course data saved yet.";
+
+  body.append(
+    group("Appearance",
+      field("Theme", "System follows your operating system.", segmented)),
+
+    group("Academic",
+      field("Term", "Used for search, plans and today's classes. Each term has its own plan.", termSelect),
+      field("Course data", `Real catalog data from ${DATA_ORIGIN}/data/. ${cacheText}`,
+        button("Refresh now", { icon: "refresh-cw", size: "sm", onClick: async (event) => {
+          event.currentTarget.disabled = true;
+          await loadCourses(settings.term, { force: true }).catch((e) => alert(e.message));
+          render();
+        } }))),
+
+    group("Browser integration",
+      field("Open side panel from toolbar", hasSidePanel()
+        ? "When on, the toolbar icon opens the side panel instead of the popup."
+        : "This browser does not support the side panel API; the panel opens in a tab instead.",
+        toggle(settings.openPanelOnActionClick, async (on) => { await saveSettings({ openPanelOnActionClick: on }); await setOpenPanelOnActionClick(on); }, "Open side panel from toolbar")),
+      field("Right-click menu", "“Search Vergil for …” and “Find course codes on this page”.",
+        toggle(settings.contextMenus, async (on) => { await saveSettings({ contextMenus: on }); ext.runtime.sendMessage({ type: "sync-context-menus" }); }, "Right-click menu")),
+      field("Show page context", "Shows the current page's title in the side panel, only for tabs Vergil has access to.",
+        toggle(settings.pageContext, (on) => saveSettings({ pageContext: on }), "Show page context")),
+      field("Columbia websites (optional)", columbia
+        ? "Granted for *.columbia.edu. The side panel can read those pages' titles without a click. Course-code scanning still runs only when you ask."
+        : "Not granted. Grant access to *.columbia.edu so the side panel shows context on university pages without a click.",
+        columbia
+          ? button("Remove access", { size: "sm", variant: "danger", onClick: async () => { await removeColumbiaAccess(); render(); } })
+          : button("Allow", { size: "sm", variant: "primary", onClick: async () => { await requestColumbiaAccess(); render(); } }))),
+
+    group("Privacy",
+      h("div", { class: "field", style: "grid-template-columns:1fr" }, h("div", { class: "field-label" }, "What is stored"), h("ul", { class: "stored" },
+        h("li", {}, "In this browser only: settings, plan, favorites, recently viewed, cached course catalog."),
+        h("li", {}, "Sent over the network: requests for public course data to antivergil.cc. Nothing about you."),
+        h("li", {}, "Page content is read only when you choose “Find course codes on this page”, and never leaves your browser."))),
+      field("Clear recently viewed", null, button("Clear", { size: "sm", icon: "trash", onClick: async () => { await clearKeys([KEYS.recent]); render(); } })),
+      field("Clear favorites", null, button("Clear", { size: "sm", icon: "trash", onClick: async () => { if (confirm("Remove all favorites?")) { await clearKeys([KEYS.favorites]); render(); } } })),
+      field("Clear plans", "Removes every term's plan from this browser.", button("Clear", { size: "sm", icon: "trash", variant: "danger", onClick: async () => { if (confirm("Remove all plans from this browser? This cannot be undone.")) { await clearKeys([KEYS.plans]); render(); } } })),
+      field("Clear cached course data", null, button("Clear", { size: "sm", icon: "trash", onClick: async () => { await clearCache(); render(); } })),
+      field("Privacy policy", null, h("a", { class: "btn btn-sm", href: `${SITE}/privacy/`, target: "_blank", rel: "noopener" }, "Open"))),
+
+    h("section", { class: "group" }, h("h2", {}, "Account"),
+      notice("blocked", INTEGRATION.signIn.title, INTEGRATION.signIn.detail),
+      notice("blocked", INTEGRATION.sync.title, INTEGRATION.sync.detail, "cloud-off"),
+      h("div", { class: "card" },
+        field("Backend connection", describeProbe(probe),
+          button("Check", { size: "sm", icon: "refresh-cw", onClick: async (event) => {
+            event.currentTarget.disabled = true;
+            probe = await probeBackend();
+            render();
+          } })))),
+
+    h("p", { class: "footer" }, `Vergil Extension ${ext.runtime.getManifest().version} · ${browserName() === "edge" ? "Microsoft Edge" : "Google Chrome"} · API ${API_ORIGIN} · Icons: Lucide (ISC)`),
+  );
+}
+
+render();

@@ -1,0 +1,13 @@
+{
+  "name": "vergil-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Vergil browser extension for Chrome and Edge (Manifest V3). No runtime or build dependencies.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:chrome": "node scripts/build.mjs chrome",
+    "build:edge": "node scripts/build.mjs edge",
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}
