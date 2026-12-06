@@ -383,3 +383,66 @@ viewport.addEventListener('pointerleave', hideHover);
 new ResizeObserver(measure).observe(viewport);
 measure();
 requestAnimationFrame(render);
+
+// Typewriter entrance for the headline: letters appear one by one, the orange band grows behind them, a caret leads.
+(() => {
+  const title = document.querySelector('.av-title');
+  if (!title || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
+  const lines = [...title.children];
+  const chars = lines.map(line => {
+    const list = [];
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      const frag = document.createDocumentFragment();
+      [...node.textContent].forEach(ch => {
+        const s = document.createElement('span');
+        s.className = 'av-ch';
+        s.setAttribute('aria-hidden', 'true');
+        s.textContent = ch;
+        frag.appendChild(s);
+        list.push(s);
+      });
+      node.replaceWith(frag);
+    });
+    return list;
+  });
+  const caret = document.createElement('i');
+  caret.className = 'av-caret';
+  caret.setAttribute('aria-hidden', 'true');
+  title.classList.add('is-typing');
+
+  const place = (line, ch) => {
+    const pad = parseFloat(getComputedStyle(line).paddingRight);
+    const right = ch ? ch.offsetLeft + ch.offsetWidth : parseFloat(getComputedStyle(line).paddingLeft);
+    line.style.setProperty('--typed', `${right + (ch ? pad * .6 : 0)}px`);
+    if (caret.parentNode !== line) line.appendChild(caret);
+    caret.style.left = `${right + 1}px`;
+  };
+
+  let li = 0, ci = 0;
+  const step = () => {
+    const line = lines[li], list = chars[li];
+    if (ci === 0) place(line, null);
+    const ch = list[ci];
+    ch.classList.add('is-on');
+    place(line, ch);
+    ci += 1;
+    let delay = 38 + Math.random() * 46;
+    if (ch.textContent === ' ') delay += 40;
+    if (/[.]/.test(ch.textContent)) delay += 180;
+    if (ci >= list.length) {
+      line.style.setProperty('--typed', '100%');
+      li += 1; ci = 0;
+      if (li >= lines.length) {
+        setTimeout(() => { title.classList.remove('is-typing'); lines.forEach(l => l.style.removeProperty('--typed')); }, 1800);
+        return;
+      }
+      delay += 260;
+    }
+    setTimeout(step, delay);
+  };
+  setTimeout(step, 450);
+})();

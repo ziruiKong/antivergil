@@ -28496,6 +28496,7 @@ body.is-calendar-moving, body.is-calendar-moving * { cursor: grabbing !important
   border-radius: 0;
   background: none;
   color: #242422;
+  color: #5f615a;
   font: 600 9px/1 "DM Mono", ui-monospace, monospace;
   letter-spacing: .06em;
 }
@@ -28656,3 +28657,79 @@ body.is-calendar-moving, body.is-calendar-moving * { cursor: grabbing !important
 #calendar-sidebar .calendar-google-link.is-on span { color: #6c6d65; font-size: 11px; }
 #calendar-sidebar .calendar-google-link.is-on button { color: #6c6d65; }
 #calendar-sidebar .calendar-google-link p { flex-basis: 100%; font-size: 10.5px; }
+
+/* Profile panel side tabs: small paper tabs joined to the panel edge, rounded on the outer side, mono caps; they invert on hover. */
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head {
+  left: -24px;
+  width: 24px;
+  padding: 14px 0 !important;
+  border: 1px solid #dedcd3;
+  border-right: 0;
+  border-radius: 9px 0 0 9px;
+  background: linear-gradient(90deg, #f7f6f2, #efeee8);
+  box-shadow: -3px 2px 10px rgba(35, 37, 32, .06);
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+body.auth-authenticated[data-view="me"] #my-page :is(.my-plan-panel, .my-ratings-panel) .my-panel-head {
+  right: -24px;
+  left: auto;
+  border-right: 1px solid #dedcd3;
+  border-left: 0;
+  border-radius: 0 9px 9px 0;
+  background: linear-gradient(270deg, #f7f6f2, #efeee8);
+  box-shadow: 3px 2px 10px rgba(35, 37, 32, .06);
+}
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head h2 {
+  color: #5f615a;
+  font: 600 9px/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head h2 a,
+body.auth-authenticated[data-view="me"] #my-page .my-comments-panel .my-panel-head h2 a {
+  color: #5f615a;
+  transition: color .2s ease;
+}
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head:has(a:hover, a:focus-visible) {
+  border-color: #232520;
+  background: #232520;
+  box-shadow: -4px 4px 14px rgba(35, 37, 32, .18);
+  transform: translate(-2px, -50%);
+}
+body.auth-authenticated[data-view="me"] #my-page :is(.my-plan-panel, .my-ratings-panel) .my-panel-head:has(a:hover, a:focus-visible) {
+  box-shadow: 4px 4px 14px rgba(35, 37, 32, .18);
+  transform: translate(2px, -50%);
+}
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head h2 a:hover,
+body.auth-authenticated[data-view="me"] #my-page .my-panel-head h2 a:focus-visible {
+  color: #f7f6f2;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.auth-authenticated[data-view="me"] #my-page .my-panel-head { transition: none; }
+}
+/* One look for all four side tabs, including the Activity tab whose link has its own older rules. */
+body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head {
+  padding: 14px 0 !important;
+}
+body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2,
+body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2 a {
+  font: 600 9px/1 "DM Mono", ui-monospace, monospace !important;
+  letter-spacing: .16em !important;
+  text-transform: uppercase;
+}
+/* Centre each label in its tab on both axes; the leading pad balances the letter-spacing left after the last letter. */
+body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center !important;
+  justify-content: center !important;
+}
+body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2 {
+  align-self: center !important;
+  justify-self: center !important;
+  margin: 0 !important;
+  padding-inline-start: .16em;
+}
+/* The 1px outer border shifts the centre; pad the panel side by the same amount. */
+body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head { padding: 14px 1px 14px 0 !important; }
+body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-plan-panel, .my-ratings-panel) .my-panel-head { padding: 14px 0 14px 1px !important; }
