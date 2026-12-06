@@ -7,6 +7,8 @@ import { loadCourses } from "../lib/courses.js";
 import { search } from "../lib/search.js";
 import { titleCase } from "../lib/format.js";
 import { VERGIL_MATCHES, cleanVergilReport, isVergilUrl, annotateVergil } from "../lib/vergil.js";
+import { vergilIntel } from "../lib/intel.js";
+import { loadEnrollmentHistory, loadReviews, loadCourseHistory } from "../lib/insights.js";
 
 const MENU = { search: "vergil-search", scan: "vergil-scan", panel: "vergil-panel" };
 
@@ -62,6 +64,24 @@ async function vergilHints(report) {
   const data = await loadCourses(settings.term).catch(() => null);
   if (!data) return null;
   return annotateVergil(report, data, await getPlan(settings.term));
+}
+
+/**
+ * Seats, trend, CULPA and past offerings for what is on the Vergil page. Each public file is
+ * optional: if one fails to load, its readouts are left out.
+ */
+async function vergilReadouts(report) {
+  const settings = await getSettings();
+  if (!report || !settings.vergilHints) return null;
+  if (report.term && report.term !== settings.term) return null;
+  const data = await loadCourses(settings.term).catch(() => null);
+  if (!data) return null;
+  const [enrollment, reviews, history] = await Promise.all([
+    loadEnrollmentHistory(settings.term).catch(() => null),
+    loadReviews().catch(() => null),
+    loadCourseHistory().catch(() => null),
+  ]);
+  return vergilIntel(report, data, { enrollment, reviews, history });
 }
 
 /**
@@ -184,6 +204,10 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .then(() => vergilHints(report))
       .then((hints) => { setVergilBadge(tabId, hints); sendResponse({ ok: true, hints }); },
         () => { setVergilBadge(tabId, null); sendResponse({ ok: true, hints: null }); });
+    return true;
+  }
+  if (message?.type === "vergil-intel" && fromVergil) {
+    vergilReadouts(cleanVergilReport(message.report)).then((intel) => sendResponse({ ok: true, intel }), () => sendResponse({ ok: true, intel: null }));
     return true;
   }
   if (message?.type === "vergil-plan" && fromVergil && /^\d{5}$/.test(message.callNumber || "")) {

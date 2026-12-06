@@ -18,6 +18,7 @@
   let last = "";
   let timer = 0;
   let hints = null;
+  let intel = null;
   let alive = true;
 
   const panelsOnPage = () => [...document.querySelectorAll("mat-expansion-panel.panel-course")];
@@ -62,29 +63,34 @@
 
   /* ---------- hints ---------- */
 
-  // HUD look: dark chips with a thin cyan/red/amber edge, monospace caps, a status light.
-  const MONO = '"Geist Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace';
+  // Look: quiet light chips that sit with Vergil's own UI. Soft tinted backgrounds, system font,
+  // no glow; colour only where it carries meaning (fits / tight / conflict).
+  const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif';
   const STYLE = `
-    :host { all: initial; display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
-    :host([data-block]) { display: flex; flex-wrap: wrap; margin: 6px 0 0; }
-    :host([data-block]) .pill { white-space: normal; height: auto; min-height: 20px; }
-    .pill, button {
-      font: 600 10.5px/18px ${MONO}; text-transform: uppercase; letter-spacing: .06em;
-      height: 20px; padding: 0 8px 0 7px; border-radius: 3px; border: 1px solid; white-space: nowrap;
-      display: inline-flex; align-items: center; gap: 6px; background: rgba(7,12,18,.92);
+    :host { all: initial; display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 10px; vertical-align: middle; }
+    :host([data-block]) { display: flex; margin: 8px 0 2px; }
+    * { box-sizing: border-box; }
+    .pill, .read, button {
+      font: 500 12px/1 ${FONT}; letter-spacing: 0; height: 24px; padding: 0 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border: 1px solid transparent;
+      -webkit-font-smoothing: antialiased;
     }
-    .pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; flex: none; }
-    .ok { color: #5ED3F3; border-color: rgba(94,211,243,.45); }
-    .bad { color: #FF6B7A; border-color: rgba(255,107,122,.55); animation: pulse 2.4s ease-in-out infinite; }
-    .warn { color: #FFC266; border-color: rgba(255,194,102,.5); }
-    .muted { color: #8A9BA8; border-color: rgba(138,155,168,.4); }
-    .muted::before { box-shadow: none; }
-    button { cursor: pointer; color: #9BE7FA; border-color: rgba(94,211,243,.6); }
-    button:hover { background: rgba(94,211,243,.16); box-shadow: 0 0 10px rgba(94,211,243,.35); }
-    button:focus-visible { outline: 2px solid #5ED3F3; outline-offset: 1px; }
-    button[disabled] { opacity: .6; cursor: default; box-shadow: none; }
-    @keyframes pulse { 50% { box-shadow: 0 0 10px rgba(255,107,122,.45); } }
-    @media (prefers-reduced-motion: reduce) { .bad { animation: none; } }
+    :host([data-block]) .pill { white-space: normal; height: auto; min-height: 24px; padding: 4px 10px; line-height: 1.3; }
+    .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; opacity: .9; }
+    .ok { color: #1F6F4C; background: #EAF5EF; }
+    .bad { color: #A63D32; background: #FBECEA; }
+    .warn { color: #8A5A0B; background: #FBF2DF; }
+    .muted { color: #5F6368; background: #F1F2F4; }
+    .read { color: #2B2D31; background: #FFFFFF; border-color: #E3E5E8; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+    .read .k { color: #6B7078; font-weight: 400; }
+    .read .up { color: #1F6F4C; } .read .down { color: #A63D32; }
+    .bar { position: relative; width: 34px; height: 4px; border-radius: 99px; background: #E6E8EB; overflow: hidden; }
+    .bar b { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: #3D7A63; }
+    .hot .bar b { background: #C98A1B; } .full .bar b { background: #C2493D; }
+    button { cursor: pointer; color: #2B2D31; background: #FFFFFF; border-color: #D5D8DC; }
+    button:hover { background: #F5F6F7; border-color: #C3C7CC; }
+    button:focus-visible { outline: 2px solid #8AA4C8; outline-offset: 1px; }
+    button[disabled] { opacity: .55; cursor: default; }
   `;
 
   /** One hint host per anchor; redrawn only when its content signature changes. */
@@ -153,6 +159,47 @@
   const overlapPill = (clashes) => pill(`Overlaps ${clashes.slice(0, 2).join(", ")}${clashes.length > 2 ? ` +${clashes.length - 2}` : ""}`, "bad",
     `Overlaps ${clashes.join(", ")} (My Planner or Antivergil plan)`);
 
+  /* Readouts: seats, 7-day change, CULPA. Values come from antivergil.cc's data, never estimated. */
+  const fill = (enrolled, capacity) => (typeof enrolled === "number" && capacity ? enrolled / capacity : null);
+  const toneOf = (ratio) => (ratio === null ? "" : ratio >= 1 ? " full" : ratio >= 0.85 ? " hot" : "");
+  const signed = (n) => (n > 0 ? `+${n}` : String(n));
+  const span = (value, className = "") => Object.assign(document.createElement("span"), { className, textContent: value });
+
+  function readout(label, ...values) {
+    const el = document.createElement("span");
+    el.className = "read";
+    el.append(span(label, "k"), ...values.filter(Boolean));
+    return el;
+  }
+  function bar(ratio) {
+    const el = span("", "bar");
+    const b = document.createElement("b");
+    b.style.width = `${Math.round(Math.min(1, ratio ?? 0) * 100)}%`;
+    el.append(b);
+    return el;
+  }
+  function seatsReadout(info, { short = false } = {}) {
+    if (typeof info?.enrolled !== "number") return null;
+    const ratio = fill(info.enrolled, info.capacity);
+    const el = readout("Seats", info.capacity ? bar(ratio) : null,
+      span(info.capacity ? (short ? `${Math.round(ratio * 100)}%` : `${info.enrolled}/${info.capacity}`) : String(info.enrolled)));
+    el.className += toneOf(ratio);
+    el.title = info.capacity ? `${info.enrolled} of ${info.capacity} seats taken (${Math.round(ratio * 100)}%)` : `${info.enrolled} enrolled, capacity unknown`;
+    return el;
+  }
+  function weekReadout(week) {
+    if (typeof week !== "number" || week === 0) return null;
+    const el = readout("7 days", span(signed(week), week > 0 ? "up" : "down"));
+    el.title = `Enrollment change over the last 7 days of data: ${signed(week)}`;
+    return el;
+  }
+  function ratingReadout(rating, label = "CULPA") {
+    if (!rating || typeof rating.average !== "number") return null;
+    const el = readout(label, span(rating.average.toFixed(1)), span(`(${rating.count})`, "k"));
+    el.title = `CULPA ${rating.average} / 5 from ${rating.count} ${rating.count === 1 ? "review" : "reviews"}`;
+    return el;
+  }
+
   function draw() {
     if (!hints || hints.mismatch) {
       document.querySelectorAll(HOST).forEach((el) => el.remove());
@@ -160,12 +207,17 @@
     }
     for (const panel of panelsOnPage()) {
       const code = codeOf(panel);
-      const anchor = panel.querySelector("mat-panel-description") || panel.querySelector("mat-panel-title");
+      // Status and numbers sit in the title row, under the course name, where there is room.
+      const anchor = panel.querySelector("mat-panel-title") || panel.querySelector("mat-panel-description");
       const info = code && hints.courses[code];
       const hint = info && courseHint(info);
       if (!anchor) continue;
-      if (!hint) remove(anchor);
-      else place(anchor, hint.join("|"), () => [pill(hint[1], hint[0], hint[2])]);
+      remove(panel.querySelector("mat-panel-description")); // placed there by older versions
+      const ci = code && intel?.courses?.[code];
+      const chips = () => [hint ? pill(hint[1], hint[0], hint[2]) : null, ...(ci ? [seatsReadout(ci, { short: true }), weekReadout(ci.week), ratingReadout(ci.rating)] : [])].filter(Boolean);
+      if (!hint && !ci) remove(anchor);
+      else place(anchor, JSON.stringify([hint, ci]), chips);
+      watchLens(panel.querySelector("mat-expansion-panel-header") || anchor, code);
 
       for (const row of rowsOf(panel)) {
         const call = callOf(row);
@@ -174,9 +226,9 @@
         const s = call && hints.sections[call];
         if (!cell) continue;
         if (!s || s.missing) { remove(cell); continue; }
-        const key = JSON.stringify(s);
-        place(cell, key, () => {
-          const out = [];
+        const si = intel?.sections?.[call];
+        place(cell, JSON.stringify([s, si]), () => {
+          const out = [seatsReadout(si), weekReadout(si?.week), ratingReadout(si?.rating, "Instructor")].filter(Boolean);
           if (s.inPlan) out.push(pill("In plan", "ok"));
           if (s.clashes.length) out.push(overlapPill(s.clashes));
           else if (s.planned && s.timed && !s.inPlan && !s.inPlanner) out.push(pill("No conflict", "ok", "No overlap with My Planner or your Antivergil plan"));
@@ -190,52 +242,202 @@
     for (const card of plannerCards()) {
       const entry = plannerEntry(card);
       const info = entry && hints.planner?.[`${entry.code}|${entry.section}`];
-      // Own line under the card's title row, so the course title keeps its width.
-      const anchor = card.querySelector(".identifier")?.parentElement;
+      // Own line under the card's head, so the course title keeps its width.
+      const anchor = card.querySelector(".card-head") || card.querySelector(".identifier")?.parentElement;
       if (!anchor) continue;
-      remove(anchor); // hints placed inside the title row by older versions
-      if (!info || info.missing || !info.clashes.length) { remove(anchor, { after: true }); continue; }
-      place(anchor, JSON.stringify(info.clashes), () => [overlapPill(info.clashes)], { after: true });
+      remove(anchor);
+      const old = card.querySelector(".identifier")?.parentElement; // placed by older versions
+      if (old && old !== anchor) remove(old, { after: true });
+      const pi = entry && intel?.planner?.[`${entry.code}|${entry.section}`];
+      const clashes = info && !info.missing ? info.clashes : [];
+      if (!clashes.length && !pi) { remove(anchor, { after: true }); continue; }
+      place(anchor, JSON.stringify([clashes, pi]), () => [
+        clashes.length ? overlapPill(clashes) : null, seatsReadout(pi), weekReadout(pi?.week),
+      ].filter(Boolean), { after: true });
     }
   }
+
+  /* ---------- lens: course card beside the course under the pointer ---------- */
+
+  const LENS_HOST = "vergil-ext-lens";
+  const LENS_STYLE = `
+    :host { all: initial; position: fixed; z-index: 2147483001; left: 0; top: 0; pointer-events: none; }
+    * { box-sizing: border-box; }
+    .card { position: fixed; width: 320px; pointer-events: auto; padding: 16px 16px 12px;
+      font: 400 13px/1.45 ${FONT}; color: #1F2023; -webkit-font-smoothing: antialiased;
+      background: #FFFFFF; border: 1px solid rgba(16,24,40,.08); border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 12px 32px rgba(16,24,40,.12);
+      opacity: 0; transform: translateY(4px); transition: opacity .16s ease, transform .16s ease; }
+    .card.on { opacity: 1; transform: none; }
+    .code { font-weight: 600; font-size: 14px; letter-spacing: -.005em; }
+    .title { color: #5F6368; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 12px; }
+    .stat { background: #F7F7F8; border-radius: 10px; padding: 8px 10px; }
+    .stat .v { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .stat .l { color: #6B7078; font-size: 11.5px; margin-top: 1px; }
+    .up { color: #1F6F4C; } .down { color: #A63D32; } .hot { color: #8A5A0B; } .full { color: #A63D32; }
+    svg { display: block; width: 100%; height: 48px; }
+    .line { fill: none; stroke: #3D6FB6; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+    .area { fill: rgba(61,111,182,.08); stroke: none; }
+    .cap { stroke: #C9CCD1; stroke-dasharray: 3 3; stroke-width: 1; }
+    .dot { fill: #3D6FB6; }
+    .range { display: flex; justify-content: space-between; color: #8A8F98; font-size: 11px; margin-top: 4px; }
+    .h { color: #6B7078; font-size: 11.5px; font-weight: 500; margin: 12px 0 4px; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+    li span:last-child { color: #5F6368; font-variant-numeric: tabular-nums; }
+    .foot { color: #8A8F98; font-size: 11px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #EEEFF1; }
+    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  `;
+  const watched = new WeakSet();
+  let lens = null;
+  let lensTimer = 0;
+
+  function watchLens(target, code) {
+    if (!target || watched.has(target)) return;
+    watched.add(target);
+    target.addEventListener("mouseenter", () => { clearTimeout(lensTimer); lensTimer = setTimeout(() => openLens(target, codeOf(target.closest("mat-expansion-panel")) || code), 350); });
+    target.addEventListener("mouseleave", () => { clearTimeout(lensTimer); lensTimer = setTimeout(closeLens, 220); });
+  }
+
+  const node = (tag, className, text) => Object.assign(document.createElement(tag), className ? { className } : {}, text !== undefined ? { textContent: text } : {});
+
+  function stat(value, label, className = "") {
+    const el = node("div", "stat");
+    el.append(node("div", `v ${className}`, value), node("div", "l", label));
+    return el;
+  }
+
+  function chart(values, capacity) {
+    const ns = "http://www.w3.org/2000/svg";
+    const W = 288, H = 48;
+    const svgEl = (tag, attrs) => { const el = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v)); return el; };
+    const max = Math.max(capacity || 0, ...values, 1);
+    const x = (i) => (values.length > 1 ? (i / (values.length - 1)) * (W - 4) + 2 : W / 2);
+    const y = (v) => H - 3 - (v / max) * (H - 8);
+    const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": "Enrollment over the registration period" });
+    if (capacity) svg.append(svgEl("line", { x1: 0, x2: W, y1: y(capacity), y2: y(capacity), class: "cap" }));
+    svg.append(svgEl("polygon", { points: `${x(0)},${H} ${pts.join(" ")} ${x(values.length - 1)},${H}`, class: "area" }));
+    svg.append(svgEl("polyline", { points: pts.join(" "), class: "line" }));
+    svg.append(svgEl("circle", { cx: x(values.length - 1), cy: y(values.at(-1)), r: 2.5, class: "dot" }));
+    return svg;
+  }
+
+  function lensCard(ci) {
+    const card = node("div", "card");
+    card.append(node("div", "code", ci.code), node("div", "title", ci.title || ""));
+    const ratio = fill(ci.enrolled, ci.capacity);
+    const grid = node("div", "grid");
+    grid.append(
+      stat(typeof ci.enrolled === "number" ? (ci.capacity ? `${Math.round(ratio * 100)}%` : String(ci.enrolled)) : "—",
+        typeof ci.enrolled === "number" && ci.capacity ? `${ci.enrolled} of ${ci.capacity} seats` : "seats", toneOf(ratio).trim()),
+      stat(typeof ci.week === "number" ? signed(ci.week) : "—", "last 7 days", ci.week > 0 ? "up" : ci.week < 0 ? "down" : ""),
+      stat(ci.rating ? ci.rating.average.toFixed(1) : "—", ci.rating ? `CULPA · ${ci.rating.count}` : "no CULPA"));
+    card.append(grid);
+    if (ci.spark?.length > 1) {
+      card.append(node("div", "h", "Enrollment this term"), chart(ci.spark, ci.sparkCapacity));
+      const range = node("div", "range");
+      range.append(node("span", "", ci.from || ""), node("span", "", ci.to || ""));
+      card.append(range);
+    }
+    if (ci.professors?.length) {
+      card.append(node("div", "h", "CULPA by instructor"));
+      const ul = node("ul");
+      for (const p of ci.professors) { const li = node("li"); li.append(node("span", "", p.name), node("span", "", `${p.average.toFixed(1)} · ${p.count}`)); ul.append(li); }
+      card.append(ul);
+    } else if (ci.instructors?.length) {
+      card.append(node("div", "h", "Instructors"), node("div", "", ci.instructors.join(", ")));
+    }
+    const foot = [
+      ci.offered ? `Offered ${ci.offered.terms} of the last ${ci.offered.total} terms` : null,
+      `${ci.sections} ${ci.sections === 1 ? "section" : "sections"}`,
+      "antivergil.cc",
+    ].filter(Boolean).join(" · ");
+    card.append(node("div", "foot", foot));
+    return card;
+  }
+
+  function openLens(target, code) {
+    const ci = code && intel?.courses?.[code];
+    if (!ci || !alive || !target.isConnected) return;
+    if (!lens) {
+      const host = document.createElement(LENS_HOST);
+      const root = host.attachShadow({ mode: "closed" });
+      const style = document.createElement("style");
+      style.textContent = LENS_STYLE;
+      root.append(style);
+      for (const type of ["click", "mousedown", "keydown"]) host.addEventListener(type, (e) => e.stopPropagation());
+      document.documentElement.append(host);
+      lens = { host, root, card: null, code: null };
+    }
+    if (lens.code === code && lens.card) return;
+    lens.card?.remove();
+    const card = lensCard(ci);
+    card.addEventListener("mouseenter", () => clearTimeout(lensTimer));
+    card.addEventListener("mouseleave", () => { clearTimeout(lensTimer); lensTimer = setTimeout(closeLens, 220); });
+    lens.root.append(card);
+    lens.card = card;
+    lens.code = code;
+    lens.target = target;
+    positionLens();
+    requestAnimationFrame(() => card.classList.add("on"));
+  }
+
+  // Beside the course row: right if there is room, otherwise left, otherwise below. Follows the row
+  // while the page scrolls and closes once the row is out of view.
+  function positionLens() {
+    if (!lens?.card) return;
+    const r = lens.target.getBoundingClientRect();
+    if (!lens.target.isConnected || r.bottom < 0 || r.top > innerHeight) { closeLens(); return; }
+    const w = 320, gap = 12, h = lens.card.offsetHeight;
+    let left = r.right + gap, top = r.top;
+    if (left + w > innerWidth - 8) left = r.left - w - gap;
+    if (left < 8) { left = Math.min(Math.max(8, r.left), innerWidth - w - 8); top = r.bottom + gap; }
+    top = Math.min(Math.max(8, top), Math.max(8, innerHeight - h - 8));
+    Object.assign(lens.card.style, { left: `${left}px`, top: `${top}px` });
+  }
+  let lensFrame = 0;
+  const followLens = () => { if (lens?.card && !lensFrame) lensFrame = requestAnimationFrame(() => { lensFrame = 0; positionLens(); }); };
+
+  function closeLens() {
+    if (!lens?.card) return;
+    lens.card.remove();
+    lens.card = null;
+    lens.code = null;
+    lens.target = null;
+  }
+  window.addEventListener("scroll", followLens, { passive: true, capture: true });
+  window.addEventListener("resize", followLens, { passive: true });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLens(); });
 
   /* ---------- HUD: floating window over the page ---------- */
 
   const HUD_HOST = "vergil-ext-hud";
   const HUD_STYLE = `
-    :host { all: initial; position: fixed; z-index: 2147483000; font: 13px/1.4 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    :host { all: initial; position: fixed; z-index: 2147483000; font: 13px/1.4 ${FONT}; }
     .win { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%;
-      background: rgba(6,10,15,.72); border: 1px solid rgba(94,211,243,.35); border-radius: 6px;
-      box-shadow: 0 14px 44px rgba(0,0,0,.45), 0 0 24px rgba(94,211,243,.12); overflow: hidden; resize: both;
+      background: #FFFFFF; border: 1px solid rgba(16,24,40,.08); border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 16px 40px rgba(16,24,40,.14); overflow: hidden; resize: both;
       min-width: 300px; min-height: 240px; max-width: 640px; }
-    /* Corner brackets */
-    .c { position: absolute; width: 12px; height: 12px; border: 2px solid #5ED3F3; pointer-events: none; z-index: 1; filter: drop-shadow(0 0 4px rgba(94,211,243,.7)); }
-    .c1 { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
-    .c2 { top: -1px; right: -1px; border-left: 0; border-bottom: 0; border-top-right-radius: 6px; }
-    .c3 { bottom: -1px; left: -1px; border-right: 0; border-top: 0; border-bottom-left-radius: 6px; }
-    .c4 { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
-    .bar { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px; background: rgba(9,16,24,.94);
-      border-bottom: 1px solid rgba(94,211,243,.28); cursor: grab; user-select: none; flex: none;
-      font: 600 10.5px/1 ${MONO}; letter-spacing: .16em; text-transform: uppercase; color: #9BE7FA; }
+    .bar { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 6px 0 14px; background: #FFFFFF;
+      border-bottom: 1px solid #EEEFF1; cursor: grab; user-select: none; flex: none;
+      font: 600 13px/1 ${FONT}; color: #1F2023; -webkit-font-smoothing: antialiased; }
     .bar:active { cursor: grabbing; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: #5ED3F3; box-shadow: 0 0 8px #5ED3F3; animation: blink 2s ease-in-out infinite; }
-    .dot.alert { background: #FF6B7A; box-shadow: 0 0 8px #FF6B7A; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #3D7A63; }
+    .dot.alert { background: #C2493D; }
     .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .status { color: #6E8696; letter-spacing: .1em; }
-    .status.alert { color: #FF6B7A; }
-    .bar button, .tab { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; color: #6E8696; }
-    .bar button { width: 24px; height: 24px; }
-    .bar button:hover { background: rgba(94,211,243,.14); color: #9BE7FA; }
-    button:focus-visible, .tab:focus-visible { outline: 2px solid #5ED3F3; outline-offset: 1px; }
-    iframe { flex: 1; width: 100%; border: 0; background: transparent; color-scheme: dark; }
-    .tab { position: fixed; right: 0; top: 45%; padding: 12px 7px; writing-mode: vertical-rl; gap: 8px;
-      background: rgba(7,12,18,.94); color: #9BE7FA; border: 1px solid rgba(94,211,243,.5); border-right: 0;
-      border-radius: 6px 0 0 6px; font: 600 11px/1 ${MONO}; letter-spacing: .22em; text-transform: uppercase;
-      box-shadow: 0 0 16px rgba(94,211,243,.25); }
-    .tab:hover { background: rgba(14,26,36,.96); box-shadow: 0 0 22px rgba(94,211,243,.45); }
-    .tab .dot { animation: none; }
-    @keyframes blink { 50% { opacity: .35; } }
-    @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+    .status { color: #6B7078; font-weight: 400; font-size: 12px; }
+    .status.alert { color: #A63D32; }
+    .bar button, .tab { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; color: #6B7078; }
+    .bar button { width: 28px; height: 28px; }
+    .bar button:hover { background: #F1F2F4; color: #1F2023; }
+    button:focus-visible, .tab:focus-visible { outline: 2px solid #8AA4C8; outline-offset: 1px; }
+    iframe { flex: 1; width: 100%; border: 0; background: #FFFFFF; }
+    .tab { position: fixed; right: 0; top: 45%; padding: 12px 8px; writing-mode: vertical-rl; gap: 8px;
+      background: #FFFFFF; color: #1F2023; border: 1px solid rgba(16,24,40,.1); border-right: 0;
+      border-radius: 10px 0 0 10px; font: 500 12px/1 ${FONT}; box-shadow: 0 4px 16px rgba(16,24,40,.1); }
+    .tab:hover { background: #F7F7F8; }
   `;
   function lineIcon(d) {
     const ns = "http://www.w3.org/2000/svg";
@@ -274,7 +476,7 @@
     for (const type of ["click", "mousedown", "keydown", "wheel"]) host.addEventListener(type, (e) => e.stopPropagation());
     document.documentElement.append(host);
     hud = { host, root, frame: null };
-    render(state.collapsed);
+    render(state.open !== true); // the page itself carries the information; the window is opt-in
   }
 
   function render(collapsed) {
@@ -289,7 +491,7 @@
       light.className = "dot" + (hudConflicts ? " alert" : "");
       tab.append(light, document.createTextNode("Vergil"));
       tab.title = hudConflicts ? `Open the Vergil Extension window (${hudConflicts} conflicts)` : "Open the Vergil Extension window";
-      tab.addEventListener("click", () => { saveHud({ collapsed: false }); render(false); });
+      tab.addEventListener("click", () => { saveHud({ open: true }); render(false); });
       root.append(tab);
       return;
     }
@@ -305,7 +507,7 @@
     dot.className = "dot";
     const title = document.createElement("span");
     title.className = "title";
-    title.textContent = "Vergil // Link";
+    title.textContent = "Vergil";
     const status = document.createElement("span");
     status.className = "status";
     hud.dot = dot;
@@ -316,7 +518,7 @@
     min.title = "Minimize";
     min.setAttribute("aria-label", "Minimize");
     min.append(lineIcon("M5 12h14"));
-    min.addEventListener("click", () => { saveHud({ collapsed: true }); render(true); });
+    min.addEventListener("click", () => { saveHud({ open: false }); render(true); });
     bar.append(dot, title, status, min);
     // The frame is created once and kept, so its state survives minimizing.
     if (!hud.frame) {
@@ -325,8 +527,7 @@
       hud.frame.title = "Vergil Extension";
       hud.frame.allow = "";
     }
-    const corners = ["c1", "c2", "c3", "c4"].map((c) => Object.assign(document.createElement("span"), { className: `c ${c}` }));
-    win.append(...corners, bar, hud.frame);
+    win.append(bar, hud.frame);
     root.append(win);
     drag(bar, win);
   }
@@ -366,7 +567,7 @@
   function updateHudStatus() {
     hudConflicts = hints && !hints.mismatch ? Object.values(hints.planner || {}).filter((p) => p.clashes?.length).length : 0;
     if (!hud?.status) return;
-    const text = !hints ? "Standby" : hints.mismatch ? `Term ${hints.mismatch}` : hudConflicts ? `${hudConflicts} conflict${hudConflicts === 1 ? "" : "s"}` : "Online";
+    const text = !hints ? "" : hints.mismatch ? `Vergil shows ${hints.mismatch}` : hudConflicts ? `${hudConflicts} conflict${hudConflicts === 1 ? "" : "s"}` : "No conflicts";
     if (hud.status.textContent !== text) hud.status.textContent = text;
     hud.status.className = "status" + (hudConflicts ? " alert" : "");
     hud.dot.className = "dot" + (hudConflicts ? " alert" : "");
@@ -400,6 +601,8 @@
     alive = false;
     observer.disconnect();
     document.querySelectorAll(HOST).forEach((el) => el.remove());
+    lens?.host.remove();
+    lens = null;
     hideHud();
   }
 
@@ -417,6 +620,13 @@
         draw();
         updateHudStatus();
       });
+      // Seats, trend and reviews come second: the public files can take a moment the first time.
+      const asked = key;
+      send({ type: "vergil-intel", report: data }).then((res) => {
+        if (!res || asked !== last) return;
+        intel = res.intel || null;
+        draw();
+      });
     }
     draw(); // Angular may have re-rendered rows; put hints back.
   }
@@ -424,7 +634,7 @@
   const schedule = () => { if (!timer && alive) timer = setTimeout(tick, 300); };
   const observer = new MutationObserver((records) => {
     // Ignore our own hint hosts.
-    if (records.every((r) => [...r.addedNodes, ...r.removedNodes].every((n) => n.nodeName === HOST.toUpperCase()) && r.type === "childList")) return;
+    if (records.every((r) => [...r.addedNodes, ...r.removedNodes].every((n) => n.nodeName === HOST.toUpperCase() || n.nodeName === LENS_HOST.toUpperCase()) && r.type === "childList")) return;
     schedule();
   });
   observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });

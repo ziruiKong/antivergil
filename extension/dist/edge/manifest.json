@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Vergil Extension",
   "short_name": "Vergil",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Search Columbia courses, keep a course plan and check time conflicts while you browse. For Microsoft Edge. By Vergil (antivergil.cc).",
   "minimum_chrome_version": "116",
   "icons": {
