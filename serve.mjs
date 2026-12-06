@@ -466,6 +466,8 @@ const server = http.createServer(async (req, res) => {
   else if (cleanPath === "/devlog") urlPath = "/devlog.html";
   else if (cleanPath === "/login") urlPath = "/login.html";
   else if (cleanPath === "/membership") urlPath = "/membership.html";
+  else if (cleanPath === "/privacy") urlPath = "/privacy-policy.html";
+  else if (cleanPath === "/guidelines") urlPath = "/guidelines.html";
   else if (cleanPath === "/onboarding") urlPath = "/profile.html";
   else if (cleanPath === "/browse-preview") urlPath = "/browse-preview.html";
   // Course permalinks (/course/coms-w3107/?term=…) are client routes, like on the live site.

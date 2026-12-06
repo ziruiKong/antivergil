@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
+  <meta name="theme-color" content="#efeee8">
+  <title>Privacy Policy · Antivergil</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #efeee8;
+      --surface: #f8f7f2;
+      --ink: #252621;
+      --muted: #696a62;
+      --line: #cfcdc3;
+      --accent: #30312b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    a { color: inherit; }
+    .shell {
+      width: min(900px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 36px 0 72px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 750;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .brand img { width: 34px; height: 34px; border-radius: 50%; }
+    .back { color: var(--muted); font-size: 12px; text-underline-offset: 3px; }
+    main { padding: clamp(34px, 7vw, 72px) clamp(22px, 6vw, 64px); }
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 720px;
+      margin: 0;
+      font-size: clamp(38px, 7vw, 68px);
+      line-height: .98;
+      letter-spacing: -.055em;
+    }
+    .lead {
+      max-width: 690px;
+      margin: 22px 0 0;
+      color: #55564f;
+      font-size: clamp(16px, 2.2vw, 19px);
+      line-height: 1.65;
+    }
+    .quick-cn {
+      margin: 32px 0 0;
+      padding: 14px 16px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      color: #4f5049;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .rules {
+      margin-top: 42px;
+      border-top: 1px solid var(--line);
+    }
+    .rule {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 24px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .rule h2 { margin: 0; font-size: 14px; line-height: 1.4; }
+    .rule p { margin: 0; color: #55564f; font-size: 13px; line-height: 1.65; }
+    .note {
+      margin-top: 36px;
+      display: grid;
+      gap: 8px;
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .note strong { font-size: 13px; }
+    .note p { margin: 0; color: #5d5e56; font-size: 12px; line-height: 1.7; }
+    footer {
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 20px, 900px); padding-top: 18px; }
+      main { padding: 30px 18px 42px; }
+      .rule { grid-template-columns: 1fr; gap: 7px; padding: 17px 0; }
+      header { align-items: flex-start; }
+    }
+    .rule ul { margin: 8px 0 0; padding-left: 18px; color: #55564f; font-size: 13px; line-height: 1.65; }
+    .rule p + p, .rule ul + p { margin-top: 8px; }
+    .toc { margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; }
+    .toc a { color: var(--muted); text-underline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="brand" href="/browse/" aria-label="Antivergil">
+        <img src="/assets/favicon.png" alt="">
+        <span>Antivergil</span>
+      </a>
+      <a class="back" href="/browse/">Back to Antivergil</a>
+    </header>
+    <main>
+      <p class="eyebrow">Privacy policy</p>
+      <h1>What we collect, why, and what you control.</h1>
+      <p class="lead">Antivergil is a course planning and campus community site for students. This policy explains what information the site collects, how it is used and stored, who it is shared with, and how to ask for it to be deleted.</p>
+      <p class="quick-cn">In short: we collect only what the site needs to work. We never sell personal data or use it for ads. Your Google account and calendar data are used only to sign you in and for calendar sync you turn on yourself. You can ask us to delete your data at any time.</p>
+      <nav class="toc" aria-label="Sections">
+        <a href="#account">Account</a><a href="#google">Google data</a><a href="#content">What you add</a><a href="#ai">AI features</a><a href="#payments">Payments</a><a href="#sharing">Who sees it</a><a href="#browser">Your browser</a><a href="#retention">Keeping and deleting</a><a href="#contact">Contact</a>
+      </nav>
+
+      <section class="rules" aria-label="Privacy policy">
+        <div class="rule" id="account">
+          <h2>Your account</h2>
+          <div>
+            <p>You sign in with Google or with an email address. Either way we email you a one-time 6-digit code to confirm it is you.</p>
+            <ul>
+              <li>We keep your email address, your display name and an account ID. With Google sign-in the ID is your Google account ID and the name comes from your Google profile.</li>
+              <li>We store only a scrambled (hashed) copy of sign-in codes and session keys. Codes expire after 10 minutes; sessions after 30 days.</li>
+              <li>If you fill in your academic profile (school, major, interests, years, completed courses and grades), it is saved to your account so the planner and recommendations can use it.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="rule" id="google">
+          <h2>Google user data</h2>
+          <div>
+            <p><b>Sign-in.</b> Google sign-in shares your name, email address and profile picture with us. We use them only to create and identify your account. Your profile picture is shown in the site but not stored on our servers.</p>
+            <p><b>Google Calendar (optional).</b> Only if you turn on calendar sync, we ask for permission to view and edit events in your Google Calendar (<code>calendar.events</code>). We use it to:</p>
+            <ul>
+              <li>show your Google Calendar events alongside your class schedule in Antivergil's calendar;</li>
+              <li>add your classes and the planner events you create here to your primary calendar, and keep them updated or remove them when you change your schedule.</li>
+            </ul>
+            <p>Your browser reads events directly from Google to display them; we do not copy your Google Calendar events to our servers. To keep sync working without asking again, we store a Google refresh token, encrypted. Events Antivergil creates are tagged so we only update or remove our own.</p>
+            <p>You can disconnect at any time from the calendar page, or at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>. Disconnecting deletes the stored token and revokes it with Google.</p>
+            <p><b>Limited use.</b> Antivergil's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements. Google data is used only for the features above. It is never sold, never used for advertising, never used to train AI models, and never read by people except with your permission, for security, or where the law requires.</p>
+          </div>
+        </div>
+
+        <div class="rule" id="content">
+          <h2>What you add</h2>
+          <div>
+            <p>We store what you create so it is there next time you sign in:</p>
+            <ul>
+              <li>your course schedule and planner events;</li>
+              <li>course reviews and ratings: shown publicly as "Anonymous student", but linked to your account so you can edit or delete them;</li>
+              <li>course PDFs you upload (up to 1 MB), with the uploader's account;</li>
+              <li>Plaza posts, comments and votes, shown with your display name;</li>
+              <li>friends, shared schedules, direct and group messages and their attachments;</li>
+              <li>private notes, seat alerts for sections you follow, points and member cards.</li>
+            </ul>
+            <p>If you share your live location with friends, it is only accepted on the Columbia campus and expires after 75 seconds.</p>
+          </div>
+        </div>
+
+        <div class="rule" id="ai">
+          <h2>AI features</h2>
+          <div>
+            <p>When you use the assistant, your message is sent to an AI provider together with the context it needs to answer: your academic profile, schedule or record when relevant. By default the provider is DeepSeek; if you add your own API key, your request goes to the provider you chose. Your key is stored encrypted.</p>
+            <p>We do not store your chat messages, only token counts for billing. Web searches the assistant runs send the search terms to search engines. Uploaded PDFs are text-checked by the AI provider against the community guidelines before they are published. Google user data is not sent to AI providers.</p>
+          </div>
+        </div>
+
+        <div class="rule" id="payments">
+          <h2>Payments</h2>
+          <div>
+            <p>Points and memberships are paid through Stripe. Card details go directly to Stripe and never reach us. We keep the Stripe customer and subscription IDs, amounts and dates so we can credit points and manage your membership.</p>
+          </div>
+        </div>
+
+        <div class="rule" id="sharing">
+          <h2>Who sees it</h2>
+          <div>
+            <p>We do not sell personal information or share it for advertising. Data is handled by the services that run the site:</p>
+            <ul>
+              <li>GitHub Pages (site hosting) and Netlify (servers and database);</li>
+              <li>Google (sign-in, Calendar if you connect it, and reCAPTCHA to stop automated sign-ins);</li>
+              <li>Aliyun enterprise mail, to send sign-in codes and seat alerts;</li>
+              <li>Stripe for payments, and the AI providers described above;</li>
+              <li>DiceBear and Unsplash for avatar images, OpenStreetMap for the friends map, and YouTube (privacy-enhanced mode) for embedded lectures.</li>
+            </ul>
+            <p>Other students see what you publish: Plaza posts with your name, anonymous reviews, and what you choose to share with friends.</p>
+          </div>
+        </div>
+
+        <div class="rule" id="browser">
+          <h2>Your browser</h2>
+          <div>
+            <p>We use a sign-in cookie and the browser's local storage to keep you signed in and remember your settings, term, calendar choices and progress through tours. We use no third-party analytics or advertising trackers.</p>
+            <p>If you allow statistics in the cookie settings, we count page views (page path, referring site and a random visit ID). If you allow marketing, we may email you about Antivergil; you can withdraw either at any time in the cookie settings.</p>
+          </div>
+        </div>
+
+        <div class="rule" id="retention">
+          <h2>Keeping and deleting</h2>
+          <div>
+            <p>Sign-in codes, sessions, alert emails and shared locations expire on their own, as described above. Everything else is kept while your account exists.</p>
+            <p>You can delete your reviews, uploads, posts, comments and alerts yourself, and disconnect Google Calendar at any time. To delete your whole account and its data, email us from the address you sign in with; we will delete it within 30 days.</p>
+          </div>
+        </div>
+
+        <div class="rule" id="contact">
+          <h2>Changes and contact</h2>
+          <div>
+            <p>If this policy changes in a meaningful way, we will update the date below and note it on the site. Questions or requests: <a href="mailto:zk2332@columbia.edu">zk2332@columbia.edu</a>.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer>Effective December 6, 2026 · Antivergil is an independent student project and is not affiliated with Columbia University.</footer>
+    </main>
+  </div>
+</body>
+</html>
