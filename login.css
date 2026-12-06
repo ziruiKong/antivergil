@@ -232,7 +232,7 @@ a { -webkit-tap-highlight-color: transparent; }
 .google-login-mount:empty { display: none; }
 .google-login-mount iframe { opacity: 0; }
 .google-login-mount::before {
-  content: "Continue with LionMail";
+  content: "Continue with Google";
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -729,4 +729,182 @@ a { -webkit-tap-highlight-color: transparent; }
 .login-panel:has(#code-form.verification-success:not([hidden])) { border: 2px solid #16d978; }
 
 /* The legal line belongs to the first step only, not the verification-code card. */
-.login-auth:has(#code-form:not([hidden])) .login-legal { display: none; }
+
+/* Google button in the about page's control style: a dark frame around a near-black rounded key. */
+.google-login-mount {
+  height: 52px;
+  min-height: 52px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #2a2a2a;
+}
+.google-login-mount::before {
+  inset: 4px;
+  border-radius: 8px;
+  background: #121212;
+  color: #e7e7e7;
+  font: 500 14px/1 Arial, Helvetica, sans-serif;
+  letter-spacing: -.02em;
+}
+.google-login-mount:hover::before { background: #000; color: #fff; }
+.login-auth .google-login {
+  min-height: 52px;
+  border: 4px solid #2a2a2a;
+  border-radius: 12px;
+  background: #121212;
+  box-shadow: none;
+  color: #e7e7e7;
+  font: 500 14px/1 Arial, Helvetica, sans-serif;
+  letter-spacing: -.02em;
+}
+.login-auth .google-login:hover { background: #000; color: #fff; }
+/* Smaller key, same 14px label. */
+.google-login-mount { width: 208px; height: 44px; min-height: 44px; margin: 0 auto; }
+.login-auth .google-login { width: 208px; min-height: 44px; margin: 0 auto; padding: 0 12px; }
+/* Secondary links in grey; they darken on hover. */
+.login-auth .email-register-link,
+.login-auth .email-back-link { color: #8a8a84; transition: color 160ms ease; }
+.login-auth .email-register-link:hover,
+.login-auth .email-back-link:hover,
+.login-auth .email-register-link:focus-visible,
+.login-auth .email-back-link:focus-visible { color: #121212; }
+
+/* ---- Refinement: one sans for everything readable, DM Mono only for the header and inputs ---- */
+.login-auth,
+.login-auth button,
+.login-auth .email-register-link,
+.login-auth .email-back-link,
+.google-login-mount::before,
+#code-form,
+.verification-heading span,
+.verification-heading h2,
+.verification-heading p,
+.login-marquee-track { font-family: var(--font); }
+.login-auth .email-register-link,
+.login-auth .email-back-link { font-weight: 500; font-size: 12.5px; letter-spacing: -.005em; }
+
+/* Background words read as texture so the photo leads. */
+.login-marquee { color: #dcdbd4; }
+.login-marquee-track { font-weight: 300; letter-spacing: -.06em; }
+
+/* One solid key: no frame, soft radius, a slight lift on hover. */
+.google-login-mount {
+  padding: 0;
+  border-radius: 10px;
+  background: #121212;
+  transition: transform 180ms cubic-bezier(.2, .8, .2, 1), box-shadow 180ms ease;
+}
+.google-login-mount::before {
+  inset: 0;
+  border-radius: 10px;
+  background: #121212;
+  color: #f3f3f0;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+.google-login-mount:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(18, 18, 18, .18); }
+.google-login-mount:hover::before { background: #000; color: #fff; }
+.login-auth .google-login {
+  border: 0;
+  border-radius: 10px;
+  background: #121212;
+  color: #f3f3f0;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+.login-auth .google-login:hover { background: #000; color: #fff; transform: translateY(-1px); box-shadow: 0 8px 22px rgba(18, 18, 18, .18); }
+@media (prefers-reduced-motion: reduce) {
+  .google-login-mount, .google-login-mount:hover, .login-auth .google-login:hover { transform: none; transition: none; }
+}
+
+/* Background words, editorial: an italic serif "Plan" beside a hairline sans, slower drift, edges dissolving into the paper. */
+.login-marquee {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+.login-marquee-track { font-weight: 200; letter-spacing: -.055em; animation-duration: 42s; }
+.login-marquee-track span { padding-right: .5em; }
+.login-marquee-track em {
+  margin-right: .06em;
+  color: #cfcdc4;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -.04em;
+}
+
+/* ---- 3D typewriter in place of the photo (login-typewriter.js, three.js) ---- */
+.login-typewriter {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  z-index: 2;
+  width: min(880px, 96vw);
+  height: min(700px, 86vh);
+  margin: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .9s cubic-bezier(.16, 1, .3, 1);
+}
+.login-typewriter.is-ready { opacity: 1; }
+.login-typewriter canvas { display: block; width: 100%; height: 100%; }
+.login-main:has(#code-form:not([hidden])) .login-typewriter { visibility: hidden; }
+@media (max-width:700px) { .login-typewriter { width:92vw; height:min(460px,58vh); } }
+
+/* ---- Google button as a vintage nameplate: black enamel, a brass bezel, engraved spaced capitals, two screws ---- */
+.google-login-mount {
+  width: 252px; height: 46px; min-height: 46px; padding: 0; border-radius: 5px;
+  background: linear-gradient(180deg, #b8995a 0%, #8c6d35 45%, #6e5428 55%, #a3834a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, .45), 0 1px 0 rgba(0, 0, 0, .25), 0 8px 18px rgba(18, 18, 18, .16);
+}
+.google-login-mount::before {
+  content: "CONTINUE  WITH  GOOGLE";
+  inset: 3px; border-radius: 3px;
+  background: radial-gradient(120% 140% at 50% 0%, #2a2926 0%, #0c0c0b 60%, #050505 100%);
+  box-shadow: inset 0 0 0 3px #0c0c0b, inset 0 0 0 4px rgba(200, 170, 110, .7), inset 0 2px 6px rgba(0, 0, 0, .8);
+  color: #d9c48e;
+  font: 600 11.5px/1 "DM Mono", ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: .26em; white-space: pre; text-indent: .26em;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 230, 170, .12);
+  transition: color 180ms ease;
+}
+.google-login-mount::after {           /* screw heads at each end, slot at an angle */
+  content: ""; position: absolute; inset: 3px; z-index: 3; pointer-events: none; border-radius: 3px;
+  background:
+    linear-gradient(35deg, transparent 46%, #3a2c14 46% 54%, transparent 54%) 12px 50% / 7px 7px no-repeat,
+    linear-gradient(-30deg, transparent 46%, #3a2c14 46% 54%, transparent 54%) calc(100% - 12px) 50% / 7px 7px no-repeat,
+    radial-gradient(circle at 15.5px 50%, #e8d6a2 0 1.2px, #a3834a 2.4px 3.4px, #4a3818 3.8px, transparent 4.3px),
+    radial-gradient(circle at calc(100% - 15.5px) 50%, #e8d6a2 0 1.2px, #a3834a 2.4px 3.4px, #4a3818 3.8px, transparent 4.3px);
+}
+.google-login-mount:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 240, 200, .5), 0 1px 0 rgba(0, 0, 0, .25), 0 12px 24px rgba(18, 18, 18, .2); }
+.google-login-mount:hover::before { background: radial-gradient(120% 140% at 50% 0%, #2a2926 0%, #0c0c0b 60%, #050505 100%); color: #f0dca4; }
+.login-auth .google-login {
+  width: 252px; min-height: 46px; border: 3px solid #8c6d35; border-radius: 5px;
+  background: #0c0c0b; color: #d9c48e;
+  font: 600 11.5px/1 "DM Mono", ui-monospace, Menlo, Consolas, monospace; letter-spacing: .26em; text-transform: uppercase;
+}
+.login-auth .google-login:hover { background: #0c0c0b; color: #f0dca4; }
+/* Nameplate, refined: lighter, tighter capitals that sit well clear of the screws. */
+.google-login-mount { width: 264px; }
+.google-login-mount::before {
+  content: "CONTINUE WITH GOOGLE";
+  padding: 0 30px;
+  font: 500 10.5px/1 "DM Mono", ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: .2em; text-indent: .2em;
+  color: #cdb77f;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, .85);
+}
+.login-auth .google-login { width: 264px; font-size: 10.5px; font-weight: 500; letter-spacing: .2em; }
+/* Shorter legend. */
+.google-login-mount { width: 220px; }
+.google-login-mount::before { content: "GOOGLE SIGN IN"; }
+.login-auth .google-login { width: 220px; }
+/* Bigger machine: lift the stage a little so the base clears the nameplate. */
+.login-typewriter { top: 40%; }
+@media (max-width:700px) { .login-typewriter { top: 43%; } }
+.login-typewriter { top: 37.5%; }
+@media (max-width:700px) { .login-typewriter { top: 41%; } }

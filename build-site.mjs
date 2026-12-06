@@ -38,6 +38,7 @@ const runtimeFiles = [
   "about-consent.css",
   "login.css",
   "login.js",
+  "login-typewriter.js",
   "verification-input.js",
   "profile-store.js",
   "schedule-cloud.js",
