@@ -7640,7 +7640,7 @@ function googleCalendarLinkMarkup() {
   if (state.googleCalendarConnected) {
     const failed = state.googleCalendarError;
     return `<div class="calendar-google-link is-on${failed ? " is-error" : ""}">
-      <span${failed ? ` title="${esc(failed)}"` : ""}>${failed ? "Couldn't load Google events" : "Synced with Google Calendar"}</span>
+      <span${failed ? ` title="${esc(failed)}"` : ""}>${failed ? "Couldn't load events" : "Synced"}</span>
       <button type="button" data-gcal-disconnect>Disconnect</button>
     </div>`;
   }
