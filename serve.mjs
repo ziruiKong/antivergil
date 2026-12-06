@@ -175,6 +175,7 @@ function previewCardNumber() {
 
 function previewCardState(state) {
   const member = previewMember(state);
+  const trial = member && state.member?.source === "promo";
   const earned = { classic: true, platinum: state.peak >= PLATINUM_PEAK_POINTS, black: member };
   const available = CARD_TIERS.filter((tier) => earned[tier] || state.cards[tier]?.purchased);
   const eligibleTier = available[available.length - 1];
@@ -184,6 +185,8 @@ function previewCardState(state) {
   const activeTier = chosen || held[held.length - 1] || null;
   return {
     member,
+    trial,
+    canBuy: !trial,
     peakPermanentPoints: state.peak,
     platinumThreshold: PLATINUM_PEAK_POINTS,
     prices: CARD_PRICES,
@@ -292,12 +295,27 @@ async function handlePreviewApi(req, res, urlPath) {
       if (amount) previewEvent(state, -amount, "ai_message");
     }
     else if (action === "member-on") { if (!state.member) startPreviewMembership(state); }
+    else if (action === "trial-on") {
+      if (!state.member) {
+        const now = new Date();
+        state.member = {
+          provider: "promo", packId: "member-promo-7-day", status: "active", pointsPerCycle: 0,
+          currentPeriodStart: now.toISOString(),
+          currentPeriodEnd: new Date(now.getTime() + 7 * 86400_000).toISOString(),
+          cancelAtPeriodEnd: true, source: "promo",
+        };
+        state.memberSince ||= now.toISOString();
+      }
+    }
     else if (action === "member-off") endPreviewMembership(state);
     else if (action === "reset") Object.assign(state, freshPreviewState());
     else return send({ error: "Unknown preview action." }, 400);
     writePreviewState(state);
     return send({ points: previewPoints(state), card: previewCardState(state) });
   }
+
+  // Google Calendar access needs a real Google sign-in, which the preview account does not have.
+  if (params.has("gcal")) return send({ connected: false });
 
   if (params.has("card")) {
     if (req.method === "POST") {
@@ -313,6 +331,7 @@ async function handlePreviewApi(req, res, urlPath) {
       if (body.buy) {
         const price = CARD_PRICES[tier];
         if (!price) return send({ error: "This card cannot be bought." }, 400);
+        if (previewCardState(state).trial) return send({ error: "Trial members can try the Black card, but buying cards with points needs a full membership.", ...previewCardState(state) }, 403);
         if (state.cards[tier]) return send({ error: "You already have this card.", ...previewCardState(state) }, 409);
         if (state.permanent + state.membership < price) return send({ error: `You need ${price.toLocaleString("en-US")} points to buy this card.`, ...previewCardState(state) }, 402);
         const fromMembership = Math.min(price, state.membership);

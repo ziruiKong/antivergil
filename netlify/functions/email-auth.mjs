@@ -5,6 +5,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { aliyunMailConfig } from './lib/course-alerts.mjs';
 import { registerCampusPerson } from './lib/campus-social.mjs';
 import { verificationEmail } from './lib/verification-email.mjs';
+import { exchangeGoogleCode, saveGoogleCalendarAccess } from './lib/google-calendar-access.mjs';
 
 const google = new OAuth2Client();
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -23,7 +24,9 @@ export default async function emailAuth(request) {
   const headers = { 'Cache-Control': 'no-store', Vary: 'Origin' };
   if (origin && !allowed.includes(origin)) return new Response(null, { status: 403 });
   if (origin) Object.assign(headers, { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' });
-  const send = (body, status = 200) => Response.json(body, { status, headers });
+  // When sign-in starts from Google's code popup, hand the ID token back so the email step can reuse it.
+  let issuedCredential = '';
+  const send = (body, status = 200) => Response.json(issuedCredential ? { ...body, credential: issuedCredential } : body, { status, headers });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'POST') return send({ error: 'Method not allowed.' }, 405);
 
@@ -42,7 +45,15 @@ export default async function emailAuth(request) {
       name = email.split('@')[0];
       provider = 'email';
     } else {
-      const { credential } = body;
+      let { credential } = body;
+      let calendarGrant = null;
+      if (typeof body.authCode === 'string' && body.authCode && body.authCode.length < 2000) {
+        const exchanged = await exchangeGoogleCode(body.authCode).catch(() => null);
+        if (!exchanged?.idToken) return send({ error: 'Google sign-in expired. Choose your account again.' }, 401);
+        credential = exchanged.idToken;
+        issuedCredential = credential;
+        calendarGrant = exchanged;
+      }
       if (typeof credential !== 'string' || credential.length > 7000) return send({ error: 'Choose your Google account first.' }, 401);
       const ticket = await google.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_WEB_CLIENT_ID }).catch(() => null);
       const googleUser = ticket?.getPayload();
@@ -53,6 +64,10 @@ export default async function emailAuth(request) {
       name = googleUser.name || email.split('@')[0];
       picture = googleUser.picture;
       provider = 'google';
+      if (calendarGrant) {
+        const { sql } = getDatabase();
+        await saveGoogleCalendarAccess(sql, subject, calendarGrant).catch((error) => console.error('Calendar access not saved', error?.name));
+      }
     }
 
     const { sql } = getDatabase();
@@ -100,6 +115,13 @@ export default async function emailAuth(request) {
 
     const [existing] = await sql`SELECT subject FROM course_alert_recipients WHERE email = ${email} ORDER BY subject LIMIT 1`;
     const accountSubject = existing?.subject || subject;
+    if (provider === 'google' && accountSubject !== subject) {
+      // The Google account signs in to an account first made with this email: move calendar access to it.
+      await sql`INSERT INTO campus_google_calendar_access (subject, refresh_token_enc, scope, updated_at)
+          SELECT ${accountSubject}, refresh_token_enc, scope, updated_at FROM campus_google_calendar_access WHERE subject = ${subject}
+          ON CONFLICT (subject) DO UPDATE SET refresh_token_enc = excluded.refresh_token_enc, scope = excluded.scope, updated_at = excluded.updated_at`
+        .catch(() => {});
+    }
     const person = await registerCampusPerson(sql, accountSubject, name);
     await sql`INSERT INTO course_alert_recipients (subject, email) VALUES (${accountSubject}, ${email}) ON CONFLICT (subject) DO UPDATE SET email = excluded.email`;
     const token = randomBytes(32).toString('base64url');

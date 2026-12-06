@@ -827,7 +827,7 @@
           "plan or update the course schedule and calendar",
           "read, publish, reply to, vote on, and manage Plaza discussions",
           "research current external information on the live web and cite sources",
-          "navigate the site and customize its visual theme",
+          "navigate the site and customize its visual theme, including the colors of these chat bubbles",
         ],
         constraints: [
           "Use verified site data and registered tools; never invent records or successful actions.",
@@ -911,6 +911,91 @@
       required: ["bg", "surface", "ink", "accent"],
     },
   }, async (input) => `Applied ${applyTheme(input, { announce: false }).name}.`);
+
+  // Chat bubble colors are kept apart from the site theme, per account.
+  const BUBBLE_PREFIX = "antivergil-ai-bubble-v1:";
+  const BUBBLE_VARS = {
+    background: "--av-ai-bubble-bg",
+    text: "--av-ai-bubble-ink",
+    userBackground: "--av-ai-user-bubble-bg",
+    userText: "--av-ai-user-bubble-ink",
+  };
+
+  function bubbleStorageKey() {
+    return `${BUBBLE_PREFIX}${userScope}`;
+  }
+
+  function shadeHex(hex, amount) {
+    const value = Number.parseInt(safeHex(hex).slice(1), 16);
+    const channel = (shift) => {
+      const base = (value >> shift) & 255;
+      const next = amount < 0 ? base * (1 + amount) : base + (255 - base) * amount;
+      return Math.round(Math.max(0, Math.min(255, next))).toString(16).padStart(2, "0");
+    };
+    return `#${channel(16)}${channel(8)}${channel(0)}`;
+  }
+
+  function readableInk(hex) {
+    const value = Number.parseInt(safeHex(hex).slice(1), 16);
+    const luminance = (0.299 * ((value >> 16) & 255) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255)) / 255;
+    return luminance > 0.6 ? "#22221f" : "#ffffff";
+  }
+
+  function cleanBubbleColors(input) {
+    const colors = {};
+    for (const key of Object.keys(BUBBLE_VARS)) {
+      const value = safeHex(input?.[key]);
+      if (value) colors[key] = value;
+    }
+    if (colors.background && !colors.text) colors.text = readableInk(colors.background);
+    if (colors.userBackground && !colors.userText) colors.userText = readableInk(colors.userBackground);
+    return Object.keys(colors).length ? colors : null;
+  }
+
+  function setBubbleColors(colors) {
+    const root = document.documentElement;
+    for (const name of [...Object.values(BUBBLE_VARS), "--av-ai-bubble-line", "--av-ai-user-bubble-line"]) root.style.removeProperty(name);
+    if (!colors) {
+      localStorage.removeItem(bubbleStorageKey());
+      return;
+    }
+    for (const [key, name] of Object.entries(BUBBLE_VARS)) if (colors[key]) root.style.setProperty(name, colors[key]);
+    if (colors.background) root.style.setProperty("--av-ai-bubble-line", shadeHex(colors.background, -0.14));
+    if (colors.userBackground) root.style.setProperty("--av-ai-user-bubble-line", shadeHex(colors.userBackground, -0.14));
+    localStorage.setItem(bubbleStorageKey(), JSON.stringify(colors));
+  }
+
+  function restoreBubbleColors() {
+    setBubbleColors(cleanBubbleColors(readJson(bubbleStorageKey(), null)));
+  }
+
+  registerTool("set_ai_bubble_colors", {
+    description: "Change the colors of the chat bubbles in this AI panel: the assistant's bubble (background, text) and optionally the user's own bubble (userBackground, userText). Use six-digit hex colors; when only a background is given, a readable text color is chosen. Colors not given keep their current value. Set reset to true to restore the default bubble colors. Safe and reversible.",
+    input: {
+      type: "object",
+      properties: {
+        background: { type: "string", description: "Assistant bubble background, #rrggbb" },
+        text: { type: "string", description: "Assistant bubble text color, #rrggbb" },
+        userBackground: { type: "string", description: "User bubble background, #rrggbb" },
+        userText: { type: "string", description: "User bubble text color, #rrggbb" },
+        reset: { type: "boolean" },
+      },
+    },
+  }, async (input) => {
+    if (input?.reset) {
+      setBubbleColors(null);
+      return "Restored the default chat bubble colors.";
+    }
+    const current = cleanBubbleColors(readJson(bubbleStorageKey(), null)) || {};
+    const next = cleanBubbleColors(input);
+    if (!next) throw new Error("Give at least one six-digit hex color for the bubbles.");
+    // A new background without a text color gets a readable one rather than keeping the old text color.
+    if (next.background && !safeHex(input.text)) delete current.text;
+    if (next.userBackground && !safeHex(input.userText)) delete current.userText;
+    const merged = { ...current, ...next };
+    setBubbleColors(merged);
+    return `Updated the chat bubble colors: ${Object.entries(merged).map(([key, value]) => `${key} ${value}`).join(", ")}.`;
+  });
 
   registerTool("reset_theme", {
     description: "Restore the original Antivergil visual theme.",
@@ -4592,6 +4677,7 @@ Do not mention that you are an AI model.`,
     restoreEncryptedTabKey();
     refreshAvatar();
     restoreTheme();
+    restoreBubbleColors();
     updateLocation();
     refreshAiProfile();
     resetNudgeForPage();
@@ -4611,6 +4697,7 @@ Do not mention that you are an AI model.`,
   restorePosition();
   refreshAvatar();
   restoreTheme();
+  restoreBubbleColors();
   restoreConversation();
   updateLocation();
   updateSendState();

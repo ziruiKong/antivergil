@@ -396,11 +396,11 @@
 
 .av-ai-message-body {
   padding: 9px 11px;
-  border: 1px solid #bd6548;
+  border: 1px solid var(--av-ai-bubble-line, #bd6548);
   border-radius: 7px 18px 18px 18px;
-  background: #d97757;
+  background: var(--av-ai-bubble-bg, #d97757);
   box-shadow: 2px 3px 0 rgba(74, 35, 22, 0.12), 0 9px 24px rgba(74, 35, 22, 0.12);
-  color: #fff;
+  color: var(--av-ai-bubble-ink, #fff);
   overflow-wrap: anywhere;
   white-space: normal;
 }
@@ -418,10 +418,10 @@
 
 .av-ai-message.is-user .av-ai-message-body {
   padding: 9px 11px;
-  border: 1px solid #1d1d1a;
+  border: 1px solid var(--av-ai-user-bubble-line, #1d1d1a);
   border-radius: 18px 7px 18px 18px;
-  background: #1c1c1a;
-  color: #fffdf6;
+  background: var(--av-ai-user-bubble-bg, #1c1c1a);
+  color: var(--av-ai-user-bubble-ink, #fffdf6);
   box-shadow: 2px 3px 0 rgba(25, 25, 23, 0.07);
   transform: rotate(0.18deg);
 }

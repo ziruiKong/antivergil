@@ -68,10 +68,10 @@
   <link rel="preload" as="image" href="/assets/antivergil-connected-logo.png" />
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-<link rel="stylesheet" href="styles.css?v=plaza-cards-8" />
+<link rel="stylesheet" href="styles.css?v=calendar-plus-9" />
 <link rel="stylesheet" href="/recharge-atm.css?v=20261205-full-width-1" />
 <link rel="stylesheet" href="/member-card.css?v=lock-1" />
-<link rel="stylesheet" href="ai-shell.css?v=composer-controls-2" />
+<link rel="stylesheet" href="ai-shell.css?v=bubble-colors-1" />
 </head>
 <body>
   <div id="app-boot-screen" role="status" aria-label="Loading Antivergil">
@@ -303,26 +303,14 @@
     <section class="view calendar-view" id="view-calendar" hidden>
       <div class="calendar-app" id="calendar-app">
         <aside class="calendar-sidebar" id="calendar-sidebar" aria-label="Calendar controls">
-          <div class="cloud-schedule-status" data-cloud-schedule-status hidden aria-live="polite"></div>
-          <div class="calendar-create-wrap">
-            <button class="calendar-create-btn" id="calendar-create" type="button" aria-expanded="false">
-              <span class="calendar-create-plus">+</span>
-              <span>Create</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-            </button>
-            <div class="calendar-create-menu" id="calendar-create-menu" hidden>
-              <button type="button" data-create-kind="event"><span class="ccm-icon">◫</span>Event<small>Meet, class, block</small></button>
-              <button type="button" data-create-kind="task"><span class="ccm-icon">✓</span>Task<small>Deadline or to-do</small></button>
-              <button type="button" data-create-kind="study"><span class="ccm-icon">◷</span>Focus block<small>Protected study time</small></button>
-            </div>
-          </div>
-
-          <div class="mini-calendar" id="mini-calendar"></div>
-
           <label class="calendar-search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
             <input id="cal-event-search" type="search" placeholder="Search events" autocomplete="off" />
           </label>
+          <div class="cloud-schedule-status" data-cloud-schedule-status hidden aria-live="polite"></div>
+
+          <div class="mini-calendar" id="mini-calendar"></div>
+
 
           <div class="calendar-sidebar-tools" aria-label="Calendar tools">
             <button id="ics-export" class="calendar-text-btn" type="button" title="Export calendar as .ics">Export</button>
@@ -336,13 +324,11 @@
             <div class="calendar-source-list" id="cal-my-sources"></div>
           </div>
 
+
+
           <div class="calendar-source-section">
-            <div class="calendar-source-heading">
-              <span>Other calendars</span>
-              <button type="button" title="Calendar settings">•••</button>
-            </div>
-            <div class="calendar-source-list" id="cal-other-sources"></div>
-            <button id="gcal-open" class="calendar-google-connect" type="button">Connect Google Calendar</button>
+            <div class="calendar-week-overview" id="cal-week-overview"></div>
+            <div class="calendar-reminders" id="cal-reminders"></div>
           </div>
 
         </aside>
@@ -462,11 +448,11 @@
   <script src="data/maps-config.js"></script>
   <script src="data/auth-config.js?v=billing-checkout-1"></script>
 <script src="profile-store.js?v=forest-avatar-2"></script>
-<script src="schedule-cloud.js?v=card-choice-1"></script>
+<script src="schedule-cloud.js?v=google-calendar-1"></script>
 <script src="plaza.js?v=categories-9"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
 <script src="campus-social.js?v=account-balance-2"></script>
-  <script src="app.js?v=plaza-categories-1"></script>
-  <script src="ai-shell.js?v=assistant-launcher-init-1" defer></script>
+  <script src="app.js?v=calendar-plus-9"></script>
+  <script src="ai-shell.js?v=bubble-colors-1" defer></script>
 </body>
 </html>

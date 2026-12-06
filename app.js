@@ -1313,9 +1313,9 @@ function switchView(id, opts = {}) {
   if (id === "planner") renderPlanner();
   if (id === "calendar") {
     renderCalendar();
-    if (googleCalendarTokenValid() && Date.now() - (state.googleCalendarSyncedAt || 0) > 60_000) {
-      syncGoogleCalendar();
-    }
+    ensureGoogleCalendarAccess().then((connected) => {
+      if (connected && Date.now() - (state.googleCalendarSyncedAt || 0) > 60_000) syncGoogleCalendar();
+    });
   }
   if (["calendar", "map", "me"].includes(id)) {
     showCloudScheduleStatus(cloudScheduleStatus);
@@ -6990,7 +6990,9 @@ function initializeCalendarState() {
   state.calendarSelected.setHours(0, 0, 0, 0);
   if (!state.calendarMiniMonth) state.calendarMiniMonth = new Date(state.calendarSelected.getFullYear(), state.calendarSelected.getMonth(), 1);
   if (!Array.isArray(state.calendarEvents)) state.calendarEvents = loadCalendarEvents();
-  if (!Array.isArray(state.calendarHiddenSources)) state.calendarHiddenSources = loadCalendarVisibility();
+  if (!Array.isArray(state.calendarHiddenSources)) {
+    state.calendarHiddenSources = loadCalendarVisibility().filter((id) => id !== "holidays" && id !== "academic");
+  }
 }
 
 function calendarSourceVisible(sourceId) {
@@ -7011,7 +7013,111 @@ function calendarEventColor(event) {
   return CALENDAR_COURSE_COLORS[hash % CALENDAR_COURSE_COLORS.length];
 }
 
-function calendarAllEventsInRange(start, end) {
+const CALENDAR_REPEAT_OPTIONS = [
+  ["", "Does not repeat"],
+  ["daily", "Every day"],
+  ["weekdays", "Every weekday (Mon–Fri)"],
+  ["weekly", "Every week"],
+  ["biweekly", "Every 2 weeks"],
+];
+const CALENDAR_REMINDER_OPTIONS = [
+  ["", "No reminder"],
+  ["0", "At start time"],
+  ["5", "5 minutes before"],
+  ["10", "10 minutes before"],
+  ["15", "15 minutes before"],
+  ["30", "30 minutes before"],
+  ["60", "1 hour before"],
+  ["1440", "1 day before"],
+];
+const CALENDAR_CLASS_REMINDER_KEY = "cu-calendar-class-reminder";
+const CALENDAR_REMINDERS_FIRED_KEY = "cu-calendar-reminders-fired";
+
+function calendarDayDiff(fromKey, toKey) {
+  return Math.round((calendarFromKey(toKey) - calendarFromKey(fromKey)) / 86400000);
+}
+
+function calendarRepeatLabel(repeat) {
+  if (!repeat?.freq) return "";
+  const label = CALENDAR_REPEAT_OPTIONS.find(([value]) => value === repeat.freq)?.[1] || "Repeats";
+  if (!repeat.until) return label;
+  return `${label} until ${calendarFromKey(repeat.until).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+}
+
+// Whether a stored event (one-off or repeating) happens on the given day.
+function calendarOccursOn(event, key) {
+  const freq = event.repeat?.freq;
+  if (!freq) return event.date === key;
+  if (key < event.date) return false;
+  if (event.repeat.until && key > event.repeat.until) return false;
+  if ((event.exceptions || []).includes(key)) return false;
+  const diff = calendarDayDiff(event.date, key);
+  if (freq === "daily") return true;
+  if (freq === "weekdays") {
+    const day = calendarFromKey(key).getDay();
+    return day !== 0 && day !== 6;
+  }
+  if (freq === "weekly") return diff % 7 === 0;
+  if (freq === "biweekly") return diff % 14 === 0;
+  return event.date === key;
+}
+
+// A block on the calendar. Occurrences of a repeating event get the id "seriesId@date".
+function calendarOccurrence(event, key) {
+  if (!event.repeat?.freq) return { ...event, kind: "custom" };
+  return { ...event, kind: "custom", id: `${event.id}@${key}`, seriesId: event.id, date: key };
+}
+
+function calendarSeriesFor(id) {
+  const [seriesId, date] = String(id || "").split("@");
+  const series = (state.calendarEvents || []).find((event) => event.id === seriesId);
+  return series ? { series, date: date || null } : null;
+}
+
+// The stored event behind a calendar block. An occurrence of a repeating event is split
+// off its series first, so moving or resizing it changes that one day only.
+function calendarEditableEvent(id) {
+  const found = calendarSeriesFor(id);
+  if (!found) return null;
+  const { series, date } = found;
+  if (!date || !series.repeat?.freq) return series;
+  series.exceptions = [...new Set([...(series.exceptions || []), date])];
+  const single = { ...series, id: calendarUid(series.source), date, googleEventId: null };
+  delete single.repeat;
+  delete single.exceptions;
+  state.calendarEvents.push(single);
+  return single;
+}
+
+// Save the given events to Google Calendar in the background when it is connected.
+function calendarGoogleSync(...items) {
+  if (!state.googleCalendarConnected || !googleCalendarTokenValid()) return;
+  for (const item of items) {
+    if (!item) continue;
+    pushCalendarEventToGoogle(item)
+      .then((synced) => {
+        const current = state.calendarEvents.find((event) => event.id === item.id);
+        if (current && current.googleEventId !== synced.googleEventId) {
+          current.googleEventId = synced.googleEventId;
+          saveCalendarEvents();
+        }
+      })
+      .catch((error) => toast(`Saved here · Google sync failed: ${error.message}`));
+  }
+}
+
+function calendarTermEndKey(term) {
+  const m = String(term || "").match(/^(\d{4})-(\w+)$/);
+  if (!m) return null;
+  const known = CALENDAR_ACADEMIC_DATES.find((event) => event.date.startsWith(`${m[1]}-`)
+    && event.title.toLowerCase() === `last day of ${m[2].toLowerCase()} classes`);
+  if (known) return known.date;
+  const start = calendarTermStartKey(term);
+  if (!start) return null;
+  return calendarDateKey(calendarAddDays(calendarFromKey(start), /summer/i.test(m[2]) ? 41 : 104));
+}
+
+function calendarAllEventsInRange(start, end, { ignoreQuery = false } = {}) {
   initializeCalendarState();
   const events = [];
   const last = calendarAddDays(end, -1);
@@ -7041,8 +7147,8 @@ function calendarAllEventsInRange(start, end) {
       }
     }
     for (const event of state.calendarEvents) {
-      if (event.date === key && calendarSourceVisible(event.source)) {
-        events.push({ ...event, kind: "custom" });
+      if (calendarSourceVisible(event.source) && calendarOccursOn(event, key)) {
+        events.push(calendarOccurrence(event, key));
       }
     }
     if (calendarSourceVisible("google")) {
@@ -7057,7 +7163,7 @@ function calendarAllEventsInRange(start, end) {
       events.push(...calendarAcademicEventsForYear(cursor.getFullYear()).filter((event) => event.date === key));
     }
   }
-  const query = state.calendarQuery.trim().toLowerCase();
+  const query = ignoreQuery ? "" : state.calendarQuery.trim().toLowerCase();
   return events
     .filter((event) => !query || `${event.title} ${event.location || ""} ${event.notes || ""}`.toLowerCase().includes(query))
     .sort((a, b) => a.date.localeCompare(b.date) || Number(a.start ?? -1) - Number(b.start ?? -1) || a.title.localeCompare(b.title));
@@ -7066,7 +7172,7 @@ function calendarAllEventsInRange(start, end) {
 function calendarHasItemsOnDate(date) {
   const key = calendarDateKey(date);
   if (calendarSourceVisible("study") || calendarSourceVisible("tasks") || calendarSourceVisible("personal")) {
-    if (state.calendarEvents?.some((event) => event.date === key && calendarSourceVisible(event.source))) return true;
+    if (state.calendarEvents?.some((event) => calendarSourceVisible(event.source) && calendarOccursOn(event, key))) return true;
   }
   if (calendarSourceVisible("academic") && calendarAcademicEventsForYear(date.getFullYear()).some((event) => event.date === key)) return true;
   if (calendarSourceVisible("holidays") && calendarHolidayEventsForYear(date.getFullYear()).some((event) => event.date === key)) return true;
@@ -7152,7 +7258,13 @@ function calendarEventMarkup(event, conflicts) {
   const width = laneCount === 1 ? "calc(100% - 4px)" : `calc(${98 / laneCount}% - 2px)`;
   const { className, color } = calendarEventClassName(event, conflicts);
   return `<button type="button" class="${className}" style="top:${top.toFixed(4)}%;height:max(22px,${height.toFixed(4)}%);left:${left}%;width:${width};--event-color:${color}" title="${esc(event.title)}&#10;${esc(calendarEventTime(event))}&#10;${esc(event.location || "")}" data-calendar-event="${esc(event.id)}" ${event.kind === "custom" ? 'draggable="true"' : ""}>
-    <b>${esc(event.title)}</b><span>${esc(calendarEventTime(event))}${event.location ? ` · ${esc(event.location)}` : ""}</span>
+    ${(() => {
+      // Courses read as code, then title; other events as their title.
+      const [head, ...rest] = event.kind === "course" ? String(event.title).split(" · ") : [event.title];
+      const sub = rest.join(" · ");
+      return `<b>${event.repeat?.freq ? '<i class="calendar-event-repeat" aria-label="Repeats">↻</i>' : ""}${esc(head)}</b>${sub ? `<span class="calendar-event-sub">${esc(sub)}</span>` : ""}<span class="calendar-event-meta">${esc(calendarEventTime(event))}</span>${event.location ? `<span class="calendar-event-meta calendar-event-place">${esc(event.location)}</span>` : ""}`;
+    })()}
+    ${event.kind === "custom" ? '<i class="calendar-event-resize" data-calendar-resize title="Drag to change the end time"></i>' : ""}
   </button>`;
 }
 
@@ -7446,13 +7558,7 @@ function renderCalendarChrome(start, end) {
     subrange.textContent = `${selectedIsToday ? "Today · " : ""}${state.calendarSelected.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}`;
   }
   $("#cal-time-format").textContent = state.calendarTimeFormat;
-  const googleButton = $("#gcal-open");
-  if (googleButton) {
-    googleButton.textContent = state.googleCalendarLoading ? "Syncing Google Calendar…"
-      : state.googleCalendarConnected ? "Manage Google Calendar" : "Connect Google Calendar";
-    googleButton.classList.toggle("is-connected", state.googleCalendarConnected);
-    googleButton.disabled = state.googleCalendarLoading;
-  }
+
   $$("[data-calview]").forEach((button) => {
     const active = button.dataset.calview === state.calendarView;
     button.classList.toggle("active", active);
@@ -7488,15 +7594,15 @@ function renderMiniCalendar() {
 }
 
 function renderCalendarSources() {
-  const build = (group) => CALENDAR_SOURCES.filter((source) => source.group === group
-    && (source.id !== "google" || state.googleCalendarConnected)).map((source) => `
+  // Holidays and the academic calendar always show; Google Calendar joins the list once connected.
+  const listed = CALENDAR_SOURCES.filter((source) => source.group === "my"
+    || (source.id === "google" && state.googleCalendarConnected));
+  $("#cal-my-sources").innerHTML = listed.map((source) => `
     <label class="calendar-source-row" style="--source-color:${source.color}">
       <input type="checkbox" data-calendar-source="${source.id}" ${calendarSourceVisible(source.id) ? "checked" : ""} />
       <span class="calendar-source-check" aria-hidden="true"></span>
       <span>${esc(source.label)}</span>
     </label>`).join("");
-  $("#cal-my-sources").innerHTML = build("my");
-  $("#cal-other-sources").innerHTML = build("other");
 }
 
 function renderCalendarInspector(events) {
@@ -7565,7 +7671,6 @@ function renderTimeGridCalendar(days) {
     return `<button type="button" class="${classes.join(" ")}" data-calendar-date="${calendarDateKey(date)}">
       <small>${CALENDAR_WEEKDAYS[date.getDay()].slice(0, 3)}</small>
       <span class="calendar-day-number">${date.getDate()}</span>
-      <em>${esc(dateEvents[0]?.title || "")}</em>
     </button>`;
   }).join("")}`;
   const allDayRow = `<div class="calendar-all-day-label">ALL DAY</div>${days.map((date) => {
@@ -7590,7 +7695,7 @@ function renderTimeGridCalendar(days) {
     const nowMinutes = today.getHours() * 60 + today.getMinutes();
     const showNow = nowMinutes >= CALENDAR_START_MINUTES && nowMinutes <= CALENDAR_END_MINUTES;
     const nowTop = (nowMinutes - CALENDAR_START_MINUTES) / (CALENDAR_END_MINUTES - CALENDAR_START_MINUTES) * 100;
-    return `<div class="calendar-day-column ${date.getDay() === 0 || date.getDay() === 6 ? "weekend" : ""}" data-calendar-drop-date="${key}">
+    return `<div class="calendar-day-column${date.getDay() === 0 || date.getDay() === 6 ? " weekend" : ""}${isToday ? " is-today" : ""}" data-calendar-drop-date="${key}">
       ${timed.map((event) => calendarEventMarkup(event, conflictPairs)).join("")}
       ${isToday && showNow ? `<div class="calendar-now-line" style="top:${nowTop.toFixed(4)}%"><span class="calendar-now-label">${calendarTimeText(nowMinutes)}</span></div>` : ""}
     </div>`;
@@ -7683,6 +7788,9 @@ function renderCalendar() {
     events = renderTimeGridCalendar(days);
   }
   state.calendarRenderedEvents = events;
+  queueGoogleCourseSync();
+  renderCalendarWeekOverview();
+  renderCalendarReminders();
   const conflictPairs = conflicts();
   const cbox = $("#cal-conflicts");
   if (conflictPairs.length) {
@@ -7691,6 +7799,175 @@ function renderCalendar() {
   } else {
     cbox.hidden = true;
   }
+}
+
+function calendarHoursText(minutes) {
+  const hours = minutes / 60;
+  return `${Number(hours.toFixed(1))}h`;
+}
+
+// The selected week at a glance: hours by kind, the busiest day and the longest free block.
+function renderCalendarWeekOverview() {
+  const host = $("#cal-week-overview");
+  if (!host) return;
+  const weekStart = calendarStartOfWeek(state.calendarSelected);
+  const events = calendarAllEventsInRange(weekStart, calendarAddDays(weekStart, 7), { ignoreQuery: true })
+    .filter((event) => !event.allDay && event.end > event.start);
+  const kindOf = (event) => event.kind === "course" ? "class" : event.source === "study" ? "study" : "other";
+  const totals = { class: 0, study: 0, other: 0 };
+  const todayKey = calendarDateKey(new Date());
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = calendarAddDays(weekStart, index);
+    return { date, key: calendarDateKey(date), class: 0, study: 0, other: 0, busy: [] };
+  });
+  for (const event of events) {
+    const day = days.find((item) => item.key === event.date);
+    if (!day) continue;
+    const minutes = event.end - event.start;
+    day[kindOf(event)] += minutes;
+    totals[kindOf(event)] += minutes;
+    day.busy.push([event.start, event.end]);
+  }
+  const dayStart = 9 * 60;
+  const dayEnd = 21 * 60;
+  let freeBlock = null;
+  for (const day of days) {
+    day.total = day.class + day.study + day.other;
+    const weekday = day.date.getDay();
+    if (weekday === 0 || weekday === 6 || day.key < todayKey) continue;
+    let cursor = dayStart;
+    const gaps = [];
+    for (const [start, end] of day.busy.sort((a, b) => a[0] - b[0])) {
+      if (start > cursor) gaps.push([cursor, Math.min(start, dayEnd)]);
+      cursor = Math.max(cursor, end);
+    }
+    if (cursor < dayEnd) gaps.push([cursor, dayEnd]);
+    for (const [start, end] of gaps) {
+      if (end - start > 0 && (!freeBlock || end - start > freeBlock.end - freeBlock.start)) freeBlock = { day, start, end };
+    }
+  }
+  const total = totals.class + totals.study + totals.other;
+  const busiest = days.reduce((best, day) => (day.total > (best?.total || 0) ? day : best), null);
+  const scale = Math.max(4 * 60, ...days.map((day) => day.total));
+  const kinds = [
+    ["class", "Classes", calendarSourceFor("courses").color],
+    ["study", "Study", calendarSourceFor("study").color],
+    ["other", "Other", calendarSourceFor("personal").color],
+  ];
+  const weekdayName = (date) => date.toLocaleDateString("en-US", { weekday: "short" });
+  host.innerHTML = `
+    <div class="calendar-source-heading cal-overview-head"><span>${weekStart.getTime() === calendarStartOfWeek(new Date()).getTime() ? "This week" : `Week of ${weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}</span><b title="${esc(kinds.map(([key, label]) => `${label} ${calendarHoursText(totals[key])}`).join(" · "))}">${calendarHoursText(total)}</b></div>
+    <div class="cal-overview-bars" role="list">${days.map((day) => `
+      <button type="button" role="listitem" class="cal-overview-day${day === busiest ? " is-busiest" : ""}${day.key === todayKey ? " is-today" : ""}${calendarSameDay(day.date, state.calendarSelected) ? " is-selected" : ""}" data-calendar-date="${day.key}" title="${esc(`${weekdayName(day.date)} · ${calendarHoursText(day.total)}`)}">
+        <span class="cal-overview-stack">${kinds.map(([key, , color]) => day[key] ? `<i style="height:${(day[key] / scale * 100).toFixed(2)}%;background:${color}"></i>` : "").join("")}</span>
+        <small>${CALENDAR_WEEKDAYS_MINI[day.date.getDay()]}</small>
+      </button>`).join("")}</div>
+    <div class="cal-overview-rows">
+      <div><span>Busiest</span><b>${busiest ? `${weekdayName(busiest.date)} · ${calendarHoursText(busiest.total)}` : "—"}</b></div>
+      <div><span>Most free</span><b>${freeBlock ? `${weekdayName(freeBlock.day.date)} ${calendarTimeText(freeBlock.start)}–${calendarTimeText(freeBlock.end)}` : "—"}</b></div>
+    </div>`;
+}
+
+function calendarNotificationState() {
+  return "Notification" in window ? Notification.permission : "unsupported";
+}
+
+function calendarClassReminder() {
+  try { return localStorage.getItem(CALENDAR_CLASS_REMINDER_KEY) ?? ""; } catch { return ""; }
+}
+
+function renderCalendarReminders() {
+  const host = $("#cal-reminders");
+  if (!host) return;
+  const permission = calendarNotificationState();
+  const lead = calendarClassReminder();
+  const hint = {
+    granted: "Shown as desktop notifications.",
+    denied: "Notifications are blocked for this site, so reminders appear in the page while it is open.",
+    unsupported: "Reminders appear in the page while it is open.",
+  }[permission] || "";
+  const short = { "": "Off", "0": "At start", "60": "1 hr" };
+  const choices = CALENDAR_REMINDER_OPTIONS.filter(([value]) => value !== "1440").map(([value]) => [value, short[value] || `${value} min`]);
+  const current = choices.find(([value]) => value === lead)?.[1] || "Off";
+  // An in-page menu that opens upward: the native list was cut off at the bottom of the window.
+  host.innerHTML = `
+    <div class="calendar-reminder-row" title="${esc(hint)}"><span id="calendar-reminder-label">Class reminder</span>
+      <button type="button" class="calendar-reminder-pick" data-calendar-reminder-toggle aria-haspopup="listbox" aria-expanded="false" aria-labelledby="calendar-reminder-label calendar-reminder-current"><span id="calendar-reminder-current">${esc(current)}</span></button>
+      <div class="calendar-reminder-menu" role="listbox" aria-labelledby="calendar-reminder-label" hidden>
+        ${choices.map(([value, label]) => `<button type="button" role="option" data-calendar-reminder-value="${value}" aria-selected="${value === lead}">${esc(label)}</button>`).join("")}
+      </div>
+    </div>
+    ${permission === "default" ? `<button type="button" class="calendar-reminder-allow" data-calendar-enable-notifications>Allow desktop alerts</button>` : ""}`;
+}
+
+function calendarReminderTargets(now) {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const classLead = calendarClassReminder();
+  const targets = [];
+  for (const event of calendarAllEventsInRange(today, calendarAddDays(today, 2), { ignoreQuery: true })) {
+    const lead = event.kind === "course" ? classLead : event.kind === "custom" ? event.reminder : null;
+    if (lead == null || lead === "") continue;
+    const startAt = calendarFromKey(event.date);
+    const minutes = event.allDay ? 9 * 60 : event.start;
+    startAt.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+    targets.push({ event, lead: Number(lead), startAt: startAt.getTime(), fireAt: startAt.getTime() - Number(lead) * 60000 });
+  }
+  return targets;
+}
+
+function showCalendarReminder({ event, startAt }, tag) {
+  const left = Math.round((startAt - Date.now()) / 60000);
+  const when = left <= 0 ? "Starting now" : left < 60 ? `In ${left} min` : left < 24 * 60 ? `In ${Math.round(left / 60)} h` : "Tomorrow";
+  const body = `${when} · ${calendarEventTime(event)}${event.location ? ` · ${event.location}` : ""}`;
+  if (calendarNotificationState() === "granted") {
+    try {
+      const notice = new Notification(event.title, { body, tag });
+      notice.onclick = () => {
+        window.focus();
+        notice.close();
+      };
+      return;
+    } catch {}
+  }
+  toast(`${event.title} · ${body}`);
+}
+
+function checkCalendarReminders() {
+  const now = Date.now();
+  let fired = {};
+  try { fired = JSON.parse(localStorage.getItem(CALENDAR_REMINDERS_FIRED_KEY) || "{}") || {}; } catch {}
+  let changed = false;
+  for (const target of calendarReminderTargets(now)) {
+    const key = `${target.event.id}:${target.lead}`;
+    if (fired[key] || now < target.fireAt || now > target.startAt + 5 * 60000) continue;
+    fired[key] = now;
+    changed = true;
+    showCalendarReminder(target, key);
+  }
+  for (const [key, at] of Object.entries(fired)) {
+    if (now - at > 3 * 86400000) {
+      delete fired[key];
+      changed = true;
+    }
+  }
+  if (changed) {
+    try { localStorage.setItem(CALENDAR_REMINDERS_FIRED_KEY, JSON.stringify(fired)); } catch {}
+  }
+  // Renew the Google access token before it runs out.
+  if (state.googleCalendarConnected && googleCalendarTokenExpiresAt - now < 5 * 60000) ensureGoogleCalendarAccess({ force: true });
+  // Keep Google Calendar fresh while the calendar is open.
+  if (document.body.dataset.view === "calendar" && !document.hidden && googleCalendarTokenValid()
+    && !state.googleCalendarLoading && now - (state.googleCalendarSyncedAt || 0) > 5 * 60000) {
+    syncGoogleCalendar();
+  }
+}
+
+let calendarReminderTimer = 0;
+function startCalendarReminders() {
+  if (calendarReminderTimer) return;
+  checkCalendarReminders();
+  calendarReminderTimer = setInterval(checkCalendarReminders, 30000);
 }
 
 function openCalendarReadonlyEvent(event) {
@@ -7762,17 +8039,21 @@ function openCalendarCourseEvent(event) {
   });
 }
 
-function openCalendarComposer({ event = null, date = null, start = 9 * 60, source = "study" } = {}) {
+function openCalendarComposer({ event = null, date = null, start = 9 * 60, end = null, source = "study" } = {}) {
   const editing = event?.kind === "custom" ? event : null;
+  const occurrence = editing?.seriesId ? editing.date : "";
   const eventDate = editing?.date ? calendarFromKey(editing.date) : (date ? calendarFromKey(date) : new Date(state.calendarSelected));
   const eventStart = editing?.start ?? start;
-  const eventEnd = editing?.end ?? Math.min(24 * 60, eventStart + 60);
+  const eventEnd = editing?.end ?? end ?? Math.min(24 * 60, eventStart + 60);
+  const repeatFreq = editing?.repeat?.freq || "";
+  const reminderValue = editing?.reminder == null ? "" : String(editing.reminder);
   const eventSource = editing?.source || (source === "task" ? "tasks" : source);
   const isAllDay = Boolean(editing?.allDay);
   const sources = CALENDAR_SOURCES.filter((item) => ["study", "tasks", "personal"].includes(item.id));
   $("#modal-body").innerHTML = `
     <form class="calendar-event-form" id="calendar-event-form" aria-label="${editing ? "Edit event" : "Create event"}">
-      <input type="hidden" name="eventId" value="${esc(editing?.id || "")}" />
+      <input type="hidden" name="eventId" value="${esc(editing?.seriesId || editing?.id || "")}" />
+      <input type="hidden" name="occurrence" value="${esc(occurrence)}" />
       <label>Title<input name="title" maxlength="80" required value="${esc(editing?.title || "")}" placeholder="e.g. Review problem set" autofocus /></label>
       <div class="calendar-form-grid">
         <label>Calendar<select name="source">${sources.map((item) => `<option value="${item.id}" ${item.id === eventSource ? "selected" : ""}>${esc(item.label)}</option>`).join("")}</select></label>
@@ -7786,11 +8067,19 @@ function openCalendarComposer({ event = null, date = null, start = 9 * 60, sourc
           <label>Start<input name="start" type="time" value="${calendarTimeInput(eventStart)}" /></label>
           <label>End<input name="end" type="time" value="${calendarTimeInput(eventEnd)}" /></label>
         </div>
+        <label>Repeat<select name="repeat">${CALENDAR_REPEAT_OPTIONS.map(([value, label]) => `<option value="${value}" ${value === repeatFreq ? "selected" : ""}>${esc(label)}</option>`).join("")}</select></label>
+        <label class="calendar-repeat-until" ${repeatFreq ? "" : "hidden"}>Ends on<input name="repeatUntil" type="date" value="${esc(editing?.repeat?.until || "")}" /></label>
+        <label class="${repeatFreq ? "wide" : ""} calendar-reminder-field">Reminder<select name="reminder">${CALENDAR_REMINDER_OPTIONS.map(([value, label]) => `<option value="${value}" ${value === reminderValue ? "selected" : ""}>${esc(label)}</option>`).join("")}</select></label>
         <label class="wide">Location<input name="location" maxlength="90" value="${esc(editing?.location || "")}" placeholder="Butler Library, Mudd 315…" /></label>
         <label class="wide">Notes<textarea name="notes" maxlength="500" placeholder="Agenda, preparation, links…">${esc(editing?.notes || "")}</textarea></label>
       </div>
+      ${occurrence ? `<fieldset class="calendar-series-scope">
+        <legend>This is a repeating event. Apply changes to</legend>
+        <label><input type="radio" name="scope" value="one" checked /><span>Only this event</span></label>
+        <label><input type="radio" name="scope" value="all" /><span>All events in the series</span></label>
+      </fieldset>` : ""}
       <div class="form-actions">
-        ${editing ? `<button class="btn ghost form-delete" type="button" data-delete-calendar-event="${esc(editing.id)}">Delete</button>` : ""}
+        ${editing ? `<button class="btn ghost form-delete" type="button" data-delete-calendar-event="${esc(editing.seriesId || editing.id)}">Delete</button>` : ""}
         <button class="btn ghost" type="button" data-close-calendar-modal>Cancel</button>
         <button class="btn primary" type="submit">${editing ? "Save changes" : "Create event"}</button>
       </div>
@@ -7801,10 +8090,32 @@ function openCalendarComposer({ event = null, date = null, start = 9 * 60, sourc
   const allDayInput = form.elements.allDay;
   const timeFields = form.querySelector(".calendar-time-fields");
   allDayInput.addEventListener("change", () => { timeFields.hidden = allDayInput.checked; });
+  const repeatInput = form.elements.repeat;
+  const untilField = form.querySelector(".calendar-repeat-until");
+  const reminderField = form.querySelector(".calendar-reminder-field");
+  const scopeInputs = [...form.querySelectorAll("input[name='scope']")];
+  const syncRepeatFields = () => {
+    const onlyThis = scopeInputs.some((input) => input.checked && input.value === "one");
+    repeatInput.disabled = onlyThis;
+    untilField.hidden = onlyThis || !repeatInput.value;
+    reminderField.classList.toggle("wide", !untilField.hidden);
+  };
+  repeatInput.addEventListener("change", syncRepeatFields);
+  scopeInputs.forEach((input) => input.addEventListener("change", syncRepeatFields));
+  syncRepeatFields();
   form.querySelector("[data-close-calendar-modal]")?.addEventListener("click", closeModal);
   form.querySelector("[data-delete-calendar-event]")?.addEventListener("click", async (clickEvent) => {
     const eventId = clickEvent.currentTarget.dataset.deleteCalendarEvent;
     const original = state.calendarEvents.find((item) => item.id === eventId);
+    if (occurrence && original?.repeat?.freq && form.querySelector("input[name='scope']:checked")?.value === "one") {
+      original.exceptions = [...new Set([...(original.exceptions || []), occurrence])];
+      saveCalendarEvents();
+      calendarGoogleSync(original);
+      closeModal();
+      renderCalendar();
+      toast("This event was removed from the series.");
+      return;
+    }
     if (original?.googleEventId && googleCalendarTokenValid()) {
       try { await deleteGoogleCalendarEvent(original); }
       catch (error) { toast(`Google delete failed: ${error.message}`); }
@@ -7827,20 +8138,49 @@ function openCalendarComposer({ event = null, date = null, start = 9 * 60, sourc
       toast("Choose an end time after the start time.");
       return;
     }
-    const index = state.calendarEvents.findIndex((item) => item.id === (data.get("eventId") || ""));
-    const original = index >= 0 ? state.calendarEvents[index] : null;
+    const scope = data.get("scope") || "all";
+    const occurrenceDate = String(data.get("occurrence") || "");
+    let repeat = data.get("repeat") ? { freq: String(data.get("repeat")), until: String(data.get("repeatUntil") || "") } : null;
+    if (repeat?.until && repeat.until < String(data.get("date"))) {
+      toast("Choose an end date on or after the first event.");
+      return;
+    }
+    const reminderRaw = String(data.get("reminder") ?? "");
+    const reminder = reminderRaw === "" ? null : Number(reminderRaw);
+    let index = state.calendarEvents.findIndex((item) => item.id === (data.get("eventId") || ""));
+    let original = index >= 0 ? state.calendarEvents[index] : null;
+    let eventDate = String(data.get("date"));
+    let detachedFrom = null;
+    if (original?.repeat?.freq && occurrenceDate) {
+      if (scope === "one") {
+        // Split this day off the series and save it as its own event.
+        original.exceptions = [...new Set([...(original.exceptions || []), occurrenceDate])];
+        detachedFrom = original;
+        index = -1;
+        original = null;
+        repeat = null;
+      } else {
+        // Moving one occurrence by N days moves the whole series by N days.
+        eventDate = calendarDateKey(calendarAddDays(calendarFromKey(original.date), calendarDayDiff(occurrenceDate, eventDate)));
+      }
+    }
     let payload = {
-      id: data.get("eventId") || calendarUid(data.get("source")),
+      id: original?.id || calendarUid(data.get("source")),
       title,
       source: data.get("source") || "study",
-      date: data.get("date"),
+      date: eventDate,
       start: startMinutes,
       end: endMinutes,
       allDay,
       location: String(data.get("location") || "").trim(),
       notes: String(data.get("notes") || "").trim(),
+      reminder,
       googleEventId: original?.googleEventId || null,
     };
+    if (repeat) {
+      payload.repeat = repeat;
+      payload.exceptions = (original?.exceptions || []).filter((key) => key >= eventDate);
+    }
     if (state.googleCalendarConnected && googleCalendarTokenValid()) {
       try {
         payload = await pushCalendarEventToGoogle(payload);
@@ -7852,9 +8192,10 @@ function openCalendarComposer({ event = null, date = null, start = 9 * 60, sourc
     if (index >= 0) state.calendarEvents[index] = payload;
     else state.calendarEvents.push(payload);
     saveCalendarEvents();
+    if (detachedFrom) calendarGoogleSync(detachedFrom);
     closeModal();
     renderCalendar();
-    toast(index >= 0 ? "Event updated." : "Event added to your calendar.");
+    toast(detachedFrom ? "Only this event was changed." : index >= 0 ? "Event updated." : repeat ? "Repeating event added." : "Event added to your calendar.");
   });
   form.elements.title.focus();
 }
@@ -8645,9 +8986,63 @@ function bindCalendarFeature() {
     renderCalendar();
   }
   $("#cal-my-sources")?.addEventListener("change", onCalendarSourceChange);
-  $("#cal-other-sources")?.addEventListener("change", onCalendarSourceChange);
+
+  $("#cal-week-overview")?.addEventListener("click", (event) => {
+    const day = event.target.closest("[data-calendar-date]");
+    if (!day) return;
+    state.calendarSelected = calendarFromKey(day.dataset.calendarDate);
+    state.calendarMiniMonth = new Date(state.calendarSelected.getFullYear(), state.calendarSelected.getMonth(), 1);
+    if (state.calendarView === "month" || state.calendarView === "agenda") state.calendarView = "day";
+    renderCalendar();
+  });
+  const reminderMenu = (open) => {
+    const toggle = $("#cal-reminders [data-calendar-reminder-toggle]");
+    const menu = $("#cal-reminders .calendar-reminder-menu");
+    if (!toggle || !menu) return;
+    menu.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) (menu.querySelector("[aria-selected='true']") || menu.querySelector("button"))?.focus();
+  };
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest("#cal-reminders .calendar-reminder-row")) reminderMenu(false);
+  });
+  $("#cal-reminders")?.addEventListener("keydown", (event) => {
+    const menu = $("#cal-reminders .calendar-reminder-menu");
+    if (!menu || menu.hidden) return;
+    if (event.key === "Escape") {
+      reminderMenu(false);
+      $("#cal-reminders [data-calendar-reminder-toggle]")?.focus();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const items = [...menu.querySelectorAll("button")];
+      const index = items.indexOf(document.activeElement);
+      items[(index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+    }
+  });
+  $("#cal-reminders")?.addEventListener("click", (event) => {
+    if (event.target.closest("[data-calendar-reminder-toggle]")) {
+      reminderMenu($("#cal-reminders .calendar-reminder-menu")?.hidden);
+      return;
+    }
+    const choice = event.target.closest("[data-calendar-reminder-value]");
+    if (!choice) return;
+    const value = choice.dataset.calendarReminderValue;
+    try { localStorage.setItem(CALENDAR_CLASS_REMINDER_KEY, value); } catch {}
+    renderCalendarReminders();
+    $("#cal-reminders [data-calendar-reminder-toggle]")?.focus();
+    queueGoogleCourseSync();
+    toast(value === "" ? "Class reminders are off." : `You'll be reminded ${CALENDAR_REMINDER_OPTIONS.find(([option]) => option === value)?.[1].toLowerCase()} each class.`);
+  });
+  $("#cal-reminders")?.addEventListener("click", async (event) => {
+    if (!event.target.closest("[data-calendar-enable-notifications]")) return;
+    try { await Notification.requestPermission(); } catch {}
+    renderCalendarReminders();
+    if (calendarNotificationState() === "granted") toast("Desktop notifications are on.");
+  });
+  setTimeout(startCalendarReminders, 3000);
 
   let calendarTouchDrag = null;
+  let calendarPointerEdit = null;
   let suppressCalendarClickUntil = 0;
   $("#calendar")?.addEventListener("click", (event) => {
     if (performance.now() < suppressCalendarClickUntil) {
@@ -8682,19 +9077,70 @@ function bindCalendarFeature() {
   });
 
   let draggedEventId = "";
-  function moveCalendarEventToColumn(item, column, clientY) {
-    if (!item || !column) return false;
-    const duration = item.allDay ? null : Math.max(15, item.end - item.start);
+  // How far below the event's top edge it was grabbed, so the event keeps that spot under the pointer.
+  let calendarDragGrabOffset = 0;
+  let calendarMovePreview = null;
+  const calendarBlankDragImage = new Image();
+  calendarBlankDragImage.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  function calendarMoveStart(column, clientY) {
     const rect = column.getBoundingClientRect();
     const position = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
     const rawMinutes = Math.max(
       CALENDAR_START_MINUTES,
       Math.min(CALENDAR_END_MINUTES - 15, CALENDAR_START_MINUTES + position * (CALENDAR_END_MINUTES - CALENDAR_START_MINUTES)),
     );
-    const start = Math.round(rawMinutes / 15) * 15;
+    return Math.round(rawMinutes / 15) * 15;
+  }
+  function clearCalendarMovePreview() {
+    calendarMovePreview?.remove();
+    calendarMovePreview = null;
+    document.querySelectorAll(".calendar-event.is-move-source").forEach((node) => node.classList.remove("is-move-source"));
+    clearTouchDropTarget();
+  }
+  // While an event is dragged, show where it will land: a copy snapped to 15 minutes in the target day.
+  function showCalendarMovePreview(id, column, clientY) {
+    const shown = (state.calendarRenderedEvents || []).find((entry) => entry.id === id);
+    document.querySelectorAll("[data-calendar-drop-date].is-touch-drop-target")
+      .forEach((target) => { if (target !== column) target.classList.remove("is-touch-drop-target"); });
+    if (!shown || !column) {
+      calendarMovePreview?.remove();
+      calendarMovePreview = null;
+      return;
+    }
+    column.classList.add("is-touch-drop-target");
+    const source = document.querySelector(`[data-calendar-event="${CSS.escape(id)}"]`);
+    source?.classList.add("is-move-source");
+    if (shown.allDay) return;
+    const start = calendarMoveStart(column, clientY);
+    const end = Math.min(CALENDAR_END_MINUTES, start + Math.max(15, shown.end - shown.start));
+    if (!calendarMovePreview) {
+      calendarMovePreview = document.createElement("div");
+      calendarMovePreview.className = "calendar-event calendar-move-preview";
+      calendarMovePreview.setAttribute("aria-hidden", "true");
+      const color = source?.style.getPropertyValue("--event-color");
+      if (color) calendarMovePreview.style.setProperty("--event-color", color);
+      calendarMovePreview.innerHTML = `<b></b><span class="calendar-event-meta"></span>`;
+      calendarMovePreview.querySelector("b").textContent = source?.querySelector("b")?.textContent || shown.title || "";
+    }
+    if (calendarMovePreview.parentElement !== column) column.append(calendarMovePreview);
+    const top = calendarPercent(start);
+    calendarMovePreview.style.top = `${top.toFixed(4)}%`;
+    calendarMovePreview.style.height = `max(22px, ${(calendarPercent(end) - top).toFixed(4)}%)`;
+    const sameSpot = shown.date === column.dataset.calendarDropDate && shown.start === start;
+    calendarMovePreview.classList.toggle("is-same-spot", sameSpot);
+    calendarMovePreview.querySelector(".calendar-event-meta").textContent = `${calendarTimeText(start)} – ${calendarTimeText(end)}`;
+  }
+  function moveCalendarEventToColumn(id, column, clientY) {
+    const shown = (state.calendarRenderedEvents || []).find((entry) => entry.id === id);
+    if (!shown || shown.kind !== "custom" || !column) return false;
+    const duration = shown.allDay ? null : Math.max(15, shown.end - shown.start);
+    const start = calendarMoveStart(column, clientY);
     const nextDate = column.dataset.calendarDropDate;
-    const nextStart = item.allDay ? item.start : start;
-    if (item.date === nextDate && item.start === nextStart) return false;
+    const nextStart = shown.allDay ? shown.start : start;
+    if (shown.date === nextDate && shown.start === nextStart) return false;
+    const series = calendarSeriesFor(id)?.series;
+    const item = calendarEditableEvent(id);
+    if (!item) return false;
     item.date = nextDate;
     if (!item.allDay) {
       item.start = start;
@@ -8702,38 +9148,46 @@ function bindCalendarFeature() {
     }
     saveCalendarEvents();
     renderCalendar();
-    toast("Event moved.");
-    if (item.googleEventId && googleCalendarTokenValid()) {
-      pushCalendarEventToGoogle(item)
-        .then((synced) => {
-          Object.assign(item, synced);
-          saveCalendarEvents();
-          renderCalendar();
-        })
-        .catch((error) => toast(`Moved locally · Google sync failed: ${error.message}`));
-    }
+    toast(series && series !== item ? "Moved this event only." : "Event moved.");
+    calendarGoogleSync(item, series !== item ? series : null);
     return true;
   }
   $("#calendar")?.addEventListener("dragstart", (event) => {
+    if (calendarPointerEdit) {
+      event.preventDefault();
+      return;
+    }
     const item = event.target.closest("[data-calendar-event][draggable='true']");
     if (!item) return;
     draggedEventId = item.dataset.calendarEvent;
+    calendarDragGrabOffset = event.clientY - item.getBoundingClientRect().top;
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", draggedEventId);
+    // The snapped preview inside the grid replaces the browser's floating copy.
+    event.dataTransfer.setDragImage(calendarBlankDragImage, 0, 0);
+    requestAnimationFrame(() => { if (draggedEventId) item.classList.add("is-move-source"); });
   });
   $("#calendar")?.addEventListener("dragover", (event) => {
-    if (event.target.closest("[data-calendar-drop-date]")) event.preventDefault();
+    const column = event.target.closest("[data-calendar-drop-date]");
+    if (column) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+    }
+    if (draggedEventId) showCalendarMovePreview(draggedEventId, column, event.clientY - calendarDragGrabOffset);
   });
   $("#calendar")?.addEventListener("drop", (event) => {
     const column = event.target.closest("[data-calendar-drop-date]");
     if (!column || !draggedEventId) return;
     event.preventDefault();
-    const item = state.calendarEvents.find((entry) => entry.id === draggedEventId);
-    if (!item) return;
-    moveCalendarEventToColumn(item, column, event.clientY);
+    const id = draggedEventId;
     draggedEventId = "";
+    clearCalendarMovePreview();
+    moveCalendarEventToColumn(id, column, event.clientY - calendarDragGrabOffset);
   });
-  $("#calendar")?.addEventListener("dragend", () => { draggedEventId = ""; });
+  $("#calendar")?.addEventListener("dragend", () => {
+    draggedEventId = "";
+    clearCalendarMovePreview();
+  });
 
   function clearTouchDropTarget() {
     document.querySelectorAll("[data-calendar-drop-date].is-touch-drop-target")
@@ -8756,21 +9210,19 @@ function bindCalendarFeature() {
     item?.removeAttribute("aria-grabbed");
     item?.style.removeProperty("--touch-drag-x");
     item?.style.removeProperty("--touch-drag-y");
-    clearTouchDropTarget();
+    clearCalendarMovePreview();
     if (!drag.moved) return;
     suppressCalendarClickUntil = performance.now() + 400;
     if (cancelled) return;
     const column = calendarColumnAtPoint(event.clientX, event.clientY);
-    const current = state.calendarEvents.find((entry) => entry.id === drag.itemId);
-    moveCalendarEventToColumn(current, column, event.clientY);
+    moveCalendarEventToColumn(drag.itemId, column, event.clientY - drag.grabOffset);
   }
 
   $("#calendar")?.addEventListener("pointerdown", (event) => {
     if (!["touch", "pen"].includes(event.pointerType) || event.button > 0 || calendarTouchDrag) return;
     const item = event.target.closest("[data-calendar-event][draggable='true']");
     if (!item) return;
-    const current = state.calendarEvents.find((entry) => entry.id === item.dataset.calendarEvent);
-    if (!current) return;
+    if (!calendarSeriesFor(item.dataset.calendarEvent)) return;
     item.setPointerCapture?.(event.pointerId);
     calendarTouchDrag = {
       item,
@@ -8778,6 +9230,7 @@ function bindCalendarFeature() {
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      grabOffset: event.clientY - item.getBoundingClientRect().top,
       moved: false,
     };
   });
@@ -8796,13 +9249,98 @@ function bindCalendarFeature() {
     calendarTouchDrag.item.style.setProperty("--touch-drag-x", `${dx}px`);
     calendarTouchDrag.item.style.setProperty("--touch-drag-y", `${dy}px`);
     const column = calendarColumnAtPoint(event.clientX, event.clientY);
-    document.querySelectorAll("[data-calendar-drop-date].is-touch-drop-target")
-      .forEach((target) => {
-        if (target !== column) target.classList.remove("is-touch-drop-target");
-      });
-    column?.classList.add("is-touch-drop-target");
+    showCalendarMovePreview(calendarTouchDrag.itemId, column, event.clientY - calendarTouchDrag.grabOffset);
   }, { passive: false });
 
+  // Mouse: drag on an empty part of the day to create an event, or drag an event's bottom edge to resize it.
+  const calendarMinutesAt = (column, clientY, round = Math.round) => {
+    const rect = column.getBoundingClientRect();
+    const position = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    const raw = CALENDAR_START_MINUTES + position * (CALENDAR_END_MINUTES - CALENDAR_START_MINUTES);
+    return Math.max(CALENDAR_START_MINUTES, Math.min(CALENDAR_END_MINUTES, round(raw / 15) * 15));
+  };
+  const calendarPercent = (minutes) => ((minutes - CALENDAR_START_MINUTES) / (CALENDAR_END_MINUTES - CALENDAR_START_MINUTES)) * 100;
+  $("#calendar")?.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "mouse" || event.button !== 0 || calendarPointerEdit) return;
+    const handle = event.target.closest("[data-calendar-resize]");
+    if (handle) {
+      const block = handle.closest("[data-calendar-event]");
+      const column = block?.closest("[data-calendar-drop-date]");
+      const shown = (state.calendarRenderedEvents || []).find((entry) => entry.id === block?.dataset.calendarEvent);
+      if (!column || !shown || shown.allDay) return;
+      event.preventDefault();
+      calendarPointerEdit = { mode: "resize", block, column, shown, end: shown.end, pointerId: event.pointerId, y: event.clientY, moved: false };
+      block.classList.add("is-resizing");
+      return;
+    }
+    if (event.target.closest("[data-calendar-event]")) return;
+    const column = event.target.closest("[data-calendar-drop-date]");
+    if (!column) return;
+    event.preventDefault();
+    const anchor = Math.min(CALENDAR_END_MINUTES - 15, calendarMinutesAt(column, event.clientY, Math.floor));
+    calendarPointerEdit = { mode: "create", column, anchor, start: anchor, end: anchor + 30, pointerId: event.pointerId, y: event.clientY, moved: false, ghost: null };
+  });
+  window.addEventListener("pointermove", (event) => {
+    const edit = calendarPointerEdit;
+    if (!edit || event.pointerId !== edit.pointerId) return;
+    if (!edit.moved && Math.abs(event.clientY - edit.y) < 5) return;
+    edit.moved = true;
+    const minutes = calendarMinutesAt(edit.column, event.clientY);
+    if (edit.mode === "resize") {
+      edit.end = Math.max(edit.shown.start + 15, minutes);
+      const top = calendarPercent(Math.max(edit.shown.start, CALENDAR_START_MINUTES));
+      edit.block.style.height = `max(22px, ${(calendarPercent(edit.end) - top).toFixed(4)}%)`;
+      const label = edit.block.querySelector(".calendar-event-meta");
+      if (label) label.textContent = `${calendarTimeText(edit.shown.start)} – ${calendarTimeText(edit.end)}`;
+      return;
+    }
+    if (minutes > edit.anchor) {
+      edit.start = edit.anchor;
+      edit.end = minutes;
+    } else {
+      edit.start = Math.min(minutes, edit.anchor);
+      edit.end = edit.anchor + 15;
+    }
+    if (!edit.ghost) {
+      edit.ghost = document.createElement("div");
+      edit.ghost.className = "calendar-drag-ghost";
+      edit.column.append(edit.ghost);
+    }
+    edit.ghost.style.top = `${calendarPercent(edit.start).toFixed(4)}%`;
+    edit.ghost.style.height = `${(calendarPercent(edit.end) - calendarPercent(edit.start)).toFixed(4)}%`;
+    edit.ghost.textContent = `${calendarTimeText(edit.start)} – ${calendarTimeText(edit.end)}`;
+  });
+  const finishCalendarPointerEdit = (event, cancelled = false) => {
+    const edit = calendarPointerEdit;
+    if (!edit || event.pointerId !== edit.pointerId) return;
+    calendarPointerEdit = null;
+    edit.ghost?.remove();
+    edit.block?.classList.remove("is-resizing");
+    if (!edit.moved) return;
+    suppressCalendarClickUntil = performance.now() + 400;
+    if (cancelled) {
+      renderCalendar();
+      return;
+    }
+    if (edit.mode === "create") {
+      openCalendarComposer({ date: edit.column.dataset.calendarDropDate, start: edit.start, end: edit.end, source: "study" });
+      return;
+    }
+    if (edit.end === edit.shown.end) {
+      renderCalendar();
+      return;
+    }
+    const series = calendarSeriesFor(edit.shown.id)?.series;
+    const item = calendarEditableEvent(edit.shown.id);
+    if (!item) return;
+    item.end = edit.end;
+    saveCalendarEvents();
+    renderCalendar();
+    toast(series && series !== item ? "Changed this event only." : `Now ends at ${calendarTimeText(edit.end)}.`);
+    calendarGoogleSync(item, series !== item ? series : null);
+  };
+  window.addEventListener("pointerup", (event) => finishCalendarPointerEdit(event));
+  window.addEventListener("pointercancel", (event) => finishCalendarPointerEdit(event, true));
   $("#calendar")?.addEventListener("pointerup", (event) => finishTouchCalendarDrag(event));
   $("#calendar")?.addEventListener("pointercancel", (event) => finishTouchCalendarDrag(event, true));
 
@@ -11328,11 +11866,12 @@ function rechargeServicesMarkup(card, { activeMember = false, greeting = "", fir
       })}
       <figcaption>
         <b>${info.name}</b>
-        <small>${owned?.purchased ? "Bought with points · yours to keep" : info.condition}</small>
+        <small>${owned?.purchased ? "Bought with points · yours to keep" : card.trial && tier === "black" ? "Included with your 7-day trial" : info.condition}</small>
         <em>${status}</em>
         ${unlocked && !owned ? `<button type="button" class="atm-os-claim" data-card-claim="${tier}">Claim ${info.name} card</button>` : ""}
         ${unlocked && owned && card.activeTier !== tier ? `<button type="button" class="atm-os-claim is-use" data-card-use="${tier}">Use this card</button>` : ""}
-        ${!unlocked && !owned && price ? `<span class="atm-card-buy">
+        ${!unlocked && !owned && price && card.trial ? `<span class="atm-card-buy"><small>During your trial you can try the Black card. Buying cards with points opens with a full membership.</small></span>` : ""}
+        ${!unlocked && !owned && price && !card.trial ? `<span class="atm-card-buy">
           <button type="button" class="atm-os-claim is-buy" data-card-buy="${tier}" data-price="${price}"${canAfford ? "" : " disabled"}>Buy for ${price.toLocaleString("en-US")} pts</button>
           <small>${canAfford ? "Or unlock it for free. A bought card is yours to keep." : `You have ${Number(balance || 0).toLocaleString("en-US")} pts. Add points to buy it.`}</small>
         </span>` : ""}
@@ -11369,6 +11908,7 @@ function rechargePreviewMarkup(card, balance, subscription) {
       <button type="button" data-preview-action="earn">+250 points</button>
       <button type="button" data-preview-action="spend">−250 points</button>
       <button type="button" data-preview-action="${member ? "member-off" : "member-on"}">${member ? "End membership" : "Start membership"}</button>
+      ${member ? "" : `<button type="button" data-preview-action="trial-on">Start 7-day trial</button>`}
       <button type="button" data-preview-action="reset">Reset account</button>
     </div>
   </details>`;
@@ -12545,203 +13085,109 @@ async function renderRechargePage() {
   paint();
 }
 
-const GOOGLE_CALENDAR_CLIENT_KEY = "cu-google-calendar-client-id";
 const GOOGLE_CALENDAR_SCOPE = window.COLUMBIA_AUTH?.googleCalendarScope || "https://www.googleapis.com/auth/calendar.events";
 let googleCalendarAccessToken = "";
 let googleCalendarTokenExpiresAt = 0;
-let googleCalendarTokenClient = null;
-let googleCalendarTokenClientId = "";
-let googleCalendarAuthResolve = null;
-let googleCalendarAuthReject = null;
 
-function googleCalendarClientId() {
-  const configured = window.COLUMBIA_AUTH?.googleCalendarClientId || window.COLUMBIA_AUTH?.googleClientId;
-  if (configured) return String(configured).trim();
-  try { return String(localStorage.getItem(GOOGLE_CALENDAR_CLIENT_KEY) || "").trim(); } catch { return ""; }
+// Google access tokens last an hour. Keep the current one for this browser tab so a reload
+// does not ask the user to connect again, and remember that the account was linked.
+const GOOGLE_CALENDAR_TOKEN_KEY = "cu-gcal-token";
+function rememberGoogleCalendarToken() {
+  try {
+    sessionStorage.setItem(GOOGLE_CALENDAR_TOKEN_KEY, JSON.stringify({
+      token: googleCalendarAccessToken,
+      expiresAt: googleCalendarTokenExpiresAt,
+      sub: authUser?.sub || "guest",
+    }));
+  } catch {}
 }
 
-function saveGoogleCalendarClientId(clientId) {
-  try { localStorage.setItem(GOOGLE_CALENDAR_CLIENT_KEY, String(clientId || "").trim()); } catch {}
+function forgetGoogleCalendarToken() {
+  try { sessionStorage.removeItem(GOOGLE_CALENDAR_TOKEN_KEY); } catch {}
+}
+
+// Calendar access is granted on Google's sign-in screen. The backend keeps it and hands out
+// short-lived access tokens, so the calendar connects to Google without asking the user.
+let googleCalendarAccessCheckedAt = 0;
+let googleCalendarAccessPending = null;
+async function ensureGoogleCalendarAccess({ force = false } = {}) {
+  if (!force && googleCalendarTokenValid()) return true;
+  const cloud = window.AntivergilScheduleCloud;
+  if (!authUser?.sub || !cloud?.enabled || cloud.preview || !cloud.googleCalendar) return false;
+  if (Date.now() - googleCalendarAccessCheckedAt < (force ? 60000 : 10 * 60000)) return googleCalendarTokenValid();
+  if (googleCalendarAccessPending) return googleCalendarAccessPending;
+  googleCalendarAccessPending = (async () => {
+    googleCalendarAccessCheckedAt = Date.now();
+    try {
+      const result = await cloud.googleCalendar(authUser);
+      if (!result?.connected || !result.accessToken) {
+        googleCalendarAccessToken = "";
+        googleCalendarTokenExpiresAt = 0;
+        state.googleCalendarConnected = false;
+        forgetGoogleCalendarToken();
+        return false;
+      }
+      googleCalendarAccessToken = result.accessToken;
+      googleCalendarTokenExpiresAt = Number(result.expiresAt) - 60000;
+      state.googleCalendarConnected = true;
+      rememberGoogleCalendarToken();
+      return true;
+    } catch {
+      return googleCalendarTokenValid();
+    } finally {
+      googleCalendarAccessPending = null;
+    }
+  })();
+  return googleCalendarAccessPending;
+}
+
+function googleCourseSyncKey() {
+  return `cu-gcal-courses:${authUser?.sub || ""}:${state.term}`;
+}
+
+function googleCourseSignature() {
+  const sections = state.schedule
+    .filter((section) => section.start != null && (section.days || []).length)
+    .map((section) => [section.classId, section.code, [...section.days].sort(), section.start, section.end, cleanLocation(section.location) || ""])
+    .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  return JSON.stringify([state.term, calendarTermEndKey(state.term), calendarClassReminder(), sections]);
+}
+
+// Keep the classes in Google Calendar in step with the schedule, quietly, whenever it changes.
+let googleCourseSyncTimer = 0;
+function queueGoogleCourseSync() {
+  if (!authUser?.sub) return;
+  clearTimeout(googleCourseSyncTimer);
+  googleCourseSyncTimer = setTimeout(async () => {
+    const signature = googleCourseSignature();
+    let saved = null;
+    try { saved = localStorage.getItem(googleCourseSyncKey()); } catch {}
+    if (saved === signature) return;
+    if (saved === null && !state.schedule.some((section) => section.start != null)) return;
+    if (!(await ensureGoogleCalendarAccess())) return;
+    if (await syncCoursesToGoogleCalendar({ quiet: true })) {
+      try { localStorage.setItem(googleCourseSyncKey(), signature); } catch {}
+    }
+  }, 2500);
 }
 
 function googleCalendarTokenValid() {
+  if (!googleCalendarAccessToken) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(GOOGLE_CALENDAR_TOKEN_KEY) || "null");
+      if (saved?.token && saved.expiresAt > Date.now() && saved.sub === (authUser?.sub || "guest")) {
+        googleCalendarAccessToken = saved.token;
+        googleCalendarTokenExpiresAt = saved.expiresAt;
+        state.googleCalendarConnected = true;
+      }
+    } catch {}
+  }
   return Boolean(googleCalendarAccessToken && Date.now() < googleCalendarTokenExpiresAt);
 }
 
-function googleCalendarOriginReady() {
-  return location.protocol === "http:" || location.protocol === "https:";
-}
-
-function renderGoogleCalendarDialog() {
-  const clientId = googleCalendarClientId();
-  const connected = state.googleCalendarConnected && googleCalendarTokenValid();
-  const syncTime = state.googleCalendarSyncedAt
-    ? new Date(state.googleCalendarSyncedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
-    : "Not synced yet";
-  const origin = location.origin && location.origin !== "null" ? location.origin : "http://localhost:8000";
-  $("#modal-body").innerHTML = `
-    <div class="google-calendar-dialog">
-      <div class="form-head">
-        <div>
-          <div class="form-kicker">Live integration</div>
-          <h2>Google Calendar</h2>
-        </div>
-        <span class="google-calendar-status ${connected ? "connected" : ""}"><i></i>${connected ? "Connected" : "Not connected"}</span>
-      </div>
-      ${!googleCalendarOriginReady() ? `
-        <div class="google-calendar-warning">
-          Google OAuth requires an HTTP or HTTPS origin. Start the local server and open the planner at
-          <b>http://localhost:8000</b>.
-        </div>` : ""}
-      ${state.googleCalendarError ? `<div class="google-calendar-warning">${esc(state.googleCalendarError)}</div>` : ""}
-      <div class="google-calendar-account-card">
-        <div class="google-calendar-mark">G</div>
-        <div>
-          <b>${connected ? "Primary calendar" : "Connect your primary calendar"}</b>
-          <span>${connected ? `Last sync · ${esc(syncTime)}` : "Read and write your events through Google OAuth"}</span>
-        </div>
-      </div>
-      ${!connected ? `
-        ${!clientId ? `<label class="google-calendar-client-field">
-          OAuth Web Client ID
-          <input id="google-calendar-client-id" value="${esc(clientId)}" placeholder="1234567890-abc.apps.googleusercontent.com" spellcheck="false" />
-        </label>
-        <div class="google-calendar-setup">
-          <b>Google Cloud setup</b>
-          <ol>
-            <li>Enable <strong>Google Calendar API</strong>.</li>
-            <li>Create an <strong>OAuth 2.0 Web application</strong> Client ID.</li>
-            <li>Authorize JavaScript origin <code>${esc(origin)}</code>.</li>
-            <li>Use scope <code>${esc(GOOGLE_CALENDAR_SCOPE)}</code>.</li>
-          </ol>
-        </div>` : ""}
-        <div class="form-actions">
-          <button class="btn ghost" type="button" data-close-calendar-modal>Cancel</button>
-          <button class="btn primary" type="button" id="google-calendar-connect">Connect Google Calendar</button>
-        </div>` : `
-        <div class="google-calendar-sync-help">
-          New events created here are also saved to Google Calendar. Google events appear under
-          <b>Other calendars → Google Calendar</b>.
-        </div>
-        <div class="form-actions google-calendar-actions">
-          <button class="btn ghost" type="button" id="google-calendar-disconnect">Disconnect</button>
-          <button class="btn ghost" type="button" id="google-calendar-open-browser">Open Google Calendar</button>
-          <button class="btn primary" type="button" id="google-calendar-sync">Sync now</button>
-        </div>`}
-    </div>`;
-  $("#modal").hidden = false;
-  document.body.style.overflow = "hidden";
-  document.querySelectorAll("[data-close-calendar-modal]").forEach((button) => button.addEventListener("click", closeModal));
-  $("#google-calendar-connect")?.addEventListener("click", async () => {
-    const input = $("#google-calendar-client-id");
-    const nextClientId = String(input ? input.value : googleCalendarClientId()).trim();
-    if (!nextClientId || !nextClientId.endsWith(".apps.googleusercontent.com")) {
-      toast("Paste a valid Google OAuth Web Client ID.");
-      input?.focus();
-      return;
-    }
-    if (input) saveGoogleCalendarClientId(nextClientId);
-    await connectGoogleCalendar();
-  });
-  $("#google-calendar-sync")?.addEventListener("click", async () => {
-    closeModal();
-    await syncGoogleCalendar({ interactive: true });
-  });
-  $("#google-calendar-disconnect")?.addEventListener("click", () => {
-    disconnectGoogleCalendar();
-    closeModal();
-  });
-  $("#google-calendar-open-browser")?.addEventListener("click", () => {
-    window.open("https://calendar.google.com/calendar/u/0/r/week", "_blank", "noopener");
-  });
-}
-
-function openGoogleCalendarDialog() {
-  renderGoogleCalendarDialog();
-}
-
-async function connectGoogleCalendar() {
-  if (!googleCalendarOriginReady()) {
-    toast("Google Calendar requires an http:// or https:// page.");
-    renderGoogleCalendarDialog();
-    return;
-  }
-  const clientId = googleCalendarClientId();
-  if (!clientId) {
-    toast("Add your Google OAuth Client ID first.");
-    renderGoogleCalendarDialog();
-    return;
-  }
-  state.googleCalendarError = "";
-  state.googleCalendarLoading = true;
-  try {
-    await loadGoogleScript();
-    if (!window.google?.accounts?.oauth2) throw new Error("Google Identity Services did not load.");
-    if (!googleCalendarTokenClient || googleCalendarTokenClientId !== clientId) {
-      googleCalendarTokenClientId = clientId;
-      googleCalendarTokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: GOOGLE_CALENDAR_SCOPE,
-        callback: (response) => {
-          const oauth = window.google.accounts.oauth2;
-          const granted = response.access_token && (!oauth.hasGrantedAllScopes
-            || oauth.hasGrantedAllScopes(response, GOOGLE_CALENDAR_SCOPE));
-          if (response.error || !granted) {
-            googleCalendarAuthReject?.(new Error(response.error_description || response.error || "Allow access to Google Calendar events to connect."));
-            googleCalendarAuthReject = null;
-            googleCalendarAuthResolve = null;
-            return;
-          }
-          googleCalendarAccessToken = response.access_token;
-          const expiresIn = Number(response.expires_in) || 3300;
-          googleCalendarTokenExpiresAt = Date.now() + Math.max(60, expiresIn - 60) * 1000;
-          state.googleCalendarConnected = true;
-          googleCalendarAuthResolve?.();
-          googleCalendarAuthResolve = null;
-          googleCalendarAuthReject = null;
-        },
-        error_callback: (error) => {
-          googleCalendarAuthReject?.(new Error(error?.message || "Google authorization was cancelled."));
-          googleCalendarAuthResolve = null;
-          googleCalendarAuthReject = null;
-        },
-      });
-    }
-    await new Promise((resolve, reject) => {
-      googleCalendarAuthResolve = resolve;
-      googleCalendarAuthReject = reject;
-      googleCalendarTokenClient.requestAccessToken({ prompt: "consent", login_hint: authUser?.email || "" });
-    });
-    closeModal();
-    await syncGoogleCalendar({ interactive: true });
-  } catch (error) {
-    state.googleCalendarConnected = false;
-    state.googleCalendarError = error.message || "Google Calendar connection failed.";
-    toast(state.googleCalendarError);
-    renderGoogleCalendarDialog();
-  } finally {
-    state.googleCalendarLoading = false;
-    const bounds = calendarPeriodBounds();
-    renderCalendarChrome(bounds.start, bounds.end);
-  }
-}
-
-function disconnectGoogleCalendar() {
-  if (googleCalendarAccessToken && window.google?.accounts?.oauth2?.revoke) {
-    try { window.google.accounts.oauth2.revoke(googleCalendarAccessToken, () => {}); } catch {}
-  }
-  googleCalendarAccessToken = "";
-  googleCalendarTokenExpiresAt = 0;
-  state.googleCalendarConnected = false;
-  state.googleCalendarEvents = [];
-  state.googleCalendarSyncedAt = null;
-  state.googleCalendarError = "";
-  renderCalendar();
-  toast("Google Calendar disconnected.");
-}
-
 async function googleCalendarRequest(path, options = {}) {
-  if (!googleCalendarTokenValid()) throw new Error("Google Calendar authorization expired. Connect again.");
+  if (!googleCalendarTokenValid()) await ensureGoogleCalendarAccess({ force: true });
+  if (!googleCalendarTokenValid()) throw new Error("Google Calendar is not connected.");
   const response = await fetch(`https://www.googleapis.com/calendar/v3${path}`, {
     ...options,
     headers: {
@@ -12754,6 +13200,7 @@ async function googleCalendarRequest(path, options = {}) {
     state.googleCalendarConnected = false;
     googleCalendarAccessToken = "";
     googleCalendarTokenExpiresAt = 0;
+    forgetGoogleCalendarToken();
   }
   if (!response.ok) {
     let detail = "";
@@ -12791,10 +13238,6 @@ function googleEventToCalendarEvent(item, calendarId = "primary") {
 async function syncGoogleCalendar({ interactive = false } = {}) {
   if (!googleCalendarTokenValid()) {
     state.googleCalendarConnected = false;
-    if (interactive) {
-      openGoogleCalendarDialog();
-      toast("Connect Google Calendar to sync.");
-    }
     return;
   }
   state.googleCalendarLoading = true;
@@ -12827,9 +13270,13 @@ async function syncGoogleCalendar({ interactive = false } = {}) {
     for (const item of items) {
       if (item.status === "cancelled") continue;
       const mapped = googleEventToCalendarEvent(item);
+      // Classes this site added to Google already show as course blocks.
+      if (item.extendedProperties?.private?.antivergilCourseKey) continue;
       const plannerId = item.extendedProperties?.private?.columbiaPlannerEventId;
       if (plannerId) {
         const local = state.calendarEvents.find((event) => event.id === plannerId);
+        // A repeating event is kept here; Google only holds a copy of each occurrence.
+        if (local && (local.repeat?.freq || item.recurringEventId)) continue;
         if (local) {
           local.googleEventId = item.id;
           local.title = mapped.title;
@@ -12849,14 +13296,14 @@ async function syncGoogleCalendar({ interactive = false } = {}) {
     state.googleCalendarConnected = true;
     state.googleCalendarSyncedAt = Date.now();
     renderCalendar();
-    toast(`Google Calendar synced · ${remoteEvents.length} events`);
+    if (interactive) toast(`Google Calendar synced · ${remoteEvents.length} events`);
   } catch (error) {
     state.googleCalendarError = error.message || "Google Calendar sync failed.";
     if (!googleCalendarTokenValid()) state.googleCalendarConnected = false;
-    toast(state.googleCalendarError);
+    if (interactive) toast(state.googleCalendarError);
   } finally {
     state.googleCalendarLoading = false;
-    if (!googleCalendarClientId() || !googleCalendarTokenValid()) renderCalendar();
+    if (!googleCalendarTokenValid()) renderCalendar();
     else {
       const bounds = calendarPeriodBounds();
       renderCalendarChrome(bounds.start, bounds.end);
@@ -12888,6 +13335,10 @@ async function pushCalendarEventToGoogle(event) {
     location: event.location || "",
     description: event.notes || "",
     ...googleCalendarDateBody(event),
+    recurrence: calendarGoogleRecurrence(event),
+    reminders: event.reminder == null
+      ? { useDefault: true }
+      : { useDefault: false, overrides: [{ method: "popup", minutes: event.reminder }] },
     extendedProperties: { private: { columbiaPlannerEventId: event.id } },
   };
   const existingGoogleId = state.calendarEvents.find((item) => item.id === event.id)?.googleEventId;
@@ -12900,6 +13351,132 @@ async function pushCalendarEventToGoogle(event) {
   return { ...event, googleEventId: result.id };
 }
 
+function calendarGoogleUntil(key) {
+  const until = calendarFromKey(key);
+  until.setHours(23, 59, 59, 0);
+  return until.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
+// RRULE and EXDATE lines for a repeating event, or an empty list for a one-off event.
+function calendarGoogleRecurrence(event) {
+  const rule = {
+    daily: "FREQ=DAILY",
+    weekdays: "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR",
+    weekly: "FREQ=WEEKLY",
+    biweekly: "FREQ=WEEKLY;INTERVAL=2",
+  }[event.repeat?.freq];
+  if (!rule) return [];
+  const compact = (key) => key.replace(/-/g, "");
+  let until = "";
+  if (event.repeat.until) until = `;UNTIL=${event.allDay ? compact(event.repeat.until) : calendarGoogleUntil(event.repeat.until)}`;
+  const lines = [`RRULE:${rule}${until}`];
+  const skipped = (event.exceptions || []).filter(Boolean);
+  if (skipped.length) {
+    if (event.allDay) {
+      lines.push(`EXDATE;VALUE=DATE:${skipped.map(compact).join(",")}`);
+    } else {
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
+      const time = `T${pad2(Math.floor(event.start / 60))}${pad2(event.start % 60)}00`;
+      lines.push(`EXDATE;TZID=${timeZone}:${skipped.map((key) => compact(key) + time).join(",")}`);
+    }
+  }
+  return lines;
+}
+
+function calendarLocalDateTime(key, minutes) {
+  return `${key}T${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}:00`;
+}
+
+// Put every class on the schedule into Google Calendar as a weekly event for the term.
+// Classes added earlier are updated in place, and classes no longer on the schedule are removed.
+async function syncCoursesToGoogleCalendar({ quiet = false } = {}) {
+  if (!googleCalendarTokenValid()) {
+    if (!quiet) toast("Google Calendar is not connected.");
+    return false;
+  }
+  const term = state.term;
+  const startKey = calendarTermStartKey(term);
+  const endKey = calendarTermEndKey(term);
+  if (!startKey || !endKey || endKey < calendarDateKey(new Date())) {
+    if (!quiet) toast("Classes for this term have already ended.");
+    return false;
+  }
+  const sections = state.schedule.filter((section) => section.start != null && (section.days || []).length);
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
+  const lead = calendarClassReminder();
+  const button = $("#google-calendar-courses");
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Syncing classes…";
+  }
+  try {
+    const existing = new Map();
+    let pageToken;
+    do {
+      const params = new URLSearchParams({ privateExtendedProperty: `antivergilCourseTerm=${term}`, maxResults: "250" });
+      if (pageToken) params.set("pageToken", pageToken);
+      const page = await googleCalendarRequest(`/calendars/primary/events?${params.toString()}`);
+      for (const item of page.items || []) {
+        const key = item.extendedProperties?.private?.antivergilCourseKey;
+        if (key && item.status !== "cancelled") existing.set(key, item);
+      }
+      pageToken = page.nextPageToken;
+    } while (pageToken);
+    let added = 0;
+    let updated = 0;
+    const keep = new Set();
+    for (const section of sections) {
+      const key = `${term}:${section.classId}`;
+      keep.add(key);
+      let first = calendarFromKey(startKey);
+      for (let step = 0; step < 7; step += 1) {
+        const day = first.getDay() === 0 ? 7 : first.getDay();
+        if (section.days.includes(day)) break;
+        first = calendarAddDays(first, 1);
+      }
+      const firstKey = calendarDateKey(first);
+      const byDay = [...new Set(section.days)].map((day) => ["MO", "TU", "WE", "TH", "FR", "SA", "SU"][day - 1]).filter(Boolean).join(",");
+      const body = {
+        summary: `${section.code} · ${section.title}`,
+        location: cleanLocation(section.location) || "",
+        description: [section.instructor, "Added from Antivergil"].filter(Boolean).join("\n"),
+        start: { dateTime: calendarLocalDateTime(firstKey, section.start), timeZone },
+        end: { dateTime: calendarLocalDateTime(firstKey, section.end || section.start + 60), timeZone },
+        recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${byDay};UNTIL=${calendarGoogleUntil(endKey)}`],
+        reminders: lead === ""
+          ? { useDefault: true }
+          : { useDefault: false, overrides: [{ method: "popup", minutes: Number(lead) }] },
+        extendedProperties: { private: { antivergilCourseKey: key, antivergilCourseTerm: term } },
+      };
+      const current = existing.get(key);
+      await googleCalendarRequest(
+        current ? `/calendars/primary/events/${encodeURIComponent(current.id)}` : "/calendars/primary/events",
+        { method: current ? "PATCH" : "POST", body: JSON.stringify(body) },
+      );
+      if (current) updated += 1;
+      else added += 1;
+    }
+    let removed = 0;
+    for (const [key, item] of existing) {
+      if (keep.has(key)) continue;
+      await googleCalendarRequest(`/calendars/primary/events/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+      removed += 1;
+    }
+    const parts = [added && `${added} added`, updated && `${updated} updated`, removed && `${removed} removed`].filter(Boolean);
+    if (!quiet) toast(sections.length || removed ? `Classes synced to Google Calendar · ${parts.join(", ")}` : "Add courses to your calendar first.");
+    return true;
+  } catch (error) {
+    state.googleCalendarError = error.message || "Class sync failed.";
+    if (!quiet) toast(`Class sync failed: ${state.googleCalendarError}`);
+    return false;
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Sync my classes";
+    }
+  }
+}
+
 async function deleteGoogleCalendarEvent(event) {
   if (!event?.googleEventId || !state.googleCalendarConnected || !googleCalendarTokenValid()) return;
   await googleCalendarRequest(`/calendars/primary/events/${encodeURIComponent(event.googleEventId)}`, { method: "DELETE" });
@@ -12910,6 +13487,10 @@ function signOut() {
   if (window.AntivergilScheduleCloud?.enabled) {
     window.AntivergilScheduleCloud.signOut(authUser).catch(() => {});
   }
+  forgetGoogleCalendarToken();
+  googleCalendarAccessToken = "";
+  googleCalendarTokenExpiresAt = 0;
+  state.googleCalendarConnected = false;
   authUser = null;
   state.schedule = [];
   clearAuthUser();
@@ -13475,7 +14056,6 @@ function bindGlobal() {
   });
 
   $("#ics-export").addEventListener("click", exportICS);
-  $("#gcal-open").addEventListener("click", openGoogleCalendarDialog);
   $("#calendar-share-code")?.addEventListener("click", openCalendarShareDialog);
   $("#map-search").addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
@@ -13732,7 +14312,6 @@ async function init() {
   renderPlanner();
   bindCalendarFeature();
   renderCalendar();
-  if (googleCalendarClientId()) loadGoogleScript().catch(() => {});
   renderTaken();
   bindGlobal();
   bindDataFreshness();

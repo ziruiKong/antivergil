@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { OAuth2Client } from "google-auth-library";
+import { googleCalendarAccessToken, removeGoogleCalendarAccess } from "./lib/google-calendar-access.mjs";
 
 import { campusSocial, registerCampusPerson } from "./lib/campus-social.mjs";
 import { campusPlaza } from "./lib/campus-plaza.mjs";
@@ -198,27 +199,38 @@ async function memberCardState(sql, id) {
     SET peak_permanent_points = GREATEST(peak_permanent_points, ${permanentPoints})
     WHERE subject = ${id}
     RETURNING peak_permanent_points AS "peakPermanentPoints"`;
+  // A paid membership, or the free 7-day trial (promo grants, also mirrored as 'promo' subscriptions).
   const [membership] = await sql`SELECT EXISTS (
       SELECT 1 FROM ai_point_subscriptions
       WHERE subject = ${id}
+        AND provider <> 'promo'
+        AND status IN ('active', 'trialing', 'past_due')
+        AND current_period_end > now()
+    ) AS paid, (EXISTS (
+      SELECT 1 FROM ai_point_subscriptions
+      WHERE subject = ${id}
+        AND provider = 'promo'
         AND status IN ('active', 'trialing', 'past_due')
         AND current_period_end > now()
     ) OR EXISTS (
       SELECT 1 FROM membership_promo_grants
       WHERE subject = ${id} AND ends_at > now()
-    ) AS member`;
+    )) AS promo`;
   const rows = await sql`SELECT tier, card_number AS number, claimed_at AS "claimedAt", purchased, selected_at AS "selectedAt"
     FROM campus_member_cards WHERE subject = ${id}`;
   const peakPermanentPoints = Number(person?.peakPermanentPoints) || 0;
   return cardSummary({
-    member: Boolean(membership?.member),
+    member: Boolean(membership?.paid || membership?.promo),
+    trial: Boolean(membership?.promo && !membership?.paid),
     peakPermanentPoints,
     cards: Object.fromEntries(rows.map((row) => [row.tier, { number: row.number, claimedAt: row.claimedAt, purchased: Boolean(row.purchased), selectedAt: row.selectedAt || null }])),
   });
 }
 
 // Shared with the local preview server: which cards can be used, and which one to offer.
-function cardSummary({ member, peakPermanentPoints, cards }) {
+// Trial members (the free 7-day membership) can use the Black card while the trial lasts,
+// but cannot buy cards with points.
+function cardSummary({ member, trial = false, peakPermanentPoints, cards }) {
   const earned = { classic: true, platinum: peakPermanentPoints >= PLATINUM_PEAK_POINTS, black: member };
   const available = CARD_TIERS.filter((tier) => earned[tier] || cards[tier]?.purchased);
   const eligibleTier = available[available.length - 1];
@@ -229,6 +241,8 @@ function cardSummary({ member, peakPermanentPoints, cards }) {
   const activeTier = chosen || held[held.length - 1] || null;
   return {
     member,
+    trial,
+    canBuy: !trial,
     peakPermanentPoints,
     platinumThreshold: PLATINUM_PEAK_POINTS,
     prices: CARD_PRICES,
@@ -268,6 +282,7 @@ export default async function schedule(request) {
     const pointsRequest = params.has("points");
     const cardRequest = params.has("card");
     const nameRequest = params.has("name");
+    const calendarAccess = params.has("gcal");
     if (!social && !alerts && !reviews && !profileRequest && !pointsRequest && !cardRequest && request.method === "POST") {
       return send({ error: "Complete Google sign-in and email verification.", verificationRequired: true }, 401);
     }
@@ -275,7 +290,7 @@ export default async function schedule(request) {
     const token = request.headers.get("authorization")?.match(/^Bearer ([\w-]{43})$/)?.[1];
     if (!token) return send({ error: "Sign in again to sync your schedule." }, 401);
     const tokenHash = hash(token);
-    if (!social && !alerts && !reviews && request.method === "DELETE") {
+    if (!social && !alerts && !reviews && !calendarAccess && request.method === "DELETE") {
       await sql`DELETE FROM course_schedule_sessions WHERE token_hash = ${tokenHash}`;
       return send({ signedOut: true });
     }
@@ -283,6 +298,15 @@ export default async function schedule(request) {
       WHERE token_hash = ${tokenHash} AND expires_at > now()`;
     if (!session) return send({ error: "Your cloud session expired. Sign in again." }, 401);
     const id = session.google_subject;
+    if (calendarAccess) {
+      if (request.method === "DELETE") {
+        await removeGoogleCalendarAccess(sql, id);
+        return send({ connected: false });
+      }
+      if (request.method !== "GET") return send({ error: "Method not allowed." }, 405);
+      const access = await googleCalendarAccessToken(sql, id);
+      return send(access ? { connected: true, ...access } : { connected: false });
+    }
     if (plaza) return await campusPlaza(request, send, sql, id);
     if (social) return await campusSocial(request, send, sql, id);
     if (alerts) return await courseAlerts(request, send, sql, id);
@@ -387,6 +411,9 @@ export default async function schedule(request) {
         const price = CARD_PRICES[tier];
         if (!price) return send({ error: "This card cannot be bought." }, 400);
         const current = await memberCardState(sql, id);
+        if (current.trial) {
+          return send({ error: "Trial members can try the Black card, but buying cards with points needs a full membership.", ...current }, 403);
+        }
         if (current.cards[tier]) return send({ error: "You already have this card.", ...current }, 409);
         // Charge and issue in one statement: no charge without a card, no card without a charge.
         const [result] = await sql`

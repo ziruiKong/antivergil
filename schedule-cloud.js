@@ -235,6 +235,11 @@
       url.searchParams.set("card", "1");
       return request(tier ? "POST" : "GET", tier ? { tier, ...(buy ? { buy: true } : {}), ...(use ? { use: true } : {}) } : null, session(user), url);
     },
+    googleCalendar(user, { disconnect = false } = {}) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("gcal", "1");
+      return request(disconnect ? "DELETE" : "GET", null, session(user), url);
+    },
     preview,
     previewAction(action) {
       if (!preview) throw new Error("Preview controls only work on localhost.");
