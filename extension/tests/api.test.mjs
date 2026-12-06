@@ -37,7 +37,8 @@ test("today's backend: start link reports integration blocked (404 / 403 origin)
   await assert.rejects(api.startLink("chrome"), (e) => e.blocked && e.status === 404);
   routes[`POST ${api.EXTENSION_AUTH_API}?start`] = () => [403, { error: "Origin not allowed." }];
   await assert.rejects(api.startLink("chrome"), (e) => e.blocked && e.status === 403);
-  assert.match(api.describeError({ blocked: true, status: 403, message: "Origin not allowed." }), /Integration blocked/);
+  assert.match(api.describeError({ blocked: true, status: 403, message: "Origin not allowed." }), /refused the request (HTTP 403: Origin not allowed.)/);
+  assert.match(api.describeError({ blocked: true, status: 404 }), /Sign-in isn.t live yet.*antivergil.cc tab/);
 });
 
 test("link flow: start → pending → approved saves the session", async () => {

@@ -19,8 +19,8 @@ const STATUS_KEY = "syncStatus"; // { [term]: { at, ok, message } }
 /** Static copy for features that need a session; shown when there is none. */
 export const INTEGRATION = {
   signIn: {
-    title: "Sign-in: integration blocked",
-    detail: "The Vergil backend has no extension sign-in yet. Website sign-in needs an emailed code behind a security check that only works on antivergil.cc, and the API rejects requests from extension pages.",
+    title: "Sign-in isn't live yet",
+    detail: "antivergil.cc hasn't switched on extension sign-in yet. Until it does, you don't need to sign in here: keep an antivergil.cc tab open and signed in, and the extension reads the courses you saved there (Settings → “Use my plan from antivergil.cc”) and can add them to Vergil's My Planner.",
   },
   sync: {
     title: "Plan sync: integration blocked",
@@ -227,7 +227,8 @@ export function describeProbe(probe) {
 }
 
 export function describeError(error) {
-  if (error?.blocked) return `Integration blocked: the Vergil backend answered HTTP ${error.status}${error.message ? ` (${error.message})` : ""}. See docs/API-CONTRACT.md.`;
+  if (error?.blocked && error.status === 404) return "Sign-in isn't live yet: antivergil.cc hasn't switched on extension sign-in (HTTP 404). Meanwhile, keep an antivergil.cc tab open and signed in; the extension reads your saved courses from there.";
+  if (error?.blocked) return `antivergil.cc refused the request (HTTP ${error.status}${error.message ? `: ${error.message}` : ""}). See docs/API-CONTRACT.md.`;
   return error?.message || String(error);
 }
 
