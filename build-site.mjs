@@ -29,6 +29,7 @@ const runtimeFiles = [
   "membership-promo.js",
   "styles.css",
   "recharge-atm.css",
+  "member-card.css",
   "app.js",
   "home-motion.css",
   "home-motion.js",

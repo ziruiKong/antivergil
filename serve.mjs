@@ -125,6 +125,224 @@ async function getCulpaCourse(code) {
   return value;
 }
 
+// ---------------------------------------------------------------------------
+// Local preview backend. The test account a localhost sign-in creates has no real session,
+// so schedule-cloud.js sends it here instead. State lives in .preview-state.tmp (gitignored).
+// It mirrors the shapes of netlify/functions/schedule.mjs and billing.mjs closely enough for
+// the points kiosk and member cards to be exercised end to end.
+const PREVIEW_STATE_FILE = path.join(__dirname, ".preview-state.tmp");
+const PREVIEW_PACKS = [
+  { id: "quick", label: "Quick", points: 50, amountCents: 100, currency: "usd" },
+  { id: "starter", label: "Starter", points: 300, amountCents: 500, currency: "usd" },
+  { id: "plus", label: "Plus", points: 800, amountCents: 1000, currency: "usd" },
+  { id: "member", label: "Supporter", points: 2000, amountCents: 2000, currency: "usd", recurring: true, note: "2,000 points every month" },
+];
+const CARD_TIERS = ["classic", "platinum", "black"];
+const PLATINUM_PEAK_POINTS = 1000;
+const CARD_PRICES = { platinum: 1500, black: 5000 };
+
+function freshPreviewState() {
+  return { permanent: 0, membership: 0, peak: 0, member: null, cards: {}, events: [], schedules: {} };
+}
+
+function readPreviewState() {
+  try { return { ...freshPreviewState(), ...JSON.parse(fs.readFileSync(PREVIEW_STATE_FILE, "utf8")) }; }
+  catch (_) { return freshPreviewState(); }
+}
+
+function writePreviewState(state) {
+  state.peak = Math.max(state.peak, state.permanent);
+  fs.writeFileSync(PREVIEW_STATE_FILE, JSON.stringify(state, null, 2));
+}
+
+function previewMember(state) {
+  if (state.member && Date.parse(state.member.currentPeriodEnd) <= Date.now()) {
+    state.member = null;
+    state.membership = 0;
+  }
+  return Boolean(state.member);
+}
+
+function previewEvent(state, delta, reason) {
+  state.events.unshift({ id: String(Date.now()) + Math.random().toString(36).slice(2, 6), delta, reason, course: null, createdAt: new Date().toISOString() });
+  state.events = state.events.slice(0, 200);
+}
+
+function previewCardNumber() {
+  const digits = Array.from({ length: 7 }, () => Math.floor(Math.random() * 10)).join("");
+  return `9${digits.slice(0, 3)} ${digits.slice(3, 7)}`;
+}
+
+function previewCardState(state) {
+  const member = previewMember(state);
+  const earned = { classic: true, platinum: state.peak >= PLATINUM_PEAK_POINTS, black: member };
+  const available = CARD_TIERS.filter((tier) => earned[tier] || state.cards[tier]?.purchased);
+  const eligibleTier = available[available.length - 1];
+  const activeTier = [...available].reverse().find((tier) => state.cards[tier]) || null;
+  return {
+    member,
+    peakPermanentPoints: state.peak,
+    platinumThreshold: PLATINUM_PEAK_POINTS,
+    prices: CARD_PRICES,
+    available,
+    eligibleTier,
+    activeTier,
+    needsClaim: !state.cards[eligibleTier],
+    cards: state.cards,
+  };
+}
+
+function previewPoints(state) {
+  previewMember(state);
+  const earned = state.events.filter((event) => event.delta > 0 && !/^points_/.test(event.reason));
+  return {
+    points: state.permanent + state.membership,
+    permanentPoints: state.permanent,
+    membershipPoints: state.membership,
+    lifetimePoints: earned.reduce((sum, event) => sum + event.delta, 0),
+    eventCount: state.events.length,
+    spentPoints: state.events.filter((event) => event.delta < 0).reduce((sum, event) => sum - event.delta, 0),
+    dailyPlazaPoints: 0,
+    dailyPlazaCap: 5,
+    restriction: null,
+    events: state.events,
+    leaderboard: [],
+    membershipStartedAt: state.memberSince || null,
+    subscription: state.member,
+  };
+}
+
+function startPreviewMembership(state) {
+  const now = new Date();
+  state.member = {
+    provider: "stripe",
+    packId: "member",
+    status: "active",
+    pointsPerCycle: 2000,
+    currentPeriodStart: now.toISOString(),
+    currentPeriodEnd: new Date(now.getTime() + 30 * 86400_000).toISOString(),
+    cancelAtPeriodEnd: false,
+    source: "stripe",
+  };
+  state.memberSince ||= now.toISOString();
+  state.membership = 2000;
+  previewEvent(state, 2000, "points_subscription");
+}
+
+function endPreviewMembership(state) {
+  if (!state.member) return;
+  if (state.membership) previewEvent(state, -state.membership, "membership_points_expired");
+  state.member = null;
+  state.membership = 0;
+}
+
+async function readJsonBody(req) {
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 100_000) break;
+  }
+  try { return raw ? JSON.parse(raw) : {}; } catch (_) { return {}; }
+}
+
+async function handlePreviewApi(req, res, urlPath) {
+  const send = (data, status = 200) => {
+    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(data));
+  };
+  const host = String(req.headers.host || "").split(":")[0];
+  if (!["localhost", "127.0.0.1"].includes(host)) return send({ error: "Preview API is local only." }, 403);
+  const params = new URL(req.url, "http://localhost").searchParams;
+  const body = ["POST", "PUT"].includes(req.method) ? await readJsonBody(req) : {};
+  const state = readPreviewState();
+
+  if (urlPath === "/api/preview/billing") {
+    if (req.method === "GET") return send({ configured: true, packs: PREVIEW_PACKS });
+    if (body.action === "portal") {
+      if (!state.member) return send({ error: "No active membership was found." }, 404);
+      endPreviewMembership(state);
+      writePreviewState(state);
+      return send({ url: "/points/add/" });
+    }
+    const pack = PREVIEW_PACKS.find((item) => item.id === String(body.packId || ""));
+    if (!pack) return send({ error: "Choose a valid points package." }, 400);
+    if (pack.recurring) {
+      if (state.member) return send({ error: "Your membership is already active." }, 409);
+      startPreviewMembership(state);
+    } else {
+      state.permanent += pack.points;
+      previewEvent(state, pack.points, "points_purchase");
+    }
+    writePreviewState(state);
+    return send({ url: "/points/?checkout=success&session_id=preview" });
+  }
+
+  const action = params.get("preview");
+  if (action) {
+    if (req.method !== "POST") return send({ error: "Method not allowed." }, 405);
+    if (action === "earn") { state.permanent += 250; previewEvent(state, 250, "preview_bonus"); }
+    else if (action === "spend") {
+      const amount = Math.min(250, state.permanent + state.membership);
+      const fromMembership = Math.min(amount, state.membership);
+      state.membership -= fromMembership;
+      state.permanent -= amount - fromMembership;
+      if (amount) previewEvent(state, -amount, "ai_message");
+    }
+    else if (action === "member-on") { if (!state.member) startPreviewMembership(state); }
+    else if (action === "member-off") endPreviewMembership(state);
+    else if (action === "reset") Object.assign(state, freshPreviewState());
+    else return send({ error: "Unknown preview action." }, 400);
+    writePreviewState(state);
+    return send({ points: previewPoints(state), card: previewCardState(state) });
+  }
+
+  if (params.has("card")) {
+    if (req.method === "POST") {
+      const tier = String(body.tier || "");
+      if (!CARD_TIERS.includes(tier)) return send({ error: "Choose a valid card." }, 400);
+      if (body.buy) {
+        const price = CARD_PRICES[tier];
+        if (!price) return send({ error: "This card cannot be bought." }, 400);
+        if (state.cards[tier]) return send({ error: "You already have this card.", ...previewCardState(state) }, 409);
+        if (state.permanent + state.membership < price) return send({ error: `You need ${price.toLocaleString("en-US")} points to buy this card.`, ...previewCardState(state) }, 402);
+        const fromMembership = Math.min(price, state.membership);
+        state.membership -= fromMembership;
+        state.permanent -= price - fromMembership;
+        previewEvent(state, -price, "member_card_purchase");
+        state.cards[tier] = { number: previewCardNumber(), claimedAt: new Date().toISOString(), purchased: true };
+        writePreviewState(state);
+        return send(previewCardState(state));
+      }
+      if (!previewCardState(state).available.includes(tier)) return send({ error: "This card is not unlocked yet." }, 403);
+      state.cards[tier] ||= { number: previewCardNumber(), claimedAt: new Date().toISOString() };
+    }
+    const card = previewCardState(state);
+    writePreviewState(state);
+    return send(card);
+  }
+
+  if (params.has("points")) {
+    const points = previewPoints(state);
+    writePreviewState(state);
+    return send(points);
+  }
+
+  if ([...params.keys()].length === 0) {
+    if (req.method === "GET") {
+      return send({ schedules: Object.entries(state.schedules).map(([term, row]) => ({ term, ...row })), calendar: null });
+    }
+    if (req.method === "PUT" && body.term) {
+      const row = { sections: Array.isArray(body.sections) ? body.sections : [], revision: (Number(body.revision) || 0) + 1 };
+      if (body.term !== "_calendar") state.schedules[body.term] = row;
+      writePreviewState(state);
+      return send({ term: body.term, ...row });
+    }
+  }
+  if (params.has("name") && req.method === "GET") return send({ name: null });
+  if (params.has("profile") && req.method === "GET") return send({ profile: null });
+  return send({ error: "This feature is not available in the local preview." }, 501);
+}
+
 const server = http.createServer(async (req, res) => {
   let urlPath = decodeURIComponent(req.url.split("?")[0]);
   if (urlPath === "/") urlPath = "/index.html";
@@ -155,6 +373,14 @@ const server = http.createServer(async (req, res) => {
     "/instructor",
     "/department",
   ]).has(cleanPath)) urlPath = "/index.html";
+  if (urlPath === "/api/preview/schedule" || urlPath === "/api/preview/billing") {
+    try { await handlePreviewApi(req, res, urlPath); }
+    catch (error) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: error.message }));
+    }
+    return;
+  }
   if (urlPath === "/api/culpa-course") {
     const requestUrl = new URL(req.url, "http://localhost");
     const code = requestUrl.searchParams.get("code") || "";

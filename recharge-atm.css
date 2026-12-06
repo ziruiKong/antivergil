@@ -1,35 +1,2949 @@
-body.auth-authenticated[data-view="recharge"] #recharge-page {overflow:auto;padding:clamp(12px,3vw,40px) 6px 48px}
-.av-atm {--steel:linear-gradient(108deg,#899394,#e9eae5 23%,#b7bfbc 58%,#8e999a);box-sizing:border-box;width:min(880px,100%);margin:auto;color:#192722;font:14px/1.4 system-ui,sans-serif;background:var(--steel);border:2px solid #747d7a;border-radius:22px 22px 13px 13px;box-shadow:inset 0 2px 2px white,inset 4px 0 3px #ffffff70,inset -5px 0 5px #56615d,0 6px 0 #626a67,0 18px 30px #26302c35;overflow:hidden}
-.av-atm * {box-sizing:border-box}
-.atm-crown {display:flex;align-items:center;gap:18px;padding:16px 5%;background:linear-gradient(#596366,#323b3e 43%,#202a2b);color:#f1f3ee;border-bottom:4px solid #828e8c;box-shadow:inset 0 2px 2px #ffffff80}
-.atm-crown img {width:82px;filter:brightness(0) invert(1)}
-.atm-crown span,.atm-hardware b,.atm-display-header small {font:600 11px/1.2 monospace;letter-spacing:.13em;text-transform:uppercase}
-.atm-crown i {margin-left:auto;width:52px;height:8px;border-radius:5px;background:repeating-linear-gradient(90deg,#161e1e 0 3px,#717977 3px 5px)}
-.atm-fascia {display:grid;grid-template-columns:minmax(0,3fr) minmax(130px,1fr);padding:18px clamp(10px,3vw,32px) 0;gap:16px}
-.atm-monitor,.atm-hardware {min-width:0;border:1px solid #78817e;border-radius:9px;background:var(--steel);box-shadow:inset 1px 1px 2px white,1px 2px 2px #505a57}
-.atm-hood {height:28px;background:linear-gradient(#e9ece7,#b2b9b6 60%,#686f6d 82%,#48504e);border-radius:8px 8px 0 0}
-.atm-bezel {margin:10px clamp(8px,2vw,25px);padding:9px;border-radius:8px;background:linear-gradient(140deg,#4c5654,#283231 45%,#909896);box-shadow:0 1px 1px white,inset 0 3px 5px #252926}
-.atm-glass {padding:clamp(13px,2vw,23px);background:linear-gradient(120deg,#e9f3dc,#d3e4cf);border-radius:2px;box-shadow:inset 0 2px 8px #495c4a66;color:#203c32}
-.atm-display-header,.atm-checkout-line {display:flex;align-items:center;justify-content:space-between;gap:10px}
-.atm-display-header {border-bottom:1px solid #90a694;padding-bottom:12px}
-.atm-display-header h1 {font:600 clamp(25px,3vw,38px)/1 Georgia,serif;letter-spacing:-.04em;margin:0}
-.atm-display-header div {display:grid;text-align:right}.atm-display-header b,.atm-option strong {font-family:monospace}
-.atm-menu {display:grid;gap:5px;margin:12px 0}
-.atm-option {width:100%;display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:12px;padding:8px 12px;text-align:left;border:1px solid #9aaa97;border-radius:3px;background:#ffffff40;color:inherit;cursor:pointer}
-.atm-option[aria-pressed=true] {background:#23493e;color:#f5ffe8;border-color:#19392f}
-.atm-option small,.atm-option b {display:block}.atm-option small {font-size:11px}.atm-choice-index {font:12px monospace;opacity:.72}
-.atm-pay {border:0;background:#182f28;color:white;border-radius:3px;padding:10px 14px;font-weight:650;cursor:pointer}.atm-checkout-line>span,.atm-message {font-size:12px}
-.atm-dispenser {width:52%;height:15px;margin:12px auto;background:linear-gradient(#555f5b,#101715 45%,#727c77 55%,#d6dcd7);border-radius:4px;border:1px solid #7d8881}
-.atm-hardware {display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:14px 8%;text-align:center}
-.atm-hardware b {display:block;padding:6px 4px;color:#e9eee9;background:linear-gradient(#333e40,#1a2225);border-radius:3px}
-.atm-receipt-unit,.atm-card-unit {width:100%}.atm-receipt-unit i {display:block;height:13px;margin:9px 4%;background:linear-gradient(#464d4a,#111 55%,#8e9691 65%,#e5e9e3);border-radius:4px}
-.atm-reader {width:88%;margin:14px auto 8px;padding:18px 7px;background:linear-gradient(#727d79,#e5eae3 12%,#929d97 33%,#68716c 48%,#bdc7be 88%,#656e68);box-shadow:1px 4px 5px #474e4a80;border-radius:8px}
-.atm-reader i {display:block;height:8px;border-top:3px solid #83ce66;background:#17231a;box-shadow:0 0 4px #76aa5d}
-.atm-card-sign {width:37px;height:25px;margin:15px auto 0;transform:rotate(-12deg);border:2px solid #57615c;border-radius:4px;background:linear-gradient(transparent 25%,#57615c 25% 42%,transparent 42%)}
-.atm-grille {width:65%;height:22px;background:repeating-linear-gradient(#505a59 0 2px,#bcc4c1 2px 5px)}
-.atm-deck {display:flex;justify-content:center;gap:8px;padding:13px;background:linear-gradient(#747f7f,#b1bcba 17%,#dee2dd 95%,#909b96);border-block:1px solid #818a87;margin-top:15px}
-.atm-pad {display:grid;grid-template-columns:repeat(3,36px);gap:4px}.atm-deck-links {display:grid;align-content:space-between;gap:4px}
-.atm-pad>*,.atm-deck-links>* {border:1px solid #818d88;border-radius:4px;background:linear-gradient(#eef0ec,#bfc7c4);box-shadow:inset 0 1px 0 white,0 2px 1px #747e78;color:#293731;text-align:center;font:600 12px monospace;padding:4px 6px}
-.atm-deck-links>* {text-decoration:none;padding:6px 10px}.atm-deck-links span {margin-left:6px}.atm-deck-links button {border-bottom:3px solid #498447}.av-atm button:disabled {opacity:.6}.av-atm :focus-visible {outline:3px solid #d27927;outline-offset:2px}
-.atm-plinth {padding:9px 5%;font:11px/1.5 monospace}.atm-plinth summary {cursor:pointer}
-@media(max-width:620px){.atm-fascia{grid-template-columns:minmax(0,1fr);gap:8px}.atm-hardware{flex-direction:row;padding:8px 12px;gap:15px}.atm-hardware>div{width:34%}.atm-card-sign,.atm-grille{display:none}.atm-reader{padding:5px;margin:5px auto}.atm-hood{height:16px}.atm-checkout-line{flex-wrap:wrap}.atm-crown{padding:12px 16px}.atm-deck{margin-top:8px}}
+/* Antivergil points kiosk — front face of a compact ATM:
+   metal bezel, blue glass screen with a side port panel, and a metal ledge with a tray.
+   The screen is a size container so its artwork scales with whatever space it gets. */
+
+body.auth-authenticated[data-view="recharge"] .main-wrap > main {
+  overflow: hidden;
+}
+
+body.auth-authenticated[data-view="recharge"] .recharge-page {
+  overflow: hidden !important;
+}
+
+.av-atm {
+  --atm-blue: #3d8bff;
+  --atm-glow: rgba(90, 170, 240, .7);
+  --atm-text: #eef1f4;
+  --atm-muted: #8e969f;
+  --atm-bezel: clamp(14px, 1.7vw, 26px);
+  --atm-inset: clamp(14px, 2vw, 28px);
+  --atm-radius: clamp(28px, 3.6vw, 52px);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  color: var(--atm-text);
+  font-family: var(--font, "Helvetica Neue", Arial, sans-serif);
+}
+
+.av-atm *,
+.av-atm *::before,
+.av-atm *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- Bezel and inner frame ---------- */
+
+/* Gunmetal bezel with a bright rolled edge on the outside */
+.atm-face {
+  height: 100%;
+  padding: var(--atm-bezel);
+  border-radius: var(--atm-radius);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 40%),
+    linear-gradient(90deg, #3d4047 0%, #565a62 12%, #4a4d55 50%, #565a62 88%, #3d4047 100%);
+  box-shadow:
+    inset 0 0 0 2px #8e939b,
+    inset 0 3px 0 1px rgba(255, 255, 255, .35),
+    inset 0 0 0 4px #2e3035;
+}
+
+.atm-inner {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+  padding: var(--atm-inset);
+  border-radius: calc(var(--atm-radius) - var(--atm-bezel));
+  background: linear-gradient(180deg, #1a1b1e 0%, #141517 100%);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, .75),
+    inset 0 0 0 1px rgba(0, 0, 0, .7);
+}
+
+/* Screen housing on the left, port panel on the right, as two separate blocks */
+.atm-upper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(170px, 20%, 320px);
+  gap: clamp(6px, .8vw, 12px);
+  min-height: 0;
+}
+
+/* ---------- Glass screen ---------- */
+
+.atm-glass {
+  position: relative;
+  container-type: size;
+  min-height: 0;
+  overflow: hidden;
+  /* thick black frame around the glass, inside a slightly lighter housing */
+  border: clamp(8px, 1.1vw, 16px) solid #08090a;
+  border-radius: clamp(12px, 1.4vw, 20px);
+  background: radial-gradient(ellipse 75% 85% at 48% 50%, #2f4d6b 0%, #203752 38%, #15253a 72%, #101b29 100%);
+  background-clip: padding-box;
+  box-shadow:
+    0 0 0 clamp(5px, .7vw, 10px) #1d1e21,
+    0 0 0 calc(clamp(5px, .7vw, 10px) + 1px) rgba(255, 255, 255, .05),
+    inset 0 8px 24px rgba(0, 0, 0, .45);
+  margin: clamp(5px, .7vw, 10px);
+}
+
+/* Diagonal reflection band across the upper right of the glass */
+.atm-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(127deg,
+    transparent 0 62%,
+    rgba(255, 255, 255, .09) 62.15%,
+    rgba(255, 255, 255, .03) 82%,
+    transparent 100%);
+  -webkit-mask: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .5) 55%, transparent 80%);
+  mask: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .5) 55%, transparent 80%);
+}
+
+/* Radiating light around the tap circle */
+.atm-burst {
+  position: absolute;
+  top: 52%;
+  left: 49%;
+  width: 130cqmin;
+  height: 130cqmin;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  /* closest-side: 100% = 65cqmin; the tap circle's edge sits at 19cqmin ≈ 29% */
+  background:
+    radial-gradient(circle closest-side, transparent 0 27%, rgba(200, 235, 255, .95) 29.5%, rgba(120, 190, 245, .7) 32%, rgba(70, 140, 210, .3) 40%, rgba(50, 110, 180, .1) 55%, transparent 75%),
+    repeating-conic-gradient(from 0deg, rgba(175, 218, 252, .38) 0 .28deg, transparent .28deg 1.2deg);
+  -webkit-mask: radial-gradient(circle closest-side, #000 30%, rgba(0, 0, 0, .55) 52%, transparent 100%);
+  mask: radial-gradient(circle closest-side, #000 30%, rgba(0, 0, 0, .55) 52%, transparent 100%);
+  transition: opacity .35s ease;
+}
+
+/* ---------- Welcome screen ---------- */
+
+.atm-idle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition: opacity .3s ease, visibility 0s linear 0s;
+}
+
+.atm-welcome {
+  position: absolute;
+  top: 13cqh;
+  left: 9cqw;
+  display: grid;
+  margin: 0;
+  color: rgba(205, 216, 228, .82);
+  line-height: 1;
+}
+
+.atm-welcome small {
+  font-size: clamp(18px, 9cqmin, 72px);
+  font-weight: 300;
+  letter-spacing: .005em;
+}
+
+.atm-welcome b {
+  margin-top: .02em;
+  font-size: clamp(20px, 9cqmin, 72px);
+  font-weight: 700;
+  letter-spacing: .03em;
+}
+
+.atm-tap {
+  position: absolute;
+  top: 52%;
+  left: 49%;
+  display: grid;
+  place-items: center;
+  width: clamp(96px, 38cqmin, 300px);
+  height: clamp(96px, 38cqmin, 300px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #1f2a38 0%, #17202b 55%, #111821 100%);
+  box-shadow:
+    0 0 0 1px rgba(160, 215, 255, .55),
+    0 0 4cqmin rgba(120, 190, 250, .7),
+    inset 0 0 2.5cqmin rgba(0, 0, 0, .75);
+  color: #f1f5f9;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: box-shadow .25s ease, transform .25s ease;
+}
+
+.atm-tap svg {
+  width: clamp(40px, 13cqmin, 110px);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.atm-tap:hover,
+.atm-tap:focus-visible {
+  box-shadow:
+    0 0 7cqmin rgba(130, 200, 255, .8),
+    inset 0 0 2.5cqmin rgba(0, 0, 0, .75);
+  outline: none;
+  transform: translate(-50%, -50%) scale(1.03);
+}
+
+.atm-screen-link {
+  position: absolute;
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(205, 216, 228, .7);
+  font: inherit;
+  cursor: pointer;
+  transition: color .2s;
+}
+
+.atm-screen-link:hover,
+.atm-screen-link:focus-visible {
+  color: #fff;
+  outline: none;
+}
+
+.atm-screen-link.is-left {
+  bottom: 13cqh;
+  left: 9cqw;
+}
+
+.atm-screen-link.is-right {
+  right: 7cqw;
+  bottom: 9cqh;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: clamp(6px, 1.8cqmin, 16px);
+  text-align: right;
+}
+
+.atm-screen-link.is-right .atm-phone {
+  margin-right: 12%;
+}
+
+.atm-screen-link > span {
+  display: grid;
+  gap: .25em;
+  font-size: clamp(11px, 3.2cqmin, 22px);
+}
+
+.atm-screen-link b {
+  color: rgba(238, 242, 246, .92);
+  font-weight: 500;
+}
+
+.atm-screen-link small {
+  font-size: .9em;
+  font-weight: 300;
+  opacity: .8;
+}
+
+.atm-lines {
+  display: grid;
+  gap: clamp(4px, 1.2cqmin, 10px);
+  width: clamp(44px, 12cqmin, 110px);
+}
+
+.atm-lines span {
+  height: clamp(2px, .5cqmin, 3px);
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.atm-phone {
+  position: relative;
+  width: clamp(26px, 7cqmin, 58px);
+  height: clamp(46px, 13cqmin, 104px);
+  border: 2px solid currentColor;
+  border-radius: clamp(5px, 1.3cqmin, 11px);
+}
+
+.atm-phone::after {
+  content: "";
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  width: 16%;
+  aspect-ratio: 1;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+
+/* ---------- Menu screen (replaces the welcome screen) ---------- */
+
+.av-atm.is-active .atm-idle {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .25s ease, visibility 0s linear .25s;
+}
+
+.av-atm.is-active .atm-burst {
+  opacity: .35;
+}
+
+.atm-screen {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(880px, 92cqw);
+  max-height: calc(100cqh - 28px);
+  padding: 20px 22px 18px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 16px;
+  background: rgba(10, 16, 24, .8);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 14px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, calc(-50% + 12px));
+  transition: opacity .25s ease, transform .25s ease, visibility 0s linear .25s;
+}
+
+.av-atm.is-active .atm-screen {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, -50%);
+  transition: opacity .25s ease, transform .25s ease;
+}
+
+.atm-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .05);
+  color: #c9ced4;
+  font: 400 18px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+
+.atm-close:hover,
+.atm-close:focus-visible {
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  outline: none;
+}
+
+.atm-display-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 46px 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+
+.atm-kicker {
+  display: block;
+  color: var(--atm-muted);
+  font-size: 10.5px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.atm-display-header h1 {
+  margin: 3px 0 0;
+  color: #fff;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.atm-balance {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.atm-balance small {
+  color: var(--atm-muted);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.atm-balance b {
+  color: #fff;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.atm-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.atm-menu::-webkit-scrollbar {
+  display: none;
+}
+
+.atm-option {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--atm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.atm-option:hover {
+  background: rgba(255, 255, 255, .08);
+}
+
+.atm-option[aria-pressed="true"] {
+  border-color: var(--atm-blue);
+  background: linear-gradient(90deg, rgba(61, 139, 255, .26), rgba(61, 139, 255, .07));
+  box-shadow: 0 0 18px rgba(61, 139, 255, .18);
+}
+
+.atm-option:focus-visible {
+  outline: 2px solid var(--atm-blue);
+  outline-offset: 2px;
+}
+
+.atm-choice-index {
+  color: var(--atm-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.atm-option[aria-pressed="true"] .atm-choice-index {
+  color: #a6c6ff;
+}
+
+.atm-option span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.atm-option b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.atm-option small {
+  overflow: hidden;
+  color: var(--atm-muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atm-option strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.atm-message {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .04);
+  color: #c9ced4;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.atm-checkout-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, .1);
+}
+
+.atm-checkout-line > span {
+  color: var(--atm-muted);
+  font-size: 12px;
+}
+
+.atm-pay {
+  flex: none;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--atm-blue);
+  box-shadow: 0 6px 20px rgba(61, 139, 255, .35);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.atm-pay:hover:not(:disabled),
+.atm-pay:focus-visible {
+  background: #5a9cff;
+  outline: none;
+}
+
+.atm-pay:disabled {
+  background: #3a3f45;
+  box-shadow: none;
+  color: #8d949c;
+  cursor: not-allowed;
+}
+
+/* ---------- Side port panel: card slot over receipt printer ---------- */
+
+.atm-ports {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  min-height: 0;
+  border-radius: 6px clamp(14px, 1.8vw, 26px) 6px 6px;
+  background: linear-gradient(180deg, #2a2b2f 0%, #242528 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .07),
+    inset 0 0 0 1px rgba(0, 0, 0, .5);
+}
+
+.atm-port {
+  display: grid;
+  align-content: center;
+  gap: clamp(10px, 2vh, 20px);
+  min-height: 0;
+  padding: 0 clamp(12px, 1.5vw, 22px);
+  border: 0;
+  background: none;
+  color: #e4e8ec;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.atm-port + .atm-port {
+  border-top: 1px solid #0d0e10;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+
+.atm-port-label {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+  padding-left: 4%;
+  font-size: clamp(11px, 1.15vw, 17px);
+  font-weight: 500;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.atm-port:hover .atm-port-label,
+.atm-port:focus-visible .atm-port-label {
+  color: #fff;
+}
+
+.atm-port:focus-visible {
+  outline: 2px solid var(--atm-blue);
+  outline-offset: -6px;
+  border-radius: 10px;
+}
+
+/* A bevelled frame with a dark opening inside */
+.atm-port-mouth {
+  display: grid;
+  align-items: center;
+  padding: 0 4%;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #2f3236, #26292c);
+  box-shadow:
+    0 0 0 2px #0f1012,
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    inset 0 -2px 3px rgba(0, 0, 0, .45),
+    0 2px 4px rgba(0, 0, 0, .4);
+}
+
+.atm-port-mouth > span {
+  display: block;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #050607, #141619);
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, .95), 0 1px 0 rgba(255, 255, 255, .1);
+}
+
+.atm-port.is-card .atm-port-mouth {
+  height: clamp(44px, 9vh, 84px);
+}
+
+.atm-port.is-card .atm-port-mouth > span {
+  height: 66%;
+}
+
+.atm-port.is-receipt .atm-port-mouth {
+  height: clamp(34px, 6.5vh, 62px);
+}
+
+.atm-port.is-receipt .atm-port-mouth > span {
+  height: 22%;
+}
+
+.atm-port:hover .atm-port-mouth,
+.atm-port:focus-visible .atm-port-mouth {
+  box-shadow:
+    0 0 0 2px var(--atm-blue),
+    0 0 16px rgba(61, 139, 255, .35),
+    inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+
+/* Outline icons beside the port labels */
+.atm-icon-card,
+.atm-icon-receipt {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: clamp(14px, 1.4vw, 22px);
+  height: clamp(18px, 1.9vw, 30px);
+  border: 2px solid currentColor;
+  border-radius: 3px;
+}
+
+.atm-icon-card::before,
+.atm-icon-card::after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  width: 2px;
+  background: currentColor;
+}
+
+.atm-icon-card::before { right: 18%; }
+.atm-icon-card::after { right: -6px; opacity: .6; }
+
+.atm-icon-receipt::after {
+  content: "";
+  position: absolute;
+  top: 22%;
+  left: 18%;
+  right: 18%;
+  height: 38%;
+  border-top: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .av-atm:not(.is-active) .atm-tap {
+    animation: atm-tap-pulse 3s ease-in-out infinite;
+  }
+}
+
+@keyframes atm-tap-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(160, 215, 255, .55), 0 0 3.5cqmin rgba(120, 190, 250, .6), inset 0 0 2.5cqmin rgba(0, 0, 0, .75); }
+  50% { box-shadow: 0 0 0 1px rgba(170, 225, 255, .75), 0 0 6.5cqmin rgba(130, 200, 255, .85), inset 0 0 2.5cqmin rgba(0, 0, 0, .75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atm-idle,
+  .atm-screen,
+  .atm-tap,
+  .atm-burst,
+  .atm-card-slide {
+    transition: none;
+  }
+
+  .atm-claim,
+  .atm-claim-card,
+  .av-atm.is-dispensing .atm-card-slide {
+    animation: none;
+  }
+}
+
+/* ---------- Member card: claim screen ---------- */
+
+.av-atm.is-claiming .atm-idle,
+.av-atm.needs-card .atm-idle {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.av-atm.is-claiming .atm-burst {
+  opacity: .22;
+}
+
+.atm-claim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 42fr) minmax(0, 50fr);
+  align-items: center;
+  gap: 6cqw;
+  padding: 6cqh 6cqw;
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: radial-gradient(ellipse 70% 80% at 30% 50%, rgba(120, 190, 250, .12), transparent 70%);
+  animation: atm-claim-in .45s ease both;
+}
+
+.atm-claim-card {
+  filter: drop-shadow(0 2.4cqmin 3.6cqmin rgba(0, 0, 0, .5));
+  transform: perspective(900px) rotateY(9deg) rotateX(4deg);
+  animation: atm-card-float 6s ease-in-out infinite;
+}
+
+.atm-claim-copy {
+  display: grid;
+  gap: clamp(8px, 1.8cqh, 16px);
+  max-width: 520px;
+}
+
+.atm-claim-copy h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(20px, 5.2cqmin, 38px);
+  font-weight: 600;
+  line-height: 1.08;
+}
+
+.atm-claim-copy > p {
+  margin: 0;
+  color: #b9c3cd;
+  font-size: clamp(12px, 2.5cqmin, 15px);
+  line-height: 1.5;
+}
+
+.atm-tier-ladder {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.atm-tier-ladder li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+  color: #8e969f;
+  font-size: 12px;
+}
+
+.atm-tier-ladder li.is-unlocked {
+  color: #d7dde3;
+}
+
+.atm-tier-ladder li.is-offered {
+  border-color: rgba(61, 139, 255, .7);
+  background: linear-gradient(90deg, rgba(61, 139, 255, .2), rgba(61, 139, 255, .05));
+}
+
+.atm-tier-ladder li > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.atm-tier-ladder b {
+  color: #eef1f4;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.atm-tier-ladder li:not(.is-unlocked) b {
+  color: #9aa2ab;
+}
+
+.atm-tier-ladder small {
+  overflow: hidden;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atm-tier-ladder em {
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.atm-tier-ladder li.is-unlocked em {
+  color: #8fd3a6;
+}
+
+.atm-tier-swatch {
+  width: 30px;
+  height: 19px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
+}
+
+.atm-tier-ladder .is-classic .atm-tier-swatch { background: linear-gradient(125deg, #93b99d, #4d7f5d); }
+.atm-tier-ladder .is-platinum .atm-tier-swatch { background: linear-gradient(125deg, #f6f7f8, #aeb2b8); }
+.atm-tier-ladder .is-black .atm-tier-swatch { background: linear-gradient(125deg, #2c2d30, #08090a); box-shadow: inset 0 0 0 1px #8d929a; }
+
+.atm-tier-progress {
+  display: block;
+  height: 4px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .1);
+}
+
+.atm-tier-progress span {
+  display: block;
+  width: var(--progress);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #aeb2b8, #f6f7f8);
+}
+
+.atm-claim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.atm-claim-later {
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 999px;
+  background: none;
+  color: #c9ced4;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.atm-claim-later:hover,
+.atm-claim-later:focus-visible {
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  outline: none;
+}
+
+@container (max-width: 640px) {
+  .atm-claim {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    justify-items: center;
+    gap: 18px;
+    padding: 22px 18px;
+  }
+
+  .atm-claim-card {
+    width: min(78cqw, 320px);
+  }
+
+  .atm-claim-copy {
+    text-align: center;
+  }
+
+  .atm-tier-ladder li {
+    text-align: left;
+  }
+
+  .atm-claim-actions {
+    justify-content: center;
+  }
+}
+
+/* ---------- Member card: docked in the card slot ---------- */
+
+.atm-card-dock {
+  position: relative;
+  z-index: 0;
+  display: block;
+  aspect-ratio: 85.6 / 47;
+  margin: 0 5% calc(clamp(44px, 9vh, 84px) * -.5);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.atm-card-slide {
+  display: block;
+  transition: transform .65s cubic-bezier(.55, 0, .35, 1);
+}
+
+.atm-port.is-card .atm-port-mouth {
+  position: relative;
+  z-index: 1;
+}
+
+.av-atm.is-inserting .atm-card-slide,
+.av-atm.is-inserted .atm-card-slide {
+  transform: translateY(105%);
+}
+
+.av-atm.is-dispensing .atm-card-slide {
+  animation: atm-card-dispense .85s cubic-bezier(.2, .7, .3, 1) both;
+}
+
+.atm-port.is-card:hover .atm-card-slide,
+.atm-port.is-card:focus-visible .atm-card-slide {
+  transform: translateY(-4%);
+}
+
+.av-atm.needs-card .atm-port.is-card {
+  cursor: default;
+  opacity: .6;
+}
+
+@keyframes atm-card-dispense {
+  from { transform: translateY(105%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes atm-claim-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes atm-card-float {
+  0%, 100% { transform: perspective(900px) rotateY(9deg) rotateX(4deg) translateY(0); }
+  50% { transform: perspective(900px) rotateY(5deg) rotateX(2deg) translateY(-1.2cqmin); }
+}
+
+/* ---------- Local preview controls ---------- */
+
+.atm-preview {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  width: max-content;
+  max-width: min(280px, 80cqw);
+  border: 1px solid rgba(255, 214, 102, .35);
+  border-radius: 12px;
+  background: rgba(20, 18, 10, .82);
+  color: #f3e3b3;
+  font-size: 12px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.atm-preview summary {
+  padding: 6px 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-size: 10.5px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.atm-preview summary::-webkit-details-marker { display: none; }
+
+.atm-preview[open] {
+  padding-bottom: 10px;
+}
+
+.atm-preview > p {
+  margin: 0 12px 8px;
+  color: #c7b98f;
+  font-size: 11px;
+}
+
+.atm-preview dl {
+  display: grid;
+  gap: 4px;
+  margin: 0 12px 10px;
+}
+
+.atm-preview dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.atm-preview dt { color: #c7b98f; }
+.atm-preview dd { margin: 0; color: #fff; font-variant-numeric: tabular-nums; }
+
+.atm-preview-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0 12px;
+}
+
+.atm-preview-actions button {
+  padding: 7px 8px;
+  border: 1px solid rgba(255, 214, 102, .3);
+  border-radius: 8px;
+  background: rgba(255, 214, 102, .08);
+  color: #fff4cf;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.atm-preview-actions button:hover { background: rgba(255, 214, 102, .18); }
+.atm-preview-actions button:disabled { opacity: .5; cursor: wait; }
+
+/* ---------- Bright silver shell ---------- */
+
+.atm-face {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .55), transparent 35%, rgba(0, 0, 0, .06) 100%),
+    linear-gradient(90deg, #b9bec5 0%, #e9ecef 10%, #f7f8f9 30%, #dfe2e6 50%, #f4f5f7 72%, #e3e6e9 90%, #b4b9c0 100%);
+  box-shadow:
+    inset 0 0 0 1px #8f959d,
+    inset 0 2px 0 1px rgba(255, 255, 255, .9),
+    inset 0 -2px 0 1px rgba(110, 116, 124, .45);
+}
+
+.atm-inner {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .16) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #e4e7ea 0%, #d3d7dc 55%, #c6cbd1 100%);
+  box-shadow:
+    inset 0 3px 6px rgba(70, 76, 84, .35),
+    inset 0 0 0 1px rgba(90, 96, 104, .45);
+}
+
+.atm-glass {
+  box-shadow:
+    0 0 0 clamp(5px, .7vw, 10px) #2a2c30,
+    0 0 0 calc(clamp(5px, .7vw, 10px) + 1px) rgba(255, 255, 255, .7),
+    inset 0 8px 24px rgba(0, 0, 0, .45);
+}
+
+.atm-ports {
+  background: linear-gradient(180deg, #c9cdd2 0%, #b9bec4 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .8),
+    inset 0 0 0 1px rgba(80, 86, 94, .45),
+    0 1px 0 rgba(255, 255, 255, .6);
+}
+
+.atm-port {
+  color: #2c3137;
+}
+
+.atm-port:hover .atm-port-label,
+.atm-port:focus-visible .atm-port-label {
+  color: #0d1014;
+}
+
+.atm-port + .atm-port {
+  border-top-color: #9ca2a9;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+
+.atm-port-mouth {
+  background: linear-gradient(180deg, #a7adb4, #8e949b);
+  box-shadow:
+    0 0 0 2px #6c727a,
+    inset 0 1px 0 rgba(255, 255, 255, .55),
+    inset 0 -2px 3px rgba(0, 0, 0, .25),
+    0 2px 4px rgba(60, 66, 74, .35);
+}
+
+/* ---------- Narrow screens: ports move under the screen ---------- */
+
+@media (max-width: 760px) {
+  .av-atm {
+    min-height: 0;
+  }
+
+  .atm-upper {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .atm-ports {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    border-top: 1px solid #9ca2a9;
+    border-left: 0;
+    border-radius: 0;
+  }
+
+  .atm-port {
+    padding-block: 14px;
+  }
+
+  .atm-port + .atm-port {
+    border-top: 0;
+    border-left: 1px solid #9ca2a9;
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, .6);
+  }
+
+  .atm-screen-link.is-right small {
+    display: none;
+  }
+
+}
+
+/* ---------- Card reader: a thin slot about one card wide ---------- */
+
+.av-atm {
+  --atm-slot-h: clamp(18px, 2.6vh, 26px);
+}
+
+.atm-port.is-card {
+  gap: 0;
+}
+
+.atm-port.is-card .atm-port-label {
+  margin-bottom: clamp(12px, 2.2vh, 22px);
+}
+
+/* The card stands in the slot: the dock ends at the slot opening, so its lower part is "inside" */
+.atm-card-dock {
+  justify-self: center;
+  width: 70%;
+  aspect-ratio: 85.6 / 44;
+  margin: 0;
+}
+
+.atm-card-slide {
+  transition: transform .2s ease;
+}
+
+.av-atm.is-inserting .atm-card-slide,
+.av-atm.is-inserted .atm-card-slide {
+  transform: translateY(102%);
+  transition: transform .7s cubic-bezier(.55, 0, .8, .2);
+}
+
+.av-atm.is-dispensing .atm-card-slide {
+  animation: atm-card-dispense .8s cubic-bezier(.15, .7, .3, 1) both;
+}
+
+.atm-port.is-card:hover .atm-card-slide,
+.atm-port.is-card:focus-visible .atm-card-slide {
+  transform: translateY(-3%);
+}
+
+/* Slot bezels: slightly wider than the card, with a narrow dark opening */
+.atm-port .atm-port-mouth,
+.atm-port.is-card .atm-port-mouth,
+.atm-port.is-receipt .atm-port-mouth {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  width: 80%;
+  height: var(--atm-slot-h);
+  padding: 0 6%;
+  border-radius: 999px;
+}
+
+/* the opening sits on the bezel's centre line, right where the dock ends */
+.atm-port.is-card .atm-port-mouth {
+  margin-top: calc(var(--atm-slot-h) * -.5);
+}
+
+.atm-port.is-card .atm-port-mouth > span,
+.atm-port.is-receipt .atm-port-mouth > span {
+  height: 4px;
+  border-radius: 2px;
+}
+
+/* Reader light: steady when a card is ready, blinking while it reads */
+.atm-port.is-card .atm-port-mouth::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7d848c;
+  transform: translateY(-50%);
+}
+
+.av-atm.has-card .atm-port.is-card .atm-port-mouth::after {
+  background: #3fcf6e;
+  box-shadow: 0 0 6px rgba(63, 207, 110, .8);
+}
+
+.av-atm.is-inserting .atm-port.is-card .atm-port-mouth::after {
+  animation: atm-reader-blink .18s steps(2, jump-none) infinite;
+}
+
+@keyframes atm-reader-blink {
+  from { opacity: 1; }
+  to { opacity: .2; }
+}
+
+@keyframes atm-card-dispense {
+  from { transform: translateY(102%); }
+  to { transform: translateY(0); }
+}
+
+@media (max-width: 760px) {
+  .atm-card-dock {
+    width: 64%;
+  }
+}
+
+/* The card comes out of the black opening itself: it is drawn over the bezel and
+   clipped on the opening's centre line, a little narrower than the opening. */
+.atm-card-dock {
+  position: relative;
+  z-index: 2;
+  width: 62%;
+}
+
+/* shade where the card meets the slit */
+.atm-card-dock::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 10%;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .55));
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .atm-card-dock {
+    width: 58%;
+  }
+}
+
+/* ---------- Card reader v3: wide slot, card lies flat and goes in horizontally ---------- */
+
+/* The card sticks out of the slit toward the viewer, so it sits below the slot,
+   hinged on the slit line and tipped back in perspective. Inserting pushes it
+   along its own plane into the machine. */
+.atm-port.is-card .atm-port-mouth {
+  order: 2;
+  width: 94%;
+  margin-top: 0;
+  padding: 0 4%;
+}
+
+.atm-port.is-card .atm-port-label { order: 1; }
+
+.atm-card-dock {
+  order: 3;
+  justify-self: center;
+  width: 80%;
+  aspect-ratio: 85.6 / 34;
+  margin: calc(var(--atm-slot-h) * -.5) 0 0;
+  overflow: hidden;
+  perspective: 420px;
+  perspective-origin: 50% -60%;
+}
+
+.atm-card-dock::after {
+  inset: 0 0 auto;
+  height: 14%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .6), transparent);
+}
+
+.atm-card-slide {
+  --card-out: -22%;
+  transform-origin: 50% 0;
+  transform: rotateX(64deg) translateY(var(--card-out));
+  transition: transform .25s ease;
+}
+
+.atm-port.is-card:hover .atm-card-slide,
+.atm-port.is-card:focus-visible .atm-card-slide {
+  transform: rotateX(64deg) translateY(-10%);
+}
+
+.av-atm.is-inserting .atm-card-slide,
+.av-atm.is-inserted .atm-card-slide {
+  transform: rotateX(64deg) translateY(-101%);
+  transition: transform .75s cubic-bezier(.55, 0, .8, .25);
+}
+
+.av-atm.is-dispensing .atm-card-slide {
+  animation: atm-card-eject .8s cubic-bezier(.15, .7, .3, 1) both;
+}
+
+@keyframes atm-card-eject {
+  from { transform: rotateX(64deg) translateY(-101%); }
+  to { transform: rotateX(64deg) translateY(var(--card-out)); }
+}
+
+.atm-port.is-receipt .atm-port-mouth {
+  width: 94%;
+  padding: 0 4%;
+}
+
+.atm-port.is-card .atm-port-mouth::after {
+  right: auto;
+  left: calc(100% + 6px);
+}
+
+@media (max-width: 760px) {
+  .atm-card-dock { width: 78%; }
+}
+
+/* ---------- ATM operating system: full-screen steps ---------- */
+
+.atm-screen {
+  top: 0;
+  left: 0;
+  inset: 0;
+  width: auto;
+  max-height: none;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 30%),
+    linear-gradient(180deg, #0d3b78 0%, #0a2c5c 55%, #072149 100%);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-size: clamp(13px, 2.6cqmin, 18px);
+  transform: none;
+  transition: opacity .2s ease, visibility 0s linear .2s;
+}
+
+.av-atm.is-active .atm-screen {
+  transform: none;
+  transition: opacity .2s ease;
+}
+
+.atm-os-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: clamp(6px, 1.6cqh, 12px) 4cqw;
+  border-bottom: 2px solid #3fa3ff;
+  background: #06183a;
+  color: #cfe2ff;
+  font-size: clamp(11px, 2.2cqmin, 14px);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.atm-os-bar b { color: #fff; letter-spacing: .18em; }
+.atm-os-bar time { justify-self: end; font-variant-numeric: tabular-nums; }
+
+.atm-os-step {
+  display: none;
+  min-height: 0;
+  grid-row: 2;
+}
+
+.av-atm:not(.is-confirming):not(.is-processing) .atm-os-step.is-select,
+.av-atm.is-confirming:not(.is-processing) .atm-os-step.is-confirm,
+.av-atm.is-processing .atm-os-step.is-processing {
+  display: grid;
+  animation: atm-os-in .22s ease both;
+}
+
+.atm-os-step.is-select {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(8px, 2.5cqh, 22px);
+  padding: clamp(10px, 4cqh, 34px) 0 clamp(8px, 2cqh, 16px);
+}
+
+.atm-os-prompt {
+  padding: 0 6cqw;
+  text-align: center;
+}
+
+.atm-os-prompt h1,
+.atm-os-step.is-processing h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(20px, 5.4cqmin, 40px);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.atm-os-prompt p,
+.atm-os-step.is-processing p {
+  margin: .5em 0 0;
+  color: #a9c4ea;
+}
+
+.atm-os-prompt p b { color: #fff; }
+
+/* Amount bars run to the screen edges, next to where the side keys would be */
+.atm-screen .atm-menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  column-gap: 12cqw;
+  row-gap: clamp(8px, 3cqh, 22px);
+  overflow: visible;
+}
+
+.atm-screen .atm-option {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2cqw, 20px);
+  min-height: clamp(44px, 12cqh, 80px);
+  padding: 0 3cqw 0 0;
+  border: 0;
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(180deg, #1f63c2, #164b98);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 3px 0 #0a2a57;
+  color: #fff;
+  text-align: left;
+}
+
+.atm-screen .atm-option:nth-child(even) {
+  flex-direction: row-reverse;
+  padding: 0 0 0 3cqw;
+  border-radius: 12px 0 0 12px;
+  text-align: right;
+}
+
+.atm-screen .atm-option:hover,
+.atm-screen .atm-option:focus-visible {
+  background: linear-gradient(180deg, #2c78e0, #1d5bb4);
+  outline: none;
+}
+
+.atm-screen .atm-option[aria-pressed="true"] {
+  border: 0;
+  background: linear-gradient(180deg, #2c78e0, #1d5bb4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 3px 0 #0a2a57;
+}
+
+.atm-key-pointer {
+  flex: none;
+  width: clamp(14px, 2.4cqw, 24px);
+  align-self: stretch;
+  background: #f4f7fb;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.atm-option:nth-child(even) .atm-key-pointer {
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+.atm-screen .atm-option > span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.atm-screen .atm-option b { font-size: clamp(15px, 3.4cqmin, 24px); }
+.atm-screen .atm-option small { color: #bcd3f3; font-size: clamp(11px, 2.1cqmin, 14px); }
+.atm-screen .atm-option strong { font-size: clamp(16px, 3.8cqmin, 26px); }
+
+.atm-screen .atm-message {
+  margin: 0 6cqw;
+  border-color: rgba(255, 255, 255, .2);
+  background: rgba(0, 0, 0, .2);
+  color: #dbe8fa;
+  text-align: center;
+}
+
+/* Confirm step */
+.atm-os-step.is-confirm {
+  align-content: center;
+  gap: clamp(12px, 4cqh, 30px);
+  padding: 0 10cqw;
+}
+
+.atm-os-summary {
+  display: grid;
+  gap: 0;
+  width: min(100%, 560px);
+  margin: 0 auto;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .18);
+}
+
+.atm-os-summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: clamp(8px, 2cqh, 14px) 18px;
+}
+
+.atm-os-summary div + div { border-top: 1px solid rgba(255, 255, 255, .1); }
+.atm-os-summary dt { color: #a9c4ea; }
+.atm-os-summary dd { margin: 0; color: #fff; font-weight: 600; text-align: right; }
+
+/* Processing step */
+.atm-os-step.is-processing {
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.atm-os-spinner {
+  width: clamp(36px, 9cqmin, 64px);
+  aspect-ratio: 1;
+  margin-bottom: 8px;
+  border: 4px solid rgba(255, 255, 255, .2);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: atm-spin .9s linear infinite;
+}
+
+/* Function keys along the bottom of the screen */
+.atm-os-keys {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(8px, 2cqh, 14px) 3cqw;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(3, 14, 34, .55);
+}
+
+.atm-os-key,
+.atm-screen .atm-pay {
+  min-width: clamp(96px, 18cqw, 180px);
+  padding: clamp(8px, 1.8cqh, 12px) 18px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 3px 0 rgba(0, 0, 0, .35);
+}
+
+.atm-os-key.is-cancel { background: linear-gradient(180deg, #d9534f, #b33a36); }
+.atm-os-key.is-back { background: linear-gradient(180deg, #e0a630, #c08518); }
+.atm-screen .atm-pay { background: linear-gradient(180deg, #33b36b, #22914f); }
+.atm-screen .atm-pay:hover:not(:disabled) { background: linear-gradient(180deg, #3cc477, #27a058); }
+.atm-screen .atm-pay:disabled { background: #44505e; color: #9aa6b3; box-shadow: none; }
+.atm-os-key:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Select: Cancel only. Confirm: Back + Confirm. Processing: nothing. */
+.atm-os-key.is-back,
+.atm-screen .atm-pay { display: none; }
+.av-atm.is-confirming .atm-os-key.is-cancel { display: none; }
+.av-atm.is-confirming .atm-os-key.is-back,
+.av-atm.is-confirming .atm-screen .atm-pay { display: inline-block; }
+.av-atm.is-processing .atm-os-keys { visibility: hidden; }
+
+.atm-close,
+.atm-display-header,
+.atm-checkout-line { display: none; }
+
+@keyframes atm-os-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes atm-spin { to { transform: rotate(360deg); } }
+
+@container (max-width: 560px) {
+  .atm-screen .atm-menu { grid-template-columns: 1fr; column-gap: 0; }
+  .atm-screen .atm-option:nth-child(even) { flex-direction: row; padding: 0 3cqw 0 0; border-radius: 0 12px 12px 0; text-align: left; }
+  .atm-option:nth-child(even) .atm-key-pointer { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+}
+
+/* Card at rest is three quarters inside the reader; a visible front edge gives it thickness */
+.atm-card-dock {
+  aspect-ratio: 85.6 / 22;
+}
+
+.atm-card-slide {
+  --card-out: -75%;
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.atm-port.is-card:hover .atm-card-slide,
+.atm-port.is-card:focus-visible .atm-card-slide {
+  transform: rotateX(64deg) translateY(-68%);
+}
+
+/* front edge: hangs from the card's near edge, perpendicular to its face */
+.atm-card-slide::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 1.2%;
+  right: 1.2%;
+  height: clamp(3px, 1.5cqw, 6px);
+  border-radius: 0 0 4px 4px;
+  background: var(--atm-card-edge, linear-gradient(180deg, #e9efe8, #8fae97 45%, #5f7f68));
+  transform-origin: 50% 0;
+  transform: rotateX(-90deg);
+}
+
+.atm-card-slide:has(.is-platinum)::after { background: linear-gradient(180deg, #ffffff, #b8bcc2 45%, #82878e); }
+.atm-card-slide:has(.is-black)::after { background: linear-gradient(180deg, #8d9299, #2a2b2e 45%, #111214); }
+
+/* Fully swallowed once inserted: push past the slit and hide what's left of the edge */
+.av-atm.is-inserting .atm-card-slide,
+.av-atm.is-inserted .atm-card-slide {
+  transform: rotateX(64deg) translateY(-115%);
+}
+
+.av-atm.is-inserted .atm-card-slide {
+  visibility: hidden;
+}
+
+.av-atm.is-dispensing .atm-card-slide {
+  visibility: visible;
+}
+
+@keyframes atm-card-eject {
+  from { transform: rotateX(64deg) translateY(-115%); }
+  to { transform: rotateX(64deg) translateY(var(--card-out)); }
+}
+
+/* Preview controls stay out of the ATM screens while a session is open */
+.av-atm.is-active .atm-preview {
+  display: none;
+}
+
+/* ---------- Docked card: read as a real card end sticking out of the slit ---------- */
+
+.atm-card-dock {
+  overflow: visible;
+  clip-path: inset(0 -20% -60% -20%);
+  perspective: 240px;
+  perspective-origin: 50% -140%;
+}
+
+/* shadow the card casts on the panel */
+.atm-card-dock::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 30%;
+  height: 70%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, rgba(30, 34, 40, .35), transparent 70%);
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+/* darker where the card goes into the reader */
+.atm-card-slide .av-card-face::after {
+  background: linear-gradient(180deg, transparent 62%, rgba(0, 0, 0, .0) 70%, transparent),
+    linear-gradient(0deg, transparent 0 74%, rgba(0, 0, 0, .55) 76%, rgba(0, 0, 0, .15) 82%, transparent 90%);
+}
+
+.atm-card-dock::after { display: none; }
+
+/* ---------- Dragging the card ---------- */
+
+.atm-card-dock {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.av-atm.card-out .atm-card-slide { visibility: hidden; }
+.av-atm.card-out .atm-port.is-card .atm-port-mouth::after { background: #7d848c; box-shadow: none; }
+
+.atm-port.is-card.is-drop-target .atm-port-mouth {
+  box-shadow:
+    0 0 0 2px #3d8bff,
+    0 0 16px rgba(61, 139, 255, .45),
+    inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+
+/* The card taken out of the reader, shown face-up and carried with the pointer */
+.atm-held-card {
+  position: fixed;
+  z-index: 80;
+  width: min(360px, 72vw);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  filter: drop-shadow(0 14px 22px rgba(36, 36, 34, .3));
+  transform: rotate(-3deg);
+  transition: transform .18s ease, filter .18s ease;
+  animation: atm-held-in .25s ease both;
+}
+
+.atm-held-card.is-dragging {
+  cursor: grabbing;
+  filter: drop-shadow(0 22px 30px rgba(36, 36, 34, .38));
+  transform: rotate(0deg) scale(1.03);
+}
+
+.atm-held-card img { pointer-events: none; -webkit-user-drag: none; }
+
+@keyframes atm-held-in {
+  from { opacity: 0; transform: rotate(0deg) scale(.6) perspective(600px) rotateX(50deg); }
+  to { opacity: 1; }
+}
+
+@media (max-width: 760px) {
+  .atm-held-card { width: min(300px, 80vw); }
+}
+
+/* ---------- ATM screens in the welcome screen's style ----------
+   Same navy glass, light rays, thin type and glowing blue ring as the idle screen. */
+
+.av-atm.is-active .atm-burst { opacity: .2; }
+
+.atm-screen {
+  --os-text: #e6edf4;
+  --os-soft: rgba(205, 216, 228, .72);
+  --os-line: rgba(160, 215, 255, .32);
+  --os-glow: rgba(120, 190, 250, .6);
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, rgba(16, 27, 41, .35), rgba(10, 18, 30, .7));
+  color: var(--os-text);
+  font-family: var(--font, "Segoe UI", "Helvetica Neue", Arial, sans-serif);
+}
+
+.atm-os-bar {
+  border-bottom: 1px solid var(--os-line);
+  background: transparent;
+  color: var(--os-soft);
+  font-weight: 300;
+}
+
+.atm-os-bar b { color: var(--os-text); font-weight: 700; letter-spacing: .16em; }
+
+.atm-os-prompt h1,
+.atm-os-step.is-processing h1 {
+  color: rgba(214, 224, 235, .9);
+  font-size: clamp(24px, 7cqmin, 56px);
+  font-weight: 300;
+  letter-spacing: 0;
+}
+
+.atm-os-prompt p,
+.atm-os-step.is-processing p { color: var(--os-soft); font-weight: 300; }
+.atm-os-prompt p b { color: var(--os-text); font-weight: 600; }
+
+.atm-screen .atm-option,
+.atm-screen .atm-option[aria-pressed="true"] {
+  border: 1px solid var(--os-line);
+  border-left: 0;
+  border-radius: 0 999px 999px 0;
+  background: rgba(14, 22, 34, .62);
+  box-shadow: inset 0 0 2.5cqmin rgba(0, 0, 0, .5);
+  color: var(--os-text);
+}
+
+.atm-screen .atm-option:nth-child(even),
+.atm-screen .atm-option[aria-pressed="true"]:nth-child(even) {
+  border: 1px solid var(--os-line);
+  border-right: 0;
+  border-radius: 999px 0 0 999px;
+}
+
+.atm-screen .atm-option:hover,
+.atm-screen .atm-option:focus-visible {
+  border-color: rgba(200, 235, 255, .9);
+  background: rgba(18, 28, 42, .8);
+  box-shadow: 0 0 3cqmin var(--os-glow), inset 0 0 2.5cqmin rgba(0, 0, 0, .5);
+  color: #fff;
+  outline: none;
+}
+
+.atm-screen .atm-option b { font-weight: 600; }
+.atm-screen .atm-option small { color: var(--os-soft); opacity: 1; font-weight: 300; }
+.atm-screen .atm-option strong { font-weight: 300; font-size: clamp(18px, 4.6cqmin, 32px); }
+
+.atm-key-pointer { background: rgba(214, 228, 242, .85); }
+.atm-screen .atm-option:hover .atm-key-pointer,
+.atm-screen .atm-option:focus-visible .atm-key-pointer { background: #fff; }
+
+.atm-screen .atm-message {
+  border: 1px solid var(--os-line);
+  border-radius: 999px;
+  background: rgba(10, 18, 30, .5);
+  color: var(--os-soft);
+}
+
+.atm-os-summary {
+  border: 1px solid var(--os-line);
+  border-radius: 18px;
+  background: rgba(10, 18, 30, .55);
+  box-shadow: inset 0 0 2.5cqmin rgba(0, 0, 0, .45);
+}
+
+.atm-os-summary div + div { border-top: 1px solid rgba(160, 215, 255, .14); }
+.atm-os-summary dt { color: var(--os-soft); font-weight: 300; }
+.atm-os-summary dd { color: var(--os-text); font-weight: 600; }
+
+.atm-os-spinner {
+  border-color: rgba(160, 215, 255, .18);
+  border-top-color: #cfe9ff;
+  box-shadow: 0 0 3cqmin var(--os-glow);
+}
+
+.atm-os-keys {
+  border-top: 1px solid rgba(160, 215, 255, .18);
+  background: transparent;
+}
+
+.atm-os-key,
+.atm-screen .atm-pay {
+  border-radius: 999px;
+  font-family: inherit;
+  font-weight: 500;
+  letter-spacing: .02em;
+}
+
+.atm-os-key.is-cancel,
+.atm-os-key.is-back {
+  border: 1px solid rgba(205, 216, 228, .45);
+  background: transparent;
+  box-shadow: none;
+  color: var(--os-soft);
+}
+
+.atm-os-key.is-cancel:hover,
+.atm-os-key.is-back:hover { border-color: #fff; color: #fff; }
+
+.atm-screen .atm-pay {
+  border: 0;
+  background: radial-gradient(circle at 45% 40%, #1f2a38 0%, #17202b 55%, #111821 100%);
+  box-shadow: 0 0 0 1px rgba(160, 215, 255, .55), 0 0 3cqmin var(--os-glow);
+  color: #f1f5f9;
+}
+
+.atm-screen .atm-pay:hover:not(:disabled) {
+  background: radial-gradient(circle at 45% 40%, #24324a 0%, #1a2432 60%, #121a24 100%);
+  box-shadow: 0 0 0 1px rgba(200, 235, 255, .9), 0 0 5cqmin rgba(130, 200, 255, .8);
+}
+
+.atm-screen .atm-pay:disabled { background: rgba(255, 255, 255, .06); box-shadow: none; color: #7d8792; }
+.atm-os-key:focus-visible { outline: 2px solid rgba(200, 235, 255, .9); outline-offset: 3px; }
+
+/* Claim screen in the same style */
+.atm-claim { font-family: var(--font, "Segoe UI", sans-serif); }
+
+.atm-claim-copy h2 {
+  color: rgba(214, 224, 235, .92);
+  font-size: clamp(22px, 6cqmin, 46px);
+  font-weight: 300;
+}
+
+.atm-claim-copy > p { color: rgba(205, 216, 228, .72); font-weight: 300; }
+
+.atm-tier-ladder li {
+  border: 1px solid rgba(160, 215, 255, .22);
+  border-radius: 999px;
+  background: rgba(14, 22, 34, .55);
+}
+
+.atm-tier-ladder li.is-offered {
+  border-color: rgba(200, 235, 255, .85);
+  background: rgba(18, 28, 42, .75);
+  box-shadow: 0 0 2.5cqmin rgba(120, 190, 250, .45);
+}
+
+.atm-tier-swatch { border-radius: 4px; }
+.atm-tier-progress span { background: linear-gradient(90deg, #7fb6ee, #d8ecff); }
+
+.atm-claim .atm-pay {
+  border: 0;
+  background: radial-gradient(circle at 45% 40%, #1f2a38 0%, #17202b 55%, #111821 100%);
+  box-shadow: 0 0 0 1px rgba(160, 215, 255, .55), 0 0 3cqmin rgba(120, 190, 250, .6);
+  color: #f1f5f9;
+}
+
+.atm-claim .atm-pay:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px rgba(200, 235, 255, .9), 0 0 5cqmin rgba(130, 200, 255, .8);
+}
+
+/* Preview controls as a quiet glass tag */
+.atm-preview {
+  border: 1px solid rgba(160, 215, 255, .32);
+  border-radius: 14px;
+  background: rgba(10, 18, 30, .72);
+  color: #e6edf4;
+  font-family: var(--font, "Segoe UI", sans-serif);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.atm-preview > p,
+.atm-preview dt { color: rgba(205, 216, 228, .72); }
+.atm-preview dd { color: #fff; }
+
+.atm-preview-actions button {
+  border: 1px solid rgba(160, 215, 255, .35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+  color: #e6edf4;
+}
+
+.atm-preview-actions button:hover { border-color: rgba(200, 235, 255, .9); background: rgba(120, 190, 250, .15); color: #fff; }
+
+/* Docked card: moderate perspective, clipped to its own strip under the slit */
+.atm-card-dock {
+  overflow: hidden;
+  clip-path: none;
+  perspective: 700px;
+  perspective-origin: 50% -30%;
+}
+
+/* Held card: squares up and shrinks a little over the reader, as if the slot pulls it in */
+.atm-held-card.is-near-slot,
+.atm-held-card.is-dragging.is-near-slot {
+  filter: drop-shadow(0 8px 14px rgba(36, 36, 34, .3));
+  transform: rotate(0deg) scale(.86);
+}
+
+.atm-held-card.is-inserting {
+  pointer-events: none;
+  transition: none;
+  filter: drop-shadow(0 6px 10px rgba(36, 36, 34, .25));
+}
+
+/* Reader light keeps blinking while the dropped card goes in */
+.av-atm.card-out.is-inserting .atm-port.is-card .atm-port-mouth::after {
+  background: #3fcf6e;
+  box-shadow: 0 0 6px rgba(63, 207, 110, .8);
+  animation: atm-reader-blink .18s steps(2, jump-none) infinite;
+}
+
+/* Clip the docked card only along the slit line; perspective widens its near end,
+   so the sides and the near edge must be free to extend past the dock box. */
+.atm-card-dock {
+  overflow: visible;
+  clip-path: inset(0 -40% -200% -40%);
+}
+
+/* Card thickness: two layers of the card's own rounded outline stacked just behind the
+   face, so the edge follows the corners instead of hanging off as a flat strip.
+   Corner radius matches .av-card-face (5cqw / 7.9cqw of the card's width). */
+.atm-card-slide::after,
+.atm-card-slide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  border-radius: 5% / 12.5%;
+  background: var(--atm-ply, #5f7f68);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+.atm-card-slide::before { transform: translateZ(-1.2px); }
+.atm-card-slide::after { transform: translateZ(-2.4px); filter: brightness(.78); }
+
+.atm-card-slide .av-card { transform: translateZ(0); }
+
+.atm-card-slide:has(.is-classic) { --atm-ply: linear-gradient(180deg, #a9c8b0, #5f8669); }
+.atm-card-slide:has(.is-platinum) { --atm-ply: linear-gradient(180deg, #f1f2f4, #9a9fa6); }
+.atm-card-slide:has(.is-black) { --atm-ply: linear-gradient(180deg, #6b6f75, #1a1b1d); }
+
+.atm-card-slide::before,
+.atm-card-slide::after { background: var(--atm-ply); }
+
+/* ---------- Services menu and member cards page ---------- */
+
+.av-atm.is-services.is-services.is-services .atm-os-step.is-select,
+.av-atm.is-services.is-services.is-services .atm-os-step.is-confirm { display: none; }
+
+.av-atm.is-services:not(.is-cards-view) .atm-os-step.is-services,
+.av-atm.is-services.is-cards-view .atm-os-step.is-cards {
+  display: grid;
+  animation: atm-os-in .22s ease both;
+}
+
+.atm-os-step.is-services {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(8px, 2.5cqh, 22px);
+  padding: clamp(10px, 4cqh, 34px) 0 clamp(8px, 2cqh, 16px);
+}
+
+.atm-os-step.is-services .atm-option strong {
+  font-size: clamp(22px, 5cqmin, 36px);
+  opacity: .6;
+}
+
+.atm-os-step.is-cards {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(10px, 3cqh, 26px);
+  padding: clamp(10px, 4cqh, 30px) 5cqw clamp(8px, 2cqh, 16px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.atm-card-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 4cqw;
+}
+
+.atm-card-tile {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 2cqw;
+  border: 1px solid rgba(160, 215, 255, .18);
+  border-radius: 18px;
+  background: rgba(14, 22, 34, .5);
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.atm-card-tile.is-current {
+  border-color: rgba(200, 235, 255, .85);
+  box-shadow: 0 0 3cqmin rgba(120, 190, 250, .45);
+}
+
+.atm-card-tile .av-card { filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45)); }
+
+.atm-card-tile figcaption {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.atm-card-tile figcaption b { color: #fff; font-size: clamp(14px, 3cqmin, 19px); font-weight: 600; }
+.atm-card-tile figcaption small { color: rgba(205, 216, 228, .7); font-size: 12px; font-weight: 300; }
+
+.atm-card-tile figcaption em {
+  margin-top: 4px;
+  color: rgba(205, 216, 228, .55);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.atm-card-tile.is-unlocked figcaption em { color: #8fd3a6; }
+.atm-card-tile.is-current figcaption em { color: #cfe9ff; }
+
+.atm-os-claim {
+  margin-top: 8px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: radial-gradient(circle at 45% 40%, #1f2a38 0%, #17202b 55%, #111821 100%);
+  box-shadow: 0 0 0 1px rgba(160, 215, 255, .55), 0 0 3cqmin rgba(120, 190, 250, .6);
+  color: #f1f5f9;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.atm-os-claim:hover,
+.atm-os-claim:focus-visible {
+  box-shadow: 0 0 0 1px rgba(200, 235, 255, .9), 0 0 5cqmin rgba(130, 200, 255, .8);
+  outline: none;
+}
+
+.atm-os-claim:disabled { opacity: .6; cursor: wait; }
+
+/* Footer: Cancel on the services list, Back on the cards page */
+.av-atm.is-cards-view .atm-os-key.is-cancel { display: none; }
+.av-atm.is-cards-view .atm-os-key.is-back { display: inline-block; }
+
+@container (max-width: 640px) {
+  .atm-card-tiles { grid-template-columns: minmax(0, 1fr); max-width: 320px; margin: 0 auto; width: 100%; }
+}
+
+/* Keep the card port's grid track at the panel width: the dock no longer clips with
+   overflow, so its content would otherwise stretch the column (and the slot with it). */
+.atm-port {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.atm-card-dock {
+  min-width: 0;
+}
+
+/* Soft contact shadow just under the protruding card end, not a blob under the dock */
+.atm-card-dock::before {
+  top: 2px;
+  height: clamp(10px, 2.2vh, 18px);
+  left: 6%;
+  right: 6%;
+  background: radial-gradient(ellipse at 50% 0%, rgba(30, 34, 40, .32), transparent 72%);
+  filter: blur(2px);
+}
+
+/* The taken-out card keeps its slot size: no enlarging while dragging or shrinking over the slot */
+.atm-held-card.is-dragging { transform: rotate(0deg); }
+.atm-held-card.is-near-slot,
+.atm-held-card.is-dragging.is-near-slot { transform: rotate(0deg); }
+
+@keyframes atm-held-in {
+  from { opacity: 0; transform: perspective(600px) rotateX(50deg); }
+  to { opacity: 1; }
+}
+
+/* ---------- Eject ---------- */
+
+/* Physical eject key: bottom-right of the card section of the port panel */
+.atm-ports { position: relative; }
+
+.atm-eject {
+  position: absolute;
+  right: clamp(10px, 1.2vw, 18px);
+  bottom: calc(50% + clamp(10px, 1.6vh, 18px));
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2c3137;
+  font: 600 clamp(9px, .75vw, 11px)/1 var(--font, Arial, sans-serif);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.atm-eject i {
+  position: relative;
+  display: block;
+  width: clamp(28px, 2.4vw, 38px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #f6f7f8, #c3c8ce 60%, #9aa0a8);
+  box-shadow:
+    0 0 0 2px #7c838b,
+    0 0 0 3px rgba(255, 255, 255, .7),
+    0 2px 3px rgba(40, 44, 50, .35),
+    inset 0 -2px 3px rgba(60, 66, 74, .35);
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+
+/* eject glyph: triangle over a bar */
+.atm-eject i::before,
+.atm-eject i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  background: #2c3137;
+  transform: translateX(-50%);
+}
+
+.atm-eject i::before {
+  top: 27%;
+  width: 42%;
+  height: 26%;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.atm-eject i::after {
+  top: 60%;
+  width: 42%;
+  height: 9%;
+  border-radius: 1px;
+}
+
+.atm-eject:hover i,
+.atm-eject:focus-visible i {
+  box-shadow:
+    0 0 0 2px #3d8bff,
+    0 0 10px rgba(61, 139, 255, .45),
+    0 2px 3px rgba(40, 44, 50, .35),
+    inset 0 -2px 3px rgba(60, 66, 74, .35);
+}
+
+.atm-eject:active i {
+  transform: translateY(1px) scale(.96);
+  box-shadow:
+    0 0 0 2px #7c838b,
+    inset 0 2px 4px rgba(40, 44, 50, .45);
+}
+
+.atm-eject:focus-visible { outline: none; }
+
+.av-atm.card-out .atm-eject { opacity: .45; }
+
+/* On-screen key: shown on every step while the card is inserted */
+.atm-os-key.is-eject {
+  display: none;
+  margin-left: auto;
+  border: 1px solid rgba(205, 216, 228, .45);
+  background: transparent;
+  box-shadow: none;
+  color: var(--os-soft, #cdd8e4);
+}
+
+.av-atm.is-inserted .atm-os-key.is-eject { display: inline-block; }
+.av-atm.is-inserted.is-confirming .atm-os-key.is-eject { margin-left: auto; margin-right: 0; }
+.atm-os-key.is-eject:hover { border-color: #fff; color: #fff; }
+
+@media (max-width: 760px) {
+  .atm-eject { bottom: auto; top: 10px; right: calc(50% + 10px); }
+}
+
+/* Eject key sits at the top-right of the card section, clear of a card handed back below the slot */
+.atm-eject {
+  top: clamp(12px, 2vh, 22px);
+  bottom: auto;
+}
+
+/* Card in the slot is as wide as the slit: mouth is 94% wide with 4% padding each side */
+.atm-card-dock,
+.atm-port.is-card .atm-card-dock {
+  width: calc(94% * .92);
+}
+
+@media (max-width: 760px) {
+  .atm-card-dock,
+  .atm-port.is-card .atm-card-dock { width: calc(94% * .92); }
+}
+
+/* Perspective widens the card's near end by about 2%; shrink to fit inside the slit */
+.atm-card-dock,
+.atm-port.is-card .atm-card-dock {
+  width: calc(94% * .92 * .977);
+}
+
+/* Eject card: an option bar like the amounts, bottom of the right column (right-side key) */
+.atm-screen .atm-option.atm-eject-option {
+  grid-column: 2;
+  flex-direction: row-reverse;
+  padding: 0 0 0 3cqw;
+  border: 1px solid rgba(255, 170, 160, .4);
+  border-right: 0;
+  border-radius: 999px 0 0 999px;
+  text-align: right;
+}
+
+.atm-screen .atm-option.atm-eject-option .atm-key-pointer {
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+.atm-screen .atm-option.atm-eject-option strong {
+  font-size: clamp(18px, 4cqmin, 28px);
+  opacity: .75;
+}
+
+.atm-screen .atm-option.atm-eject-option:hover,
+.atm-screen .atm-option.atm-eject-option:focus-visible {
+  border-color: rgba(255, 200, 190, .9);
+  box-shadow: 0 0 3cqmin rgba(250, 140, 120, .45), inset 0 0 2.5cqmin rgba(0, 0, 0, .5);
+}
+
+.atm-os-key.is-eject { display: none !important; }
+
+@container (max-width: 560px) {
+  .atm-screen .atm-option.atm-eject-option {
+    grid-column: auto;
+    flex-direction: row;
+    padding: 0 3cqw 0 0;
+    border: 1px solid rgba(255, 170, 160, .4);
+    border-left: 0;
+    border-radius: 0 999px 999px 0;
+    text-align: left;
+  }
+
+  .atm-screen .atm-option.atm-eject-option .atm-key-pointer {
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+}
+
+/* ---------- "Please take your card" after ejecting ---------- */
+
+.av-atm.is-ejecting.is-ejecting.is-ejecting .atm-os-step { display: none; }
+
+.av-atm.is-ejecting.is-ejecting.is-ejecting .atm-os-step.is-ejecting {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  animation: atm-os-in .22s ease both;
+}
+
+.av-atm.is-ejecting .atm-os-keys { visibility: hidden; }
+
+/* slot with a card rising out of it, on a loop */
+.atm-take-card {
+  position: relative;
+  width: clamp(110px, 24cqmin, 190px);
+  aspect-ratio: 1.4;
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+
+.atm-take-card span {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 18%;
+  height: 58%;
+  border: 2px solid rgba(220, 235, 250, .9);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(180deg, rgba(120, 190, 250, .25), rgba(120, 190, 250, .05));
+  box-shadow: 0 0 2.5cqmin rgba(120, 190, 250, .5);
+  animation: atm-take-card 1.6s cubic-bezier(.2, .7, .3, 1) infinite;
+}
+
+.atm-take-card b {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 12%;
+  z-index: 1;
+  height: 8%;
+  border-radius: 999px;
+  background: #05080c;
+  box-shadow: 0 0 0 2px rgba(160, 215, 255, .5), 0 0 2cqmin rgba(120, 190, 250, .45);
+}
+
+@keyframes atm-take-card {
+  0% { transform: translateY(100%); opacity: 0; }
+  20% { opacity: 1; }
+  60%, 100% { transform: translateY(0); opacity: 1; }
+}
+
+/* reader light blinks until the card is taken */
+.av-atm.is-ejecting .atm-port.is-card .atm-port-mouth::after {
+  animation: atm-reader-blink .5s steps(2, jump-none) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atm-take-card span,
+  .av-atm.is-ejecting .atm-port.is-card .atm-port-mouth::after { animation: none; }
+}
+
+/* No card details once the card has been returned */
+.av-atm.is-ejecting .atm-os-bar span { visibility: hidden; }
+
+/* Match the reader: the slit is above, and the card comes out of it downward */
+.atm-take-card span {
+  top: 18%;
+  bottom: auto;
+  border: 2px solid rgba(220, 235, 250, .9);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(0deg, rgba(120, 190, 250, .25), rgba(120, 190, 250, .05));
+  animation-name: atm-take-card-down;
+}
+
+.atm-take-card b {
+  top: 12%;
+  bottom: auto;
+}
+
+@keyframes atm-take-card-down {
+  0% { transform: translateY(-100%); opacity: 0; }
+  20% { opacity: 1; }
+  60%, 100% { transform: translateY(0); opacity: 1; }
+}
+
+/* The kiosk is a full-screen terminal: no catalog sync badge */
+body[data-view="recharge"] #data-as-of { display: none !important; }
+
+/* ---------- Card session: home menu with a personal greeting and the account ---------- */
+
+.atm-when-in { display: none; }
+.av-atm.is-inserted .atm-when-out { display: none; }
+.av-atm.is-inserted .atm-when-in { display: block; }
+.av-atm.is-inserted .atm-os-prompt.atm-when-in { display: grid; }
+
+.atm-os-greeting h1 small {
+  font-size: inherit;
+  font-weight: 200;
+}
+
+/* The account sits bottom-right on every screen of the session */
+.atm-os-account { display: none; }
+
+.av-atm.is-inserted:not(.is-ejecting) .atm-os-account {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2.4cqmin, 20px);
+  margin-left: auto;
+  text-align: right;
+}
+
+.atm-os-account span { display: grid; gap: .2em; }
+
+.atm-os-account small {
+  color: rgba(190, 205, 222, .72);
+  font-size: clamp(9px, 2.1cqmin, 14px);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.atm-os-account em {
+  color: rgba(205, 216, 228, .82);
+  font-size: clamp(10px, 2.3cqmin, 15px);
+  font-style: normal;
+  font-weight: 300;
+}
+
+.atm-os-account b {
+  color: #f2f6fa;
+  font-size: clamp(16px, 4.6cqmin, 34px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* While a pay button shows, the account steps aside for it */
+.av-atm.is-inserted.is-confirming .atm-os-account { display: none; }
+
+/* Back returns to the home menu from the amount screen */
+.av-atm.is-inserted:not(.is-services):not(.is-confirming):not(.is-ejecting) .atm-os-key.is-back { display: inline-block; }
+
+/* On the home menu Cancel ends the session */
+.av-atm.is-inserted.is-services:not(.is-cards-view) .atm-os-key.is-cancel { display: inline-block; }
+
+/* ---------- Contactless reader: card glyph, waves, tap feedback ---------- */
+
+.atm-tap { isolation: isolate; }
+
+.atm-tap-glyph {
+  width: clamp(46px, 15cqmin, 120px) !important;
+  overflow: visible;
+  stroke-width: 1.6 !important;
+}
+
+.atm-tap-card { transform-box: fill-box; transform-origin: 50% 50%; transform: rotate(-12deg); }
+.atm-tap-chip { fill: rgba(241, 245, 249, .16); stroke-width: 1.2; }
+
+.atm-tap-waves path {
+  animation: atm-tap-wave 2.4s ease-in-out infinite;
+}
+.atm-tap-waves path:nth-child(2) { animation-delay: .18s; }
+.atm-tap-waves path:nth-child(3) { animation-delay: .36s; }
+
+@keyframes atm-tap-wave {
+  0%, 60%, 100% { opacity: .35; }
+  20% { opacity: 1; }
+}
+
+.atm-tap-label {
+  position: absolute;
+  bottom: 22%;
+  left: 0;
+  right: 0;
+  color: rgba(205, 216, 228, .7);
+  font-size: clamp(9px, 2.4cqmin, 15px);
+  letter-spacing: .14em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.atm-tap-ripple {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.atm-tap-done {
+  position: absolute;
+  width: 34%;
+  fill: none;
+  stroke: #7ee2a8;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  opacity: 0;
+}
+
+/* A card held over the reader: the ring brightens */
+.atm-tap.is-tap-target {
+  box-shadow:
+    0 0 0 2px rgba(170, 225, 255, .9),
+    0 0 9cqmin rgba(130, 200, 255, .95),
+    inset 0 0 2.5cqmin rgba(0, 0, 0, .75);
+}
+
+/* Read: a green ripple and a tick replace the glyph */
+.atm-tap.is-read { box-shadow: 0 0 0 2px #7ee2a8, 0 0 8cqmin rgba(110, 220, 160, .8), inset 0 0 2.5cqmin rgba(0, 0, 0, .75); }
+.atm-tap.is-read .atm-tap-glyph,
+.atm-tap.is-read .atm-tap-label { opacity: 0; transition: opacity .12s; }
+.atm-tap.is-read .atm-tap-done { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .3s ease .05s, opacity .1s; }
+.atm-tap.is-read .atm-tap-ripple { animation: atm-tap-ripple .7s ease-out both; }
+
+@keyframes atm-tap-ripple {
+  from { box-shadow: 0 0 0 0 rgba(126, 226, 168, .7); }
+  to { box-shadow: 0 0 0 9cqmin rgba(126, 226, 168, 0); }
+}
+
+.atm-held-card.is-near-tap { filter: drop-shadow(0 0 18px rgba(130, 200, 255, .7)); }
+
+/* A wider reader panel: the slot, and the card that matches it, are larger */
+.atm-upper { grid-template-columns: minmax(0, 1fr) clamp(210px, 27%, 400px); }
+
+/* No services shortcut on the welcome screen: the menu opens once a card is in or tapped */
+.atm-idle .atm-screen-link.is-left { display: none; }
+
+/* During a card session the left key is Eject card, on every screen that shows it */
+.av-atm.is-inserted:not(.is-confirming):not(.is-cards-view):not(.is-ejecting) .atm-os-key.is-cancel { display: inline-block; }
+.av-atm.is-inserted .atm-os-key.is-cancel { border-color: rgba(255, 170, 160, .45); }
+.atm-os-key.is-cancel .atm-when-in { display: none; }
+.av-atm.is-inserted .atm-os-key.is-cancel .atm-when-in { display: inline; }
+
+/* ---------- Feeding the card in ---------- */
+
+/* The reader's own card takes over from the held one: no CSS transition fights the animation,
+   and the resting-pose slit shading is dropped because the slit moves along the card. */
+.av-atm.is-feeding .atm-card-slide {
+  visibility: visible;
+  transition: none;
+}
+.av-atm.is-feeding .atm-card-slide .av-card-face::after { background: linear-gradient(118deg, #ffffff30 0%, #ffffff0a 30%, transparent 46%); }
+.av-atm.is-feeding .atm-card-dock { cursor: default; }
+
+/* Slit lights up and the reader light blinks while the rollers run */
+.av-atm.is-feeding .atm-port.is-card .atm-port-mouth > span {
+  box-shadow: 0 0 0 1px rgba(90, 170, 255, .5), 0 0 10px rgba(90, 170, 255, .55);
+  transition: box-shadow .2s;
+}
+.av-atm.is-feeding .atm-port.is-card .atm-port-mouth::after,
+.av-atm.card-out.is-inserting .atm-port.is-card .atm-port-mouth::after {
+  background: #3fcf6e;
+  box-shadow: 0 0 6px rgba(63, 207, 110, .8);
+  animation: atm-reader-blink .18s steps(2, jump-none) infinite;
+}
+
+/* While the held card glides to the slit it carries a soft, tight shadow, as if close to the panel */
+.atm-held-card.is-inserting {
+  filter: drop-shadow(0 3px 5px rgba(36, 36, 34, .28));
+  animation: none;
+}
+
+/* The drop target: the slit glows rather than the whole mouth getting a ring */
+.atm-port.is-card.is-drop-target .atm-port-mouth > span {
+  box-shadow: 0 0 0 1px rgba(90, 170, 255, .6), 0 0 14px rgba(90, 170, 255, .7);
+}
+
+/* Card slot centred in its panel. The dock takes no room in the layout (the card hangs below
+   the slit line visually), so the label and slot centre on their own. */
+.atm-port.is-card { align-content: center; }
+.atm-port.is-card .atm-card-dock {
+  height: 0;
+  aspect-ratio: auto;
+  clip-path: inset(0 -40% -600px -40%);
+}
+
+/* ---------- Member card wheel: horizontal, one card in front ---------- */
+
+.atm-card-wheel {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(6px, 1.6cqh, 14px) clamp(6px, 2cqw, 18px);
+  min-height: 0;
+  outline: none;
+}
+
+.atm-card-wheel .atm-card-tiles {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-height: clamp(220px, 52cqh, 420px);
+  perspective: 1100px;
+  overflow: visible;
+}
+
+.atm-card-wheel .atm-card-tile {
+  --abs: max(var(--wheel), calc(var(--wheel) * -1));
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(44%, 340px);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform:
+    translateX(calc(-50% + var(--wheel) * 78%))
+    translateZ(calc(var(--abs) * -150px))
+    rotateY(calc(var(--wheel) * -32deg));
+  opacity: calc(1 - var(--abs) * .38);
+  z-index: calc(10 - var(--abs));
+  transition: transform .45s cubic-bezier(.22, .8, .25, 1), opacity .45s ease, filter .45s ease;
+  filter: brightness(calc(1 - var(--abs) * .3));
+  cursor: pointer;
+}
+
+.atm-card-wheel .atm-card-tile[aria-hidden="false"] { cursor: default; }
+
+.atm-card-wheel .atm-card-tile .av-card { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .55)); }
+.atm-card-wheel .atm-card-tile.is-current .av-card { filter: drop-shadow(0 0 3cqmin rgba(120, 190, 250, .45)) drop-shadow(0 14px 22px rgba(0, 0, 0, .55)); }
+
+/* Only the front card shows its details */
+.atm-card-wheel .atm-card-tile figcaption {
+  margin-top: clamp(10px, 2.4cqh, 18px);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .25s ease, transform .25s ease;
+  pointer-events: none;
+}
+
+.atm-card-wheel .atm-card-tile[aria-hidden="false"] figcaption {
+  opacity: 1;
+  transform: none;
+  transition-delay: .15s;
+  pointer-events: auto;
+}
+
+.atm-wheel-step {
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 7cqmin, 52px);
+  aspect-ratio: 1;
+  padding: 0 0 .12em;
+  border: 1px solid rgba(205, 216, 228, .4);
+  border-radius: 50%;
+  background: rgba(14, 22, 34, .5);
+  color: rgba(230, 237, 244, .85);
+  font: 300 clamp(20px, 5cqmin, 32px)/1 inherit;
+  cursor: pointer;
+  z-index: 20;
+  transition: border-color .2s, opacity .2s;
+}
+
+.atm-wheel-step:hover:not(:disabled) { border-color: #fff; color: #fff; }
+.atm-wheel-step:disabled { opacity: .25; cursor: default; }
+
+.atm-wheel-dots {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.atm-wheel-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(205, 216, 228, .35);
+  transition: width .3s ease, background .3s ease;
+}
+
+.atm-wheel-dots i.is-on { width: 20px; background: #cfe9ff; }
+
+.atm-os-step.is-cards { overflow: hidden; }
+
+@container (max-width: 640px) {
+  .atm-card-wheel .atm-card-tile { width: 62%; }
+}
+
+/* ---------- Printed receipt ---------- */
+
+.atm-port.is-receipt.is-printing .atm-port-mouth > span {
+  box-shadow: 0 0 0 1px rgba(90, 170, 255, .45), 0 0 10px rgba(90, 170, 255, .5);
+}
+
+/* The slip hangs from the receipt slit; its box clips at the slit so the paper appears out of it */
+.atm-receipt {
+  position: fixed;
+  z-index: 85;
+  overflow: hidden;
+  padding: 0 6px 16px;
+  margin-left: -6px;
+  cursor: pointer;
+  filter: drop-shadow(0 10px 14px rgba(36, 36, 34, .28));
+}
+
+.rcpt-paper {
+  --paper: #fbfaf5;
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 14px 14px 22px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .035), transparent 8%, transparent 92%, rgba(0, 0, 0, .035)),
+    linear-gradient(180deg, rgba(0, 0, 0, .06), transparent 18px),
+    var(--paper);
+  color: #2b2b2b;
+  font: 500 10.5px/1.35 "DM Mono", ui-monospace, "Courier New", monospace;
+  letter-spacing: .04em;
+  /* torn edge at the bottom */
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 8px 6px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 8px 6px repeat-x;
+}
+
+/* thermal print is slightly soft and uneven */
+.rcpt-paper p {
+  margin: 0;
+  text-shadow: 0 0 .4px rgba(0, 0, 0, .55);
+}
+
+.rcpt-brand {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .3em;
+  text-align: center;
+}
+
+.rcpt-sub,
+.rcpt-thanks,
+.rcpt-note,
+.rcpt-title { text-align: center; }
+
+.rcpt-sub { font-size: 9px; opacity: .72; }
+.rcpt-title { margin: 2px 0 3px !important; font-weight: 700; letter-spacing: .16em; }
+.rcpt-thanks { margin-top: 2px !important; font-weight: 700; letter-spacing: .3em; }
+.rcpt-note { font-size: 9.5px; opacity: .75; }
+
+.rcpt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rcpt-row span:last-child { text-align: right; }
+
+.rcpt-rule {
+  height: 0;
+  margin: 4px 0 !important;
+  border-top: 1px dashed rgba(40, 40, 40, .55);
+}
+
+.rcpt-barcode {
+  display: flex;
+  justify-content: center;
+  gap: 1.5px;
+  height: 30px;
+  margin: 6px 0 2px !important;
+}
+
+.rcpt-barcode i {
+  width: calc(var(--w) * 1.3px);
+  background: #262626;
+}
+
+.atm-receipt:hover .rcpt-paper { --paper: #ffffff; }
+
+/* Taken receipt, held up to read */
+.atm-receipt-reading {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  background: rgba(20, 22, 26, .35);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: atm-reading-in .3s ease both;
+}
+
+.atm-receipt-reading .rcpt-paper {
+  width: min(300px, 86vw);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  font-size: 12px;
+  transform-origin: 50% 50%;
+  rotate: -1.2deg;
+  filter: drop-shadow(0 22px 30px rgba(0, 0, 0, .35));
+}
+
+.atm-receipt-reading .rcpt-brand { font-size: 17px; }
+.atm-receipt-reading .rcpt-sub { font-size: 10px; }
+
+@keyframes atm-reading-in { from { background: transparent; } }
+
+/* ---------- Receipt folder ---------- */
+
+.atm-receipt-folder {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid rgba(60, 64, 70, .18);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fbfbfa, #ecedee);
+  box-shadow: 0 6px 16px rgba(30, 32, 36, .14), inset 0 1px #fff;
+  color: #2c3137;
+  font: 600 12px/1 var(--font, "Segoe UI", Arial, sans-serif);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.atm-receipt-folder:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(30, 32, 36, .18), inset 0 1px #fff; }
+
+.atm-receipt-folder svg { width: 30px; overflow: visible; }
+.atm-receipt-folder .folder-back { fill: #c9a25a; }
+.atm-receipt-folder .folder-slip { fill: #fbfaf5; stroke: rgba(0, 0, 0, .15); stroke-width: .6; transition: transform .25s ease; }
+.atm-receipt-folder .folder-front { fill: #e2bd70; }
+.atm-receipt-folder:hover .folder-slip { transform: translateY(-3px); }
+
+.atm-receipt-folder b {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #2c3137;
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.atm-receipt-folder b[hidden] { display: none; }
+
+/* Reading view: the paper with its keys underneath */
+.atm-reading-stack {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.atm-reading-actions { display: flex; gap: 10px; }
+
+.atm-reading-key {
+  padding: 10px 20px;
+  border: 1px solid rgba(255, 255, 255, .55);
+  border-radius: 999px;
+  background: rgba(20, 24, 30, .55);
+  color: #fff;
+  font: 500 13px/1 var(--font, "Segoe UI", Arial, sans-serif);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.atm-reading-key.is-primary { border-color: transparent; background: #f2f4f6; color: #1d232b; font-weight: 600; }
+.atm-reading-key:hover { border-color: #fff; }
+.atm-receipt-reading.is-closing { background: transparent; transition: background .3s; }
+.atm-receipt-reading.is-closing .atm-reading-actions { opacity: 0; }
+
+/* Folder view */
+.atm-folder-view {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(20, 22, 26, .35);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: atm-reading-in .3s ease both;
+}
+
+.atm-folder-sheet {
+  width: min(860px, 94vw);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 22px 24px 26px;
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .5), transparent 60px),
+    #e6c27c;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, .35), inset 0 1px rgba(255, 255, 255, .6);
+  color: #3a2d14;
+  animation: atm-folder-in .35s cubic-bezier(.2, .8, .25, 1) both;
+}
+
+@keyframes atm-folder-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+
+.atm-folder-sheet header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.atm-folder-sheet header b { font-size: 20px; font-weight: 700; }
+.atm-folder-sheet header span { font-size: 13px; opacity: .7; }
+.atm-folder-sheet header .atm-reading-key { margin-left: auto; align-self: center; background: rgba(58, 45, 20, .85); }
+
+.atm-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 18px;
+}
+
+.atm-folder-item {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.atm-folder-thumb {
+  display: block;
+  height: 190px;
+  overflow: hidden;
+  transition: transform .2s ease;
+  filter: drop-shadow(0 6px 10px rgba(58, 45, 20, .3));
+}
+
+.atm-folder-thumb .rcpt-paper { width: 300px; zoom: .5; font-size: 12px; }
+.atm-folder-item:hover .atm-folder-thumb { transform: translateY(-4px) rotate(-1deg); }
+.atm-folder-item b { margin-top: 6px; font-size: 13px; }
+.atm-folder-item small { font-size: 11px; opacity: .7; }
+
+.atm-folder-empty { margin: 30px 0 10px; font-size: 14px; text-align: center; }
+
+/* Wheel sits lower: the front card centres in the space between the heading and the keys */
+.atm-os-step.is-cards { grid-template-rows: auto minmax(0, 1fr); }
+.atm-card-wheel { align-self: stretch; grid-template-rows: minmax(0, 1fr) auto; }
+.atm-card-wheel .atm-card-tiles { align-self: stretch; }
+.atm-card-wheel .atm-card-tile { top: 50%; translate: 0 -62%; }
+
+/* Folder button: the icon only */
+.atm-receipt-folder > span,
+.atm-receipt-folder > b,
+.atm-receipt-folder > b[data-receipt-count] { display: none !important; }
+.atm-receipt-folder { padding: 9px 11px; border-radius: 12px; }
+
+/* Buying a card with points */
+.atm-card-buy { display: grid; justify-items: center; gap: 6px; margin-top: 4px; }
+.atm-card-buy small { max-width: 30ch; color: rgba(205, 216, 228, .62); font-size: 11px; font-weight: 300; line-height: 1.35; }
+.atm-os-claim.is-buy { background: linear-gradient(180deg, #f3f5f7, #d9dee4); box-shadow: 0 0 0 1px rgba(255, 255, 255, .6), 0 0 3cqmin rgba(120, 190, 250, .35); color: #1a2028; font-weight: 600; }
+.atm-os-claim.is-buy.is-confirming { background: linear-gradient(180deg, #ffd77a, #f0b43c); color: #2a1d00; }
+.atm-os-claim.is-buy:disabled { background: rgba(255, 255, 255, .12); box-shadow: none; color: rgba(230, 237, 244, .5); cursor: not-allowed; }
+
+/* The claim prompt belongs to the welcome screen: never draw it over an open session */
+.av-atm.is-active .atm-claim { display: none; }

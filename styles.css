@@ -18364,6 +18364,8 @@ body.auth-authenticated #view-me .profile-tech-item img { display: block; width:
 body.auth-authenticated #view-me .profile-tech-label { color: #5e5f59; font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: .04em; }
 /* Profile fits the desktop viewport; long lists scroll within their panels. */
 body.auth-authenticated[data-view="me"] .topbar-search { display: none !important; }
+/* Points and the Add points kiosk have no searchable content either. */
+body.auth-authenticated:is([data-view="points"], [data-view="recharge"]) .topbar-search { display: none !important; }
 @media (min-width: 801px) and (min-height: 600px) {
   body.auth-authenticated[data-view="me"] { height: 100dvh; overflow: hidden; }
   body.auth-authenticated[data-view="me"] .app-shell, body.auth-authenticated[data-view="me"] .main-wrap { height: 100%; min-height: 0; }
@@ -26132,7 +26134,8 @@ body.auth-authenticated[data-view="points"] .points-workspace {
   display: grid;
   height: 100%;
   min-height: 0;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  /* hero, balances, policy row, then the history/leaderboard area takes the rest */
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -26185,9 +26188,9 @@ body.auth-authenticated[data-view="points"] .points-policy-row {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin: 0 20px 12px;
+  margin: 0 20px;
   color: #62655d;
-  font: 500 9px/1.35 var(--font);
+  font: 500 11px/1.35 var(--font);
 }
 
 body.auth-authenticated[data-view="points"] .points-policy-row b {
@@ -26279,6 +26282,13 @@ body.auth-authenticated[data-view="points"] .points-leaderboard {
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
+}
+
+/* Keep empty/error states grouped in the middle instead of spread over the card height. */
+body.auth-authenticated[data-view="points"] .points-activity > .points-empty {
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
 }
 
 body.auth-authenticated[data-view="points"] .points-activity .point-events,
@@ -27666,3 +27676,130 @@ body:not([data-view="browse"]):not([data-view="search"]) .validator-rail {
   #view-search { transition: none; }
   body[data-view="search"] #course-validator { transition: none !important; }
 }
+
+/* Footer controls share the same soft card surface as the dashboard panels. */
+body.auth-authenticated[data-view="me"] #my-page > .my-footer-actions {
+  box-sizing: border-box;
+  gap: 18px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(65, 65, 56, 0.09);
+  border-radius: 10px;
+  background: linear-gradient(145deg, #f4f3ed 0%, #ebeae4 54%, #eeede7 100%);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.92),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.36),
+    4px 5px 12px rgba(51, 50, 44, 0.09),
+    -4px -4px 11px rgba(255, 255, 255, 0.68);
+}
+
+body.auth-authenticated[data-view="me"] #my-page > .my-footer-actions .profile-tech-stack {
+  padding-block: 2px;
+}
+
+@media (max-width: 700px) {
+  body.auth-authenticated[data-view="me"] #my-page > .my-footer-actions {
+    gap: 12px;
+    padding: 11px 12px;
+  }
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-footer-actions [data-my-signout] {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+}
+
+body.auth-authenticated[data-view="me"] .profile-notice summary,
+body.auth-authenticated[data-view="me"] .profile-notice summary:hover,
+body.auth-authenticated[data-view="me"] .profile-notice[open] summary {
+  border: 0;
+  border-radius: 0;
+  background: #a9344c;
+  box-shadow: none;
+}
+
+body.auth-authenticated[data-view="me"] .profile-notice summary::after {
+  display: none;
+}
+
+body.auth-authenticated[data-view="me"] #my-page :is(.my-hero, .my-academic-summary-card, .my-panel) {
+  box-sizing: border-box;
+  border: 1px solid rgba(65, 65, 56, 0.09);
+  border-radius: 10px !important;
+  background: linear-gradient(145deg, #f4f3ed 0%, #ebeae4 54%, #eeede7 100%);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.92),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.36),
+    4px 5px 12px rgba(51, 50, 44, 0.09),
+    -4px -4px 11px rgba(255, 255, 255, 0.68);
+}
+
+body.auth-authenticated[data-view="me"] #my-page .my-academic-summary-card:hover,
+body.auth-authenticated[data-view="me"] #my-page .my-academic-summary-card:focus-visible {
+  background: linear-gradient(145deg, #f7f6f1 0%, #eeece6 54%, #f1f0eb 100%);
+}
+
+body[data-view="browse"],
+body[data-view="search"] {
+  background: var(--sa-bg);
+}
+
+body[data-view="browse"] .main-wrap > main,
+body[data-view="search"] .main-wrap > main,
+body[data-view="search"] #view-search::before {
+  background: var(--sa-bg) !important;
+}
+
+body[data-view="browse"] #course-validator,
+body[data-view="search"] #course-validator {
+  background: var(--sa-bg);
+}
+
+/* Thirteen tech links fit on one line on desktop: tighter spacing between them */
+@media (min-width: 1100px) {
+  body.auth-authenticated[data-view="me"] #my-page > .my-footer-actions .profile-tech-stack { column-gap: 11px; }
+}
+
+/* Tech list: icons only; a name slides out next to its icon on hover or keyboard focus */
+body.auth-authenticated #my-page .profile-tech-stack,
+body.auth-authenticated[data-view="me"] #my-page > .my-footer-actions .profile-tech-stack { column-gap: 18px; }
+body.auth-authenticated #my-page .profile-tech-item { gap: 0; }
+body.auth-authenticated #my-page .profile-tech-item > span:not(.profile-tech-icon) {
+  display: inline-block;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  transition: max-width 260ms ease, margin-left 260ms ease, opacity 180ms ease;
+}
+body.auth-authenticated #my-page .profile-tech-item:is(:hover, :focus-visible) > span:not(.profile-tech-icon) {
+  max-width: 12em;
+  margin-left: 6px;
+  opacity: 1;
+}
+/* No underline under a bare icon; it shows with the name */
+body.auth-authenticated #my-page .profile-tech-item::after { left: 0; }
+@media (prefers-reduced-motion: reduce) {
+  body.auth-authenticated #my-page .profile-tech-item > span:not(.profile-tech-icon) { transition: none; }
+}
+
+/* Tech list grouped by category: a small label, the group's icons, a hairline between groups */
+body.auth-authenticated #my-page .profile-tech-stack,
+body.auth-authenticated[data-view="me"] #my-page > .my-footer-actions .profile-tech-stack { column-gap: 0; row-gap: 8px; }
+body.auth-authenticated #my-page .profile-tech-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px;
+}
+body.auth-authenticated #my-page .profile-tech-group:first-child { padding-left: 0; }
+body.auth-authenticated #my-page .profile-tech-group + .profile-tech-group { border-left: 1px solid rgba(65, 65, 56, .14); }
+body.auth-authenticated #my-page .profile-tech-group-label {
+  color: #9a9a92;
+  font: 600 9.5px/1 ui-monospace, "DM Mono", monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+

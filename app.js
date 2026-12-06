@@ -10422,21 +10422,33 @@ function renderMyPage() {
     </div>
     <div class="my-footer-actions">
       <div class="profile-tech-stack" aria-label="Technologies used by Antivergil">
-        <span class="profile-tech-label">Built with</span>
         ${[
-          ["html5", "HTML5", "https://html.spec.whatwg.org/", "#e34f26"],
-          ["css", "CSS", "https://www.w3.org/Style/CSS/", "#663399"],
-          ["javascript", "JavaScript", "https://developer.mozilla.org/docs/Web/JavaScript", "#b38a00"],
-          ["nodedotjs", "Node.js", "https://nodejs.org/", "#5fa04e"],
-          ["netlify", "Netlify", "https://www.netlify.com/", "#00a6a6"],
-          ["alibabacloud", "Alibaba Cloud", "https://www.alibabacloud.com/", "#ff6a00"],
-          ["postgresql", "PostgreSQL", "https://www.postgresql.org/", "#4169e1"],
-          ["stripe", "Stripe", "https://stripe.com/", "#635bff"],
-          ["google", "Google", "https://www.google.com/", "#4285f4"],
-          ["github", "GitHub", "https://github.com/", "#6e40c9"],
-          ["openai", "Codex", "https://openai.com/codex/", "#10a37f"],
-          ["deepseek", "DeepSeek", "https://www.deepseek.com/", "#4d6bfe"],
-        ].map(([icon, name, href, color]) => `<a class="profile-tech-item" href="${href}" target="_blank" rel="noopener noreferrer" title="${name} official website" aria-label="${name} official website" style="--tech-color:${color};--tech-icon:url('/assets/tech/${icon}.svg')"><span class="profile-tech-icon" aria-hidden="true"></span><span>${name}</span></a>`).join("")}
+          ["Frontend", [
+            ["html5", "HTML5", "https://html.spec.whatwg.org/", "#e34f26"],
+            ["css", "CSS", "https://www.w3.org/Style/CSS/", "#663399"],
+            ["javascript", "JavaScript", "https://developer.mozilla.org/docs/Web/JavaScript", "#b38a00"],
+          ]],
+          ["Backend", [
+            ["nodedotjs", "Node.js", "https://nodejs.org/", "#5fa04e"],
+            ["postgresql", "PostgreSQL", "https://www.postgresql.org/", "#4169e1"],
+          ]],
+          ["Cloud", [
+            ["netlify", "Netlify", "https://www.netlify.com/", "#00a6a6"],
+            ["githubactions", "GitHub Actions", "https://github.com/features/actions", "#2088ff"],
+            ["alibabacloud", "Alibaba Cloud", "https://www.alibabacloud.com/", "#ff6a00"],
+          ]],
+          ["Services", [
+            ["stripe", "Stripe", "https://stripe.com/", "#635bff"],
+            ["google", "Google", "https://www.google.com/", "#4285f4"],
+            ["openstreetmap", "OpenStreetMap", "https://www.openstreetmap.org/", "#7ebc6f"],
+            ["github", "GitHub", "https://github.com/", "#6e40c9"],
+          ]],
+          ["AI", [
+            ["claude", "Claude", "https://claude.ai/", "#d97757"],
+            ["openai", "Codex", "https://openai.com/codex/", "#10a37f"],
+            ["deepseek", "DeepSeek", "https://www.deepseek.com/", "#4d6bfe"],
+          ]],
+        ].map(([group, items]) => `<span class="profile-tech-group" role="group" aria-label="${group}"><span class="profile-tech-group-label" aria-hidden="true">${group}</span>${items.map(([icon, name, href, color]) => `<a class="profile-tech-item" href="${href}" target="_blank" rel="noopener noreferrer" title="${name} official website" aria-label="${name} official website" style="--tech-color:${color};--tech-icon:url('/assets/tech/${icon}.svg?v=2')"><span class="profile-tech-icon" aria-hidden="true"></span><span>${name}</span></a>`).join("")}</span>`).join("")}
       </div>
       <button class="btn small ghost" type="button" data-my-signout>Sign out</button>
     </div>`;
@@ -11192,8 +11204,254 @@ function pointsPageMarkup({
   </section>`;
 }
 
-function rechargePageMarkup({ billing = null, billingError = "", checkoutStatus = "", subscription = null, balance = null } = {}) {
+const MEMBER_CARD_TIERS = {
+  classic: { name: "Classic", condition: "Free for every account", pitch: "Every account starts with a free Antivergil Express card. Keep it in the kiosk's card slot and insert it whenever you add points." },
+  platinum: { name: "Platinum", condition: "Your own balance has reached 1,000 points", pitch: "Your own points balance has reached 1,000. The Platinum card stays yours from now on, with or without a membership." },
+  black: { name: "Black", condition: "While a Supporter membership is active", pitch: "Supporters carry the Black card for as long as their membership is active. When it ends, your best other card takes over." },
+};
+
+let memberCardRibbonCount = 0;
+
+function memberCardMarkup({ tier = "classic", number = "", claimedAt = null, locked = "", lockHint = "", progress = null } = {}) {
+  const name = authUser?.name || authUser?.email?.split("@")[0] || "Member";
+  const avatar = cardPortrait(currentProfile()?.avatarUrl || authUser?.avatarUrl || authUser?.picture || "");
+  // The card number is the two engraved groups either side of the portrait.
+  const digits = String(number || "").replace(/D/g, "");
+  const [numberStart, numberEnd] = digits.length >= 8 ? [digits.slice(0, 4), digits.slice(-4)] : ["––––", "––––"];
+  const issued = claimedAt && Number.isFinite(new Date(claimedAt).getTime()) ? new Date(claimedAt) : new Date();
+  const startYear = Number(currentProfile()?.startYear);
+  const since = Number.isInteger(startYear) && startYear >= 2000 && startYear <= 2100 ? startYear : issued.getFullYear();
+  const ribbonId = `av-card-ribbon-${++memberCardRibbonCount}`;
+  return `<span class="av-card is-${tier}${locked ? " is-locked" : ""}"${locked ? ` data-lock="${esc(locked)}"` : ""}>
+    <span class="av-card-face">
+      <b class="av-card-title">ANTIVERGIL EXPRESS<sup>®</sup></b>
+      <span class="av-card-engraving" aria-label="Card number ${numberStart} ${numberEnd}"><i>${numberStart}</i><span class="av-card-cameo">${avatar
+        ? `<img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer" />`
+        : `<span>${esc(name.trim().slice(0, 1).toUpperCase() || "A")}</span>`}</span><i>${numberEnd}</i></span>
+      <span class="av-card-footer">
+        <span class="av-card-name">${esc(name)}</span>
+        <span class="av-card-tenure"><svg viewBox="0 0 220 52" aria-label="Member since"><defs><path id="${ribbonId}" d="M9 30 Q36 44 60 32 Q109 6 151 27 Q182 45 212 25"/></defs><path class="av-card-ribbon" d="M10 14 Q38 31 64 17 Q110 -6 151 15 Q182 32 210 12 L218 33 Q183 53 151 36 Q110 15 65 38 Q34 54 2 35 Z"/><text font-size="13" font-family="Arial,sans-serif" letter-spacing="2.8"><textPath href="#${ribbonId}" startOffset="50%" text-anchor="middle">MEMBER SINCE</textPath></text></svg><em>${String(since).slice(-2)}</em></span>
+      </span>
+    </span>${locked ? memberCardLockMarkup(lockHint, progress) : ""}
+  </span>`;
+}
+
+// Locked card: frosted glass over the face, an engraved padlock medallion, and the unlock
+// condition. A progress ring shows how close the account is when there is a number to reach.
+function memberCardLockMarkup(hint = "", progress = null) {
+  const share = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : null;
+  const ring = share === null ? "" : `<circle class="av-lock-track" cx="30" cy="30" r="27"/><circle class="av-lock-progress" cx="30" cy="30" r="27" pathLength="100" stroke-dasharray="${(share * 100).toFixed(1)} 100"/>`;
+  return `<span class="av-card-lock" aria-label="Locked${hint ? `: ${esc(hint)}` : ""}">
+      <span class="av-lock-medal">
+        <svg viewBox="0 0 60 60" aria-hidden="true">${ring}<g class="av-lock-glyph"><path d="M22 27v-5a8 8 0 0 1 16 0v5"/><rect x="18.5" y="27" width="23" height="17" rx="3.2"/><circle cx="30" cy="34" r="2.2"/><path d="M30 36v3.2"/></g></svg>
+      </span>
+      <b>Locked</b>
+      ${hint ? `<small>${esc(hint)}</small>` : ""}
+    </span>`;
+}
+
+function memberCardClaimMarkup(card, { upgrade = false } = {}) {
+  const tier = card.eligibleTier;
+  const info = MEMBER_CARD_TIERS[tier];
+  const peak = Math.max(0, Number(card.peakPermanentPoints) || 0);
+  const threshold = Number(card.platinumThreshold) || 1000;
+  const ladder = ["classic", "platinum", "black"].map((item) => {
+    const unlocked = card.available.includes(item);
+    const status = card.activeTier === item ? "Your card"
+      : card.cards?.[item] ? (unlocked ? "Claimed" : "Paused")
+      : unlocked ? "Ready" : "Locked";
+    const progress = item === "platinum" && !unlocked
+      ? `<i class="atm-tier-progress" style="--progress:${Math.min(100, Math.round(peak / threshold * 100))}%"><span></span></i><small>Best balance ${peak.toLocaleString("en-US")} / ${threshold.toLocaleString("en-US")}</small>`
+      : `<small>${MEMBER_CARD_TIERS[item].condition}</small>`;
+    return `<li class="is-${item}${unlocked ? " is-unlocked" : ""}${item === tier ? " is-offered" : ""}">
+      <i class="atm-tier-swatch" aria-hidden="true"></i>
+      <span><b>${MEMBER_CARD_TIERS[item].name}</b>${progress}</span>
+      <em>${status}</em></li>`;
+  }).join("");
+  return `<div class="atm-claim" role="group" aria-label="${info.name} card">
+    <div class="atm-claim-card">${memberCardMarkup({ tier })}</div>
+    <div class="atm-claim-copy">
+      <span class="atm-kicker">${upgrade ? "Upgrade available" : "Before you start"}</span>
+      <h2>${upgrade ? `Your ${info.name} card is ready` : `Claim your ${info.name} card`}</h2>
+      <p>${info.pitch}</p>
+      <ol class="atm-tier-ladder">${ladder}</ol>
+      <div class="atm-claim-actions">
+        <button type="button" class="atm-pay" data-card-claim="${tier}">Claim ${info.name} card</button>
+        ${upgrade ? '<button type="button" class="atm-claim-later" data-card-later>Not now</button>' : ""}
+      </div>
+    </div>
+  </div>`;
+}
+
+function rechargeServicesMarkup(card, { activeMember = false, greeting = "", firstName = "", balance = null } = {}) {
+  const activeName = card?.activeTier ? MEMBER_CARD_TIERS[card.activeTier].name : "";
+  const option = (service, title, note) => `<button type="button" class="atm-option" data-service="${service}">
+    <i class="atm-key-pointer" aria-hidden="true"></i>
+    <span><b>${title}</b><small>${note}</small></span>
+    <strong aria-hidden="true">›</strong></button>`;
+  const services = [
+    card ? option("cards", "Member cards", card.needsClaim ? `${MEMBER_CARD_TIERS[card.eligibleTier].name} card ready to claim` : `${activeName} card in use`) : "",
+    option("add", "Add points", `<span class="atm-when-out">Insert your card to top up</span><span class="atm-when-in">Top up your balance</span>`),
+    option("history", "Points history", "Balance, activity and leaderboard"),
+    option("membership", "Membership", activeMember ? "Supporter plan active" : "Supporter plan and benefits"),
+  ].join("");
+  const peak = Math.max(0, Number(card?.peakPermanentPoints) || 0);
+  const threshold = Number(card?.platinumThreshold) || 1000;
+  const wheelTiers = ["classic", "platinum", "black"];
+  const wheelStart = Math.max(0, wheelTiers.indexOf(card?.activeTier));
+  const tiles = card ? wheelTiers.map((tier, index) => {
+    const info = MEMBER_CARD_TIERS[tier];
+    const owned = card.cards?.[tier];
+    const unlocked = card.available.includes(tier);
+    const price = Number(card.prices?.[tier]) || 0;
+    const canAfford = Number.isFinite(balance) && balance >= price;
+    const status = card.activeTier === tier ? "In use"
+      : owned ? (unlocked ? (owned.purchased ? "Owned" : "Claimed") : "Paused")
+      : unlocked ? "Ready to claim"
+      : tier === "platinum" ? `Best balance ${peak.toLocaleString("en-US")} / ${threshold.toLocaleString("en-US")}` : "Locked";
+    return `<figure class="atm-card-tile${card.activeTier === tier ? " is-current" : ""}${unlocked ? " is-unlocked" : ""}" data-wheel-index="${index}" style="--wheel: ${index - wheelStart}" aria-hidden="${index !== wheelStart}">
+      ${memberCardMarkup({
+        tier, number: owned?.number, claimedAt: owned?.claimedAt,
+        locked: unlocked ? "" : "Locked",
+        lockHint: tier === "platinum" ? `${peak.toLocaleString("en-US")} / ${threshold.toLocaleString("en-US")} pts` : tier === "black" ? "Supporter members" : "",
+        progress: tier === "platinum" ? peak / threshold : null,
+      })}
+      <figcaption>
+        <b>${info.name}</b>
+        <small>${owned?.purchased ? "Bought with points · yours to keep" : info.condition}</small>
+        <em>${status}</em>
+        ${unlocked && !owned ? `<button type="button" class="atm-os-claim" data-card-claim="${tier}">Claim ${info.name} card</button>` : ""}
+        ${!unlocked && !owned && price ? `<span class="atm-card-buy">
+          <button type="button" class="atm-os-claim is-buy" data-card-buy="${tier}" data-price="${price}"${canAfford ? "" : " disabled"}>Buy for ${price.toLocaleString("en-US")} pts</button>
+          <small>${canAfford ? "Or unlock it for free. A bought card is yours to keep." : `You have ${Number(balance || 0).toLocaleString("en-US")} pts. Add points to buy it.`}</small>
+        </span>` : ""}
+      </figcaption>
+    </figure>`;
+  }).join("") : "";
+  return `<section class="atm-os-step is-services">
+      <div class="atm-os-prompt atm-when-out"><h1>Services</h1><p>Choose what you would like to do</p></div>
+      ${firstName ? `<div class="atm-os-prompt atm-when-in atm-os-greeting"><h1><small>${esc(greeting)},</small> ${esc(firstName)}</h1><p>What would you like to do today?</p></div>` : ""}
+      <div class="atm-menu" role="group" aria-label="Services">${services}</div>
+    </section>
+    <section class="atm-os-step is-cards">
+      <div class="atm-os-prompt"><h1>Member cards</h1><p>Claim each card once you unlock it. The best card you hold is used at the kiosk.</p></div>
+      <div class="atm-card-wheel" data-card-wheel data-wheel-active="${wheelStart}" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Member cards. Scroll or use the arrow keys to browse.">
+        <button type="button" class="atm-wheel-step is-prev" data-wheel-step="-1" aria-label="Previous card">‹</button>
+        <div class="atm-card-tiles">${tiles}</div>
+        <button type="button" class="atm-wheel-step is-next" data-wheel-step="1" aria-label="Next card">›</button>
+        <div class="atm-wheel-dots" aria-hidden="true">${wheelTiers.map((tier, index) => `<i data-wheel-dot="${index}"${index === wheelStart ? ' class="is-on"' : ""}></i>`).join("")}</div>
+      </div>
+    </section>`;
+}
+
+function rechargePreviewMarkup(card, balance, subscription) {
+  const member = Boolean(card?.member);
+  return `<details class="atm-preview">
+    <summary>Preview controls</summary>
+    <p>Local test account · nothing here reaches the live site.</p>
+    <dl>
+      <div><dt>Balance</dt><dd>${Number(balance || 0).toLocaleString("en-US")}</dd></div>
+      <div><dt>Best own balance</dt><dd>${Number(card?.peakPermanentPoints || 0).toLocaleString("en-US")}</dd></div>
+      <div><dt>Membership</dt><dd>${member || subscription ? "Active" : "None"}</dd></div>
+    </dl>
+    <div class="atm-preview-actions">
+      <button type="button" data-preview-action="earn">+250 points</button>
+      <button type="button" data-preview-action="spend">−250 points</button>
+      <button type="button" data-preview-action="${member ? "member-off" : "member-on"}">${member ? "End membership" : "Start membership"}</button>
+      <button type="button" data-preview-action="reset">Reset account</button>
+    </div>
+  </details>`;
+}
+
+// Saved receipts live in this browser, per account: the printed paper's markup plus a label.
+const receiptFolderKey = () => `antivergil-receipts:${authUser?.sub || "guest"}`;
+function readSavedReceipts() {
+  try { return JSON.parse(localStorage.getItem(receiptFolderKey())) || []; } catch { return []; }
+}
+function writeSavedReceipts(list) {
+  try { localStorage.setItem(receiptFolderKey(), JSON.stringify(list.slice(0, 50))); } catch {}
+}
+// The card cameo shows the avatar on the card itself, so drop the avatar's own backdrop.
+function cardPortrait(avatar) {
+  if (!avatar) return "";
+  try {
+    const url = new URL(avatar, location.href);
+    if (url.hostname !== "api.dicebear.com") return avatar;
+    url.searchParams.delete("backgroundColor");
+    return url.href;
+  } catch { return avatar; }
+}
+function receiptFolderButtonMarkup() {
+  const count = readSavedReceipts().length;
+  return `<button type="button" class="atm-receipt-folder" data-receipt-folder aria-label="Receipt folder, ${count} saved">
+    <svg viewBox="0 0 40 32" aria-hidden="true"><path class="folder-back" d="M3 6a3 3 0 0 1 3-3h9l4 4h15a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><rect class="folder-slip" x="9" y="6" width="17" height="15" rx="1"/><path class="folder-front" d="M3 13a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/></svg>
+    <span>Receipts</span>
+    <b data-receipt-count${count ? "" : " hidden"}>${count}</b>
+  </button>`;
+}
+
+// A thermal receipt for the latest top-up, built from the account's own point events.
+// The price comes from the package with the same points; the balance after the top-up is the
+// current balance with every later event taken back out.
+function rechargeReceiptMarkup({ events = [], balance = null, billing = null, card = null } = {}) {
+  const list = Array.isArray(events) ? events : [];
+  const index = list.findIndex((event) => ["points_purchase", "points_subscription"].includes(event.reason) && event.delta > 0);
+  const topUp = index >= 0 ? list[index] : null;
+  const activeTier = card?.activeTier;
+  const cardLine = activeTier ? `${MEMBER_CARD_TIERS[activeTier].name.toUpperCase()} ·· ${String(card.cards?.[activeTier]?.number || "").replace(/\s/g, "").slice(-5) || "—"}` : "—";
+  const when = new Date(topUp?.createdAt || Date.now());
+  const date = when.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" });
+  const time = when.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const points = (value) => `${Number(value || 0).toLocaleString("en-US")} PTS`;
+  const row = (label, value) => `<p class="rcpt-row"><span>${esc(label)}</span><span>${esc(value)}</span></p>`;
+  const rule = `<p class="rcpt-rule" aria-hidden="true"></p>`;
+  const serial = String(topUp?.id || Date.now()).replace(/\D/g, "").slice(-8).padStart(8, "0");
+  let body;
+  if (topUp) {
+    const recurring = topUp.reason === "points_subscription";
+    const pack = (billing?.packs || []).find((item) => Number(item.points) === Number(topUp.delta) && Boolean(item.recurring) === recurring);
+    const amount = pack ? new Intl.NumberFormat("en-US", { style: "currency", currency: pack.currency }).format(pack.amountCents / 100) : "—";
+    const later = list.slice(0, index).reduce((sum, event) => sum + Number(event.delta || 0), 0);
+    const after = Number.isFinite(balance) ? balance - later : null;
+    body = `<p class="rcpt-title">${recurring ? "MEMBERSHIP CREDIT" : "POINTS TOP-UP"}</p>
+      ${row("POINTS", `+${points(topUp.delta)}`)}
+      ${row(recurring ? "PLAN" : "AMOUNT", recurring ? `${amount}/MO` : amount)}
+      ${row("METHOD", "CARD · STRIPE")}
+      ${row("STATUS", "APPROVED")}
+      ${rule}
+      ${row("BALANCE AFTER", after === null ? "—" : points(after))}
+      ${row("BALANCE NOW", Number.isFinite(balance) ? points(balance) : "—")}`;
+  } else {
+    body = `<p class="rcpt-title">BALANCE INQUIRY</p>
+      ${row("AVAILABLE", Number.isFinite(balance) ? points(balance) : "—")}
+      <p class="rcpt-note">NO TOP-UPS ON THIS ACCOUNT YET</p>`;
+  }
+  const bars = [...(serial + serial.split("").reverse().join(""))].map((digit) => `<i style="--w:${1 + (Number(digit) % 3)}"></i>`).join("");
+  return `<div class="atm-receipt" role="img" aria-label="Receipt. Click to take it.">
+    <div class="rcpt-paper" data-ref="${serial}" data-title="${topUp ? (topUp.reason === "points_subscription" ? "Membership credit" : `+${Number(topUp.delta).toLocaleString("en-US")} pts top-up`) : "Balance inquiry"}" data-date="${esc(`${date} ${time}`)}">
+      <p class="rcpt-brand">ANTIVERGIL</p>
+      <p class="rcpt-sub">POINTS KIOSK · AV-01</p>
+      ${rule}
+      ${row("DATE", date)}
+      ${row("TIME", time)}
+      ${row("REF", `#${serial}`)}
+      ${row("CARD", cardLine)}
+      ${rule}
+      ${body}
+      ${rule}
+      <p class="rcpt-thanks">THANK YOU</p>
+      <p class="rcpt-barcode" aria-hidden="true">${bars}</p>
+      <p class="rcpt-sub">PLEASE KEEP FOR YOUR RECORDS</p>
+    </div>
+  </div>`;
+}
+
+function rechargePageMarkup({ billing = null, billingError = "", checkoutStatus = "", subscription = null, balance = null, card = null, preview = false, upgradeLater = false } = {}) {
   const packs = billing?.packs || [];
+  const activeCard = card?.activeTier ? { tier: card.activeTier, ...card.cards[card.activeTier] } : null;
+  const offerClaim = Boolean(card?.needsClaim && (!activeCard || !upgradeLater));
+  const cardName = activeCard ? MEMBER_CARD_TIERS[activeCard.tier].name : "";
+  const cardTail = activeCard?.number ? String(activeCard.number).replace(/\s/g, "").slice(-5) : "";
   const activeMember = subscription && subscription.source !== "promo" && ["active", "trialing", "past_due"].includes(subscription.status);
   const initial = packs.find(pack => pack.id === "starter") || packs[0];
   const price = pack => new Intl.NumberFormat("en-US", {
@@ -11201,47 +11459,114 @@ function rechargePageMarkup({ billing = null, billingError = "", checkoutStatus 
   }).format(pack.amountCents / 100);
   const actionLabel = pack => {
     if (pack.recurring && activeMember) return "Manage membership";
-    return pack.recurring ? `Subscribe · ${price(pack)}/mo` : `Continue · ${price(pack)}`;
+    return pack.recurring ? `Subscribe · ${price(pack)}/mo` : `Pay ${price(pack)}`;
   };
-  const packRows = packs.map((pack, i) => `<button type="button" class="atm-option"
+  const packRows = packs.map((pack) => `<button type="button" class="atm-option"
     data-select-pack="${esc(pack.id)}" data-action-label="${esc(actionLabel(pack))}"
     data-recurring="${Boolean(pack.recurring)}" data-portal="${Boolean(activeMember && pack.recurring)}"
+    data-points-label="${Number(pack.points).toLocaleString("en-US")} points${pack.recurring ? " every month" : ""}"
+    data-price-label="${esc(price(pack))}${pack.recurring ? " / month" : ""}"
     aria-pressed="${pack === initial}">
-    <span class="atm-choice-index">${String(i + 1).padStart(2, "0")}</span>
+    <i class="atm-key-pointer" aria-hidden="true"></i>
     <span><b>${Number(pack.points).toLocaleString("en-US")} pts</b><small>${pack.recurring ? "Supporter · monthly" : "One-time top-up"}</small></span>
     <strong>${esc(price(pack))}${pack.recurring ? "/mo" : ""}</strong></button>`).join("");
-  const keys = ["1","2","3","4","5","6","7","8","9","•","0","00"].map(key => {
-    const index = Number(key) - 1;
-    return index >= 0 && packs[index]
-      ? `<button type="button" data-atm-key="${index}" aria-label="Select package ${key}">${key}</button>`
-      : `<span aria-hidden="true">${key}</span>`;
-  }).join("");
   const notice = billingError || (!billing ? "Loading packages…" : !packs.length ? "No packages available." :
     !billing.configured ? "Checkout is currently unavailable." : checkoutStatus === "cancelled" ? "Checkout cancelled. No charge was made." : "");
-  return `<section class="av-atm" aria-label="Antivergil points terminal">
-    <header class="atm-crown"><img src="/assets/antivergil-connected-logo.png" alt="Antivergil"><span>Points terminal</span><i aria-hidden="true"></i></header>
-    <div class="atm-fascia">
-      <div class="atm-monitor">
-        <div class="atm-hood" aria-hidden="true"></div>
-        <div class="atm-bezel"><div class="atm-glass">
-          <header class="atm-display-header"><h1>Add points</h1><div><small>Balance</small><b>${Number.isFinite(balance) ? balance.toLocaleString("en-US") : "—"} pts</b></div></header>
-          <div class="atm-menu" role="group" aria-label="Payment packages">${packRows}</div>
-          ${notice ? `<p role="status" class="atm-message">${esc(notice)}</p>` : ""}
-          ${initial ? `<div class="atm-checkout-line"><span data-atm-terms>${initial.recurring ? "Renews monthly. Cancel anytime." : "Single payment · Stripe"}</span>
-          <button type="button" class="atm-pay" ${initial.recurring && activeMember ? "data-manage-subscription" : `data-buy-points="${esc(initial.id)}"`}${billing?.configured ? "" : " disabled"}>${esc(actionLabel(initial))}</button></div>` : ""}
-        </div></div>
-        <div class="atm-dispenser" aria-hidden="true"><span></span></div>
+  const balanceLabel = `${Number.isFinite(balance) ? balance.toLocaleString("en-US") : "—"} pts`;
+  const fullName = String(authUser?.name || authUser?.email?.split("@")[0] || "Member").trim();
+  const firstName = fullName.split(/s+/)[0] || "Member";
+  const hour = new Date().getHours();
+  const greeting = hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const atmClasses = ["av-atm", card && !activeCard ? "needs-card" : "", activeCard ? "has-card" : "", offerClaim ? "is-claiming" : ""].filter(Boolean).join(" ");
+  return `<section class="${atmClasses}" aria-label="Antivergil points kiosk">
+    <div class="atm-face">
+      <div class="atm-inner">
+        <div class="atm-upper">
+          <div class="atm-glass">
+            <div class="atm-burst" aria-hidden="true"></div>
+            <div class="atm-idle">
+              <p class="atm-welcome"><small>Welcome to</small><b>ANTIVERGIL</b></p>
+              <button type="button" class="atm-tap" data-atm-open aria-label="Tap your card here to open the points menu">
+                <i class="atm-tap-ripple" aria-hidden="true"></i>
+                <svg class="atm-tap-glyph" viewBox="0 0 64 48" aria-hidden="true">
+                  <g class="atm-tap-card"><rect x="4" y="11" width="34" height="23" rx="3.5"/><rect class="atm-tap-chip" x="9" y="17" width="7.5" height="5.5" rx="1.2"/><path d="M9 28.5h11M23 28.5h6"/></g>
+                  <g class="atm-tap-waves"><path d="M44 17.5a8 8 0 0 1 0 11"/><path d="M48.5 13.5a14 14 0 0 1 0 19"/><path d="M53 9.5a20 20 0 0 1 0 27"/></g>
+                </svg>
+                <svg class="atm-tap-done" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 25l7 7 13-15"/></svg>
+                <span class="atm-tap-label" aria-hidden="true">Tap card</span>
+              </button>
+              <button type="button" class="atm-screen-link is-left" data-atm-services aria-label="Open services: member cards, points and membership">
+                <i class="atm-lines" aria-hidden="true"><span></span><span></span><span></span></i>
+              </button>
+              <button type="button" class="atm-screen-link is-right" data-atm-open>
+                <i class="atm-phone" aria-hidden="true"></i>
+                <span><b>Insert your card</b><small>Card, Apple Pay &amp; Google Pay</small></span>
+              </button>
+            </div>
+            ${offerClaim ? memberCardClaimMarkup(card, { upgrade: Boolean(activeCard) }) : ""}
+            ${preview ? rechargePreviewMarkup(card, balance, subscription) : ""}
+            <div class="atm-screen" role="group" aria-label="Add points">
+              <header class="atm-os-bar">
+                <b>ANTIVERGIL</b>
+                <span>${activeCard ? `${cardName} card ·· ${esc(cardTail)}` : "Points kiosk"}</span>
+                <time>${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</time>
+              </header>
+              <section class="atm-os-step is-select">
+                <div class="atm-os-prompt">
+                  <h1>Select an amount</h1>
+                  <p>Available balance <b>${balanceLabel}</b></p>
+                </div>
+                <div class="atm-menu" role="group" aria-label="Payment packages">${packRows}</div>
+                ${notice ? `<p role="status" class="atm-message">${esc(notice)}</p>` : ""}
+              </section>
+              <section class="atm-os-step is-confirm" aria-live="polite">
+                <div class="atm-os-prompt">
+                  <h1>Confirm your top-up</h1>
+                  <p>Check the details, then press Confirm.</p>
+                </div>
+                <dl class="atm-os-summary">
+                  <div><dt>Points</dt><dd data-confirm-points>—</dd></div>
+                  <div><dt>Amount</dt><dd data-confirm-price>—</dd></div>
+                  <div><dt>Payment</dt><dd data-atm-terms>${initial?.recurring ? "Renews monthly. Cancel anytime." : "Single payment · Stripe"}</dd></div>
+                  <div><dt>Card</dt><dd>${activeCard ? `Antivergil ${cardName} ·· ${esc(cardTail)}` : "—"}</dd></div>
+                </dl>
+              </section>
+              ${rechargeServicesMarkup(card, { activeMember, greeting, firstName: activeCard ? firstName : "", balance })}
+              <section class="atm-os-step is-ejecting" role="alert">
+                <i class="atm-take-card" aria-hidden="true"><b></b><span></span></i>
+                <h1>Please take your card</h1>
+                <p>Your session has ended. Don't forget your card.</p>
+              </section>
+              <section class="atm-os-step is-processing" aria-live="polite">
+                <i class="atm-os-spinner" aria-hidden="true"></i>
+                <h1>Processing</h1>
+                <p>Please wait. Do not remove your card.</p>
+              </section>
+              <footer class="atm-os-keys">
+                <button type="button" class="atm-os-key is-cancel" data-atm-close><span class="atm-when-out">Cancel</span><span class="atm-when-in">⏏ Eject card</span></button>
+                <button type="button" class="atm-os-key is-back" data-atm-back>Back</button>
+                ${activeCard ? `<div class="atm-os-account" aria-label="Account">
+                  <span><small>${esc(cardName)} card${cardTail ? ` ·· ${esc(cardTail)}` : ""}</small><em>${activeMember ? "Supporter member" : "Available balance"}</em></span>
+                  <b>${esc(balanceLabel)}</b>
+                </div>` : ""}
+                ${initial ? `<button type="button" class="atm-os-key atm-pay" ${initial.recurring && activeMember ? "data-manage-subscription" : `data-buy-points="${esc(initial.id)}"`}${billing?.configured ? "" : " disabled"}>${esc(actionLabel(initial))}</button>` : ""}
+              </footer>
+            </div>
+          </div>
+          <div class="atm-ports">
+            <button type="button" class="atm-port is-card" data-atm-open aria-label="${activeCard ? `Insert your ${cardName} card to open the points menu` : "Insert card to open the points menu"}">
+              <span class="atm-port-label"><i class="atm-icon-card" aria-hidden="true"></i>${activeCard ? "Insert card" : card ? "No card yet" : "Insert card"}</span>
+              ${activeCard ? `<span class="atm-card-dock" aria-hidden="true" title="Drag down to take your card out"><span class="atm-card-slide">${memberCardMarkup(activeCard)}</span></span>` : ""}
+              <span class="atm-port-mouth" aria-hidden="true"><span></span></span>
+            </button>
+            <button type="button" class="atm-port is-receipt" data-atm-receipt aria-label="Request a receipt after checkout">
+              <span class="atm-port-label"><i class="atm-icon-receipt" aria-hidden="true"></i>Receipt</span>
+              <span class="atm-port-mouth" aria-hidden="true"><span></span></span>
+            </button>
+          </div>
+        </div>
       </div>
-      <aside class="atm-hardware" aria-hidden="true">
-        <div class="atm-receipt-unit"><b>Receipt</b><i></i><span></span></div>
-        <div class="atm-card-unit"><b>Card reader</b><div class="atm-reader"><i></i></div>
-        <div class="atm-card-sign"><i></i><span></span></div></div>
-        <div class="atm-grille"></div>
-      </aside>
     </div>
-    <div class="atm-deck"><div class="atm-pad">${keys}</div>
-    <div class="atm-deck-links"><a href="/points/">Balance <span>↗</span></a><button type="button" data-atm-enter${billing?.configured && initial ? "" : " disabled"}>Enter <span>↵</span></button></div></div>
-    <footer class="atm-plinth"><details><summary>Plans and point terms</summary><p>Browsing and planning are free. One-time points stay in your account. Supporter renews monthly and can be cancelled through Stripe. Membership points are spent first and expire when the membership ends. Paid points do not count toward the contribution leaderboard.</p></details></footer>
   </section>`;
 }
 
@@ -11336,9 +11661,746 @@ async function renderRechargePage() {
     history.replaceState(history.state, "", `${location.pathname}${query ? `?${query}` : ""}`);
     toast("Checkout cancelled. No charge was made.");
   }
+  // Everything the kiosk shows; paint() redraws it after a claim or a preview change.
+  const view = { checkoutStatus, preview: Boolean(cloud?.preview), billing: null, billingError: "", balance: null, subscription: null, card: null };
+  const laterKey = (tier) => `antivergil-card-later:${authUser?.sub || ""}:${tier}`;
+  // The card starts out of the reader, set down beside it; a redraw keeps it where it was.
+  let cardShown = false;
+  const paint = ({ dispense = false, keepSession = false } = {}) => {
+    let upgradeLater = false;
+    try { upgradeLater = Boolean(view.card && sessionStorage.getItem(laterKey(view.card.eligibleTier))); } catch {}
+    const wasOut = Boolean(host.querySelector(".av-atm.card-out"));
+    const session = keepSession
+      ? ["is-active", "is-inserted", "is-contactless", "is-services", "is-cards-view"].filter((name) => host.querySelector(`.av-atm.${name}`))
+      : [];
+    host.innerHTML = rechargePageMarkup({ ...view, upgradeLater });
+    if (session.length) host.querySelector(".av-atm")?.classList.add(...session);
+    if (view.card?.activeTier) {
+      if (!dispense && (wasOut || !cardShown)) parkCard();
+      cardShown = true;
+    }
+    if (dispense) {
+      const terminal = host.querySelector(".av-atm");
+      terminal?.classList.add("is-dispensing");
+      window.setTimeout(() => terminal?.classList.remove("is-dispensing"), 900);
+    }
+  };
+  const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+  // Drag the card: pull it down out of the slot, carry it face-up around the page,
+  // and drop it back on the card slot to insert it.
+  let drag = null;
+  let suppressClick = false;
+  const cardPort = () => host.querySelector(".atm-port.is-card");
+  const overPort = (x, y) => {
+    const rect = cardPort()?.getBoundingClientRect();
+    return Boolean(rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
+  };
+  // A transformed ancestor can make position:fixed relative to it, so measure where (0,0) lands.
+  const fixedOrigin = () => {
+    const probe = document.createElement("i");
+    probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;";
+    host.append(probe);
+    const rect = probe.getBoundingClientRect();
+    probe.remove();
+    return { x: rect.left, y: rect.top };
+  };
+  const overTap = (x, y) => {
+    const terminal = host.querySelector(".av-atm");
+    const tap = host.querySelector(".atm-tap");
+    if (!terminal || !tap || terminal.classList.contains("is-active") || terminal.classList.contains("is-claiming")) return false;
+    const rect = tap.getBoundingClientRect();
+    return Math.hypot(x - (rect.left + rect.width / 2), y - (rect.top + rect.height / 2)) <= rect.width * .62;
+  };
+  // A short two-tone reader beep, made on the spot so there is no audio file to load.
+  let audio = null;
+  const beep = () => {
+    try {
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const t = audio.currentTime + .01;
+      const gain = audio.createGain();
+      gain.connect(audio.destination);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(.18, t + .01);
+      gain.gain.setValueAtTime(.18, t + .16);
+      gain.gain.exponentialRampToValueAtTime(.0001, t + .22);
+      const tone = audio.createOscillator();
+      tone.type = "sine";
+      tone.frequency.setValueAtTime(1760, t);
+      tone.connect(gain);
+      tone.start(t);
+      tone.stop(t + .24);
+    } catch {}
+  };
+  const placeHeld = (held, x, y) => {
+    drag.origin ||= fixedOrigin();
+    held.style.left = `${x - drag.offX - drag.origin.x}px`;
+    held.style.top = `${y - drag.offY - drag.origin.y}px`;
+    const near = overPort(x, y);
+    cardPort()?.classList.toggle("is-drop-target", near);
+    held.classList.toggle("is-near-slot", near);
+    const nearTap = !near && overTap(x, y);
+    host.querySelector(".atm-tap")?.classList.toggle("is-tap-target", nearTap);
+    held.classList.toggle("is-near-tap", nearTap);
+  };
+  // Member card wheel: one card in front, the others turned away to either side.
+  const setWheel = (index) => {
+    const wheel = host.querySelector("[data-card-wheel]");
+    if (!wheel) return;
+    const tiles = [...wheel.querySelectorAll("[data-wheel-index]")];
+    const active = Math.max(0, Math.min(tiles.length - 1, index));
+    wheel.dataset.wheelActive = String(active);
+    tiles.forEach((tile, i) => {
+      tile.style.setProperty("--wheel", String(i - active));
+      tile.setAttribute("aria-hidden", String(i !== active));
+    });
+    wheel.querySelectorAll("[data-wheel-dot]").forEach((dot, i) => dot.classList.toggle("is-on", i === active));
+    wheel.querySelector(".is-prev").disabled = active === 0;
+    wheel.querySelector(".is-next").disabled = active === tiles.length - 1;
+  };
+  const stepWheel = (delta) => {
+    const wheel = host.querySelector("[data-card-wheel]");
+    if (wheel) setWheel(Number(wheel.dataset.wheelActive || 0) + delta);
+  };
+  let wheelLock = 0;
+  let wheelSum = 0;
+  host.onwheel = (event) => {
+    if (!event.target.closest("[data-card-wheel]")) return;
+    event.preventDefault();
+    // Horizontal or vertical scrolling both turn the wheel sideways; one card per gesture notch.
+    wheelSum += Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    const now = performance.now();
+    if (now < wheelLock || Math.abs(wheelSum) < 30) return;
+    stepWheel(wheelSum > 0 ? 1 : -1);
+    wheelSum = 0;
+    wheelLock = now + 320;
+  };
+  host.onkeydown = (event) => {
+    if (!event.target.closest?.("[data-card-wheel]") || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    stepWheel(event.key === "ArrowRight" ? 1 : -1);
+  };
+  // Receipt printer: the slip is printed out of the receipt slit line by line; click it to take it.
+  const printReceipt = () => {
+    if (host.querySelector(".atm-receipt:not(.atm-receipt-reading)")) {
+      toast("Please take your receipt.");
+      return;
+    }
+    const slit = host.querySelector(".atm-port.is-receipt .atm-port-mouth > span")?.getBoundingClientRect();
+    if (!slit) return;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = rechargeReceiptMarkup(view);
+    const slip = wrap.firstElementChild;
+    const o = fixedOrigin();
+    const width = Math.min(slit.width * .82, 280);
+    slip.style.width = `${width}px`;
+    slip.style.left = `${slit.left + (slit.width - width) / 2 - o.x}px`;
+    slip.style.top = `${slit.top + slit.height / 2 - o.y}px`;
+    host.append(slip);
+    host.querySelector(".atm-port.is-receipt")?.classList.add("is-printing");
+    const paper = slip.querySelector(".rcpt-paper");
+    const height = paper.offsetHeight;
+    // Printer chatter: short square-wave ticks while the paper feeds.
+    try {
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const t0 = audio.currentTime + .02;
+      for (let i = 0; i < 26; i += 1) {
+        const t = t0 + i * .07;
+        const gain = audio.createGain();
+        gain.connect(audio.destination);
+        gain.gain.setValueAtTime(.025, t);
+        gain.gain.exponentialRampToValueAtTime(.0001, t + .05);
+        const tone = audio.createOscillator();
+        tone.type = "square";
+        tone.frequency.setValueAtTime(140 + (i % 3) * 30, t);
+        tone.connect(gain);
+        tone.start(t);
+        tone.stop(t + .06);
+      }
+    } catch {}
+    const done = () => host.querySelector(".atm-port.is-receipt")?.classList.remove("is-printing");
+    if (reducedMotion() || !paper.animate) return done();
+    // Fed out in short steps: the paper moves down out of the slit as each line prints.
+    const steps = 14;
+    const frames = [];
+    for (let i = 0; i <= steps; i += 1) {
+      frames.push({ transform: `translateY(${-height + (height * i) / steps}px)`, offset: i / steps, easing: "steps(1, end)" });
+      if (i < steps) frames.push({ transform: `translateY(${-height + (height * (i + .7)) / steps}px)`, offset: (i + .6) / steps });
+    }
+    paper.animate(frames, { duration: 1800, fill: "backwards" }).finished.then(done, done);
+  };
+  // Reading a receipt: held up full size, with Save to folder / Done. Saved receipts fly into
+  // the folder at the bottom-left; the folder opens to browse, reread or remove them.
+  const folderButton = () => host.querySelector("[data-receipt-folder]");
+  const refreshFolder = () => {
+    const count = readSavedReceipts().length;
+    const badge = host.querySelector("[data-receipt-count]");
+    if (badge) { badge.textContent = String(count); badge.hidden = !count; }
+    folderButton()?.setAttribute("aria-label", `Receipt folder, ${count} saved`);
+  };
+  const closeOverlay = (overlay, { into = null } = {}) => {
+    const paper = overlay.querySelector(".rcpt-paper, .atm-folder-sheet");
+    const done = () => overlay.remove();
+    if (reducedMotion() || !paper?.animate) return done();
+    overlay.classList.add("is-closing");
+    if (into) {
+      // Fold the slip down into the folder.
+      const from = paper.getBoundingClientRect();
+      const to = into.getBoundingClientRect();
+      paper.animate([
+        { transform: "none", opacity: 1 },
+        { transform: `translate(${to.left + to.width / 2 - (from.left + from.width / 2)}px, ${to.top + to.height / 2 - (from.top + from.height / 2)}px) scale(.08) rotate(-8deg)`, opacity: .2 },
+      ], { duration: 560, easing: "cubic-bezier(.5, 0, .3, 1)", fill: "forwards" }).finished.then(() => {
+        done();
+        into.animate?.([{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 320, easing: "ease-out" });
+      }, done);
+      return;
+    }
+    paper.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(40px) rotate(3deg)", opacity: 0 }],
+      { duration: 280, easing: "ease-in", fill: "forwards" }).finished.then(done, done);
+  };
+  const openReading = (paper, from = null) => {
+    const ref = paper.dataset.ref;
+    const saved = readSavedReceipts().some((item) => item.ref === ref);
+    const view = document.createElement("div");
+    view.className = "atm-receipt atm-receipt-reading";
+    view.setAttribute("role", "dialog");
+    view.setAttribute("aria-label", "Your receipt");
+    view.innerHTML = `<div class="atm-reading-stack"></div>`;
+    const stack = view.firstElementChild;
+    stack.append(paper);
+    stack.insertAdjacentHTML("beforeend", `<div class="atm-reading-actions">
+      <button type="button" class="atm-reading-key is-primary" data-receipt-done>Done</button>
+    </div>`);
+    host.append(view);
+    const to = paper.getBoundingClientRect();
+    if (!from || reducedMotion() || !paper.animate) return;
+    paper.animate([
+      { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`, transformOrigin: "0 0" },
+      { transform: "none", transformOrigin: "0 0" },
+    ], { duration: 480, easing: "cubic-bezier(.2, .8, .25, 1)" });
+  };
+  const openFolder = () => {
+    const list = readSavedReceipts();
+    const view = document.createElement("div");
+    view.className = "atm-receipt-reading atm-folder-view";
+    view.setAttribute("role", "dialog");
+    view.setAttribute("aria-label", "Receipt folder");
+    view.innerHTML = `<div class="atm-folder-sheet">
+      <header><b>Receipt folder</b><span>${list.length ? `${list.length} saved` : "Nothing saved yet"}</span><button type="button" class="atm-reading-key" data-receipt-done>Close</button></header>
+      ${list.length ? `<div class="atm-folder-grid">${list.map((item) => `<button type="button" class="atm-folder-item" data-receipt-open="${esc(item.ref)}">
+          <span class="atm-folder-thumb">${item.html}</span>
+          <b>${esc(item.title || "Receipt")}</b><small>${esc(item.date || "")}</small>
+        </button>`).join("")}</div>`
+        : `<p class="atm-folder-empty">Print a receipt at the kiosk and choose <b>Save to folder</b> to keep it here.</p>`}
+    </div>`;
+    host.append(view);
+  };
+  if (!host.dataset.receiptBound) host.dataset.receiptBound = "1", host.addEventListener("click", (event) => {
+    const reading = event.target.closest(".atm-receipt-reading");
+    if (reading) {
+      if (event.target.closest("[data-receipt-save]")) {
+        const paper = reading.querySelector(".rcpt-paper");
+        const list = readSavedReceipts().filter((item) => item.ref !== paper.dataset.ref);
+        list.unshift({ ref: paper.dataset.ref, title: paper.dataset.title, date: paper.dataset.date, html: paper.outerHTML, savedAt: new Date().toISOString() });
+        writeSavedReceipts(list);
+        refreshFolder();
+        closeOverlay(reading, { into: folderButton() });
+        toast("Receipt saved to your folder.");
+        return;
+      }
+      if (event.target.closest("[data-receipt-remove]")) {
+        const ref = reading.querySelector(".rcpt-paper")?.dataset.ref;
+        writeSavedReceipts(readSavedReceipts().filter((item) => item.ref !== ref));
+        refreshFolder();
+        closeOverlay(reading);
+        toast("Receipt removed from your folder.");
+        return;
+      }
+      const open = event.target.closest("[data-receipt-open]");
+      if (open) {
+        const item = readSavedReceipts().find((entry) => entry.ref === open.dataset.receiptOpen);
+        const from = open.querySelector(".rcpt-paper")?.getBoundingClientRect();
+        reading.remove();
+        if (!item) return;
+        const wrap = document.createElement("div");
+        wrap.innerHTML = item.html;
+        openReading(wrap.firstElementChild, from);
+        return;
+      }
+      // Done, or a click on the dimmed backdrop, puts it away; clicks on the paper do nothing.
+      if (event.target.closest("[data-receipt-done]") || event.target === reading) closeOverlay(reading);
+      return;
+    }
+    if (event.target.closest("[data-receipt-folder]")) {
+      openFolder();
+      return;
+    }
+    const slip = event.target.closest(".atm-receipt");
+    if (!slip || slip.dataset.taken) return;
+    // Tear it off and lift it up to read.
+    slip.dataset.taken = "1";
+    const paper = slip.querySelector(".rcpt-paper");
+    const from = paper.getBoundingClientRect();
+    slip.remove();
+    openReading(paper, from);
+  });
+  // Where the card waits when it is out: centred in the panel between the card slot and the receipt slot.
+  const parkingSpot = (held, o = fixedOrigin()) => {
+    const panel = host.querySelector(".atm-ports")?.getBoundingClientRect();
+    const card = held.getBoundingClientRect();
+    if (!panel) return null;
+    return {
+      left: panel.left + (panel.width - card.width) / 2 - o.x,
+      top: panel.top + (panel.height - card.height) / 2 - o.y,
+    };
+  };
+  // The reader hands the card back: it leaves the slit and is set down beside the reader.
+  const handOut = async () => {
+    const dock = host.querySelector(".atm-card-dock")?.getBoundingClientRect();
+    const held = takeOutCard();
+    if (!held) return;
+    const o = fixedOrigin();
+    const spot = parkingSpot(held, o);
+    if (!spot) return;
+    held.style.left = `${spot.left}px`;
+    held.style.top = `${spot.top}px`;
+    if (!dock || reducedMotion() || !held.animate) return;
+    held.style.transformOrigin = "50% 0";
+    try {
+      await held.animate([
+        { left: `${dock.left - o.x}px`, top: `${dock.top - o.y}px`, transform: "perspective(900px) rotateX(64deg)" },
+        { left: `${dock.left - o.x}px`, top: `${dock.top - o.y + 18}px`, transform: "perspective(900px) rotateX(30deg)", offset: .35 },
+        { left: `${spot.left}px`, top: `${spot.top}px`, transform: "perspective(900px) rotateX(0deg)" },
+      ], { duration: 650, easing: "cubic-bezier(.3, .7, .2, 1)" }).finished;
+    } catch {}
+    held.style.transformOrigin = "";
+  };
+  function parkCard() {
+    const held = takeOutCard();
+    if (!held) return;
+    const spot = parkingSpot(held);
+    if (!spot) return;
+    held.style.left = `${spot.left}px`;
+    held.style.top = `${spot.top}px`;
+  }
+  // Dropped on the contactless reader: settle on it, beep and open the session. A tap never
+  // takes the card, so it stays with the user, set down beside the reader off the screen.
+  const tapHeld = async (held, origin) => {
+    const terminal = host.querySelector(".av-atm");
+    const tap = host.querySelector(".atm-tap");
+    tap?.classList.remove("is-tap-target");
+    held.classList.remove("is-near-tap", "is-dragging");
+    held.classList.add("is-tapping");
+    const o = origin || fixedOrigin();
+    const open = () => {
+      terminal?.classList.add("is-active", "is-inserted", "is-contactless", "is-services");
+      terminal?.querySelector(".atm-os-step.is-services [data-service]")?.focus();
+    };
+    const parking = () => parkingSpot(held, o);
+    const settle = (spot) => {
+      held.classList.remove("is-tapping");
+      held.style.transform = "";
+      if (spot) {
+        held.style.left = `${spot.left}px`;
+        held.style.top = `${spot.top}px`;
+      }
+      held.getAnimations?.().forEach((animation) => animation.cancel());
+      tap?.classList.remove("is-read");
+    };
+    const from = held.getBoundingClientRect();
+    const ring = tap?.getBoundingClientRect();
+    if (!terminal || !tap || !ring || reducedMotion() || !held.animate) {
+      beep();
+      settle(parking());
+      open();
+      return;
+    }
+    const x = ring.left + ring.width / 2 - from.width / 2 - o.x;
+    const y = ring.top + ring.height / 2 - from.height / 2 - o.y;
+    try {
+      await held.animate([
+        { left: `${from.left - o.x}px`, top: `${from.top - o.y}px`, transform: "perspective(900px) rotateX(0deg)" },
+        { left: `${x}px`, top: `${y}px`, transform: "perspective(900px) rotateX(14deg) translateZ(-24px)" },
+      ], { duration: 260, easing: "cubic-bezier(.2, .8, .25, 1)", fill: "forwards" }).finished;
+      beep();
+      tap.classList.add("is-read");
+      await new Promise((resolve) => window.setTimeout(resolve, 380));
+      const spot = parking();
+      open();
+      if (spot) {
+        await held.animate([
+          { left: `${x}px`, top: `${y}px`, transform: "perspective(900px) rotateX(14deg) translateZ(-24px)" },
+          { left: `${spot.left}px`, top: `${spot.top}px`, transform: "perspective(900px) rotateX(0deg)" },
+        ], { duration: 560, easing: "cubic-bezier(.45, 0, .2, 1)", fill: "forwards" }).finished;
+      }
+      settle(spot);
+      return;
+    } catch {}
+    settle(parking());
+  };
+  let ejectTimer = 0;
+  const takeOutCard = () => {
+    const active = view.card?.activeTier ? { tier: view.card.activeTier, ...view.card.cards[view.card.activeTier] } : null;
+    if (!active) return null;
+    const held = document.createElement("div");
+    held.className = "atm-held-card";
+    held.setAttribute("role", "img");
+    held.setAttribute("aria-label", `Your ${MEMBER_CARD_TIERS[active.tier].name} card. Drag it onto the card slot to insert it.`);
+    held.innerHTML = memberCardMarkup(active);
+    // As wide as the reader's slit, the same width as the card in the slot.
+    const slitWidth = host.querySelector(".atm-port.is-card .atm-port-mouth > span")?.getBoundingClientRect().width;
+    if (slitWidth) held.style.width = `${slitWidth}px`;
+    host.append(held);
+    const terminal = host.querySelector(".av-atm");
+    terminal?.classList.add("card-out");
+    if (terminal?.classList.contains("is-ejecting")) {
+      // Card taken: leave the reminder and go back to welcome.
+      window.clearTimeout(ejectTimer);
+      terminal.classList.remove("is-active", "is-ejecting");
+    }
+    return held;
+  };
+  // Dropped on the reader. The held card glides under the slit and lines its top edge up with
+  // it; then the card in the reader takes over (same size, same place, so the swap is
+  // invisible), tips back to lie flat, is caught by the rollers and pulled in through the slit,
+  // which clips it exactly at the slit line.
+  const insertHeld = async (held, origin) => {
+    const terminal = host.querySelector(".av-atm");
+    const dock = host.querySelector(".atm-card-dock");
+    const slide = host.querySelector(".atm-card-slide");
+    cardPort()?.classList.remove("is-drop-target");
+    held.classList.remove("is-near-slot", "is-near-tap", "is-dragging");
+    held.classList.add("is-inserting");
+    const finish = () => {
+      held.remove();
+      terminal?.classList.remove("card-out", "is-inserting", "is-feeding", "is-contactless");
+      slide?.getAnimations().forEach((animation) => animation.cancel());
+      terminal?.classList.add("is-active", "is-inserted", "is-services");
+      terminal?.querySelector(".atm-os-step.is-services [data-service]")?.focus();
+    };
+    if (!dock || !slide || !terminal || reducedMotion() || !held.animate) return finish();
+    const o = origin || fixedOrigin();
+    const from = held.getBoundingClientRect();
+    const slot = dock.getBoundingClientRect();
+    const width = slide.offsetWidth || slot.width;
+    const target = { left: slot.left + (slot.width - width) / 2 - o.x, top: slot.top - o.y };
+    try {
+      // 1. Glide under the slit, squaring up, and settle with the top edge on the slit line.
+      await held.animate([
+        { left: `${from.left - o.x}px`, top: `${from.top - o.y}px`, width: `${from.width}px`, transform: getComputedStyle(held).transform === "none" ? "none" : getComputedStyle(held).transform },
+        { left: `${target.left}px`, top: `${target.top + 10}px`, width: `${width}px`, transform: "none", offset: .78 },
+        { left: `${target.left}px`, top: `${target.top}px`, width: `${width}px`, transform: "none" },
+      ], { duration: 460, easing: "cubic-bezier(.22, .8, .3, 1)", fill: "forwards" }).finished;
+      // 2. Swap to the reader's own card, hanging flat from the slit.
+      terminal.classList.add("is-feeding");
+      held.remove();
+      terminal.classList.remove("card-out");
+      // 3. Tip back to lie flat, a short catch by the rollers, then pulled all the way in.
+      await slide.animate([
+        { transform: "rotateX(0deg) translateY(0%)", easing: "cubic-bezier(.4, 0, .2, 1)" },
+        { transform: "rotateX(64deg) translateY(0%)", offset: .3, easing: "cubic-bezier(.3, 0, .3, 1)" },
+        { transform: "rotateX(64deg) translateY(-14%)", offset: .42 },
+        { transform: "rotateX(64deg) translateY(-14%)", offset: .52, easing: "cubic-bezier(.55, 0, .75, .3)" },
+        { transform: "rotateX(64deg) translateY(-115%)" },
+      ], { duration: 1250, fill: "forwards" }).finished;
+    } catch {}
+    finish();
+  };
+  host.onpointerdown = (event) => {
+    if (event.button !== 0) return;
+    const terminal = host.querySelector(".av-atm");
+    const held = event.target.closest(".atm-held-card");
+    const dock = !held && event.target.closest(".atm-card-dock");
+    if (!terminal || (!held && !dock)) return;
+    if (dock && (terminal.classList.contains("is-active") || terminal.classList.contains("is-inserting"))) return;
+    event.preventDefault();
+    drag = { mode: held ? "held" : "pull", held, x: event.clientX, y: event.clientY, moved: false, pointerId: event.pointerId };
+    if (held) {
+      const rect = held.getBoundingClientRect();
+      drag.offX = event.clientX - rect.left;
+      drag.offY = event.clientY - rect.top;
+      held.classList.add("is-dragging");
+    }
+    host.setPointerCapture?.(event.pointerId);
+  };
+  host.onpointermove = (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 4) drag.moved = true;
+    if (drag.mode === "held") {
+      placeHeld(drag.held, event.clientX, event.clientY);
+      return;
+    }
+    const slide = host.querySelector(".atm-card-slide");
+    if (!slide) return;
+    const pull = Math.max(0, Math.min(1, (event.clientY - drag.y) / 80));
+    slide.style.transition = "none";
+    slide.style.transform = `rotateX(64deg) translateY(${-75 + pull * 55}%)`;
+    if (pull < 1) return;
+    slide.style.transition = "";
+    slide.style.transform = "";
+    const held = takeOutCard();
+    if (!held) return;
+    drag.mode = "held";
+    drag.held = held;
+    drag.offX = held.offsetWidth / 2;
+    drag.offY = held.offsetHeight * .2;
+    held.classList.add("is-dragging");
+    placeHeld(held, event.clientX, event.clientY);
+  };
+  host.onpointerup = host.onpointercancel = (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const finished = drag;
+    drag = null;
+    if (finished.moved) {
+      suppressClick = true;
+      window.setTimeout(() => { suppressClick = false; }, 0);
+    }
+    if (finished.mode === "pull") {
+      const slide = host.querySelector(".atm-card-slide");
+      if (slide) { slide.style.transition = ""; slide.style.transform = ""; }
+      return;
+    }
+    finished.held.classList.remove("is-dragging");
+    if (event.type === "pointerup" && overPort(event.clientX, event.clientY)) insertHeld(finished.held, finished.origin);
+    else if (event.type === "pointerup" && overTap(event.clientX, event.clientY)) tapHeld(finished.held, finished.origin);
+    else {
+      cardPort()?.classList.remove("is-drop-target");
+      host.querySelector(".atm-tap")?.classList.remove("is-tap-target");
+    }
+  };
+
+  const ejectCard = () => {
+    const terminal = host.querySelector(".av-atm");
+    if (!terminal || terminal.classList.contains("is-processing") || terminal.classList.contains("is-inserting")) return;
+    if (terminal.classList.contains("is-contactless")) {
+      terminal.classList.remove("is-active", "is-inserted", "is-contactless", "is-confirming", "is-services", "is-cards-view");
+      toast("Session ended.");
+      return;
+    }
+    if (terminal.classList.contains("card-out")) {
+      toast("Your card is already out.");
+      return;
+    }
+    if (terminal.classList.contains("is-inserted")) {
+      // End the session: the card comes back out of the slit and the screen asks the
+      // user to take it, then returns to welcome once it is taken or after a few seconds.
+      terminal.classList.remove("is-inserted", "is-confirming", "is-services", "is-cards-view");
+      terminal.classList.add("is-active", "is-ejecting", "is-dispensing");
+      window.clearTimeout(ejectTimer);
+      // Once it has slid out of the slit, the card is handed back on its own.
+      ejectTimer = window.setTimeout(() => {
+        terminal.classList.remove("is-dispensing");
+        handOut();
+      }, 1600);
+      return;
+    }
+    if (terminal.classList.contains("is-active")) {
+      terminal.classList.remove("is-active", "is-services", "is-cards-view", "is-confirming");
+    }
+    // Card resting in the slot: hand it back.
+    handOut();
+    return;
+  };
   host.onclick = async (event) => {
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    const wheelStep = event.target.closest("[data-wheel-step]");
+    if (wheelStep) {
+      stepWheel(Number(wheelStep.dataset.wheelStep));
+      return;
+    }
+    const sideCard = event.target.closest('[data-wheel-index][aria-hidden="true"]');
+    if (sideCard) {
+      setWheel(Number(sideCard.dataset.wheelIndex));
+      return;
+    }
+    const buy = event.target.closest("[data-card-buy]");
+    if (buy) {
+      if (buy.disabled || !cloud?.card) return;
+      const tier = buy.dataset.cardBuy;
+      const name = MEMBER_CARD_TIERS[tier]?.name || "Member";
+      const price = Number(buy.dataset.price).toLocaleString("en-US");
+      // First press asks to confirm; the second spends the points.
+      if (!buy.classList.contains("is-confirming")) {
+        buy.classList.add("is-confirming");
+        buy.textContent = `Confirm · ${price} pts`;
+        window.setTimeout(() => {
+          if (!buy.isConnected || buy.disabled) return;
+          buy.classList.remove("is-confirming");
+          buy.textContent = `Buy for ${price} pts`;
+        }, 4000);
+        return;
+      }
+      buy.disabled = true;
+      buy.textContent = "Issuing card…";
+      try {
+        view.card = await cloud.card(authUser, tier, { buy: true });
+        const points = await cloud.points?.(authUser).catch(() => null);
+        if (points) {
+          view.balance = points.points ?? view.balance;
+          view.events = points.events || view.events;
+        }
+        paint({ keepSession: true });
+        toast(`Your ${name} card is ready. ${price} points were spent.`);
+      } catch (error) {
+        if (error.payload?.available) view.card = error.payload;
+        buy.disabled = false;
+        buy.classList.remove("is-confirming");
+        buy.textContent = `Buy for ${price} pts`;
+        toast(error.message || "The card could not be bought.");
+      }
+      return;
+    }
+    const claim = event.target.closest("[data-card-claim]");
+    if (claim) {
+      if (claim.disabled || !cloud?.card) return;
+      claim.disabled = true;
+      const original = claim.textContent;
+      claim.textContent = "Issuing card…";
+      try {
+        view.card = await cloud.card(authUser, claim.dataset.cardClaim);
+        const name = MEMBER_CARD_TIERS[view.card.activeTier]?.name || "Member";
+        paint({ dispense: true });
+        toast(`Your ${name} card is ready. Insert it to add points.`);
+      } catch (error) {
+        claim.disabled = false;
+        claim.textContent = original;
+        toast(error.message || "The card could not be issued.");
+      }
+      return;
+    }
+    if (event.target.closest("[data-card-later]")) {
+      try { sessionStorage.setItem(laterKey(view.card.eligibleTier), "1"); } catch {}
+      paint();
+      return;
+    }
+    const previewAction = event.target.closest("[data-preview-action]");
+    if (previewAction) {
+      if (!cloud?.previewAction) return;
+      previewAction.disabled = true;
+      try {
+        const result = await cloud.previewAction(previewAction.dataset.previewAction);
+        view.balance = result.points?.points ?? view.balance;
+        view.events = result.points?.events || view.events;
+        view.subscription = result.points?.subscription || null;
+        view.card = result.card || view.card;
+        if (previewAction.dataset.previewAction === "reset") {
+          try { ["classic", "platinum", "black"].forEach(tier => sessionStorage.removeItem(laterKey(tier))); } catch {}
+        }
+        paint();
+        host.querySelector(".atm-preview")?.setAttribute("open", "");
+      } catch (error) {
+        previewAction.disabled = false;
+        toast(error.message || "Preview action failed.");
+      }
+      return;
+    }
+    if (event.target.closest("[data-atm-eject]")) {
+      ejectCard();
+      return;
+    }
+    if (event.target.closest("[data-atm-services]")) {
+      const terminal = host.querySelector(".av-atm");
+      terminal?.classList.add("is-active", "is-services");
+      terminal?.querySelector(".atm-os-step.is-services [data-service]")?.focus();
+      return;
+    }
+    const service = event.target.closest("[data-service]");
+    if (service) {
+      const terminal = host.querySelector(".av-atm");
+      const choice = service.dataset.service;
+      if (choice === "cards") {
+        terminal?.classList.add("is-cards-view");
+        return;
+      }
+      if (choice === "history") { location.assign("/points/"); return; }
+      if (choice === "membership") {
+        if (!view.subscription || view.subscription.source === "promo" || !cloud?.billing) {
+          location.assign("/membership/");
+          return;
+        }
+        try {
+          const result = await cloud.billing(authUser, { action: "portal" });
+          if (!result?.url) throw new Error("Membership management is unavailable.");
+          location.assign(result.url);
+        } catch (error) {
+          toast(error.message || "Membership management is unavailable.");
+        }
+        return;
+      }
+      if (terminal?.classList.contains("is-inserted")) {
+        terminal.classList.remove("is-services", "is-cards-view");
+        terminal.querySelector('[data-select-pack][aria-pressed="true"]')?.focus();
+        return;
+      }
+      terminal?.classList.remove("is-active", "is-services", "is-cards-view");
+      window.setTimeout(() => cardPort()?.click(), 260);
+      return;
+    }
+    const open = event.target.closest("[data-atm-open]");
+    if (open) {
+      const terminal = host.querySelector(".av-atm");
+      if (!terminal || terminal.classList.contains("is-active") || terminal.classList.contains("is-inserting")) return;
+      if (terminal.classList.contains("card-out")) {
+        // Pressing the reader while the card is out feeds it in, same as dropping it there.
+        const held = host.querySelector(".atm-held-card");
+        if (held && open.closest(".atm-port.is-card")) insertHeld(held);
+        else toast("Drag your card onto the card slot, or tap it on the reader.");
+        return;
+      }
+      if (terminal.classList.contains("needs-card") || terminal.classList.contains("is-claiming")) {
+        toast(terminal.classList.contains("needs-card") ? "Claim your member card on the screen first." : "Claim your new card or choose Not now first.");
+        return;
+      }
+      const activate = () => {
+        terminal.classList.remove("is-inserting");
+        terminal.classList.add("is-active", "is-inserted", "is-services");
+        terminal.querySelector(".atm-os-step.is-services [data-service]")?.focus();
+      };
+      if (terminal.classList.contains("has-card") && !reducedMotion()) {
+        terminal.classList.add("is-inserting");
+        window.setTimeout(activate, 700);
+      } else {
+        activate();
+      }
+      return;
+    }
+    const close = event.target.closest("[data-atm-close]");
+    if (close) {
+      const terminal = host.querySelector(".av-atm");
+      // During a card session this key is Eject card.
+      if (terminal?.classList.contains("is-inserted")) {
+        ejectCard();
+        return;
+      }
+      terminal?.classList.remove("is-active", "is-confirming", "is-processing", "is-services", "is-cards-view");
+      terminal?.querySelector("[data-atm-open]")?.focus();
+      return;
+    }
+    const receipt = event.target.closest("[data-atm-receipt]");
+    if (receipt) {
+      printReceipt();
+      return;
+    }
+    const step = event.target.closest("[data-atm-step]");
+    if (step) {
+      const terminal = host.querySelector(".av-atm");
+      const options = [...host.querySelectorAll("[data-select-pack]")];
+      if (!options.length) return;
+      terminal?.classList.add("is-active");
+      const current = Math.max(0, options.findIndex(option => option.getAttribute("aria-pressed") === "true"));
+      const next = (current + Number(step.dataset.atmStep) + options.length) % options.length;
+      options[next].click();
+      return;
+    }
     const key = event.target.closest("[data-atm-key]");
     if (key) {
+      host.querySelector(".av-atm")?.classList.add("is-active");
       host.querySelectorAll("[data-select-pack]")[Number(key.dataset.atmKey)]?.click();
       return;
     }
@@ -11355,8 +12417,28 @@ async function renderRechargePage() {
       if (option.dataset.portal === "true") delete action.dataset.buyPoints;
       else action.dataset.buyPoints = option.dataset.selectPack;
       action.textContent = option.dataset.actionLabel;
-      host.querySelector("[data-atm-terms]").textContent = option.dataset.recurring === "true"
-        ? "Renews monthly. Cancel anytime." : "Single payment · Stripe";
+      host.querySelector("[data-atm-terms]").textContent = option.dataset.portal === "true"
+        ? "Opens membership settings"
+        : option.dataset.recurring === "true" ? "Renews monthly. Cancel anytime." : "Single payment · Stripe";
+      host.querySelector("[data-confirm-points]").textContent = option.dataset.pointsLabel;
+      host.querySelector("[data-confirm-price]").textContent = option.dataset.priceLabel;
+      host.querySelector(".av-atm")?.classList.add("is-confirming");
+      action.focus();
+      return;
+    }
+    if (event.target.closest("[data-atm-back]")) {
+      const terminal = host.querySelector(".av-atm");
+      if (terminal?.classList.contains("is-cards-view")) {
+        terminal.classList.remove("is-cards-view");
+        return;
+      }
+      if (terminal?.classList.contains("is-inserted") && !terminal.classList.contains("is-confirming")) {
+        terminal.classList.add("is-services");
+        terminal.querySelector(".atm-os-step.is-services [data-service]")?.focus();
+        return;
+      }
+      terminal?.classList.remove("is-confirming");
+      terminal?.querySelector('[data-select-pack][aria-pressed="true"]')?.focus();
       return;
     }
     const manageButton = event.target.closest("[data-manage-subscription]");
@@ -11366,6 +12448,7 @@ async function renderRechargePage() {
       manageButton.dataset.pending = "1";
       manageButton.disabled = true;
       manageButton.textContent = "Opening membership…";
+      host.querySelector(".av-atm")?.classList.add("is-processing");
       try {
         const result = await cloud.billing(authUser, { action: "portal" });
         if (!result?.url) throw new Error("Membership management is unavailable.");
@@ -11374,6 +12457,7 @@ async function renderRechargePage() {
         delete manageButton.dataset.pending;
         manageButton.disabled = false;
         manageButton.textContent = original;
+        host.querySelector(".av-atm")?.classList.remove("is-processing");
         toast(error.message || "Membership management is unavailable.");
       }
       return;
@@ -11388,6 +12472,7 @@ async function renderRechargePage() {
     button.dataset.pending = "1";
     button.disabled = true;
     button.textContent = "Opening secure checkout…";
+    host.querySelector(".av-atm")?.classList.add("is-processing");
     try {
       const result = await cloud.billing(authUser, {
         packId: button.dataset.buyPoints,
@@ -11399,36 +12484,36 @@ async function renderRechargePage() {
       button.disabled = false;
       delete button.dataset.pending;
       button.innerHTML = original;
+      host.querySelector(".av-atm")?.classList.remove("is-processing");
       toast(error.message || "Secure checkout could not be started.");
     }
   };
-  host.innerHTML = rechargePageMarkup();
+  paint();
   if (!cloud?.enabled || !cloud.billing) {
-    host.innerHTML = rechargePageMarkup({
-      billing: { configured: false, packs: [] },
-      billingError: "Points checkout requires the connected cloud account.",
-    });
+    view.billing = { configured: false, packs: [] };
+    view.billingError = "Points checkout requires the connected cloud account.";
+    paint();
     return;
   }
-  try {
-    const [pointsResult, billingResult] = await Promise.allSettled([
-      cloud.points ? cloud.points(authUser) : Promise.resolve(null),
-      cloud.billing(authUser),
-    ]);
-    if (billingResult.status !== "fulfilled") throw billingResult.reason;
-    host.innerHTML = rechargePageMarkup({
-      billing: billingResult.value,
-      balance: pointsResult.status === "fulfilled" ? pointsResult.value?.points : null,
-      checkoutStatus,
-      subscription: pointsResult.status === "fulfilled" ? pointsResult.value?.subscription || null : null,
-    });
-  } catch (error) {
-    host.innerHTML = rechargePageMarkup({
-      billing: { configured: false, packs: [] },
-      billingError: error?.message || "Points checkout is temporarily unavailable.",
-      checkoutStatus,
-    });
+  const [pointsResult, billingResult, cardResult] = await Promise.allSettled([
+    cloud.points ? cloud.points(authUser) : Promise.resolve(null),
+    cloud.billing(authUser),
+    cloud.card ? cloud.card(authUser) : Promise.resolve(null),
+  ]);
+  if (pointsResult.status === "fulfilled") {
+    view.balance = pointsResult.value?.points ?? null;
+    view.events = pointsResult.value?.events || [];
+    view.subscription = pointsResult.value?.subscription || null;
   }
+  // Without a card service (an older backend), the kiosk works as it did before cards.
+  view.card = cardResult.status === "fulfilled" && cardResult.value?.available ? cardResult.value : null;
+  if (billingResult.status === "fulfilled") {
+    view.billing = billingResult.value;
+  } else {
+    view.billing = { configured: false, packs: [] };
+    view.billingError = billingResult.reason?.message || "Points checkout is temporarily unavailable.";
+  }
+  paint();
 }
 
 const GOOGLE_CALENDAR_CLIENT_KEY = "cu-google-calendar-client-id";

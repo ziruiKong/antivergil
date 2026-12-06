@@ -78,7 +78,7 @@
     const startYear = validYear(profile?.startYear)
       ? Number(profile.startYear)
       : (validDate(membershipStartedAt)?.getFullYear() || null);
-    field('card-since').textContent = startYear ? String(startYear) : '—';
+    field('card-since').textContent = startYear ? String(startYear).slice(-2) : '—';
   }
   async function personalize() {
     const user = read('cu-auth-user');

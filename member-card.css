@@ -1,0 +1,457 @@
+/* Antivergil member cards: one engraved card in three finishes.
+   classic  — sage green (the free card every account claims)
+   platinum — brushed silver (own balance has reached 1,000 points)
+   black    — black and silver (while a membership is active)
+   The finish lives in custom properties on the card container, so the membership page's
+   3D card (.card-model) and the kiosk's flat card (.av-card) share the same palettes. */
+
+.card-model,
+.av-card {
+  --card-bg: linear-gradient(125deg, #93b99d 0%, #6a9a78 38%, #4d7f5d 66%, #7aa686 100%);
+  --card-grain: repeating-radial-gradient(ellipse at 25% 40%, #ffffff12 0 1px, transparent 2px 6px);
+  --card-ink: #f2f7f1;
+  --card-hi: #ffffff;
+  --card-lo: #3a6848;
+  --card-deep: #1e3d29;
+  --card-frame: #e7f2e6;
+  --card-rim: #c9dfcc;
+  --card-cameo-a: #e9f2e7;
+  --card-cameo-b: #4f7d5d;
+  --card-ribbon: #234431;
+  --card-ribbon-ink: #f1f8f0;
+  --card-reverse: #557f62;
+  --card-stripe: linear-gradient(105deg, #1b2a20, #2c3d31, #18261d);
+  --card-edge: linear-gradient(#cfe1d1, #4d6f57 32%, #5f8569 78%, #b9d2bd);
+}
+
+.card-model.is-platinum,
+.av-card.is-platinum {
+  --card-bg: linear-gradient(125deg, #f6f7f8 0%, #d3d6da 34%, #aeb2b8 62%, #e6e8eb 100%);
+  --card-grain: repeating-linear-gradient(90deg, #ffffff22 0 1px, transparent 1px 3px);
+  --card-ink: #4a4f57;
+  --card-hi: #2e3238;
+  --card-lo: #ffffff;
+  --card-deep: #ffffffaa;
+  --card-shadow: #0000;
+  --card-frame: #6f747c;
+  --card-rim: #f4f5f7;
+  --card-cameo-a: #f3f4f6;
+  --card-cameo-b: #8a8f97;
+  --card-ribbon: #3d4148;
+  --card-ribbon-ink: #f2f3f5;
+  --card-reverse: #b9bdc3;
+  --card-stripe: linear-gradient(105deg, #2c2e32, #45484e, #26282b);
+  --card-edge: linear-gradient(#f2f3f5, #8a8f96 32%, #a2a6ad 78%, #e9ebee);
+}
+
+.card-model.is-black,
+.av-card.is-black {
+  --card-bg: linear-gradient(125deg, #2c2d30 0%, #111214 46%, #08090a 70%, #26272a 100%);
+  --card-grain: repeating-radial-gradient(ellipse at 25% 40%, #ffffff08 0 1px, transparent 2px 6px);
+  --card-ink: #dfe2e6;
+  --card-hi: #ffffff;
+  --card-lo: #6e737b;
+  --card-deep: #000000;
+  --card-frame: #b9bec5;
+  --card-rim: #8d929a;
+  --card-cameo-a: #d6d9dd;
+  --card-cameo-b: #3a3d42;
+  --card-ribbon: #000000;
+  --card-ribbon-ink: #e9ecef;
+  --card-reverse: #1c1d20;
+  --card-stripe: linear-gradient(105deg, #3e3f43, #55575c, #333438);
+  --card-edge: linear-gradient(#a8adb4, #2e3034 32%, #45484d 78%, #9a9fa6);
+}
+
+/* ---------- Membership page: recolour the existing 3D card ---------- */
+
+.card-model .express {
+  background: var(--card-grain), var(--card-bg);
+  color: var(--card-ink);
+}
+
+.card-model .card-face.express {
+  box-shadow: inset 0 0 0 1px var(--card-rim);
+}
+
+.card-model .express::before {
+  background: var(--card-frame);
+  -webkit-mask: url("assets/express-frame.svg") center / 100% 100% no-repeat;
+  mask: url("assets/express-frame.svg") center / 100% 100% no-repeat;
+}
+
+.card-model .express b,
+.card-model .express .engraving i,
+.card-model .express footer {
+  color: var(--card-ink);
+  text-shadow: 0 -1px var(--card-hi), 0 1px var(--card-lo), 0 2px var(--card-deep), 1px 3px 2px var(--card-shadow, #0007);
+}
+
+.card-model .express .cameo {
+  background: repeating-linear-gradient(132deg, var(--card-cameo-a) 0 1.4px, var(--card-cameo-b) 1.6px 2.4px);
+  border-color: var(--card-frame);
+  box-shadow: 0 0 0 2px var(--card-deep), 0 0 0 3px var(--card-rim), 1px 3px 4px #0006;
+}
+
+.card-model .express .cameo span { color: var(--card-deep); }
+
+.card-model .tenure svg path { fill: var(--card-ribbon); stroke: var(--card-frame); }
+.card-model .tenure svg text { fill: var(--card-ribbon-ink); }
+
+.card-model .card-face.card-reverse {
+  background: var(--card-grain), var(--card-reverse);
+  color: var(--card-ink);
+  box-shadow: inset 0 0 0 1px var(--card-rim);
+}
+
+.card-model .magstripe { background: var(--card-stripe); }
+.card-model .edge-wall { background: var(--card-edge); }
+.card-model .card-ply { background: var(--card-deep); border-color: var(--card-lo); }
+
+/* ---------- Kiosk card: a flat, self-contained version of the same face ---------- */
+
+.av-card {
+  position: relative;
+  container-type: inline-size;
+  display: block;
+  width: 100%;
+  aspect-ratio: 85.6 / 53.98;
+  color: var(--card-ink);
+  font-family: Georgia, "Times New Roman", serif;
+  text-align: left;
+}
+
+.av-card-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  padding: 6.5cqw 8cqw 5.5cqw;
+  overflow: hidden;
+  border-radius: 5cqw / 7.9cqw;
+  background: var(--card-grain), var(--card-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--card-rim),
+    inset 0 1px 1px #ffffff55,
+    0 1.4cqw 3.6cqw -1cqw #000a;
+}
+
+/* Engraved frame from the membership card, tinted to the finish */
+.av-card-face::before {
+  content: "";
+  position: absolute;
+  inset: 1.1%;
+  pointer-events: none;
+  background: var(--card-frame);
+  -webkit-mask: url("assets/express-frame.svg") center / 100% 100% no-repeat;
+  mask: url("assets/express-frame.svg") center / 100% 100% no-repeat;
+  opacity: .9;
+}
+
+/* Soft sheen across the upper left */
+.av-card-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(118deg, #ffffff30 0%, #ffffff0a 30%, transparent 46%);
+}
+
+.av-card-title,
+.av-card-engraving i,
+.av-card-number,
+.av-card-footer {
+  position: relative;
+  z-index: 1;
+  color: var(--card-ink);
+  text-shadow: 0 -1px var(--card-hi), 0 1px var(--card-lo), 0 .4cqw var(--card-deep), .2cqw .6cqw .4cqw var(--card-shadow, #0007);
+}
+
+.av-card-title {
+  display: block;
+  margin: 0;
+  font: 700 5.6cqw/1 Georgia, serif;
+  letter-spacing: .08em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.av-card-title sup {
+  margin-left: .12em;
+  font: 500 .38em/1 Arial, sans-serif;
+  letter-spacing: 0;
+  vertical-align: super;
+}
+
+.av-card-engraving {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 24% 1fr;
+  align-items: center;
+  justify-items: center;
+  min-height: 0;
+}
+
+.av-card-engraving i {
+  font: 400 5cqw/1 "DM Mono", ui-monospace, monospace;
+  font-style: normal;
+  letter-spacing: .08em;
+}
+
+.av-card-cameo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: .7cqw double var(--card-frame);
+  border-radius: 50%;
+  background: repeating-linear-gradient(132deg, var(--card-cameo-a) 0 1.4px, var(--card-cameo-b) 1.6px 2.4px);
+  box-shadow: 0 0 0 .45cqw var(--card-deep), 0 0 0 .7cqw var(--card-rim), .2cqw .7cqw .9cqw #0007;
+}
+
+.av-card-cameo img {
+  width: 94%;
+  height: 94%;
+  border-radius: 50%;
+  object-fit: contain;
+  transform: translateY(4%) scale(-1.25, 1.25);
+}
+
+.av-card-cameo span {
+  color: var(--card-deep);
+  font: 600 8cqw/1 Georgia, serif;
+}
+
+.av-card-number {
+  display: block;
+  margin: 1.6cqw 0 .8cqw;
+  font: 500 4.4cqw/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .12em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.av-card-footer {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 3cqw;
+  font: 500 2.9cqw/1.15 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.av-card-footer span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av-card-footer small {
+  display: block;
+  margin-bottom: .5cqw;
+  font-size: .72em;
+  opacity: .82;
+}
+
+.av-card-tier {
+  flex: none;
+  padding: .9cqw 2.4cqw;
+  border-block: 1px solid var(--card-frame);
+  border-radius: 45% 12% / 35%;
+  background: var(--card-ribbon);
+  color: var(--card-ribbon-ink);
+  font-size: 2.6cqw;
+  letter-spacing: .16em;
+  text-shadow: none;
+}
+
+/* A card that is shown but not yet earned */
+.av-card.is-locked .av-card-face {
+  filter: grayscale(.85) brightness(.55);
+}
+
+.av-card.is-locked::after {
+  content: attr(data-lock);
+  position: absolute;
+  inset: auto 0 42% 0;
+  z-index: 2;
+  color: #fff;
+  font: 600 4.2cqw/1 var(--font, Arial, sans-serif);
+  letter-spacing: .16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* ---------- Kiosk card v2: number beside the portrait, Member Since ribbon ---------- */
+
+.av-card-face {
+  grid-template-rows: auto 1fr auto;
+}
+
+.av-card-number { display: none; }
+
+.av-card-engraving i {
+  font-size: 5.6cqw;
+  letter-spacing: .1em;
+}
+
+.av-card-footer {
+  align-items: end;
+  text-transform: none;
+}
+
+.av-card-name {
+  font: 500 3.1cqw/1.1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.av-card-tenure {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: 24%;
+  overflow: visible !important;
+  text-shadow: none;
+}
+
+.av-card-tenure svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.av-card-tenure .av-card-ribbon {
+  fill: var(--card-ribbon);
+  stroke: var(--card-frame);
+  stroke-width: 1.3;
+}
+
+.av-card-tenure text { fill: var(--card-ribbon-ink); }
+
+.av-card-tenure em {
+  margin-top: -.2cqw;
+  color: var(--card-ink);
+  font: 500 3.8cqw/1 "DM Mono", ui-monospace, monospace;
+  font-style: normal;
+  text-shadow: 0 -1px var(--card-hi), 0 1px var(--card-lo), 0 .4cqw var(--card-deep), .2cqw .6cqw .4cqw var(--card-shadow, #0007);
+}
+
+/* Member Since sits where it does on the membership card: floating at the right,
+   above the name line (right 8%, bottom 18%, 24% wide). */
+.av-card-tenure {
+  position: absolute;
+  right: 8%;
+  bottom: 18%;
+  z-index: 1;
+  width: 24%;
+  gap: 0;
+}
+
+.av-card-tenure em {
+  margin-top: 0;
+  font-size: 4cqw;
+}
+
+.av-card-name {
+  max-width: 64%;
+}
+
+/* ---------- Locked card: frosted glass, padlock medallion, unlock progress ---------- */
+
+.av-card.is-locked::after { content: none; }
+.av-card.is-locked .av-card-face { filter: saturate(.45) brightness(.82); }
+
+.av-card-lock {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.4cqw;
+  overflow: hidden;
+  border-radius: 5cqw / 7.9cqw;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 7px),
+    radial-gradient(ellipse at 50% 45%, rgba(10, 14, 20, .25), rgba(10, 14, 20, .62));
+  -webkit-backdrop-filter: blur(2.5px);
+  backdrop-filter: blur(2.5px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+  color: #eef2f6;
+  font-family: var(--font, "Segoe UI", Arial, sans-serif);
+  text-align: center;
+}
+
+/* A thin glass sheen across the lock */
+.av-card-lock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .03) 34%, transparent 48%);
+  pointer-events: none;
+}
+
+.av-lock-medal {
+  display: grid;
+  place-items: center;
+  width: 21cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #3a4350, #161b22 70%);
+  box-shadow:
+    0 0 0 .45cqw rgba(255, 255, 255, .18),
+    0 0 0 .9cqw rgba(0, 0, 0, .35),
+    0 1.2cqw 2.6cqw rgba(0, 0, 0, .55),
+    inset 0 .4cqw .6cqw rgba(255, 255, 255, .12);
+}
+
+.av-lock-medal svg {
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.av-lock-glyph {
+  stroke: #e9eef3;
+  stroke-width: 2.4;
+}
+
+.av-lock-glyph rect { fill: rgba(233, 238, 243, .1); }
+.av-lock-glyph circle { fill: #e9eef3; stroke: none; }
+
+.av-lock-track { stroke: rgba(255, 255, 255, .14); stroke-width: 3; }
+
+.av-lock-progress {
+  stroke: #9fd4ff;
+  stroke-width: 3;
+  transform: rotate(-90deg);
+  transform-origin: 30px 30px;
+  filter: drop-shadow(0 0 2px rgba(130, 200, 255, .8));
+}
+
+.av-card-lock b {
+  font-size: 3.6cqw;
+  font-weight: 600;
+  letter-spacing: .32em;
+  text-indent: .32em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+
+.av-card-lock small {
+  padding: .5cqw 2.2cqw;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .28);
+  color: rgba(230, 237, 244, .88);
+  font-size: 2.9cqw;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}

@@ -176,6 +176,66 @@ function cleanDisplayName(value) {
   return name;
 }
 
+const CARD_TIERS = ["classic", "platinum", "black"];
+const PLATINUM_PEAK_POINTS = 1000;
+// Cards above Classic can also be bought outright with points; a bought card is kept for good.
+const CARD_PRICES = { platinum: 1500, black: 5000 };
+
+function newCardNumber() {
+  // 8 digits in two groups, engraved either side of the portrait. Display only:
+  // these numbers never take part in payments.
+  const digits = Array.from(randomBytes(8), (byte) => String(byte % 10)).join("");
+  return `9${digits.slice(1, 4)} ${digits.slice(4, 8)}`;
+}
+
+async function memberCardState(sql, id) {
+  await sql`SELECT expire_membership_points(${id})`;
+  const [balance] = await sql`SELECT permanent_points AS "permanentPoints",
+      membership_points AS "membershipPoints"
+    FROM membership_point_balances(${id})`;
+  const permanentPoints = Number(balance?.permanentPoints) || 0;
+  const [person] = await sql`UPDATE campus_people
+    SET peak_permanent_points = GREATEST(peak_permanent_points, ${permanentPoints})
+    WHERE subject = ${id}
+    RETURNING peak_permanent_points AS "peakPermanentPoints"`;
+  const [membership] = await sql`SELECT EXISTS (
+      SELECT 1 FROM ai_point_subscriptions
+      WHERE subject = ${id}
+        AND status IN ('active', 'trialing', 'past_due')
+        AND current_period_end > now()
+    ) OR EXISTS (
+      SELECT 1 FROM membership_promo_grants
+      WHERE subject = ${id} AND ends_at > now()
+    ) AS member`;
+  const rows = await sql`SELECT tier, card_number AS number, claimed_at AS "claimedAt", purchased
+    FROM campus_member_cards WHERE subject = ${id}`;
+  const peakPermanentPoints = Number(person?.peakPermanentPoints) || 0;
+  return cardSummary({
+    member: Boolean(membership?.member),
+    peakPermanentPoints,
+    cards: Object.fromEntries(rows.map((row) => [row.tier, { number: row.number, claimedAt: row.claimedAt, purchased: Boolean(row.purchased) }])),
+  });
+}
+
+// Shared with the local preview server: which cards can be used, and which one to offer.
+function cardSummary({ member, peakPermanentPoints, cards }) {
+  const earned = { classic: true, platinum: peakPermanentPoints >= PLATINUM_PEAK_POINTS, black: member };
+  const available = CARD_TIERS.filter((tier) => earned[tier] || cards[tier]?.purchased);
+  const eligibleTier = available[available.length - 1];
+  const activeTier = [...available].reverse().find((tier) => cards[tier]) || null;
+  return {
+    member,
+    peakPermanentPoints,
+    platinumThreshold: PLATINUM_PEAK_POINTS,
+    prices: CARD_PRICES,
+    available,
+    eligibleTier,
+    activeTier,
+    needsClaim: !cards[eligibleTier],
+    cards,
+  };
+}
+
 export default async function schedule(request) {
   const origin = request.headers.get("origin");
   const requestOrigin = new URL(request.url).origin;
@@ -202,8 +262,9 @@ export default async function schedule(request) {
     const reviews = params.has("reviews");
     const profileRequest = params.has("profile");
     const pointsRequest = params.has("points");
+    const cardRequest = params.has("card");
     const nameRequest = params.has("name");
-    if (!social && !alerts && !reviews && !profileRequest && !pointsRequest && request.method === "POST") {
+    if (!social && !alerts && !reviews && !profileRequest && !pointsRequest && !cardRequest && request.method === "POST") {
       return send({ error: "Complete Google sign-in and email verification.", verificationRequired: true }, 401);
     }
 
@@ -303,6 +364,53 @@ export default async function schedule(request) {
         nameChangeCount: Number(result.nameChangeCount) || 0,
         chargedPoints: result.charged ? 50 : 0,
       });
+    }
+    if (cardRequest) {
+      if (request.method === "GET") return send(await memberCardState(sql, id));
+      if (request.method !== "POST") return send({ error: "Method not allowed." }, 405);
+      const body = await request.json().catch(() => ({}));
+      const tier = String(body?.tier || "");
+      if (!CARD_TIERS.includes(tier)) return send({ error: "Choose a valid card." }, 400);
+      if (body?.buy) {
+        const price = CARD_PRICES[tier];
+        if (!price) return send({ error: "This card cannot be bought." }, 400);
+        const current = await memberCardState(sql, id);
+        if (current.cards[tier]) return send({ error: "You already have this card.", ...current }, 409);
+        // Charge and issue in one statement: no charge without a card, no card without a charge.
+        const [result] = await sql`
+          WITH person AS (
+            SELECT subject, campus_usable_points(subject) AS usable
+            FROM campus_people WHERE subject = ${id} FOR UPDATE
+          ),
+          charged AS (
+            UPDATE campus_people p SET points = p.points - ${price}
+            FROM person
+            WHERE p.subject = person.subject AND person.usable >= ${price}
+              AND NOT EXISTS (SELECT 1 FROM campus_member_cards WHERE subject = ${id} AND tier = ${tier})
+            RETURNING p.subject
+          ),
+          issued AS (
+            INSERT INTO campus_member_cards (subject, tier, card_number, purchased)
+            SELECT subject, ${tier}, ${newCardNumber()}, true FROM charged
+            RETURNING tier
+          ),
+          logged AS (
+            INSERT INTO campus_point_events (subject, delta, reason)
+            SELECT ${id}, ${-price}, 'member_card_purchase' FROM issued
+            RETURNING delta
+          )
+          SELECT (SELECT count(*) FROM issued)::int AS issued`;
+        if (!result?.issued) return send({ error: `You need ${price.toLocaleString("en-US")} points to buy this card.`, ...(await memberCardState(sql, id)) }, 402);
+        return send(await memberCardState(sql, id));
+      }
+      const state = await memberCardState(sql, id);
+      if (!state.available.includes(tier)) {
+        return send({ error: "This card is not available for your account yet.", ...state }, 403);
+      }
+      await sql`INSERT INTO campus_member_cards (subject, tier, card_number)
+        VALUES (${id}, ${tier}, ${newCardNumber()})
+        ON CONFLICT (subject, tier) DO NOTHING`;
+      return send(await memberCardState(sql, id));
     }
     if (pointsRequest) {
       if (request.method !== "GET") return send({ error: "Method not allowed." }, 405);

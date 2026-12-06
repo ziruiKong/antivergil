@@ -1,9 +1,14 @@
 (function () {
   const calendarTerm = "_calendar";
   const sessionKey = "antivergil-schedule-session";
-  const endpoint = window.COLUMBIA_AUTH?.scheduleApi;
-  const billingEndpoint = window.COLUMBIA_AUTH?.billingApi
-    || (endpoint ? endpoint.replace(/\/schedule\/?$/, "/billing") : "");
+  // Local preview: a test account signed in on localhost talks to the mock API in serve.mjs
+  // instead of the real backend, which needs a verified Google or email session.
+  const previewToken = "local-preview-session-token-00000000000000000".slice(0, 43);
+  const preview = ["localhost", "127.0.0.1"].includes(location.hostname)
+    && read("cu-auth-user", null)?.provider === "local";
+  const endpoint = preview ? "/api/preview/schedule" : window.COLUMBIA_AUTH?.scheduleApi;
+  const billingEndpoint = preview ? "/api/preview/billing" : (window.COLUMBIA_AUTH?.billingApi
+    || (endpoint ? endpoint.replace(/\/schedule\/?$/, "/billing") : ""));
   let pending = Promise.resolve();
   const queueKey = (user) => `antivergil-schedule-outbox:${user.sub}`;
   const profileQueueKey = (user) => `antivergil-profile-outbox:${user.sub}`;
@@ -34,6 +39,7 @@
   }
 
   function session(user) {
+    if (preview) return previewToken;
     const value = read(sessionKey, null);
     if (!user?.sub || value?.sub !== user.sub || !value?.token) {
       const error = new Error("Sign in again to sync your schedule.");
@@ -223,6 +229,18 @@
       const url = new URL(endpoint, location.href);
       url.searchParams.set("points", "1");
       return request("GET", null, session(user), url);
+    },
+    card(user, tier, { buy = false } = {}) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("card", "1");
+      return request(tier ? "POST" : "GET", tier ? { tier, ...(buy ? { buy: true } : {}) } : null, session(user), url);
+    },
+    preview,
+    previewAction(action) {
+      if (!preview) throw new Error("Preview controls only work on localhost.");
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("preview", action);
+      return request("POST", {}, previewToken, url);
     },
     billing(user, body) {
       if (!billingEndpoint) throw new Error("Points checkout is not configured.");
