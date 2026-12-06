@@ -694,15 +694,16 @@
       for(let bay=0;bay<bays;bay+=1) {
         const mid=(bay+.5)/bays, half=.15/bays;
         if(entrance && Math.abs(mid-.5)<.07) continue;
-        parts.push(panel(mid-half,mid+half,low,low+.15,"#56616a"),
-          panel(mid-half,mid-half*.7,low,low+.15,"#8e938f"),
+        parts.push(panel(mid-half*1.25,mid+half*1.25,low-.02,low+.17,"#c9cbc6"),
+          panel(mid-half,mid+half,low,low+.15,"#4f6a5e"),
+          panel(mid-.0025,mid+.0025,low,low+.15,"#79a58c"),panel(mid-half,mid+half,low+.072,low+.078,"#79a58c"),
           panel(mid-half*1.1,mid+half*1.1,low-.012,low,"#eceeea"));
       }
     }
     if(entrance) {
-      parts.push(panel(.445,.555,.04,.86,"#46525a"));
-      for(let index=1;index<6;index+=1) parts.push(panel(.445+.11*index/6-.002,.445+.11*index/6+.002,.04,.86,"#b9bdba"));
-      for(let row=1;row<8;row+=1) parts.push(panel(.445,.555,.04+row*.1-.003,.04+row*.1+.003,"#8d9692"));
+      parts.push(panel(.445,.555,.04,.86,"#2f3a36"));
+      for(let index=1;index<6;index+=1) parts.push(panel(.445+.11*index/6-.002,.445+.11*index/6+.002,.04,.86,"#6f9c82"));
+      for(let row=1;row<8;row+=1) parts.push(panel(.445,.555,.04+row*.1-.003,.04+row*.1+.003,"#6f9c82"));
     }
     return `<g aria-hidden="true" pointer-events="none">${parts.join("")}</g>`;
   }
@@ -1194,6 +1195,68 @@
     return faces;
   }
 
+  // Sweep a rectangular section along a smooth path (local sculpture units, z up). Faces are
+  // culled by their outward normals and shaded by how much they face the light.
+  function sweptBeam(place, controls, width, thickness, palette, samples = 6) {
+    const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+    const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
+    const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const unit=(a)=>{const l=Math.hypot(...a)||1;return a.map((v)=>v/l);};
+    const path=[];
+    for(let index=0;index<controls.length-1;index+=1) {
+      const p0=controls[Math.max(0,index-1)], p1=controls[index], p2=controls[index+1], p3=controls[Math.min(controls.length-1,index+2)];
+      for(let step=0;step<samples;step+=1) {
+        const t=step/samples, t2=t*t, t3=t2*t;
+        path.push([0,1,2].map((axis)=>.5*((2*p1[axis])+(-p0[axis]+p2[axis])*t
+          +(2*p0[axis]-5*p1[axis]+4*p2[axis]-p3[axis])*t2+(-p0[axis]+3*p1[axis]-3*p2[axis]+p3[axis])*t3)));
+      }
+    }
+    path.push(controls.at(-1));
+    const rings=path.map((point,index)=>{
+      const tangent=unit(sub(path[Math.min(path.length-1,index+1)],path[Math.max(0,index-1)]));
+      let side=cross(tangent,[0,0,1]);
+      if(Math.hypot(...side)<.2) side=cross(tangent,[0,1,0]);
+      side=unit(side);
+      const normal=unit(cross(side,tangent));
+      return [[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>add(add(point,side,a*width/2),normal,b*thickness/2));
+    });
+    // Which screen winding faces the viewer: an upward square seen from above.
+    const probe=[[0,0,0],[1,0,0],[1,1,0]].map((q)=>place(...q));
+    const facing=Math.sign((probe[1][0]-probe[0][0])*(probe[2][1]-probe[0][1])-(probe[1][1]-probe[0][1])*(probe[2][0]-probe[0][0]));
+    const light=unit([-.4,-.5,.8]);
+    const faces=[];
+    const emit=(vertices,outward)=>{
+      let local=vertices;
+      if(dot(cross(sub(local[1],local[0]),sub(local[2],local[0])),outward)<0) local=[...local].reverse();
+      const normal=unit(cross(sub(local[1],local[0]),sub(local[2],local[0])));
+      const shown=local.map((q)=>place(...q));
+      for(let index=1;index<shown.length-1;index+=1) {
+        const [a,b,c]=[shown[0],shown[index],shown[index+1]];
+        const area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+        if(Math.abs(area)<.0001 || Math.sign(area)!==facing) return;
+      }
+      const lit=dot(normal,light);
+      const fill=lit>.55?palette[2]:lit>.1?palette[1]:palette[0];
+      for(let index=1;index<shown.length-1;index+=1) {
+        const tri=[shown[0],shown[index],shown[index+1]];
+        faces.push(surface(tri,`<polygon points="${pointsAttr(tri)}" fill="${fill}" stroke="${fill}" stroke-width=".18" stroke-linejoin="round"/>`));
+      }
+    };
+    for(let level=0;level<rings.length-1;level+=1) {
+      const center=rings[level].reduce((sum,q)=>add(sum,q,.25),[0,0,0]);
+      for(let edge=0;edge<4;edge+=1) {
+        const next=(edge+1)%4;
+        const quad=[rings[level][edge],rings[level][next],rings[level+1][next],rings[level+1][edge]];
+        const mid=quad.reduce((sum,q)=>add(sum,q,.25),[0,0,0]);
+        emit(quad,sub(mid,center));
+      }
+    }
+    emit(rings[0],sub(path[0],path[1]));
+    emit(rings.at(-1),sub(path.at(-1),path.at(-2)));
+    return faces;
+  }
+
   function monumentBox(place,x,y,width,depth,bottom,top,palette) {
     const ring=(z)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+a*width/2,y+b*depth/2,z]);
     return monumentMesh(place,[ring(bottom),ring(top)],palette);
@@ -1392,13 +1455,13 @@
         box(-1.2,0,.35,.6,.95,1.35);
         break;
       case "curl":
-        box(0,0,2.8,1.1,0,.12,stone);
-        for (let index = 0; index < 22; index += 1) {
-          const angle = Math.PI * (index / 21) * 1.55 - Math.PI * .27;
-          const x = -.4 + 1.25 * Math.cos(angle) + index * .02;
-          const z = 1.4 + 1.25 * Math.sin(angle);
-          box(x, (index/21 - .5) * .7, .42, .55, Math.max(.12, z - .2), Math.max(.32, z + .2), steel);
-        }
+        // A square-section black steel beam: a cut end tipped up on the left, a rising wave that
+        // rolls over at the crest, a trough near the grass, and a second cut end lifting on the right.
+        box(0,0,4.6,1.5,0,.05,["#6f8a5f","#86a172","#97b083","#55704a"]);
+        faces.push(...sweptBeam(place,[
+          [-2.05,-.28,.95],[-1.75,-.25,.42],[-1.25,-.2,.3],[-.75,-.14,.62],[-.38,-.06,1.12],
+          [-.02,.02,1.32],[.3,.08,1.12],[.42,.12,.7],[.62,.16,.34],[1.05,.2,.27],[1.55,.24,.42],[2.0,.27,.8],
+        ],.44,.5,steel));
         break;
       case "lion":
         box(0,0,2.2,1.1,0,1.1,stone);
