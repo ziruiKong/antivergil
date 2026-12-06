@@ -20,7 +20,7 @@ function persist(value) {
   choices = { necessary: true, ...value };
   if (window.AntivergilPrivacy?.save) window.AntivergilPrivacy.save(value);
   else try { localStorage.setItem(consentKey, JSON.stringify(choices)); } catch {}
-  document.querySelector('#cookies').setAttribute('aria-label', 'Privacy settings saved');
+  document.querySelector('#cookies').setAttribute('aria-label', 'Cookie settings saved');
 }
 function showConsent() {
   applyChoices(choices);
