@@ -135,6 +135,10 @@
   const DOME_BUILDINGS = /^(low (memorial )?library|st\.? paul.s chapel|saint paul.s chapel|earl hall)$/i;
   const LOW_LIBRARY_ID = 274995757;
   const ST_PAULS_CHAPEL_ID = 274995768;
+  const BUTLER_LIBRARY_ID = 274995721;
+  // NYC's 40.9 m roof height is taken from the Broadway grade; above Low's own terrace the
+  // lantern stands about 33 m.
+  const LOW_LIBRARY_HEIGHT = 33;
   // Building footprint and roof height from NYC BUILDING, BIN 1084846.
   const HAMILTON_HALL = { id: 1084846, name: 'Hamilton Hall', height: 30.1, poly: [
     [40.8065794, -73.9614450],
@@ -496,7 +500,8 @@
     }
     const radius = Math.min(low ? 17 : 13, clearance * fit);
     if (radius < 2) return [];
-    const tiers = low ? [[1,0],[1,.12],[.91,.42],[.77,.65],[.53,.85],[.29,.96],[0,1]]
+    // Low: a shallow spherical cap (saucer) springing straight off the drum.
+    const tiers = low ? [[1,0],[.93,.32],[.8,.58],[.62,.78],[.41,.92],[.2,.98],[0,1]]
       : [[1,0],[1,.24],[.91,.51],[.69,.75],[.38,.91],[0,1]];
     const segments = 24;
     const circles = tiers.map(([size, elevation]) => Array.from({ length: segments }, (_, index) => {
@@ -589,29 +594,6 @@
     ).join("")}`;
   }
 
-  function butlerRoof(project, height) {
-    const perimeter = [[-74.45,-107.55],[-13.55,-107.55],[-13.55,-151.45],[-74.45,-151.45]];
-    const inset = [[-73.2,-108.8],[-14.8,-108.8],[-14.8,-150.2],[-73.2,-150.2]];
-    const outline = (corners, elevation) => corners.map(([east,north]) => {
-      const {lat,lon} = campusOffset(east,north);
-      return [...project(lat,lon,elevation),elevation];
-    });
-    const eave = outline(perimeter,height-.75);
-    const cap = outline(inset,height);
-    const materials = ["#b2c8c4","#8faeaa","#a2bdb9","#c3d4d0"];
-    const faces = eave.map((point,index) => {
-      const next = (index+1)%eave.length;
-      const corners = [point,eave[next],cap[next],cap[index]];
-      return surface(corners, `<polygon points="${pointsAttr(corners)}" fill="${materials[index]}" stroke="#78918e" stroke-width=".48"/>`);
-    });
-    const seams = Array.from({length:17}, (_,index) => {
-      const east = -73.2 + (index+1) * (73.2-14.8)/18;
-      return `<polyline points="${pointsAttr(outline([[east,-108.8],[east,-150.2]],height))}"/>`;
-    }).join("");
-    const top = `<polygon points="${pointsAttr(cap)}" fill="#c2d3cf" stroke="#829c97" stroke-width=".55"/>
-      <g aria-hidden="true" pointer-events="none" fill="none" stroke="#849f9a" stroke-opacity=".55" stroke-width=".42">${seams}</g>`;
-    return [...faces,surface(cap,top,height)];
-  }
 
   function northwestFacade(project,a,b,height) {
     const length=geoDistanceMeters(...a,...b);
@@ -652,21 +634,96 @@
     return `<g aria-hidden="true" pointer-events="none">${detail.join("")}</g>`;
   }
 
+  // Uris tower: pale concrete. The long faces carry tall vertical fins with dark glass between
+  // them; the short end walls stay blank.
   function urisWindowWall(project,a,b,height) {
     const length=geoDistanceMeters(...a,...b);
     if(length<27) return "";
     const point=(x,z)=>project(a[0]+(b[0]-a[0])*x,a[1]+(b[1]-a[1])*x,z*height);
     const panel=(a,b,c,d,fill)=>`<polygon points="${pointsAttr([point(a,c),point(b,c),point(b,d),point(a,d)])}" fill="${fill}"/>`;
-    const bands=[panel(.09,.91,.055,.955,"#617985")];
-    for(let index=0;index<=23;index+=1) {
-      const x=.09+.82*index/23;
-      bands.push(panel(x-.004,x+.004,.05,.96,index%2?"#b1b7b5":"#a5aeae"));
+    const left=.06, right=.94, low=.03, high=.94;
+    const parts=[panel(left,right,low,high,"#4f5b62")];
+    const floors=9;
+    for(let floor=1;floor<floors;floor+=1) {
+      const z=low+floor*(high-low)/floors;
+      parts.push(panel(left,right,z-.006,z+.006,"#7c878b"));
     }
-    for(let floor=1;floor<8;floor+=1) {
-      const y=.055+floor*.90/8;
-      bands.push(panel(.09,.91,y-.008,y+.008,"#8d9b9e"));
+    const fins=Math.round(length/2.6);
+    for(let index=0;index<=fins;index+=1) {
+      const x=left+(right-left)*index/fins;
+      parts.push(panel(x-.007,x+.007,low,high,"#d3d5d1"),panel(x+.004,x+.009,low,high,"#a9adaa"));
     }
-    return `<g aria-hidden="true" pointer-events="none">${bands.join("")}</g>`;
+    return `<g aria-hidden="true" pointer-events="none">${parts.join("")}</g>`;
+  }
+
+  // Uris base: pale stone with punched windows; long walls get a central glazed entrance bay.
+  function urisBaseWall(project,a,b,height) {
+    const length=geoDistanceMeters(...a,...b);
+    if(length<6) return "";
+    const point=(x,z)=>project(a[0]+(b[0]-a[0])*x,a[1]+(b[1]-a[1])*x,z*height);
+    const panel=(a,b,c,d,fill)=>`<polygon points="${pointsAttr([point(a,c),point(b,c),point(b,d),point(a,d)])}" fill="${fill}"/>`;
+    const parts=[panel(0,1,.93,1,"#b9bbb7")];
+    const bays=Math.max(2,Math.round(length/3.6));
+    for(let floor=0;floor<3;floor+=1) {
+      const low=.12+floor*.27;
+      for(let bay=0;bay<bays;bay+=1) {
+        const mid=(bay+.5)/bays, half=.17/bays;
+        parts.push(panel(mid-half,mid+half,low,low+.15,"#58636a"));
+      }
+    }
+    if(length>30) parts.push(panel(.46,.54,.05,.85,"#4d585f"));
+    return `<g aria-hidden="true" pointer-events="none">${parts.join("")}</g>`;
+  }
+
+  // Rooftop screen of vertical louvres around Uris's mechanical floor.
+  function urisLouvres(project,a,b,height) {
+    const length=geoDistanceMeters(...a,...b);
+    if(length<3) return "";
+    const point=(x,z)=>project(a[0]+(b[0]-a[0])*x,a[1]+(b[1]-a[1])*x,z*height);
+    const panel=(a,b,c,d,fill)=>`<polygon points="${pointsAttr([point(a,c),point(b,c),point(b,d),point(a,d)])}" fill="${fill}"/>`;
+    const slats=Math.round(length/.9);
+    const parts=[];
+    for(let index=0;index<slats;index+=1) {
+      const x=(index+.5)/slats;
+      parts.push(panel(x-.18/slats,x+.18/slats,.04,.96,"#8f9593"));
+    }
+    return `<g aria-hidden="true" pointer-events="none">${parts.join("")}</g>`;
+  }
+
+  // Limestone classical wall: pilasters between tall windows, an attic row, a frieze and a cornice.
+  // Used for Low's arms and the sides and back of Butler; the frieze carries small carved marks.
+  function classicalBays(project,a,b,height,{frieze=false,bayWidth=5.5}={}) {
+    const length=geoDistanceMeters(...a,...b);
+    if(length<4 || height<3) return "";
+    const point=(x,z)=>project(a[0]+(b[0]-a[0])*x,a[1]+(b[1]-a[1])*x,z*height);
+    const panel=(x1,x2,z1,z2,fill)=>`<polygon points="${pointsAttr([point(x1,z1),point(x2,z1),point(x2,z2),point(x1,z2)])}" fill="${fill}"/>`;
+    const stone="#e2d8c4", shade="#b3a68f", glass="#4b5050";
+    const bays=clamp(Math.round(length/bayWidth),2,22);
+    const parts=[panel(0,1,0,.07,shade),panel(0,1,.07,.085,stone)];
+    for(let bay=0;bay<bays;bay+=1) {
+      const left=bay/bays, right=(bay+1)/bays, mid=(left+right)/2, half=(right-left)*.24;
+      parts.push(panel(mid-half,mid+half,.15,.6,glass),panel(mid-half*1.25,mid+half*1.25,.6,.64,stone));
+      parts.push(panel(mid-half*.8,mid+half*.8,.68,.76,glass));
+      parts.push(panel(left-.006,left+.006,.085,.8,bay ? stone : shade));
+    }
+    parts.push(panel(0,1,.8,.82,shade),panel(0,1,.82,.92,frieze ? "#e9e0cd" : stone));
+    if(frieze) {
+      const marks=Math.max(6,Math.round(length/1.6));
+      for(let index=0;index<marks;index+=1) {
+        if(index%7===6) continue;
+        const x=(index+.3)/marks;
+        parts.push(panel(x,x+.45/marks,.855,.885,"#8c8069"));
+      }
+    }
+    parts.push(panel(0,1,.92,.95,shade),panel(0,1,.95,1,"#ece4d3"));
+    return `<g aria-hidden="true" pointer-events="none">${parts.join("")}</g>`;
+  }
+
+  // A flat roof read from above: the parapet is the outer ring, the deck sits just inside it.
+  function insetRoof(project, poly, z, fill, inset = .93) {
+    const center = polygonCentroid(poly);
+    const ring = poly.map(([lat,lon]) => [...project(center[0]+(lat-center[0])*inset, center[1]+(lon-center[1])*inset, z), z]);
+    return surface(ring, `<polygon points="${pointsAttr(ring)}" fill="${fill}" stroke="#9b9384" stroke-width=".4"/>`, z);
   }
 
   function extrudePrism(project, building, center, height, className, landmark, brick, baseHeight = 0) {
@@ -688,15 +745,24 @@
       const points = [base[index], base[next], roof[next], roof[index]];
       const wall = `<polygon class="${className} ${fillClass}" points="${pointsAttr(points)}" />`;
       const facadeProject = baseHeight ? (lat,lng,z) => project(lat,lng,baseHeight+z) : project;
-      const front = building.id === 274995721 && [1,3,9].includes(index);
-      const lowFront = building.id === LOW_LIBRARY_ID && index === 12;
+      const plinth = className.includes("low-plinth");
+      const front = building.id === BUTLER_LIBRARY_ID && [1,3,9].includes(index);
+      const lowFront = building.id === LOW_LIBRARY_ID && index === 12 && !plinth;
+      const wallHeight = height-baseHeight;
       const detail = building.id === 274995764
-        ? northwestFacade(facadeProject,ring[index],ring[next],height-baseHeight)
+        ? northwestFacade(facadeProject,ring[index],ring[next],wallHeight)
         : className.includes("uris-tower")
-        ? urisWindowWall(facadeProject,ring[index],ring[next],height-baseHeight)
-        : lowFront ? lowPortico(project,ring[index],ring[next],height)
+        ? urisWindowWall(facadeProject,ring[index],ring[next],wallHeight)
+        : className.includes("uris-cooling") ? ""
+        : className.includes("uris-equipment") ? urisLouvres(facadeProject,ring[index],ring[next],wallHeight)
+        : className.includes(" uris") ? urisBaseWall(facadeProject,ring[index],ring[next],wallHeight)
+        : plinth ? ""
+        : lowFront ? lowPortico(facadeProject,ring[index],ring[next],wallHeight)
+        : building.id === LOW_LIBRARY_ID ? classicalBays(facadeProject,ring[index],ring[next],wallHeight,{bayWidth:4.6})
         : front ? butlerFront(project, ring[index], ring[next], height, index !== 1)
-        : drawFacade(facadeProject, ring[index], ring[next], height-baseHeight, Number(levels), landmark, brick);
+        : building.id === BUTLER_LIBRARY_ID ? classicalBays(facadeProject,ring[index],ring[next],wallHeight,{frieze:true})
+        : className.includes("butler-upper") ? classicalBays(facadeProject,ring[index],ring[next],wallHeight,{bayWidth:3.4})
+        : drawFacade(facadeProject, ring[index], ring[next], wallHeight, Number(levels), landmark, brick);
       faces.push(surface(points, wall + detail));
     }
     const rim = brick
@@ -958,8 +1024,9 @@
         ...extrudePrism(project,{...building,levels:4},center,base,shell,landmark,false),
         ...extrudePrism(project,box(-71,187,-15,209),center,towerTop,shell+" uris-tower",landmark,false,base),
         ...extrudePrism(project,box(-67,192,-19,206),center,screenTop,shell+" uris-equipment",landmark,false,towerTop),
-        ...[-62,-54,-42,-34,-25].flatMap((x)=>extrudePrism(
-          project,box(x-2.6,197,x+2.6,202),center,height,shell+" uris-equipment",landmark,false,screenTop,
+        // Round cooling towers standing inside the louvred screen.
+        ...[-60,-52,-41,-33,-25].flatMap((x)=>extrudePrism(
+          project,{poly:campusOctagon(x,199,2.5)},center,height,shell+" uris-cooling",landmark,false,screenTop-.6,
         )),
       ];
     } else if (building.id === LOW_LIBRARY_ID) {
@@ -969,17 +1036,26 @@
         poly: campusPoly([[-56,84],[-31,84],[-25,90],[-25,116],[-31,122],[-56,122],[-62,116],[-62,90]]),
       };
       const rotundaCenter = polygonCentroid(attic.poly);
-      const drum = { poly: campusOctagon(-43.5,103,17.2) };
-      // Proportions of the facade: cornice a little under half the crown height.
-      const baseHeight = height*.46;
-      const atticTop = height*.555;
-      const domeBase = height*.61;
+      const drum = { poly: campusOctagon(-43.5,103,15.2) };
+      // Granite plinth, a cornice at 15 m with a parapet, corner pavilions around the crossing,
+      // then a raised drum carrying a shallow saucer dome and a small lantern.
+      const plinthTop = 1.6;
+      const cornice = 15.2;
+      const parapet = cornice + 1.1;
+      const atticTop = parapet + 2.6;
+      const domeBase = atticTop + 5;
+      const lantern = 2.4;
+      const pavilion = (east,north) => ({ poly: campusPoly([[east-4,north-4],[east+4,north-4],[east+4,north+4],[east-4,north+4]]) });
       faces = [
-        ...extrudePrism(project,lower,center,baseHeight,className,landmark,false),
-        ...extrudePrism(project,attic,rotundaCenter,atticTop,className+" low-rotunda",landmark,false,baseHeight),
+        ...extrudePrism(project,lower,center,plinthTop,className+" low-plinth",landmark,false),
+        ...extrudePrism(project,lower,center,parapet,className,landmark,false,plinthTop),
+        insetRoof(project,lower.poly,parapet,"#d9d2c4"),
+        ...[[-29.5,117.5],[-29.5,88.5],[-57.5,88.5],[-57.5,117.5]].flatMap(([east,north]) =>
+          extrudePrism(project,pavilion(east,north),rotundaCenter,parapet+2.2,className+" low-rotunda",landmark,false,parapet)),
+        ...extrudePrism(project,attic,rotundaCenter,atticTop,className+" low-rotunda",landmark,false,parapet),
         ...extrudePrism(project,drum,rotundaCenter,domeBase,className+" low-rotunda",landmark,false,atticTop),
-        ...drawDome(project,rotundaCenter,drum.poly,domeBase,height-domeBase-1.6,true),
-        ...extrudePrism(project,{poly:campusOctagon(-43.5,103,2.1)},rotundaCenter,height,className+" low-rotunda",landmark,false,height-2.6),
+        ...drawDome(project,rotundaCenter,drum.poly,domeBase,height-domeBase-lantern,true),
+        ...extrudePrism(project,{poly:campusOctagon(-43.5,103,2.1)},rotundaCenter,height,className+" low-rotunda",landmark,false,height-lantern-.6),
       ];
     } else if (building.id === ST_PAULS_CHAPEL_ID) {
       // Brick Latin cross: gabled nave and transepts, an octagonal drum and dome over the crossing.
@@ -996,7 +1072,7 @@
         ...drawDome(project,drumCenter,drum.poly,drumTop,building.height-drumTop-2,false,.97),
         ...extrudePrism(project,{poly:campusOctagon(...crossing,1.3)},drumCenter,building.height,className+" chapel-drum",landmark,false,building.height-2.6),
       ];
-    } else if (building.id === 274995721) {
+    } else if (building.id === BUTLER_LIBRARY_ID) {
       // Join the two nearly collinear segments behind the main colonnade.
       const lower = { ...building, poly: building.poly.filter((_, index) => index !== 2) };
       const baseHeight = height * .74;
@@ -1009,10 +1085,12 @@
             return [lat,lon];
           }),
       };
+      // Flat roof: the main block's parapet, then a set-back attic storey with its own flat deck.
       faces = [
         ...extrudePrism(project,lower,center,baseHeight,className,landmark,false),
-        ...extrudePrism(project,upper,center,height-.75,className + " butler-upper",landmark,false,baseHeight),
-        ...butlerRoof(project,height),
+        insetRoof(project,lower.poly,baseHeight,"#cbc3b2",.96),
+        ...extrudePrism(project,upper,center,height,className + " butler-upper",landmark,false,baseHeight),
+        insetRoof(project,upper.poly,height,"#bdb6a7",.94),
       ];
     } else {
       const roof = HIPPED_ROOF_BUILDINGS.has(building.id) ? hippedRoof(project,building.poly,walls) : null;
@@ -1696,6 +1774,7 @@
     const footprintById = new Map(buildings.map((building) => [building.id, building]));
     const groundHeight = (id, fallback) => {
       if (id === DIANA_CENTER_ID) return 26;
+      if (id === LOW_LIBRARY_ID) return LOW_LIBRARY_HEIGHT;
       if (id === 274995776) return 40.35; // NYC Building Footprints, BIN 1084473.
       return CITY_ROOF_HEIGHTS[id] || fallback;
     };
@@ -1813,7 +1892,22 @@
         .campus-block.butler.campus-block-side-a { fill: #b8aa93; stroke: #786c5b; stroke-width: .65; }
         .campus-block.butler.campus-block-side-b { fill: #d1c3a9; stroke: #786c5b; stroke-width: .65; }
         .campus-block.butler.campus-block-roof { fill: #dbd2bf; stroke: #847865; stroke-width: .7; }
-        .campus-block.butler.butler-upper.campus-block-roof { fill: #b5cbc6; stroke: #72918b; }
+        .campus-block.butler.butler-upper.campus-block-roof { fill: #c9c2b2; stroke: #8b8170; }
+        .campus-block.butler.butler-upper.campus-block-side-a { fill: #c5b9a3; }
+        .campus-block.butler.butler-upper.campus-block-side-b { fill: #dcd1bc; }
+        .campus-block.low.low-plinth.campus-block-side-a { fill: #8e8c88; stroke: #5f5d59; }
+        .campus-block.low.low-plinth.campus-block-side-b { fill: #a6a39d; stroke: #5f5d59; }
+        .campus-block.low.low-plinth.campus-block-roof { fill: #b3afa7; }
+        .campus-block.uris.campus-block-side-a { fill:#b7bab7; stroke:#80857f; }
+        .campus-block.uris.campus-block-side-b { fill:#d2d4d0; stroke:#80857f; }
+        .campus-block.uris.campus-block-roof { fill:#8d8a83; stroke:#6c6a64; }
+        .campus-block.uris-tower.campus-block-roof { fill:#a29f97; }
+        .campus-block.uris-equipment.campus-block-side-a { fill:#a7aba8; }
+        .campus-block.uris-equipment.campus-block-side-b { fill:#bfc2be; }
+        .campus-block.uris-equipment.campus-block-roof { fill:#7d7b75; }
+        .campus-block.uris-cooling.campus-block-side-a { fill:#9a9c98; stroke:#6c6f6b; stroke-width:.35; }
+        .campus-block.uris-cooling.campus-block-side-b { fill:#b4b6b1; stroke:#6c6f6b; stroke-width:.35; }
+        .campus-block.uris-cooling.campus-block-roof { fill:#5e625f; stroke:#a3a6a1; stroke-width:.5; }
       </style>
       <filter id="campus-model-shadow" x="-20%" y="-30%" width="150%" height="170%">
         <feDropShadow dx="0" dy="13" stdDeviation="12" flood-color="#222" flood-opacity=".10"/>
