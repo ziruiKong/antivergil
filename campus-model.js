@@ -711,6 +711,8 @@
   const HIPPED_ROOF_BUILDINGS = new Set([
     274995725,274995731,274995733,274995734,274995737,274995755,
     274995760,274995765,274995779,274995789,
+    // McKim, Mead & White blocks with copper hipped roofs; footprints that cannot fit one keep a flat roof.
+    1084846,738973811,274995720,274995724,274995730,274995753,274995770,
   ]);
 
   function campusMeters(lat,lng) {
@@ -750,6 +752,91 @@
     const fills=["#c4d6cf","#a9c1ba","#b6cec5","#d2dfd8"];
     return {rise, faces:facets.map((points,index)=>surface(points,
       `<polygon points="${pointsAttr(points)}" fill="${fills[index]}" stroke="#819c93" stroke-width=".48"/>`))};
+  }
+
+  // The raised terrace in front of Low, paved from College Walk up to the library.
+  const LOW_TERRACE_PAVING = [[[-87,12],[-1,12],[-1,74],[-87,74]]];
+
+  function distanceToSegment([x,y],[ax,ay],[bx,by]) {
+    const dx = bx-ax, dy = by-ay;
+    const t = clamp(((x-ax)*dx + (y-ay)*dy) / (dx*dx + dy*dy || 1), 0, 1);
+    return [Math.hypot(x-ax-t*dx, y-ay-t*dy), [ax+t*dx, ay+t*dy]];
+  }
+
+  function nearestOnLine(point, line) {
+    let best = [Infinity, null];
+    for (let index = 1; index < line.length; index += 1) {
+      const hit = distanceToSegment(point, line[index-1], line[index]);
+      if (hit[0] < best[0]) best = hit;
+    }
+    return best;
+  }
+
+  function nearRing(point, ring, tolerance) {
+    if (pointInPolygon(point[0], point[1], ring)) return true;
+    const closed = [...ring, ring[0]];
+    return nearestOnLine(point, closed)[0] <= tolerance;
+  }
+
+  /*
+   * Footpaths come from OSM with their sidewalks filtered out, so many stop in the open.
+   * Trim each path back, vertex by vertex, until both ends meet another path, a building,
+   * a paved plaza or a street; a path that ends near a street is extended to the curb.
+   * All distances are in campus-grid meters.
+   */
+  function connectWalkNetwork(walks, {streets, buildings, paved}) {
+    const PATH_TOLERANCE = 1.2;
+    const BUILDING_TOLERANCE = 2.5;
+    const CURB_REACH = 26;
+    const runs = walks.map((walk) => ({
+      ...walk,
+      points: walk.geometry.map(({lat,lon}) => campusMeters(lat,lon)),
+    }));
+    // Street widths are drawn in screen units; about 1.5 of them make a meter.
+    const curbs = streets.map(({line,width}) => ({line, half: width / 3}));
+    const anchor = (run, point) => {
+      if (buildings.some((ring) => nearRing(point, ring, BUILDING_TOLERANCE))) return {ok: true};
+      if (paved.some((ring) => nearRing(point, ring, .8))) return {ok: true};
+      for (const other of runs) {
+        if (other === run || other.points.length < 2) continue;
+        if (nearestOnLine(point, other.points)[0] <= PATH_TOLERANCE) return {ok: true};
+      }
+      let curb = null;
+      for (const {line,half} of curbs) {
+        const [distance, foot] = nearestOnLine(point, line);
+        if (distance <= half + 1) return {ok: true};
+        if (distance <= CURB_REACH && (!curb || distance < curb.distance)) {
+          const scale = (distance - half) / distance;
+          curb = {distance, ok: true, extend: [point[0] + (foot[0]-point[0])*scale, point[1] + (foot[1]-point[1])*scale]};
+        }
+      }
+      return curb || {ok: false};
+    };
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const run of runs) {
+        const loop = run.points.length > 2
+          && Math.hypot(run.points[0][0]-run.points.at(-1)[0], run.points[0][1]-run.points.at(-1)[1]) < .5;
+        if (loop) continue;
+        while (run.points.length >= 2 && !anchor(run, run.points[0]).ok) {
+          run.points.shift();
+          run.geometry = run.geometry.slice(1);
+          changed = true;
+        }
+        while (run.points.length >= 2 && !anchor(run, run.points.at(-1)).ok) {
+          run.points.pop();
+          run.geometry = run.geometry.slice(0, -1);
+          changed = true;
+        }
+        if (run.points.length < 2) run.points = [];
+      }
+    }
+    const toGeo = ([east,north]) => campusOffset(east,north);
+    return runs.filter((run) => run.points.length >= 2).map((run) => {
+      const start = anchor(run, run.points[0]).extend;
+      const end = anchor(run, run.points.at(-1)).extend;
+      return {...run, geometry: [...(start ? [toGeo(start)] : []), ...run.geometry, ...(end ? [toGeo(end)] : [])]};
+    });
   }
 
   function campusPoly(corners) {
@@ -804,7 +891,9 @@
     const height = clamp(Number(building.height) || (Number(building.levels) || 3) * 3.3, 5, 90);
     const landmark = LANDMARK_BY_NAME.has(building.name);
     const selected = building.name === selectedName;
-    const brick = onCampus && !/^(Low Memorial Library|Butler Library|Uris Hall|Northwest Corner Building)$/.test(building.name);
+    // Every block, campus or neighbourhood, gets brick walls and a green-grey roof; only the
+    // stone and glass landmarks keep their own materials.
+    const brick = !/^(Low Memorial Library|Butler Library|Uris Hall|Northwest Corner Building)$/.test(building.name);
     const className = `campus-block ${landmark ? "landmark" + landmarkBuildingClass(building.name) : onCampus ? "academic" : "context"}${brick ? " campus-brick" : ""}${selected ? " selected" : ""}`;
     const walls = DOME_BUILDINGS.test(building.name || "") ? height * 0.70 : height;
     let faces;
@@ -1618,25 +1707,39 @@
         continue;
       }
       for (const geometry of clipGeometryRuns(way.geometry)) {
-        const path = pathForGeometry(project, geometry);
         if (streetTypes.has(highway)) {
           const width = clamp(Number(lanes) * 3.2 || streetWidth[highway], 6, 18);
-          streets.push({path, width, major: highway === "primary" || highway === "secondary"});
+          streets.push({path: pathForGeometry(project, geometry), width, geometry,
+            major: highway === "primary" || highway === "secondary"});
           continue;
         }
         if (name === "College Walk") continue;
         const main = way.id === 387468096 || way.id === 387468099 || way.id === 387468095;
         const steps = highway === "steps";
-        const width = main ? 1 : highway === "pedestrian" ? 3 : 1.15;
-        const color = main ? "#9f8f72" : steps ? "#a59377" : "#b7aa95";
-        const dash = steps ? ' stroke-dasharray="1 2"' : "";
-        walks.push(`<path d="${path}" stroke="${color}" stroke-width="${width}"${dash}/>`);
+        walks.push({
+          geometry,
+          width: main ? 1 : highway === "pedestrian" ? 3 : 1.15,
+          color: main ? "#9f8f72" : steps ? "#a59377" : "#b7aa95",
+          dash: steps ? ' stroke-dasharray="1 2"' : "",
+        });
       }
     }
+    const connectedWalks = connectWalkNetwork(walks, {
+      streets: streets.map(({geometry,width}) => ({line: geometry.map(({lat,lon}) => campusMeters(lat,lon)), width})),
+      buildings: centralBuildings.map(({building}) => building.poly.map(([lat,lon]) => campusMeters(lat,lon))),
+      paved: [
+        ...campusPaving,
+        ...LOW_TERRACE_PAVING,
+        ...roadWays.filter((way) => way.tags.area === "yes")
+          .map((way) => way.geometry.map(({lat,lon}) => campusMeters(lat,lon))),
+        ...undergroundWays.map((way) => way.geometry.map(({lat,lon}) => campusMeters(lat,lon))),
+      ],
+    }).map(({geometry,width,color,dash}) =>
+      `<path d="${pathForGeometry(project, geometry)}" stroke="${color}" stroke-width="${width}"${dash}/>`);
     const roadMarkup = MODEL_STATE.roads ? `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
       ${streets.map(({path,width}) => `<path d="${path}" stroke="#9b968a" stroke-width="${width + 2}"/>`).join("")}
       ${streets.map(({path,width,major}) => `<path d="${path}" stroke="${major ? "#e4d7bd" : "#ede8df"}" stroke-width="${width}"/>`).join("")}
-      ${plazas.join("")}${walks.join("")}
+      ${plazas.join("")}${connectedWalks.join("")}
     </g>` : "";
 
     const stairTreads = [[12,22,18,-84,-4],[56,72,23,-62,-25]].map(([start,end,count,west,eastEdge]) =>
