@@ -365,6 +365,16 @@ function refreshCloudSchedule({ force = false, repaint = true } = {}) {
   return cloudScheduleRefresh;
 }
 
+// Plaza lists the courses in your plans so you can follow their discussions.
+window.AntivergilMyCourses = () => {
+  const codes = new Set();
+  for (const [term, sections] of Object.entries(savedCourseSchedules())) {
+    if (term.startsWith("_") || !Array.isArray(sections)) continue;
+    for (const section of sections) if (section?.code) codes.add(normCode(section.code));
+  }
+  return [...codes];
+};
+
 window.importCommunitySchedule = async ({term,sections}) => {
   const account = authUser;
   const previous = savedCourseSchedules()[term] || [];

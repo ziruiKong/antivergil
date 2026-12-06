@@ -11,7 +11,7 @@
     random: "Random",
   };
   const previewMode = ["localhost", "127.0.0.1"].includes(location.hostname)
-    && new URLSearchParams(location.search).get("preview") === "plaza";
+    && (new URLSearchParams(location.search).get("preview") === "plaza" || window.AntivergilScheduleCloud?.preview === true);
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
   function inlineMarkdown(value) {
@@ -120,7 +120,7 @@
     },
     {
       id: "preview-4", topic: "study", title: "Quiet study room recommendations near Butler that are open late",
-      body: "Butler gets packed after 8. I am looking for a room where talking is discouraged but I can still use a laptop keyboard.",
+      body: "Butler gets packed after 8pm, and I am looking for a room where talking is discouraged but I can still use a laptop keyboard.",
       score: 12, myVote: 0, commentCount: 0, createdAt: new Date(Date.now() - 8 * 3600000).toISOString(),
       code: "DEMOFRIEND04", name: "Maya Chen", points: 2,
       major: "economics", institution: "columbia",
@@ -141,6 +141,98 @@
     { code: "ECON UN1105", title: "Principles of Economics", instructor: "Staff", classId: "preview-econ-un1105" },
     { code: "PSYC UN1001", title: "The Science of Psychology", instructor: "Staff", classId: "preview-psyc-un1001" },
   ];
+  // More mock discussions for the local preview, one or more in every category.
+  const hoursAgo = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
+  const demoPeople = {
+    jixuan: { code: "DEMOFRIEND02", name: "Jixuan Liu", points: 12, major: "computer-science", institution: "columbia", avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=Jixuan&size=256" },
+    ray: { code: "DEMOFRIEND03", name: "Ray", points: 8, major: "data-science", institution: "columbia", avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=Ray&size=256" },
+    maya: { code: "DEMOFRIEND04", name: "Maya Chen", points: 2, major: "economics", institution: "columbia", avatarUrl: "" },
+    lin: { code: "DEMOFRIEND05", name: "Lin Zhou", points: 6, major: "qmss", institution: "columbia", avatarUrl: "https://api.dicebear.com/9.x/adventurer/png?seed=LinZhou&size=256" },
+    official: { code: "ANTIVERGIL", name: "Antivergil", points: 0, major: "other", institution: "columbia", avatarUrl: "", official: true },
+  };
+  previewPosts.push(
+    {
+      id: "preview-5", tags: ["Course Q&A", "exams"], title: "How is the STAT GU4001 midterm graded? Is there a curve?",
+      body: "The syllabus only says the midterm is 30%. Did past sections curve it, and were the practice exams close to the real one?",
+      score: 9, myVote: 0, commentCount: 0, createdAt: hoursAgo(1.5), ...demoPeople.maya,
+      courses: [{ code: "STAT GU4001", title: "Introduction to Probability and Statistics" }],
+    },
+    {
+      id: "preview-6", tags: ["Registration", "waitlist"], title: "COMS W1004 waitlist hasn't moved in a week. Worth waiting?",
+      body: "I'm #14 on the waitlist. Does it usually clear during the add/drop period, or should I register for a backup section now?",
+      score: 14, myVote: 0, commentCount: 0, createdAt: hoursAgo(3), ...demoPeople.jixuan,
+      courses: [{ code: "COMS W1004", title: "Introduction to Computer Science" }],
+    },
+    {
+      id: "preview-7", tags: ["Resources", "ggplot", "cheat-sheet"], title: "Sharing my ggplot cheat sheet and past project examples for QMSS GR5063",
+      body: "I put together the plotting patterns we used every week, plus two final projects from last year (shared with permission). Hope it helps with the first assignment.",
+      score: 26, myVote: 1, commentCount: 2, createdAt: hoursAgo(9), ...demoPeople.lin,
+      courses: [{ code: "QMSS GR5063", title: "Data Visualization" }],
+    },
+    {
+      id: "preview-8", tags: ["Course Q&A", "期末项目"], title: "QMSS GR5063 的期末项目工作量大吗？",
+      body: "想了解一下期末项目大概要花多少时间，是个人完成还是小组？需要自己找数据吗？",
+      score: 6, myVote: 0, commentCount: 0, createdAt: hoursAgo(14), ...demoPeople.lin,
+      courses: [{ code: "QMSS GR5063", title: "Data Visualization" }],
+    },
+    {
+      id: "preview-9", tags: ["Campus life", "study-group"], title: "Finals week study group at Butler, anyone?",
+      body: "Thinking of booking a group room for evenings during finals week. Mostly stats and econ. Reply if you want in.",
+      score: 11, myVote: 0, commentCount: 1, createdAt: hoursAgo(20), ...demoPeople.ray,
+    },
+    {
+      id: "preview-10", tags: ["Resources", "LaTeX"], title: "Free LaTeX template for problem sets",
+      body: "Clean template with numbered problems, a header for your name and UNI, and code blocks. Works in Overleaf.",
+      score: 18, myVote: 0, commentCount: 0, createdAt: hoursAgo(30), ...demoPeople.jixuan,
+    },
+    {
+      id: "preview-11", tags: ["Site", "announcement"], title: "Plaza update: categories, My courses and Unanswered",
+      body: "Every post now has a category. Follow the courses in your plan from the sidebar, and use the Unanswered tab to find questions that still need a reply.",
+      score: 5, myVote: 0, commentCount: 0, createdAt: hoursAgo(2), ...demoPeople.official,
+    },
+    {
+      id: "preview-12", tags: ["Site", "bug-report"], title: "Bug: calendar export skips recitation sections",
+      body: "When I export my plan to Google Calendar, the lectures show up but the recitations don't.",
+      score: 3, myVote: 0, commentCount: 1, createdAt: hoursAgo(26), ...demoPeople.maya,
+    },
+  );
+  previewPosts.push({
+    id: "preview-13", tags: ["Resources", "survival-guide", "first-year"],
+    title: "My complete guide to surviving the first semester of the QMSS MA (long read)",
+    body: [
+      "I finished my first semester last week and wrote down everything I wish someone had told me in August. It's long, so here is the short version first: protect your time in weeks 6 to 9, start the data visualization project early, and go to office hours before you are stuck, not after.",
+      "",
+      "## Choosing courses",
+      "The core sequence takes more time than the credit count suggests. Plan on about 10 hours a week for each methods course, including problem sets. If you are also working as a TA or RA, take one elective, not two.",
+      "",
+      "- **QMSS GR5063 (Data Visualization):** the most useful course I took. The weekly assignments are short, but the final project is a real portfolio piece, so pick a dataset by week 5.",
+      "- **STAT GU4001:** fast-paced if you haven't seen probability in a while. Do every practice exam; the midterm follows them closely.",
+      "- **Electives:** look for ones with a final project instead of a final exam. They are easier to schedule around the core courses.",
+      "",
+      "## Weekly routine that worked",
+      "1. Sunday evening: read every syllabus for the week and put deadlines in the calendar.",
+      "2. Monday and Tuesday: start the problem sets, even if it's just the first question.",
+      "3. Wednesday: office hours with whatever I couldn't solve.",
+      "4. Friday: one full afternoon for the project course.",
+      "",
+      "## Things I would do differently",
+      "I waited until November to talk to my advisor about the thesis track. Do it in October; the topic forms are due earlier than you think. I also underused the writing center. They help with methods sections, not just essays.",
+      "",
+      "## Resources",
+      "The library runs free R and Python workshops on Thursdays, and the department Slack has a channel where second-years answer questions quickly. Butler is packed during finals, so book a group room two weeks ahead.",
+      "",
+      "Happy to answer questions in the comments. Good luck next semester!",
+    ].join("\n"),
+    score: 44, myVote: 0, commentCount: 1, createdAt: hoursAgo(5), ...demoPeople.lin,
+    courses: [{ code: "QMSS GR5063", title: "Data Visualization" }, { code: "STAT GU4001", title: "Introduction to Probability and Statistics" }],
+  });
+  previewComments.push(
+    { id: "pc-7", postId: "preview-7", ...demoPeople.ray, body: "This is great, the facet section saved me an hour.", createdAt: hoursAgo(7) },
+    { id: "pc-8", postId: "preview-7", ...demoPeople.maya, body: "Thanks! Is the second project the one with the transit data?", createdAt: hoursAgo(6) },
+    { id: "pc-9", postId: "preview-9", ...demoPeople.jixuan, body: "I'm in for the stats nights.", createdAt: hoursAgo(18) },
+    { id: "pc-11", postId: "preview-13", ...demoPeople.jixuan, body: "Saving this. The weekly routine section is exactly what I needed.", createdAt: hoursAgo(4) },
+    { id: "pc-10", postId: "preview-12", ...demoPeople.official, body: "Thanks for reporting. We can reproduce it and are working on a fix.", createdAt: hoursAgo(24) },
+  );
   let user = null;
   let posts = [];
   let comments = [];
@@ -149,6 +241,8 @@
   let loading = false;
   let loaded = false;
   let activeTopic = "all";
+  let activeScope = "all";
+  let composeCategory = "";
   let activeSort = "new";
   let query = "";
   let selectedPostId = null;
@@ -166,6 +260,7 @@
   let courseMenuIndex = 0;
   let composeTags = [];
   const maxTags = 5;
+  const maxFreeTags = 4;
   const maxCourses = 2;
   const expandedPostsKey = "antivergil-plaza-expanded-posts";
   const expandedBodiesKey = "antivergil-plaza-expanded-bodies";
@@ -195,6 +290,58 @@
 
   function cleanTag(value) {
     return String(value || "").replace(/^#+/, "").trim().slice(0, 40);
+  }
+
+  // Every post sits in one fixed category, stored as its first tag. Older posts are sorted
+  // into one from their tags, so nothing has to change on the server.
+  const SITE_CATEGORY = "Site";
+  const PLAZA_CATEGORIES = [
+    { key: "Course Q&A", label: "Course Q&A", hint: "Workload, exams, professors", slug: "course", question: true },
+    { key: "Registration", label: "Registration help", hint: "Waitlists, overrides, choosing courses", slug: "registration", question: true },
+    { key: "Resources", label: "Resources", hint: "Notes, syllabi, study guides", slug: "resources" },
+    { key: "Campus life", label: "Campus life", hint: "Events, study groups, everything else", slug: "life" },
+    { key: SITE_CATEGORY, label: "Site & feedback", hint: "Updates, bugs, suggestions", slug: "site" },
+  ];
+  const CATEGORY_HINTS = [
+    [SITE_CATEGORY, ["changelog", "更新日志", "bug-report", "bug", "bugs", "announcement", "announcements", "公告", "product", "产品", "产品反馈", "feedback", "反馈", "release", "roadmap", "devlog", "2.0", "site"]],
+    ["Registration", ["选课", "registration", "register", "waitlist", "override", "选课求助", "advising", "注册"]],
+    ["Resources", ["resources", "resource", "资料", "notes", "笔记", "study-guide", "syllabus", "课件"]],
+    ["Campus life", ["fiction", "creative-writing", "humor", "闲聊", "chat", "random", "events", "event", "housing", "campus", "study", "活动", "生活"]],
+    ["Course Q&A", ["课程咨询", "course", "courses", "课程", "课程对比", "exam", "exams", "考试", "workload", "professor"]],
+  ];
+  const categoryInfo = (key) => PLAZA_CATEGORIES.find((category) => category.key === key) || PLAZA_CATEGORIES[3];
+  const isCategoryKey = (tag) => PLAZA_CATEGORIES.some((category) => category.key.toLowerCase() === String(tag).toLowerCase());
+  const courseKey = (code) => String(code || "").trim().toUpperCase().replace(/\s+/g, " ");
+
+  function postCategory(post) {
+    const tags = postTags(post);
+    for (const tag of tags) {
+      const match = PLAZA_CATEGORIES.find((category) => category.key.toLowerCase() === tag.toLowerCase());
+      if (match) return match.key;
+    }
+    for (const tag of tags) {
+      const hit = CATEGORY_HINTS.find(([, words]) => words.includes(tag.toLowerCase()));
+      if (hit) return hit[0];
+    }
+    return postCourses(post).length ? "Course Q&A" : "Campus life";
+  }
+
+  function isUnanswered(post) {
+    return !Number(post?.commentCount) && Boolean(categoryInfo(postCategory(post)).question);
+  }
+
+  function myCourses() {
+    const codes = (window.AntivergilMyCourses?.() || []).map(courseKey).filter(Boolean);
+    if (!codes.length && previewMode) return ["COMS W1004", "QMSS GR5063", "STAT GU4001"];
+    return [...new Set(codes)].sort();
+  }
+
+  function renderComposeCategory() {
+    const list = host.querySelector("[data-plaza-category-list]");
+    if (!list) return;
+    const active = PLAZA_CATEGORIES.find((category) => category.key === composeCategory);
+    list.innerHTML = `<div class="plaza-category-options">${PLAZA_CATEGORIES.map((category) =>
+      `<button type="button" role="radio" aria-checked="${composeCategory === category.key}" title="${esc(category.hint)}" class="plaza-category-option is-${category.slug}${composeCategory === category.key ? " is-active" : ""}" data-plaza-category="${esc(category.key)}"><i aria-hidden="true"></i>${esc(category.label)}</button>`).join("")}</div><p class="plaza-category-hint">${active ? esc(active.hint) : "Choose a category for your post"}</p>`;
   }
 
   function postTags(post) {
@@ -268,8 +415,8 @@
       });
     });
     if (input) {
-      input.disabled = composeTags.length >= maxTags;
-      input.placeholder = composeTags.length >= maxTags ? "Up to 5 tags" : "Add a tag";
+      input.disabled = composeTags.length >= maxFreeTags;
+      input.placeholder = composeTags.length >= maxFreeTags ? "Up to 4 tags" : "Add a tag (optional)";
     }
     if (composeTags.length) showComposeMessage("");
   }
@@ -284,8 +431,9 @@
   function addComposeTag(value) {
     const tag = cleanTag(value);
     if (!tag) return false;
-    if (composeTags.length >= maxTags) {
-      showComposeMessage("You can add up to 5 tags.");
+    if (isCategoryKey(tag)) return false;
+    if (composeTags.length >= maxFreeTags) {
+      showComposeMessage("You can add up to 4 tags.");
       return false;
     }
     if (composeTags.some((item) => item.toLowerCase() === tag.toLowerCase())) return false;
@@ -314,8 +462,22 @@
   }
 
   function topicsMarkup() {
-    return `<button type="button" data-plaza-topic="all" class="${activeTopic === "all" ? "is-active" : ""}"><span>All posts</span><em>${posts.length}</em></button>${topicCounts().map(({ topic, count }) =>
-      `<button type="button" data-plaza-topic="${esc(topic)}" class="${activeTopic === topic ? "is-active" : ""}"><span>#${esc(topicLabel(topic))}</span><em>${count}</em></button>`).join("")}`;
+    const counts = new Map();
+    for (const post of posts) counts.set(postCategory(post), (counts.get(postCategory(post)) || 0) + 1);
+    const item = (scope, label, count, extra = "") =>
+      `<button type="button" data-plaza-scope="${esc(scope)}" class="${extra}${activeTopic === "all" && activeScope === scope ? " is-active" : ""}"><span>${label}</span><em>${count}</em></button>`;
+    const courses = myCourses();
+    const courseCount = (code) => posts.filter((post) => postCourses(post).some((course) => courseKey(course.code) === code)).length;
+    return `${item("all", "All posts", posts.length - (counts.get(SITE_CATEGORY) || 0))}
+      <p class="plaza-rail-heading">Categories</p>
+      ${PLAZA_CATEGORIES.filter((category) => category.key !== SITE_CATEGORY).map((category) =>
+        item(`cat:${category.key}`, `<i class="plaza-category-dot is-${category.slug}" aria-hidden="true"></i>${esc(category.label)}`, counts.get(category.key) || 0)).join("")}
+      <p class="plaza-rail-heading">My courses</p>
+      ${courses.length
+        ? courses.map((code) => item(`course:${code}`, esc(code), courseCount(code), "is-course")).join("")
+        : '<p class="plaza-rail-empty">Add courses to a plan to follow their discussions here.</p>'}
+      <p class="plaza-rail-heading">Site</p>
+      ${item(`cat:${SITE_CATEGORY}`, `<i class="plaza-category-dot is-site" aria-hidden="true"></i>Site &amp; feedback`, counts.get(SITE_CATEGORY) || 0)}`;
   }
 
   function courseCatalog() {
@@ -672,11 +834,22 @@
 
   function visiblePosts() {
     const normalized = query.toLowerCase();
-    const list = posts.filter((post) =>
-      (activeTopic === "all" || postTags(post).some((tag) => tag.toLowerCase() === activeTopic.toLowerCase()))
-      && (!normalized || `${post.title} ${post.body} ${post.name} ${postTags(post).join(" ")}`.toLowerCase().includes(normalized)));
+    const list = posts.filter((post) => {
+      if (activeTopic !== "all") {
+        if (!postTags(post).some((tag) => tag.toLowerCase() === activeTopic.toLowerCase())) return false;
+      } else if (activeScope.startsWith("cat:")) {
+        if (postCategory(post) !== activeScope.slice(4)) return false;
+      } else if (activeScope.startsWith("course:")) {
+        if (!postCourses(post).some((course) => courseKey(course.code) === activeScope.slice(7))) return false;
+      } else if (!normalized && postCategory(post) === SITE_CATEGORY) {
+        // Site updates live in their own section; search still finds them.
+        return false;
+      }
+      if (activeSort === "unanswered" && !isUnanswered(post)) return false;
+      return !normalized || `${post.title} ${post.body} ${post.name} ${postTags(post).join(" ")}`.toLowerCase().includes(normalized);
+    });
     if (activeSort === "top") return list.sort((a, b) => b.score - a.score);
-    if (activeSort === "new") {
+    if (activeSort === "new" || activeSort === "unanswered") {
       return list.sort((a, b) =>
         Date.parse(b.updatedAt || b.createdAt) - Date.parse(a.updatedAt || a.createdAt));
     }
@@ -701,6 +874,7 @@
         </aside>
         <main class="plaza-feed">
           <section class="plaza-topic-summary" data-plaza-topic-summary hidden></section>
+          <div class="plaza-sortbar" role="tablist" aria-label="Sort discussions"><button type="button" role="tab" data-plaza-sort="new">Latest</button><button type="button" role="tab" data-plaza-sort="top">Popular</button><button type="button" role="tab" data-plaza-sort="unanswered">Unanswered</button></div>
           <div class="plaza-feed-status" data-plaza-status aria-live="polite"></div>
           <div class="plaza-posts" data-plaza-list></div>
         </main>
@@ -710,6 +884,7 @@
       <form class="plaza-compose-form" data-plaza-create-form>
         <header class="plaza-compose-head"><button type="button" data-plaza-close aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button></header>
         <div class="plaza-compose-body">
+          <div class="plaza-compose-category" role="radiogroup" aria-label="Category" data-plaza-category-list></div>
           <div class="plaza-compose-tags">
             <div class="plaza-compose-tag-list" data-plaza-tag-list></div>
             <label class="plaza-compose-tag"><span>#</span><input data-plaza-tag-input maxlength="40" autocomplete="off" placeholder="Add a tag"></label>
@@ -790,31 +965,36 @@
   }
 
   function postMarkup(post) {
-    const points = plazaPointBreakdown(post);
     const postMenuOpen = openPostMenuId === String(post.id);
     const threadExpanded = expandedPosts.has(String(post.id));
     const bodyExpanded = expandedBodies.has(String(post.id));
-    const bodyText = String(post.body || "");
-    const bodyPreviewLimit = 220;
-    const canExpandBody = bodyText.length > 140;
-    return `<article class="plaza-post${post.canDelete ? " is-own" : ""}" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}">
+    const bodyText = String(post.body || "").trim();
+    // Long posts show their first few lines fading out; clicking the faded text opens the rest.
+    const canExpandBody = bodyText.length > 320 || bodyText.split("\n").filter((line) => line.trim()).length > 5;
+    const points = plazaPointBreakdown(post);
+    const category = categoryInfo(postCategory(post));
+    // Tags that only repeat the category (or an old built-in topic) are left off the card.
+    const tags = postTags(post).filter((tag) => !isCategoryKey(tag) && !legacyTopicLabels[tag.toLowerCase()]);
+    return `<article class="plaza-post is-${category.slug}${post.canDelete ? " is-own" : ""}" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}">
       <div class="plaza-post-main">
-        <div class="plaza-post-meta">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span><div class="plaza-post-menu-wrap">
+        <header class="plaza-post-top"><button type="button" class="plaza-category-chip is-${category.slug}" data-plaza-scope="cat:${esc(category.key)}" title="See all ${esc(category.label)} posts">${esc(category.label)}</button>${isUnanswered(post) ? '<span class="plaza-unanswered">Unanswered</span>' : ""}<time>${esc(relativeTime(post.createdAt))}</time><div class="plaza-post-menu-wrap">
           <button type="button" class="plaza-post-menu-trigger" data-plaza-post-menu="${esc(post.id)}" aria-label="Post actions" aria-expanded="${postMenuOpen}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.35"/><circle cx="10" cy="10" r="1.35"/><circle cx="16" cy="10" r="1.35"/></svg></button>
           ${postMenuOpen ? `<div class="plaza-mini-menu" role="menu">${(post.canEdit || post.canDelete) ? `<button type="button" role="menuitem" data-plaza-post-action="edit" data-post-id="${esc(post.id)}">Edit</button>` : ""}${post.canDelete ? `<button type="button" role="menuitem" data-plaza-post-action="delete" data-post-id="${esc(post.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-post-action="share" data-post-id="${esc(post.id)}">Share</button><button type="button" role="menuitem" data-plaza-copy-post="${esc(post.id)}">Copy</button><button type="button" role="menuitem" data-plaza-copy-post-link="${esc(post.id)}">Copy link</button><button type="button" role="menuitem" data-plaza-quote-post="${esc(post.id)}">Quote</button></div>` : ""}
-        </div></div>
+        </div></header>
         <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
-        <div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyExpanded ? bodyText : bodyText.slice(0, bodyPreviewLimit))}${!bodyExpanded && canExpandBody ? "<p>…</p>" : ""}</div>
+        ${!bodyText ? "" : canExpandBody && !bodyExpanded
+          ? `<div class="plaza-post-copy is-clamped" data-plaza-expand-body="${esc(post.id)}" role="button" tabindex="0" aria-expanded="false" aria-label="Show the full post">${postMarkdown(bodyText)}</div>`
+          : `<div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyText)}</div>${canExpandBody ? `<button type="button" class="plaza-collapse-body" data-plaza-expand-body="${esc(post.id)}" aria-expanded="true" aria-label="Collapse post" title="Collapse"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg></button>` : ""}`}
         ${attachedCoursesMarkup(post)}
-        <div class="plaza-post-label-row"><div class="plaza-post-tags">${postTags(post).map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div>${canExpandBody ? `<button type="button" class="plaza-expand-body${bodyExpanded ? " is-expanded" : ""}" data-plaza-expand-body="${esc(post.id)}" aria-expanded="${bodyExpanded}" aria-label="${bodyExpanded ? "Show less" : "Read full post"}" title="${bodyExpanded ? "Show less" : "Read full post"}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>` : ""}</div>
+        ${tags.length ? `<div class="plaza-post-label-row"><div class="plaza-post-tags">${tags.map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div></div>` : ""}
         <footer class="plaza-post-actions">
-          <div class="plaza-votes" aria-label="Post score">
+          <span class="plaza-post-byline">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span></span>
+          <span class="plaza-post-stats"><div class="plaza-votes" aria-label="Post score">
             <button type="button" data-plaza-vote="1" class="${post.myVote === 1 ? "is-active" : ""}" aria-label="Upvote" title="Upvote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg></button>
             <b>${Number(post.score) || 0}</b>
             <button type="button" data-plaza-vote="-1" class="${post.myVote === -1 ? "is-active" : ""}" aria-label="Downvote" title="Downvote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
           </div>
-          <button type="button" class="plaza-action-pill" data-plaza-toggle-thread="${esc(post.id)}" aria-expanded="${threadExpanded}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg><span>${post.commentCount || 0}</span></button>
-          <span class="plaza-post-tail"><time>${esc(relativeTime(post.createdAt))}</time><span class="plaza-point-info" tabindex="0" aria-label="${points.total} Plaza points">i<span role="tooltip">${points.total} pt</span></span></span>
+          <button type="button" class="plaza-action-pill" data-plaza-toggle-thread="${esc(post.id)}" aria-expanded="${threadExpanded}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg><span>${post.commentCount || 0}</span></button><span class="plaza-point-info" tabindex="0" aria-label="${points.total} Plaza points">i<span role="tooltip">${points.total} pt</span></span></span>
         </footer>
       </div>
       ${threadExpanded ? inlineThreadMarkup(post) : ""}
@@ -835,10 +1015,18 @@
     const topicSummary = host.querySelector("[data-plaza-topic-summary]");
     const visible = visiblePosts();
     if (topicSummary) {
-      topicSummary.hidden = activeTopic === "all";
-      topicSummary.innerHTML = activeTopic === "all"
-        ? ""
-        : `<h1>#${esc(topicLabel(activeTopic))}</h1><p>${visible.length} ${visible.length === 1 ? "discussion" : "discussions"}</p>`;
+      const count = `${visible.length} ${visible.length === 1 ? "discussion" : "discussions"}`;
+      let heading = "";
+      if (activeTopic !== "all") heading = `<h1>#${esc(topicLabel(activeTopic))}</h1><p>${count}</p>`;
+      else if (activeScope.startsWith("cat:")) {
+        const category = categoryInfo(activeScope.slice(4));
+        heading = `<h1>${esc(category.label)}</h1><p>${esc(category.hint)} · ${count}</p>`;
+      } else if (activeScope.startsWith("course:")) {
+        const code = activeScope.slice(7);
+        heading = `<h1>${esc(code)}</h1><p>${count} about this course</p><button type="button" class="plaza-ask-course" data-plaza-create>Ask about ${esc(code)}</button>`;
+      }
+      topicSummary.hidden = !heading;
+      topicSummary.innerHTML = heading;
     }
     const status = host.querySelector("[data-plaza-status]");
     const list = host.querySelector("[data-plaza-list]");
@@ -850,7 +1038,9 @@
     status.textContent = "";
     list.innerHTML = visible.length
       ? visible.map(postMarkup).join("")
-      : `<section class="plaza-empty"><b>No discussions here yet.</b><p>Start the first conversation in this topic.</p><button type="button" data-plaza-create>Start a discussion</button></section>`;
+      : activeSort === "unanswered"
+        ? `<section class="plaza-empty"><b>Every question here has a reply.</b><p>New questions without an answer show up here.</p></section>`
+        : `<section class="plaza-empty"><b>No discussions here yet.</b><p>Start the first conversation here.</p><button type="button" data-plaza-create>Start a discussion</button></section>`;
   }
 
   function renderPostDialog() {
@@ -878,7 +1068,9 @@
     const dialog = host.querySelector(".plaza-create-dialog");
     const post = editId ? posts.find((item) => String(item.id) === String(editId)) : null;
     editingPostId = post ? String(post.id) : null;
-    composeTags = post ? [...postTags(post)] : [];
+    composeTags = post ? postTags(post).filter((tag) => !isCategoryKey(tag)).slice(0, maxFreeTags) : [];
+    composeCategory = post ? postCategory(post) : activeScope.startsWith("cat:") ? activeScope.slice(4) : "";
+    renderComposeCategory();
     renderComposeTags();
     showComposeMessage("");
     composeCourses = post
@@ -886,7 +1078,9 @@
         .map(normalizeCourse)
         .filter(Boolean)
         .slice(0, maxCourses)
-      : [];
+      : activeScope.startsWith("course:") ? [normalizeCourse({ code: activeScope.slice(7) })].filter(Boolean) : [];
+    if (!post && composeCourses.length && !composeCategory) composeCategory = "Course Q&A";
+    renderComposeCategory();
     courseResults = [];
     renderCoursePicker("");
     const form = dialog.querySelector("[data-plaza-create-form]");
@@ -1176,6 +1370,12 @@
         else expandedBodies.add(id);
         try { localStorage.setItem(expandedBodiesKey, JSON.stringify([...expandedBodies])); } catch {}
         render();
+        // After folding a long post back up, bring its top into view if it scrolled away.
+        if (!expandedBodies.has(id)) {
+          const card = host.querySelector(`[data-post-id="${CSS.escape(id)}"]`);
+          if (card && card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: "start", behavior: "smooth" });
+          card?.querySelector(".plaza-post-copy.is-clamped")?.focus({ preventScroll: true });
+        }
         return;
       }
       const copyPost = event.target.closest("[data-plaza-copy-post]");
@@ -1209,6 +1409,21 @@
       }
       const removeTag = event.target.closest("[data-plaza-remove-tag]");
       if (removeTag) return;
+      const scope = event.target.closest("[data-plaza-scope]");
+      if (scope) {
+        activeScope = scope.dataset.plazaScope || "all";
+        if (activeTopic !== "all") openTopic("all");
+        render();
+        host.querySelector(".plaza-feed")?.scrollTo?.({ top: 0 });
+        return;
+      }
+      const categoryOption = event.target.closest("[data-plaza-category]");
+      if (categoryOption) {
+        composeCategory = categoryOption.dataset.plazaCategory;
+        renderComposeCategory();
+        showComposeMessage("");
+        return;
+      }
       const topic = event.target.closest("[data-plaza-topic]");
       if (topic) {
         openTopic(topic.dataset.plazaTopic);
@@ -1337,6 +1552,13 @@
         closeCourseResults();
       }
     });
+    host.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const fade = event.target.closest?.(".plaza-post-copy.is-clamped[data-plaza-expand-body]");
+      if (!fade || event.target !== fade) return;
+      event.preventDefault();
+      fade.click();
+    });
     host.addEventListener("input", (event) => {
       if (!event.target.matches('.plaza-compose-details')) return;
       const count = host.querySelector("[data-plaza-character-count]");
@@ -1352,13 +1574,14 @@
       try {
         if (createForm) {
           commitComposeTag();
-          if (!composeTags.length) throw new Error("Add at least one tag.");
+          if (!composeCategory) throw new Error("Choose a category.");
+          const finalTags = [composeCategory, ...composeTags.filter((tag) => !isCategoryKey(tag))].slice(0, maxTags);
           const data = new FormData(createForm);
           const wasEditing = Boolean(editingPostId);
           const result = await call({
             action: wasEditing ? "post-update" : "post-create",
             ...(wasEditing ? { postId: editingPostId } : {}),
-            tags: [...composeTags],
+            tags: [...finalTags],
             title: data.get("title"),
             body: data.get("body"),
             course: composeCourses[0] || null,
@@ -1368,8 +1591,8 @@
             if (wasEditing) {
               const existing = previewPosts.find((post) => String(post.id) === String(editingPostId));
               if (existing) Object.assign(existing, {
-                tags: [...composeTags],
-                topic: composeTags[0],
+                tags: [...finalTags],
+                topic: finalTags[0],
                 title: String(data.get("title")).trim(),
                 body: String(data.get("body")).trim(),
                 course: composeCourses[0] || null,
@@ -1378,7 +1601,7 @@
               });
             } else {
               previewPosts.unshift({
-                id: `preview-${Date.now()}`, tags: [...composeTags], topic: composeTags[0], title: String(data.get("title")).trim(),
+                id: `preview-${Date.now()}`, tags: [...finalTags], topic: finalTags[0], title: String(data.get("title")).trim(),
                 body: String(data.get("body")).trim(), score: 1, myVote: 1, commentCount: 0,
                 createdAt: new Date().toISOString(), code: "preview", name: user?.name || "Preview Student",
                 points: 0, avatarUrl: String(user?.avatarUrl || ""), course: composeCourses[0] || null,
@@ -1387,6 +1610,7 @@
             }
           }
           editingPostId = null;
+          composeCategory = "";
           composeTags = [];
           renderComposeTags();
           composeCourses = [];
