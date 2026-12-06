@@ -156,7 +156,8 @@
   // Local axes follow College Walk and the Manhattan street grid. Offsets are in meters.
   const COLLEGE_WALK_ORIGIN = [40.8072178, -73.961974];
   const CAMPUS_RECT = [[-164,-157],[76,-157],[77,303],[-164,303]];
-  const CAMPUS_STREET_RECT = [[-198,-181],[106,-181],[107,332],[-198,332]];
+  // Streets are clipped to a wider box than the campus so the surrounding blocks sit on a full grid.
+  const STREET_BOUNDS = { north: BOUNDS.north + .0035, south: BOUNDS.south - .0035, west: BOUNDS.west - .0045, east: BOUNDS.east + .0045 };
   const MODEL_STATE = {
     rotation: 69,
     pitch: 35,
@@ -246,14 +247,26 @@
     return { lat, lon };
   }
 
-  const LOW_TERRACE_BREAKS = [12,22,56,72];
+  /*
+   * Morningside's upper campus is a built platform. College Walk and South Field sit at street
+   * level; Low Plaza is one flight (about 3.4 m) up, and Low's terrace a second flight (4.2 m)
+   * above that. Only the two Low flights climb gradually; elsewhere each level ends in a
+   * retaining wall, and the platform stands above Broadway and Amsterdam on its edges.
+   */
+  const LOWER_FLIGHT = { west: -86, east: -2, south: 12, north: 22, rise: 3.4 };
+  const UPPER_FLIGHT = { west: -64, east: -23, south: 56, north: 72, rise: 4.2 };
+  const LOW_TERRACE_BREAKS = [12,21,22,56,71,72];
+
+  function terraceRise(east, north, flight) {
+    const onStairs = east > flight.west && east < flight.east;
+    const start = onStairs ? flight.south : flight.north - 1;
+    return clamp((north - start) / (flight.north - start), 0, 1) * flight.rise;
+  }
 
   function campusElevation(lat,lng) {
     const [east,north] = campusMeters(lat,lng);
     if (east < -164.15 || east > 77.15 || north > 303.15) return 0;
-    const lower = clamp((north-12)/10,0,1)*3.4;
-    const upper = clamp((north-56)/16,0,1)*4.2;
-    return lower + upper;
+    return terraceRise(east, north, LOWER_FLIGHT) + terraceRise(east, north, UPPER_FLIGHT);
   }
 
   function campusArea(project, corners, elevation = 0) {
@@ -318,7 +331,7 @@
     }).join(" ");
   }
 
-  function clipGeometryRuns(geometry) {
+  function clipGeometryRuns(geometry, bounds = BOUNDS) {
     const runs = [];
     let run = [];
     for (let index = 1; index < geometry.length; index += 1) {
@@ -326,7 +339,7 @@
       const b = geometry[index];
       let start = 0;
       let end = 1;
-      for (const [coordinate, min, max] of [["lat", BOUNDS.south, BOUNDS.north], ["lon", BOUNDS.west, BOUNDS.east]]) {
+      for (const [coordinate, min, max] of [["lat", bounds.south, bounds.north], ["lon", bounds.west, bounds.east]]) {
         const delta = b[coordinate] - a[coordinate];
         if (delta === 0) {
           if (a[coordinate] < min || a[coordinate] > max) end = -1;
@@ -576,10 +589,13 @@
       masks.push(`<mask id="${id}" maskUnits="userSpaceOnUse" ${bounds}><rect ${bounds} fill="#fff"/>${blockers.join("")}</mask>`);
       back.markup = `<g mask="url(#${id})">${back.markup}</g>`;
     }
-    return `<defs>${masks.join("")}</defs>${models.map(({name,faces,node,landmark,selected}) =>
-      landmark ? `<g class="campus-model-pin ${selected ? "active" : ""}" data-campus-landmark="${escapeXml(landmark)}">${faces.map(({markup})=>markup).join("")}</g>`
-        : name === undefined ? faces.map(({markup})=>markup).join("")
-        : `<g data-building="${escapeXml(name || "Context building")}">${faces.map(({markup}) => markup).join("")}</g>${node}`
+    const hitGroup = (name, tag, selected, inner, extra = "") => `<g class="campus-building-hit${selected ? " selected" : ""}${extra}" data-building="${escapeXml(name)}" data-building-tag="${escapeXml(tag)}">${inner}</g>`;
+    return `<defs>${masks.join("")}</defs>${models.map(({name,faces,node,landmark,selected,tag,hit}) =>
+      hit ? hitGroup(hit.name, hit.tag, selected, faces.map(({markup})=>markup).join("")
+          + `<title>${escapeXml(hit.name + " · " + hit.tag)}</title>`, " campus-sculpture")
+      : landmark ? `<g class="campus-model-pin ${selected ? "active" : ""}" data-campus-landmark="${escapeXml(landmark)}">${faces.map(({markup})=>markup).join("")}</g>`
+        : name === undefined ? `<g pointer-events="none">${faces.map(({markup})=>markup).join("")}</g>`
+        : hitGroup(name || "Building", tag || "Building", selected, faces.map(({markup}) => markup).join("") + node)
     ).join("")}`;
   }
 
@@ -884,17 +900,39 @@
     return faces;
   }
 
+  // Post-war and modern campus buildings that are not McKim's red brick and limestone.
+  const CAMPUS_MATERIALS = {
+    274995718: "concrete", // Alfred Lerner Hall
+    274995722: "buff",     // Carman Hall
+    274995726: "buff",     // Computer Science
+    274995729: "concrete", // Fairchild Hall
+    274995736: "concrete", // Schermerhorn Extension
+    274995762: "dark",     // Mudd Hall
+    274995769: "buff",     // Schapiro Center
+    274985964: "terracotta", // Diana Center
+  };
+  // Morningside Heights blocks mix limestone and buff pre-war apartments with red and dark brick.
+  const NEIGHBORHOOD_MATERIALS = ["limestone","buff","red","limestone","dark","buff","red","terracotta"];
+
+  function buildingMaterial(building, onCampus) {
+    if (CAMPUS_MATERIALS[building.id]) return CAMPUS_MATERIALS[building.id];
+    if (onCampus) return "red";
+    if (/barnard|milbank|brooks|hewitt|reid|sulzberger|altschul/i.test(building.name || "")) return "red";
+    const seed = Math.abs(Number(building.id) || 0);
+    return NEIGHBORHOOD_MATERIALS[(Math.imul(seed | 0, 2654435761) >>> 0) % NEIGHBORHOOD_MATERIALS.length];
+  }
+
   function drawBuilding(project, building, selectedName, onCampus) {
     if (!building.poly || building.poly.length < 4) return null;
     const center = polygonCentroid(building.poly);
-    if (!inBounds(center[0], center[1])) return null;
     const height = clamp(Number(building.height) || (Number(building.levels) || 3) * 3.3, 5, 90);
     const landmark = LANDMARK_BY_NAME.has(building.name);
     const selected = building.name === selectedName;
     // Every block, campus or neighbourhood, gets brick walls and a green-grey roof; only the
     // stone and glass landmarks keep their own materials.
     const brick = !/^(Low Memorial Library|Butler Library|Uris Hall|Northwest Corner Building)$/.test(building.name);
-    const className = `campus-block ${landmark ? "landmark" + landmarkBuildingClass(building.name) : onCampus ? "academic" : "context"}${brick ? " campus-brick" : ""}${selected ? " selected" : ""}`;
+    const material = brick ? ` mat-${buildingMaterial(building, onCampus)}` : "";
+    const className = `campus-block ${landmark ? "landmark" + landmarkBuildingClass(building.name) : onCampus ? "academic" : "context"}${brick ? " campus-brick" : ""}${material}${selected ? " selected" : ""}`;
     const walls = DOME_BUILDINGS.test(building.name || "") ? height * 0.70 : height;
     let faces;
     if (building.id === 274995764) {
@@ -999,7 +1037,7 @@
     const tag = LANDMARK_BY_NAME.get(name)?.subtitle
       || (/library/i.test(name) ? "Library" : typeLabels[building.type] || "Campus building");
     const node = `<circle class="campus-building-node ${landmark ? "landmark" : ""}" data-building-node="${escapeXml(name)}" data-building-tag="${escapeXml(tag)}" tabindex="0" aria-label="${escapeXml(name+", "+tag)}" cx="${nodePoint[0].toFixed(1)}" cy="${nodePoint[1].toFixed(1)}" r="${landmark ? 3 : 2.2}"/>`;
-    return {name: building.name, faces, node};
+    return {name: building.name, faces, node, tag, selected};
   }
 
   function gatePosition(name, across = 0, depth = 0) {
@@ -1161,6 +1199,127 @@
     return {landmark:landmark.name,selected:landmark.name===selectedName,faces};
   }
 
+  /*
+   * Outdoor sculptures, placed in campus-grid meters (east along College Walk, north toward
+   * 120th). Revson Plaza is the deck over Amsterdam Avenue, about 6 m above the street.
+   * Each is a simple original glyph of its massing, not a likeness of the artwork.
+   */
+  const REVSON_PLAZA = { west: 80, east: 122, south: 30, north: 82, level: 6 };
+  const SCULPTURES = [
+    { name: "The Thinker", tag: "Rodin · Philosophy Hall", kind: "thinker", at: [49,63] },
+    { name: "The Great God Pan", tag: "George Grey Barnard · Lewisohn lawn", kind: "pan", at: [-128,62] },
+    { name: "Curl", tag: "Clement Meadmore · Uris Hall", kind: "curl", at: [-42,165] },
+    { name: "Scholars' Lion", tag: "Greg Wyatt · Dodge Fitness Center", kind: "lion", at: [-13,237] },
+    { name: "Le Marteleur", tag: "Constantin Meunier · Engineering", kind: "marteleur", at: [30,305] },
+    { name: "Three-Way Piece: Points", tag: "Henry Moore · Revson Plaza", kind: "threeway", at: [104,74], z: REVSON_PLAZA.level },
+    { name: "Tightrope Walker", tag: "Kees Verkade · Revson Plaza", kind: "tightrope", at: [114,78], z: REVSON_PLAZA.level },
+    { name: "Bellerophon Taming Pegasus", tag: "Jacques Lipchitz · Jerome Greene Hall", kind: "bellerophon", at: [117,38], z: REVSON_PLAZA.level },
+    { name: "Thomas Jefferson", tag: "William Ordway Partridge · Pulitzer Hall", kind: "standing", at: [-94,-25] },
+    { name: "Alexander Hamilton", tag: "William Ordway Partridge · Hamilton Hall", kind: "standing", at: [6,-28] },
+  ];
+
+  function revsonPlaza(projectLevel) {
+    const {west,east,south,north,level} = REVSON_PLAZA;
+    const place = (x,y,z) => {
+      const {lat,lon} = campusOffset(x,y);
+      return [...projectLevel(lat,lon,z),z];
+    };
+    const deck = ["#c9bea9","#ddd3c0","#e7dfcf","#8f8472"];
+    return {faces: [
+      ...monumentBox(place,(west+east)/2,(south+north)/2,east-west,north-south,level-.9,level,deck),
+      ...[[west+4,south+6],[west+4,north-6],[east-14,south+6],[east-14,north-6]].flatMap(([x,y]) =>
+        monumentBox(place,x,y,1.6,1.6,0,level-.9,deck)),
+    ]};
+  }
+
+  function drawSculpture(projectLevel, item, selectedName) {
+    const [east,north] = item.at;
+    const origin = campusOffset(east,north);
+    const ground = item.z ?? campusElevation(origin.lat,origin.lon);
+    // Drawn at roughly twice life size so a 3 m bronze still reads at map scale.
+    const scale = 2.6;
+    const place = (x,y,z) => {
+      const {lat,lon} = campusOffset(east + x*scale, north + y*scale);
+      return [...projectLevel(lat,lon,ground + z*scale),ground + z*scale];
+    };
+    const stone = ["#b6ad9e","#d1c8b7","#e4ddce","#827b6e"];
+    const bronze = ["#424b44","#657068","#768074","#353e38"];
+    const steel = ["#2f302e","#454642","#5a5b56","#1f201e"];
+    const faces = [];
+    const box = (x,y,w,d,b,t,palette=bronze) => faces.push(...monumentBox(place,x,y,w,d,b,t,palette));
+    const form = (sections,palette=bronze) => {
+      const rings = sections.map(([x,y,z,rx,ry]) => Array.from({length:8},(_,i) => {
+        const angle = i*Math.PI/4;
+        return [x + rx*Math.cos(angle), y + ry*Math.sin(angle), z];
+      }));
+      faces.push(...monumentMesh(place,rings,palette));
+    };
+    const standingFigure = (base, height = 1.9) => {
+      form([[0,0,base,.32,.24],[0,0,base+height*.5,.26,.2],[0,0,base+height*.78,.3,.22],[0,0,base+height*.86,.12,.12]]);
+      form([[0,0,base+height*.86,.13,.13],[0,0,base+height,.12,.12]]);
+    };
+    switch (item.kind) {
+      case "thinker":
+        box(0,0,1.5,1.2,0,1.7,stone);
+        box(0,.1,.9,.7,1.7,2.15);
+        form([[0,.15,2.15,.34,.3],[.05,-.05,2.6,.3,.26],[.12,-.22,2.95,.26,.22]]);
+        form([[.15,-.3,2.95,.13,.13],[.18,-.36,3.18,.13,.13]]);
+        box(.18,-.38,.18,.5,2.25,2.85);
+        break;
+      case "pan":
+        box(0,0,3,1.6,0,.55,stone);
+        box(-.2,0,2.2,.9,.55,.95);
+        form([[.95,0,.9,.22,.22],[1.05,0,1.25,.18,.18]]);
+        box(-1.2,0,.35,.6,.95,1.35);
+        break;
+      case "curl":
+        box(0,0,2.8,1.1,0,.12,stone);
+        for (let index = 0; index < 22; index += 1) {
+          const angle = Math.PI * (index / 21) * 1.55 - Math.PI * .27;
+          const x = -.4 + 1.25 * Math.cos(angle) + index * .02;
+          const z = 1.4 + 1.25 * Math.sin(angle);
+          box(x, (index/21 - .5) * .7, .42, .55, Math.max(.12, z - .2), Math.max(.32, z + .2), steel);
+        }
+        break;
+      case "lion":
+        box(0,0,2.2,1.1,0,1.1,stone);
+        box(0,0,1.6,.7,1.1,1.75);
+        box(.85,0,.55,.6,1.45,2.25);
+        box(-.85,0,.2,.2,1.5,1.9);
+        break;
+      case "marteleur":
+        box(0,0,1.2,1.2,0,1.3,stone);
+        standingFigure(1.3, 1.95);
+        box(.38,-.05,.12,.12,2.3,3.15);
+        box(.38,-.05,.34,.2,3.05,3.25);
+        break;
+      case "threeway":
+        box(0,0,1.6,1.6,0,.5,stone);
+        form([[0,0,.5,.7,.6],[0,0,1.3,.95,.8],[0,0,2.0,.5,.45],[0,0,2.2,.12,.12]]);
+        form([[.55,.35,1.2,.25,.25],[1.15,.6,1.5,.05,.05]]);
+        form([[-.55,.35,1.2,.25,.25],[-1.15,.65,1.6,.05,.05]]);
+        break;
+      case "tightrope":
+        box(0,0,1,1,0,.45,stone);
+        box(0,0,.14,.14,.45,4.2,steel);
+        standingFigure(4.2, 1.1);
+        box(0,0,1.8,.06,4.85,4.92,steel);
+        break;
+      case "bellerophon":
+        box(0,0,3.4,2.2,0,1.2,stone);
+        form([[0,0,1.2,1.1,.7],[.2,0,2.6,1.3,.75],[.5,0,3.6,1.0,.6],[.9,0,4.4,.5,.35]]);
+        box(1.35,0,.6,.5,4.2,5.3);
+        box(-.6,.6,1.6,.12,3.3,5.6);
+        box(-.6,-.6,1.6,.12,3.3,5.6);
+        standingFigure(3.6, 2.6);
+        break;
+      default:
+        box(0,0,1.2,1.2,0,1.6,stone);
+        standingFigure(1.6, 2.1);
+    }
+    return { faces, hit: { name: item.name, tag: item.tag }, selected: item.name === selectedName };
+  }
+
   function drawCoursePointers(project, centralBuildings) {
     const targets = window.CAMPUS_MODEL_COURSE_TARGETS || [];
     const resolved = targets.map((target, index) => {
@@ -1292,7 +1451,7 @@
     }).join("");
   }
 
-  function lowLibraryTerrace(project) {
+  function lowLibraryTerrace(project, buildingRings = []) {
     const solid = (west,east,south,north,bottom,top,capColor="#ddd3c2") => {
       const outline = [[west,south],[east,south],[east,north],[west,north]];
       const vertex = ([x,y],z) => {
@@ -1362,7 +1521,33 @@
       ...solid(-62,-25,72,74,6.9,7.6),
       ...solid(-87,-84,12,22,0,3.4),
       ...solid(-4,-1,12,22,0,3.4),
+      // Retaining walls (with a low parapet) where each terrace level ends away from the stairs.
+      ...terraceWallSpans(buildingRings).flatMap(([west,east,line,bottom,top]) =>
+        solid(west,east,line-.5,line+.5,bottom,top+.75,"#d6cab6")),
     ];
+  }
+
+  function terraceWallSpans(buildingRings) {
+    const spans = [];
+    const walls = [
+      [21.5, 0, LOWER_FLIGHT.rise, [[-164,LOWER_FLIGHT.west-1],[LOWER_FLIGHT.east+1,77]]],
+      [71.5, LOWER_FLIGHT.rise, LOWER_FLIGHT.rise + UPPER_FLIGHT.rise, [[-164,-78],[-10,77]]],
+    ];
+    for (const [line, bottom, top, ranges] of walls) {
+      for (const [from, to] of ranges) {
+        let start = null;
+        for (let east = from; east <= to; east += 1) {
+          const blocked = buildingRings.some((ring) => pointInPolygon(east, line, ring));
+          if (!blocked && start === null) start = east;
+          if ((blocked || east + 1 > to) && start !== null) {
+            const end = blocked ? east - 1 : east;
+            if (end - start >= 2) spans.push([start, end, line, bottom, top]);
+            start = null;
+          }
+        }
+      }
+    }
+    return spans;
   }
 
   function campusTrees(project, buildings) {
@@ -1504,6 +1689,19 @@
     const project = (lat,lng,z=0)=>projectLevel(lat,lng,z+campusElevation(lat,lng));
     const mainCampus = CAMPUS_RECT.map(([east,north]) => campusOffset(east,north));
     const isMainCampus = (lat,lon) => pointInPolygon(lat,lon,mainCampus);
+    // The part of the drawing the fixed camera shows, in projected units, with a margin.
+    const viewMargin = 70;
+    const toModel = (screen, center, pan) => (screen - center - pan) / MODEL_STATE.zoom + center;
+    const viewWindow = {
+      left: toModel(0, VIEW.centerX, MODEL_STATE.panX) - viewMargin,
+      right: toModel(VIEW.width, VIEW.centerX, MODEL_STATE.panX) + viewMargin,
+      top: toModel(0, VIEW.centerY, MODEL_STATE.panY) - viewMargin,
+      bottom: toModel(VIEW.height, VIEW.centerY, MODEL_STATE.panY) + viewMargin,
+    };
+    const inView = (lat,lon) => {
+      const [x,y] = projectLevel(lat,lon);
+      return x > viewWindow.left && x < viewWindow.right && y > viewWindow.top && y < viewWindow.bottom;
+    };
     const greenWays = osm.filter((item) => item.type === "way"
       && item.geometry?.length > 3
       && (item.tags?.landuse === "grass"
@@ -1514,16 +1712,12 @@
         || item.tags?.leisure === "pitch"
         || item.tags?.natural === "grass"
         || item.tags?.surface === "grass"));
-    const nearbyStreets = CAMPUS_STREET_RECT.map(([east,north]) => campusOffset(east,north));
     const streetTypes = new Set(["primary", "secondary", "tertiary", "residential"]);
     const roadWays = osm.filter((item) => {
       if (item.type !== "way" || !(item.geometry?.length > 1)) return false;
       const highway = item.tags?.highway;
       const name = item.tags?.name || "";
-      if (streetTypes.has(highway)) {
-        return /Broadway|Amsterdam Avenue|West 11[4-9]th Street|West 120th Street/.test(name)
-          && item.geometry.some(({lat,lon}) => pointInPolygon(lat,lon,nearbyStreets));
-      }
+      if (streetTypes.has(highway)) return item.geometry.some(({lat,lon}) => inView(lat,lon));
       if (!["footway", "pedestrian", "steps", "path", "crossing"].includes(highway)) return false;
       if (/College Walk|Low Library Steps|Reunion Plaza|Revson Plaza/i.test(name)) return true;
       return item.geometry.some(({lat, lon}) => inBounds(lat, lon)
@@ -1552,7 +1746,7 @@
       .map((item) => {
         const poly = CITY_FOOTPRINTS[item.id] || item.geometry.map((point) => [point.lat, point.lon]);
         const center = polygonCentroid(poly);
-        const name = item.tags.name || "University building";
+        const name = item.tags.name || (isMainCampus(...center) ? "University building" : "Neighborhood building");
         const buildingType = item.tags.building;
         const explicitHeight = Number.parseFloat(item.tags.height || "");
         const levelHeight = Number.parseFloat(item.tags["building:levels"] || "") * 3.25;
@@ -1566,13 +1760,7 @@
           poly,
         }, center };
       })
-      .filter((entry) => inBounds(entry.center[0], entry.center[1]))
-      .filter((entry) => {
-        const type = entry.item.tags.building;
-        return isMainCampus(...entry.center)
-          || campusNames.has(normalizeBuildingName(entry.building.name))
-          || ["university", "dormitory", "college"].includes(type);
-      });
+      .filter((entry) => inView(...entry.center));
     const coveredIds = new Set(osmBuildings.map(({building}) => building.id));
     const coveredNames = new Set(osmBuildings.map(({building}) => normalizeBuildingName(building.name)));
     const extraNamedFootprints = buildings
@@ -1589,9 +1777,32 @@
         building: { ...building, height: groundHeight(building.id, building.height) },
         center: polygonCentroid(building.poly),
       }));
+    // The surrounding city blocks (Barnard, east of Amsterdam, south of 114th, north of 120th):
+    // every surveyed footprint whose centre falls inside the camera's view.
+    const placed = [...osmBuildings, ...extraNamedFootprints, {building: HAMILTON_HALL}]
+      .map(({building}) => building.poly);
+    const overlapsPlaced = (poly, center) => placed.some((other) => pointInPolygon(...center, other)
+      || pointInPolygon(...polygonCentroid(other), poly));
+    const neighbourhood = [];
+    for (const building of buildings) {
+      if (!(building.poly?.length > 3) || coveredIds.has(building.id) || undergroundIds.has(building.id)) continue;
+      if (extraNamedFootprints.some((entry) => entry.building.id === building.id)) continue;
+      const center = polygonCentroid(building.poly);
+      if (!inView(...center) || overlapsPlaced(building.poly, center)) continue;
+      placed.push(building.poly);
+      neighbourhood.push({
+        building: {
+          ...building,
+          name: building.name || (isMainCampus(...center) ? "University building" : "Neighborhood building"),
+          height: groundHeight(building.id, Number(building.height) || (Number(building.levels) || 5) * 3.3),
+        },
+        center,
+      });
+    }
     const centralBuildings = [
       ...osmBuildings,
       ...extraNamedFootprints,
+      ...neighbourhood,
       { building: HAMILTON_HALL, center: polygonCentroid(HAMILTON_HALL.poly) },
     ]
       .map((entry) => ({ ...entry, depth: project(entry.center[0], entry.center[1], 0)[1] }))
@@ -1603,6 +1814,20 @@
         .campus-block.campus-brick.campus-block-roof { fill: #b5cbc6; stroke: #72918b; stroke-width: .76; }
         .campus-block.campus-brick.pupin.campus-block-side-a,
         .campus-block.campus-brick.pupin.campus-block-side-b { stroke-width: .42; }
+        .campus-block.campus-brick.mat-buff.campus-block-side-a { fill: #a88866; stroke: #7a6047; }
+        .campus-block.campus-brick.mat-buff.campus-block-side-b { fill: #c4a47f; stroke: #7a6047; }
+        .campus-block.campus-brick.mat-limestone.campus-block-side-a { fill: #bdb3a1; stroke: #857b6a; }
+        .campus-block.campus-brick.mat-limestone.campus-block-side-b { fill: #d8cfbd; stroke: #857b6a; }
+        .campus-block.campus-brick.mat-dark.campus-block-side-a { fill: #5d4540; stroke: #3f2d29; }
+        .campus-block.campus-brick.mat-dark.campus-block-side-b { fill: #76574e; stroke: #3f2d29; }
+        .campus-block.campus-brick.mat-concrete.campus-block-side-a { fill: #a19e96; stroke: #6f6c66; }
+        .campus-block.campus-brick.mat-concrete.campus-block-side-b { fill: #bebab1; stroke: #6f6c66; }
+        .campus-block.campus-brick.mat-terracotta.campus-block-side-a { fill: #9c5d45; stroke: #6d3e2d; }
+        .campus-block.campus-brick.mat-terracotta.campus-block-side-b { fill: #b87257; stroke: #6d3e2d; }
+        .campus-block.campus-brick.context.campus-block-roof { fill: #a9aca6; stroke: #7b7f79; }
+        .campus-block.campus-brick.mat-limestone.context.campus-block-roof { fill: #b9b8b0; }
+        .campus-block.campus-brick.mat-dark.context.campus-block-roof { fill: #8f938e; }
+        .campus-block.campus-brick.mat-concrete.campus-block-roof { fill: #9d9f9a; stroke: #737671; }
         .campus-roof-rim { fill: none; stroke: #d8e3df; stroke-width: .45; stroke-opacity: .82; pointer-events: none; }
         .campus-block.campus-brick.selected.campus-block-roof { fill: #c4d8d3; stroke: #644a31; stroke-width: 1.55; }
         .campus-block.northwest.campus-block-side-a { fill:#a5aba5; stroke:#667570; stroke-width:.68; }
@@ -1706,7 +1931,7 @@
         plazas.push(`<path d="${polygonPath(project, way.geometry)}" fill="#ece4d4" stroke="#b6a78b" stroke-width=".75"/>`);
         continue;
       }
-      for (const geometry of clipGeometryRuns(way.geometry)) {
+      for (const geometry of clipGeometryRuns(way.geometry, streetTypes.has(highway) ? STREET_BOUNDS : BOUNDS)) {
         if (streetTypes.has(highway)) {
           const width = clamp(Number(lanes) * 3.2 || streetWidth[highway], 6, 18);
           streets.push({path: pathForGeometry(project, geometry), width, geometry,
@@ -1769,11 +1994,13 @@
         model?.faces.forEach((face)=>{face.offset+=base;});
         return model;
       }).filter(Boolean),
-      {faces:lowLibraryTerrace(projectLevel)},
+      {faces:lowLibraryTerrace(projectLevel, centralBuildings.filter(({center}) => isMainCampus(...center)).map(({building}) => building.poly.map(([lat,lon]) => campusMeters(lat,lon))))},
       ...trees.map(({faces})=>({faces})),
       ...monuments,
+      revsonPlaza(projectLevel),
+      ...SCULPTURES.map((item)=>drawSculpture(projectLevel,item,MODEL_STATE.selected)),
     ]);
-    const roadLabels = drawRoadLabels(projectLevel, roadWays, centralBuildings);
+    const roadLabels = drawRoadLabels(projectLevel, roadWays, centralBuildings.filter(({center}) => isMainCampus(...center)));
 
     const tooltip = host.parentElement?.querySelector(".campus-building-tooltip");
     if (tooltip) tooltip.hidden = true;
@@ -1811,8 +2038,11 @@
     const exact = LANDMARKS.find((item) => item.name.toLowerCase() === alias || item.label.toLowerCase() === alias);
     const partial = alias && LANDMARKS.find((item) => item.name.toLowerCase().includes(alias) || item.label.toLowerCase().includes(alias));
     const landmark = exact || partial || null;
-    const building = alias && [HAMILTON_HALL, ...(window.CAMPUS_3D?.buildings || [])].find((item) => item.name && item.name.toLowerCase().includes(alias));
-    const selected = landmark?.name || building?.name || "";
+    const footprints = [HAMILTON_HALL, ...(window.CAMPUS_3D?.buildings || [])];
+    const building = alias && (footprints.find((item) => item.name?.toLowerCase() === alias)
+      || footprints.find((item) => item.name && item.name.toLowerCase().includes(alias)));
+    const sculpture = SCULPTURES.find((item) => item.name.toLowerCase() === alias);
+    const selected = sculpture?.name || landmark?.name || building?.name || String(name || "").trim();
     MODEL_STATE.selected = selected;
     renderCampusModel(selected);
     if (window.updateMapLinks) updateMapLinks(name || "Columbia University");
@@ -1831,10 +2061,12 @@
       viewport.append(tooltip);
       let activeNode;
       const show = (event) => {
-        const node = event.target.closest("[data-building-node]");
-        if (!node) return;
+        const node = event.target.closest("[data-building]");
+        if (!node || node === activeNode) return;
+        activeNode?.classList.remove("hovered");
         activeNode = node;
-        name.textContent = node.dataset.buildingNode;
+        node.classList.add("hovered");
+        name.textContent = node.dataset.building;
         tag.textContent = node.dataset.buildingTag;
         tooltip.hidden = false;
         const frame = viewport.getBoundingClientRect();
@@ -1845,7 +2077,8 @@
         tooltip.style.top = `${y>tooltip.offsetHeight+10 ? y-tooltip.offsetHeight-8 : y+dot.height+8}px`;
       };
       const hide = (event) => {
-        if (event.target !== activeNode) return;
+        if (!activeNode || activeNode.contains(event.relatedTarget)) return;
+        activeNode.classList.remove("hovered");
         tooltip.hidden = true;
         activeNode = null;
       };
@@ -1860,9 +2093,9 @@
     viewport?.addEventListener("click", (event) => {
       const pin = event.target.closest("[data-campus-landmark]");
       if (pin) focusCampusModel(pin.dataset.campusLandmark);
-      const buildingNode = event.target.closest("[data-building-node]");
-      if (buildingNode?.dataset.buildingNode && !/^University building$/i.test(buildingNode.dataset.buildingNode)) {
-        focusCampusModel(buildingNode.dataset.buildingNode);
+      const buildingNode = event.target.closest("[data-building]");
+      if (buildingNode?.dataset.building && !/^(University|Neighborhood) building$|^Building$/i.test(buildingNode.dataset.building)) {
+        focusCampusModel(buildingNode.dataset.building);
       }
     });
     document.querySelectorAll("[data-model-toggle]").forEach((button) => {

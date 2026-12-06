@@ -15283,6 +15283,10 @@ main:has(#view-map:not([hidden])) { padding-bottom: 0; }
 .campus-building-tooltip strong,.campus-building-tooltip span { display:block; }
 .campus-building-tooltip span { margin-top:2px; color:#5b5144; font-size:10px; }
 .campus-building-node:is(:hover,:focus-visible) { stroke:#982c4a; stroke-width:2; outline:none; }
+/* One hit area per building or sculpture: the whole massing lights up together. */
+.campus-building-hit { cursor:pointer; }
+.campus-building-hit:is(.hovered,:focus-within) { filter:brightness(1.12) drop-shadow(0 0 1.2px #982c4a) drop-shadow(0 0 1.2px #982c4a); }
+.campus-building-hit.selected { filter:drop-shadow(0 0 1.4px #982c4a) drop-shadow(0 0 1.4px #982c4a) drop-shadow(0 0 1.4px #982c4a); }
 
 /* Flat course locations in the map rail. */
 .map-course-row {
