@@ -11142,6 +11142,7 @@ function renderMyPage() {
           ["Services", [
             ["stripe", "Stripe", "https://stripe.com/", "#635bff"],
             ["google", "Google", "https://www.google.com/", "#4285f4"],
+            ["microsoft", "Microsoft", "https://www.microsoft.com/", "#0078d4"],
             ["openstreetmap", "OpenStreetMap", "https://www.openstreetmap.org/", "#7ebc6f"],
             ["github", "GitHub", "https://github.com/", "#6e40c9"],
           ]],

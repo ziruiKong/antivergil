@@ -1,0 +1,49 @@
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#000;color:#e7e7e7;font-family:Arial,Helvetica,sans-serif}
+a{color:inherit}
+.av-moment{position:relative;width:100%;height:100svh;overflow:hidden;background:#000}
+
+/* 3D gallery */
+.av-stage{position:absolute;inset:0}
+.av-viewport{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none;outline:none;-webkit-user-select:none;user-select:none}
+.av-viewport.is-dragging{cursor:grabbing}
+.av-viewport:focus-visible{box-shadow:inset 0 0 0 2px #e7e7e7}
+.av-scene{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.av-card{position:absolute;left:0;top:0;display:block;margin:0;overflow:hidden;border-radius:10px;background:#141414;backface-visibility:hidden;transform-origin:50% 50%;will-change:transform,opacity;text-decoration:none}
+.av-card img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.av-card.is-feature{outline:1px solid #ffffff26;outline-offset:-1px}
+.av-card.is-feature:focus-visible{outline:2px solid #f5f16b;outline-offset:2px}
+
+/* Center headline: each line sits on an orange band as wide as its text */
+.av-title{position:absolute;left:50%;top:50%;z-index:3;margin:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:0;pointer-events:none;color:#000;font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;font-size:clamp(30px,3.3vw,58px);line-height:1;letter-spacing:-.06em;text-transform:uppercase;text-align:center;white-space:nowrap}
+.av-title span{display:block;padding:.06em .22em .1em .16em;background:#ff5a1f}
+/* Overlap the bands slightly so no hairline of background shows between the lines at any zoom. */
+.av-title span + span{margin-top:-2px;padding-top:calc(.06em + 2px)}
+.av-title em{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;text-transform:none;letter-spacing:-.04em;margin-right:.12em}
+
+/* Hover label that follows the pointer: page name on feature cards, photographer on every card */
+.av-hover{position:absolute;z-index:4;left:0;top:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .16s,transform .16s}
+.av-hover.is-visible{opacity:1;transform:none}
+.av-hover span{padding:5px 8px;border-radius:6px;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.av-hover-title{background:#e7e7e7;color:#000}
+.av-hover-credit{background:#000c;color:#e7e7e7;font-weight:400!important;font-size:10px!important}
+
+/* Corners */
+.av-wordmark{position:fixed;z-index:5;top:18px;left:20px;display:block;width:156px;mix-blend-mode:difference}
+.av-wordmark img{display:block;width:100%;height:auto;filter:invert(1)}
+
+.av-controls{position:fixed;z-index:6;top:14px;right:14px;display:flex;align-items:stretch;gap:4px;padding:4px;border-radius:12px;background:#2a2a2acc;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.av-control{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:40px;padding:0 12px;border:0;border-radius:8px;background:#121212;color:#e7e7e7;font:500 13px/1 Arial,Helvetica,sans-serif;letter-spacing:-.02em;text-decoration:none;cursor:pointer;-webkit-text-fill-color:currentColor}
+.av-control:hover,.av-control:focus-visible{background:#000;color:#fff}
+
+
+
+
+@media (max-width:650px){
+  .av-wordmark{top:16px;left:16px;width:118px}
+  .av-controls{top:10px;right:10px}
+  .av-control{padding:0 10px;font-size:12px}
+  .av-title{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){.av-hover{transition:none}}
+
