@@ -11321,6 +11321,7 @@ function rechargeServicesMarkup(card, { activeMember = false, greeting = "", fir
         <small>${owned?.purchased ? "Bought with points · yours to keep" : info.condition}</small>
         <em>${status}</em>
         ${unlocked && !owned ? `<button type="button" class="atm-os-claim" data-card-claim="${tier}">Claim ${info.name} card</button>` : ""}
+        ${unlocked && owned && card.activeTier !== tier ? `<button type="button" class="atm-os-claim is-use" data-card-use="${tier}">Use this card</button>` : ""}
         ${!unlocked && !owned && price ? `<span class="atm-card-buy">
           <button type="button" class="atm-os-claim is-buy" data-card-buy="${tier}" data-price="${price}"${canAfford ? "" : " disabled"}>Buy for ${price.toLocaleString("en-US")} pts</button>
           <small>${canAfford ? "Or unlock it for free. A bought card is yours to keep." : `You have ${Number(balance || 0).toLocaleString("en-US")} pts. Add points to buy it.`}</small>
@@ -11334,7 +11335,7 @@ function rechargeServicesMarkup(card, { activeMember = false, greeting = "", fir
       <div class="atm-menu" role="group" aria-label="Services">${services}</div>
     </section>
     <section class="atm-os-step is-cards">
-      <div class="atm-os-prompt"><h1>Member cards</h1><p>Claim each card once you unlock it. The best card you hold is used at the kiosk.</p></div>
+      <div class="atm-os-prompt"><h1>Member cards</h1><p>Claim each card once you unlock it, then choose the one you use at the kiosk.</p></div>
       <div class="atm-card-wheel" data-card-wheel data-wheel-active="${wheelStart}" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Member cards. Scroll or use the arrow keys to browse.">
         <button type="button" class="atm-wheel-step is-prev" data-wheel-step="-1" aria-label="Previous card">‹</button>
         <div class="atm-card-tiles">${tiles}</div>
@@ -12253,6 +12254,24 @@ async function renderRechargePage() {
         buy.classList.remove("is-confirming");
         buy.textContent = `Buy for ${price} pts`;
         toast(error.message || "The card could not be bought.");
+      }
+      return;
+    }
+    const use = event.target.closest("[data-card-use]");
+    if (use) {
+      if (use.disabled || !cloud?.card) return;
+      const tier = use.dataset.cardUse;
+      use.disabled = true;
+      use.textContent = "Switching…";
+      try {
+        view.card = await cloud.card(authUser, tier, { use: true });
+        paint({ keepSession: true });
+        toast(`Your ${MEMBER_CARD_TIERS[tier]?.name || "Member"} card is now in use.`);
+      } catch (error) {
+        if (error.payload?.available) view.card = error.payload;
+        use.disabled = false;
+        use.textContent = "Use this card";
+        toast(error.message || "The card could not be switched.");
       }
       return;
     }

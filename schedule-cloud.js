@@ -230,10 +230,10 @@
       url.searchParams.set("points", "1");
       return request("GET", null, session(user), url);
     },
-    card(user, tier, { buy = false } = {}) {
+    card(user, tier, { buy = false, use = false } = {}) {
       const url = new URL(endpoint, location.href);
       url.searchParams.set("card", "1");
-      return request(tier ? "POST" : "GET", tier ? { tier, ...(buy ? { buy: true } : {}) } : null, session(user), url);
+      return request(tier ? "POST" : "GET", tier ? { tier, ...(buy ? { buy: true } : {}), ...(use ? { use: true } : {}) } : null, session(user), url);
     },
     preview,
     previewAction(action) {

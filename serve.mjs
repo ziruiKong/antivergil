@@ -178,7 +178,10 @@ function previewCardState(state) {
   const earned = { classic: true, platinum: state.peak >= PLATINUM_PEAK_POINTS, black: member };
   const available = CARD_TIERS.filter((tier) => earned[tier] || state.cards[tier]?.purchased);
   const eligibleTier = available[available.length - 1];
-  const activeTier = [...available].reverse().find((tier) => state.cards[tier]) || null;
+  const held = available.filter((tier) => state.cards[tier]);
+  const chosen = held.filter((tier) => state.cards[tier].selectedAt)
+    .sort((a, b) => new Date(state.cards[b].selectedAt) - new Date(state.cards[a].selectedAt))[0];
+  const activeTier = chosen || held[held.length - 1] || null;
   return {
     member,
     peakPermanentPoints: state.peak,
@@ -300,6 +303,13 @@ async function handlePreviewApi(req, res, urlPath) {
     if (req.method === "POST") {
       const tier = String(body.tier || "");
       if (!CARD_TIERS.includes(tier)) return send({ error: "Choose a valid card." }, 400);
+      if (body.use) {
+        const current = previewCardState(state);
+        if (!state.cards[tier] || !current.available.includes(tier)) return send({ error: "You can only use a card you hold.", ...current }, 403);
+        state.cards[tier].selectedAt = new Date().toISOString();
+        writePreviewState(state);
+        return send(previewCardState(state));
+      }
       if (body.buy) {
         const price = CARD_PRICES[tier];
         if (!price) return send({ error: "This card cannot be bought." }, 400);
@@ -309,12 +319,12 @@ async function handlePreviewApi(req, res, urlPath) {
         state.membership -= fromMembership;
         state.permanent -= price - fromMembership;
         previewEvent(state, -price, "member_card_purchase");
-        state.cards[tier] = { number: previewCardNumber(), claimedAt: new Date().toISOString(), purchased: true };
+        state.cards[tier] = { number: previewCardNumber(), claimedAt: new Date().toISOString(), purchased: true, selectedAt: new Date().toISOString() };
         writePreviewState(state);
         return send(previewCardState(state));
       }
       if (!previewCardState(state).available.includes(tier)) return send({ error: "This card is not unlocked yet." }, 403);
-      state.cards[tier] ||= { number: previewCardNumber(), claimedAt: new Date().toISOString() };
+      state.cards[tier] ||= { number: previewCardNumber(), claimedAt: new Date().toISOString(), selectedAt: new Date().toISOString() };
     }
     const card = previewCardState(state);
     writePreviewState(state);

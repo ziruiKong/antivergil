@@ -207,13 +207,13 @@ async function memberCardState(sql, id) {
       SELECT 1 FROM membership_promo_grants
       WHERE subject = ${id} AND ends_at > now()
     ) AS member`;
-  const rows = await sql`SELECT tier, card_number AS number, claimed_at AS "claimedAt", purchased
+  const rows = await sql`SELECT tier, card_number AS number, claimed_at AS "claimedAt", purchased, selected_at AS "selectedAt"
     FROM campus_member_cards WHERE subject = ${id}`;
   const peakPermanentPoints = Number(person?.peakPermanentPoints) || 0;
   return cardSummary({
     member: Boolean(membership?.member),
     peakPermanentPoints,
-    cards: Object.fromEntries(rows.map((row) => [row.tier, { number: row.number, claimedAt: row.claimedAt, purchased: Boolean(row.purchased) }])),
+    cards: Object.fromEntries(rows.map((row) => [row.tier, { number: row.number, claimedAt: row.claimedAt, purchased: Boolean(row.purchased), selectedAt: row.selectedAt || null }])),
   });
 }
 
@@ -222,7 +222,11 @@ function cardSummary({ member, peakPermanentPoints, cards }) {
   const earned = { classic: true, platinum: peakPermanentPoints >= PLATINUM_PEAK_POINTS, black: member };
   const available = CARD_TIERS.filter((tier) => earned[tier] || cards[tier]?.purchased);
   const eligibleTier = available[available.length - 1];
-  const activeTier = [...available].reverse().find((tier) => cards[tier]) || null;
+  // The card in use is the one the account last chose; without a choice, the best card it holds.
+  const held = available.filter((tier) => cards[tier]);
+  const chosen = held.filter((tier) => cards[tier].selectedAt)
+    .sort((a, b) => new Date(cards[b].selectedAt) - new Date(cards[a].selectedAt))[0];
+  const activeTier = chosen || held[held.length - 1] || null;
   return {
     member,
     peakPermanentPoints,
@@ -371,6 +375,14 @@ export default async function schedule(request) {
       const body = await request.json().catch(() => ({}));
       const tier = String(body?.tier || "");
       if (!CARD_TIERS.includes(tier)) return send({ error: "Choose a valid card." }, 400);
+      if (body?.use) {
+        const current = await memberCardState(sql, id);
+        if (!current.cards[tier] || !current.available.includes(tier)) {
+          return send({ error: "You can only use a card you hold.", ...current }, 403);
+        }
+        await sql`UPDATE campus_member_cards SET selected_at = now() WHERE subject = ${id} AND tier = ${tier}`;
+        return send(await memberCardState(sql, id));
+      }
       if (body?.buy) {
         const price = CARD_PRICES[tier];
         if (!price) return send({ error: "This card cannot be bought." }, 400);
@@ -390,8 +402,8 @@ export default async function schedule(request) {
             RETURNING p.subject
           ),
           issued AS (
-            INSERT INTO campus_member_cards (subject, tier, card_number, purchased)
-            SELECT subject, ${tier}, ${newCardNumber()}, true FROM charged
+            INSERT INTO campus_member_cards (subject, tier, card_number, purchased, selected_at)
+            SELECT subject, ${tier}, ${newCardNumber()}, true, now() FROM charged
             RETURNING tier
           ),
           logged AS (
@@ -407,8 +419,8 @@ export default async function schedule(request) {
       if (!state.available.includes(tier)) {
         return send({ error: "This card is not available for your account yet.", ...state }, 403);
       }
-      await sql`INSERT INTO campus_member_cards (subject, tier, card_number)
-        VALUES (${id}, ${tier}, ${newCardNumber()})
+      await sql`INSERT INTO campus_member_cards (subject, tier, card_number, selected_at)
+        VALUES (${id}, ${tier}, ${newCardNumber()}, now())
         ON CONFLICT (subject, tier) DO NOTHING`;
       return send(await memberCardState(sql, id));
     }
