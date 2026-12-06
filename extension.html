@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browser extension · Antivergil</title>
+  <meta name="description" content="Antivergil for Microsoft Edge and Google Chrome: seats, enrollment trends, CULPA ratings and schedule conflicts right on Columbia's Vergil, and your Antivergil plan in My Planner." />
+  <base href="/" />
+  <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
+  <style>
+    @font-face { font-family: "DM Mono"; src: url("assets/fonts/dm-mono-regular.ttf") format("truetype"); font-weight: 400; }
+    @font-face { font-family: "DM Mono"; src: url("assets/fonts/dm-mono-medium.ttf") format("truetype"); font-weight: 500; }
+    :root { --paper: #f3f3f0; --ink: #121212; --muted: #5f5f5a; --rule: rgba(18, 18, 18, .16);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: "DM Mono", ui-monospace, Consolas, monospace; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .wrap { width: min(920px, 100% - 40px); margin: 0 auto; }
+    header.top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+    .brand { display: flex; align-items: center; color: inherit; text-decoration: none; }
+    .brand img { height: 26px; width: auto; }
+    .top nav a { font: 500 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; color: var(--muted); margin-left: 20px; }
+    .top nav a:hover { color: var(--ink); }
+
+    .hero { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; padding: 48px 0 40px; border-bottom: 1px solid var(--rule); }
+    .hero img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 10px 30px rgba(0,0,0,.12); }
+    .eyebrow { font: 500 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+    h1 { margin: 0; font-size: clamp(28px, 4.4vw, 42px); line-height: 1.1; font-weight: 600; letter-spacing: -.02em; }
+    .lede { margin: 14px 0 0; color: var(--muted); font-size: 17px; max-width: 620px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .button { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border: 1px solid var(--ink); background: transparent; color: var(--ink);
+      font: 500 13px var(--mono); letter-spacing: .05em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+    .button.primary { background: var(--ink); color: var(--paper); }
+    .button.primary:hover { background: #2a2a2a; }
+    .button[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }
+    .fine { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+
+    section { padding: 44px 0; border-bottom: 1px solid var(--rule); }
+    h2 { margin: 0 0 22px; font: 500 13px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card { background: #fff; border: 1px solid var(--rule); padding: 22px; }
+    .card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+    .prose { max-width: 700px; }
+    .prose p, .prose li { color: #2b2b28; }
+    .prose h3 { font-size: 16px; margin: 24px 0 6px; }
+    .prose ul { padding-left: 20px; margin: 6px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; border: 1px solid var(--rule); }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    th { font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    code { font: 13px var(--mono); }
+    footer { padding: 28px 0 48px; font-size: 13px; color: var(--muted); }
+    @media (max-width: 640px) {
+      .hero { grid-template-columns: 1fr; padding-top: 28px; }
+      .hero img { width: 72px; height: 72px; border-radius: 16px; }
+      .grid { grid-template-columns: 1fr; }
+      .top nav a:not(:last-child) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/about/" aria-label="Antivergil home"><img src="assets/antivergil-logo-cutout.png?v=20261124-logo-cutout-1" alt="Antivergil" /></a>
+      <nav><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="/browse/">Open Antivergil</a></nav>
+    </header>
+
+    <div class="hero">
+      <img src="assets/favicon.png?v=20261124-favicon-1" alt="" />
+      <div>
+        <p class="eyebrow">Browser extension · Edge &amp; Chrome</p>
+        <h1>Antivergil, right on Vergil.</h1>
+        <p class="lede">Seats, enrollment trends, CULPA ratings and schedule conflicts next to every course on vergil.columbia.edu, and the courses you plan on Antivergil one click away from My Planner.</p>
+        <div class="actions">
+          <!-- Store links: replace href and drop aria-disabled once each listing is live. -->
+          <a class="button primary" id="get-edge" href="#" aria-disabled="true">Microsoft Edge · coming soon</a>
+          <a class="button" id="get-chrome" href="#" aria-disabled="true">Google Chrome · coming soon</a>
+        </div>
+        <p class="fine">Free. Unofficial: not made by or affiliated with Columbia University. It never registers you for classes.</p>
+      </div>
+    </div>
+
+    <section id="features">
+      <h2>What it does</h2>
+      <div class="grid">
+        <div class="card"><h3>Numbers on the page</h3><p>Every course and section on Vergil shows how full it is, the 7-day enrollment change and its CULPA rating. Rest the pointer on a course for its trend, ratings by instructor and past offerings.</p></div>
+        <div class="card"><h3>Conflicts at a glance</h3><p>Courses and sections are marked when they overlap your My Planner or your Antivergil plan, so you see clashes before you add anything.</p></div>
+        <div class="card"><h3>Your plan, into My Planner</h3><p>Courses you saved on antivergil.cc show up on Vergil. Review the list and the extension presses Vergil's own “Add to Plan” for each one.</p></div>
+        <div class="card"><h3>Search from anywhere</h3><p>Search courses from the toolbar or side panel, keep a plan with credits and conflicts, and look up any course code you select on a page.</p></div>
+      </div>
+    </section>
+
+    <section id="start">
+      <h2>Getting started</h2>
+      <ol class="steps prose">
+        <li>Add the extension from your browser's store (buttons above).</li>
+        <li>Open its Settings and allow access to Columbia websites, so it can work on vergil.columbia.edu.</li>
+        <li>Keep antivergil.cc open and signed in, so the extension can see the courses you planned there.</li>
+        <li>Open Vergil. Information appears next to courses; a card at the bottom left offers to add missing courses to My Planner.</li>
+      </ol>
+    </section>
+
+    <section id="privacy">
+      <h2>Extension privacy</h2>
+      <div class="prose">
+        <p>This section is the privacy policy for the Antivergil browser extension (for Microsoft Edge and Google Chrome). The website's own policy is at <a href="/privacy/">antivergil.cc/privacy</a>. Last updated December 6, 2026.</p>
+
+        <h3>What the extension reads</h3>
+        <ul>
+          <li><strong>On vergil.columbia.edu</strong>, only after you allow access to Columbia websites: the term in the address, course codes, section numbers and call numbers on the page, and the course code and section number of each class in My Planner. It does not read your name, registration appointments, holds, grades or anything else on Vergil.</li>
+          <li><strong>On antivergil.cc</strong>, while you are signed in there: the courses you saved in your plan (each section's class ID and course code). Nothing else on the site is read.</li>
+        </ul>
+
+        <h3>What it stores</h3>
+        <p>Your settings, your plan, recently viewed and favorite courses, and a cached copy of the public course catalog are kept in your browser only. What Vergil shows is kept in memory for the open tab and discarded when you close it.</p>
+
+        <h3>What it sends</h3>
+        <ul>
+          <li>Requests for public course data (catalog, enrollment history, CULPA ratings) to antivergil.cc. These carry nothing about you.</li>
+          <li>If you choose to connect your Antivergil account, your plan is synced with your account through Antivergil's schedule service. You can disconnect at any time from the extension.</li>
+        </ul>
+        <p>It sends nothing from Vergil to any server, has no analytics or advertising, and does not sell or share data.</p>
+
+        <h3>What it does on Vergil</h3>
+        <p>It adds labels and a course card to the page. When you confirm a list of courses, it presses Vergil's own “Add to Plan” button for each one, in that tab, which only changes My Planner. It never submits registration requests.</p>
+
+        <h3>Permissions</h3>
+        <table>
+          <tr><th>Permission</th><th>Why</th></tr>
+          <tr><td><code>storage</code></td><td>Keep your settings, plan and the course catalog cache in your browser.</td></tr>
+          <tr><td><code>sidePanel</code></td><td>Show search, course details and your plan in the browser's side panel.</td></tr>
+          <tr><td><code>activeTab</code>, <code>scripting</code></td><td>Find course codes on the page you are on when you ask; run the Vergil and antivergil.cc helpers described above.</td></tr>
+          <tr><td><code>contextMenus</code></td><td>“Search Antivergil for …” when you select text.</td></tr>
+          <tr><td><code>antivergil.cc</code>, <code>antivergil-schedule.netlify.app</code></td><td>Load public course data; read your saved plan; sync it if you connect your account.</td></tr>
+          <tr><td><code>*.columbia.edu</code> (optional, asked when you turn it on)</td><td>Show information on vergil.columbia.edu and add courses to My Planner.</td></tr>
+        </table>
+
+        <h3>Removing your data</h3>
+        <p>Use the “Clear” buttons in the extension's Settings, or remove the extension; your browser deletes everything it stored. Questions: <a href="mailto:zk2332@columbia.edu">zk2332@columbia.edu</a>.</p>
+      </div>
+    </section>
+
+    <footer>Antivergil is an independent student project and is not affiliated with Columbia University. Vergil is Columbia's course planning and registration system.</footer>
+  </div>
+</body>
+</html>

@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS = {
   pageContext: true, // show the current page's title/host in the side panel when the browser allows it
   followVergil: true, // on vergil.columbia.edu (once Columbia access is granted), follow the course being viewed
   vergilHints: true, // and draw plan/conflict hints next to Vergil's courses and sections
-  vergilHud: true, // and show the floating Vergil Extension window (HUD) on top of Vergil
+  vergilHud: true, // and show the floating Antivergil window (HUD) on top of Vergil
   sitePlan: true, // read the courses saved on antivergil.cc (classId + code only) when an antivergil.cc tab is open
   plannerSync: true, // on Vergil, offer to add plan courses that are missing from My Planner (after confirmation)
 };

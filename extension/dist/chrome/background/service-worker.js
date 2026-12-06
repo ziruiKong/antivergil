@@ -17,9 +17,9 @@ async function syncContextMenus() {
   const settings = await getSettings();
   await ext.contextMenus.removeAll();
   if (!settings.contextMenus) return;
-  ext.contextMenus.create({ id: MENU.search, title: "Search Vergil for “%s”", contexts: ["selection"] });
+  ext.contextMenus.create({ id: MENU.search, title: "Search Antivergil for “%s”", contexts: ["selection"] });
   ext.contextMenus.create({ id: MENU.scan, title: "Find course codes on this page", contexts: ["page"] });
-  ext.contextMenus.create({ id: MENU.panel, title: "Open Vergil side panel", contexts: ["action"] });
+  ext.contextMenus.create({ id: MENU.panel, title: "Open Antivergil side panel", contexts: ["action"] });
 }
 
 async function applyActionBehavior() {
@@ -152,8 +152,8 @@ function setVergilBadge(tabId, hints) {
     : 0;
   const text = conflicts ? String(Math.min(conflicts, 99)) : "ON";
   const title = conflicts
-    ? `Vergil Extension: ${conflicts} ${conflicts === 1 ? "class" : "classes"} in My Planner overlap another class`
-    : "Vergil Extension: active on this Vergil page";
+    ? `Antivergil: ${conflicts} ${conflicts === 1 ? "class" : "classes"} in My Planner overlap another class`
+    : "Antivergil: active on this Vergil page";
   ext.action.setBadgeText({ tabId, text }).catch(() => {});
   ext.action.setBadgeBackgroundColor({ tabId, color: conflicts ? "#B54A4A" : "#6588B5" }).catch(() => {});
   ext.action.setBadgeTextColor?.({ tabId, color: "#FFFFFF" })?.catch?.(() => {});
@@ -162,7 +162,7 @@ function setVergilBadge(tabId, hints) {
 
 function clearVergilBadge(tabId) {
   ext.action.setBadgeText({ tabId, text: "" }).catch(() => {});
-  ext.action.setTitle({ tabId, title: "Vergil" }).catch(() => {});
+  ext.action.setTitle({ tabId, title: "Antivergil" }).catch(() => {});
 }
 
 /** "+ Antivergil plan" on a Vergil section row. Adds to the personal plan only, never registers. */

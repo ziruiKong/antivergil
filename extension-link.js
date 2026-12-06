@@ -1,4 +1,4 @@
-// Confirms a Vergil Extension sign-in request (/extension-link/?code=XXXX-XXXX).
+// Confirms a Antivergil extension sign-in request (/extension-link/?code=XXXX-XXXX).
 // Uses the site's own bearer session; the extension only gets its own new session after "Connect".
 (() => {
   const SESSION_KEY = "antivergil-schedule-session";
@@ -48,7 +48,7 @@
   async function start() {
     const userCode = normalize(new URLSearchParams(location.search).get("code"));
     if (!userCode) {
-      show("Code missing", "Open this page from the Vergil Extension: choose Account → Connect account.", true);
+      show("Code missing", "Open this page from the Antivergil extension: choose Account → Connect account.", true);
       return;
     }
     const user = read(USER_KEY);
@@ -67,7 +67,7 @@
     }
     const browser = link.browser === "edge" ? "Microsoft Edge" : "Google Chrome";
     $("code").textContent = link.userCode;
-    $("details").textContent = `Connect the Vergil Extension in ${browser} to ${user.email || "your account"}.`;
+    $("details").textContent = `Connect the Antivergil extension in ${browser} to ${user.email || "your account"}.`;
     $("message").hidden = true;
     $("confirm").hidden = false;
 
@@ -77,7 +77,7 @@
       try {
         await call("approve", { userCode, approve }, session.token);
         show(approve ? "Extension connected" : "Request cancelled",
-          approve ? "Go back to the Vergil Extension. It finishes signing in by itself; you can close this tab."
+          approve ? "Go back to the Antivergil extension. It finishes signing in by itself; you can close this tab."
             : "The extension was not connected. You can close this tab.");
       } catch (error) {
         if (error.status === 401) { toLogin(); return; }

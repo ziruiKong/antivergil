@@ -62,7 +62,7 @@ async function render() {
         ? "When on, the toolbar icon opens the side panel instead of the popup."
         : "This browser does not support the side panel API; the panel opens in a tab instead.",
         toggle(settings.openPanelOnActionClick, async (on) => { await saveSettings({ openPanelOnActionClick: on }); await setOpenPanelOnActionClick(on); }, "Open side panel from toolbar")),
-      field("Right-click menu", "“Search Vergil for …” and “Find course codes on this page”.",
+      field("Right-click menu", "“Search Antivergil for …” and “Find course codes on this page”.",
         toggle(settings.contextMenus, async (on) => { await saveSettings({ contextMenus: on }); ext.runtime.sendMessage({ type: "sync-context-menus" }); }, "Right-click menu")),
       field("Show page context", "Shows the current page's title in the side panel, only for tabs Vergil has access to.",
         toggle(settings.pageContext, (on) => saveSettings({ pageContext: on }), "Show page context")),
@@ -96,7 +96,7 @@ async function render() {
 
     h("section", { class: "group" }, h("h2", {}, "Account"), account),
 
-    h("p", { class: "footer" }, `Vergil Extension ${ext.runtime.getManifest().version} · ${browserName() === "edge" ? "Microsoft Edge" : "Google Chrome"} · API ${API_ORIGIN} · Icons: Lucide (ISC)`),
+    h("p", { class: "footer" }, `Antivergil ${ext.runtime.getManifest().version} · ${browserName() === "edge" ? "Microsoft Edge" : "Google Chrome"} · API ${API_ORIGIN} · Icons: Lucide (ISC)`),
   );
 }
 

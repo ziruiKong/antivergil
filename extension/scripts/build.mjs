@@ -1,14 +1,19 @@
 // Builds dist/chrome and dist/edge from src/. Node built-ins only (no dependencies).
-// Usage: node scripts/build.mjs [chrome|edge ...]
+// Usage: node scripts/build.mjs [chrome|edge ...] [--release]
+// --release also writes release/antivergil-<browser>-<version>.zip (manifest at the zip root, as the
+// stores want) and release/store-logo-300.png.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { deflateSync } from "node:zlib";
+import { deflateSync, deflateRawSync, inflateSync } from "node:zlib";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = path.join(root, "src");
 const distRoot = path.join(root, "dist");
-const targets = process.argv.slice(2).length ? process.argv.slice(2) : ["chrome", "edge"];
+const args = process.argv.slice(2);
+const release = args.includes("--release");
+const targets = args.filter((a) => !a.startsWith("--")).length ? args.filter((a) => !a.startsWith("--")) : ["chrome", "edge"];
+const releaseRoot = path.join(root, "release");
 
 const ALLOWED_PERMISSIONS = ["storage", "activeTab", "scripting", "sidePanel", "contextMenus"];
 const ALLOWED_HOSTS = ["https://antivergil.cc/*", "https://antivergil-schedule.netlify.app/*"];
@@ -19,7 +24,6 @@ function manifestFor(browser) {
   const manifest = JSON.parse(readFileSync(path.join(src, "manifest.base.json"), "utf8"));
   // Chrome and Edge are both Chromium MV3 and accept the same manifest.
   // Store-specific differences (e.g. a fixed "key" for a stable dev ID) belong here.
-  if (browser === "edge") manifest.description = manifest.description.replace("By Vergil", "For Microsoft Edge. By Vergil");
   return manifest;
 }
 
@@ -70,30 +74,94 @@ function png(size, pixel) {
   ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
-function distToSegment(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-}
-/** Flat accent tile (#6588B5) with a white "V" stroke, 4×4 supersampled. */
-function icon(size) {
-  const accent = [0x65, 0x88, 0xb5];
-  const radius = 0.22, stroke = size <= 16 ? 0.13 : 0.11;
-  const inside = (u, v) => {
-    const cx = Math.min(Math.max(u, radius), 1 - radius), cy = Math.min(Math.max(v, radius), 1 - radius);
-    return Math.hypot(u - cx, v - cy) <= radius;
-  };
-  const onV = (u, v) => distToSegment(u, v, 0.28, 0.3, 0.5, 0.72) <= stroke / 2 || distToSegment(u, v, 0.72, 0.3, 0.5, 0.72) <= stroke / 2;
-  return png(size, (x, y) => {
-    let tile = 0, mark = 0;
-    for (let sy = 0; sy < 4; sy += 1) for (let sx = 0; sx < 4; sx += 1) {
-      const u = (x + (sx + 0.5) / 4) / size, v = (y + (sy + 0.5) / 4) / size;
-      if (inside(u, v)) { tile += 1; if (onV(u, v)) mark += 1; }
+/* The extension uses the website's icon (assets/favicon.png, 256×256 RGBA), scaled down here. */
+const SITE_ICON = path.join(root, "..", "assets", "favicon.png");
+
+/** Decodes an 8-bit RGBA, non-interlaced PNG. */
+function decodePng(buf) {
+  let pos = 8, width = 0, height = 0;
+  const idat = [];
+  while (pos < buf.length) {
+    const len = buf.readUInt32BE(pos);
+    const type = buf.toString("ascii", pos + 4, pos + 8);
+    const data = buf.subarray(pos + 8, pos + 8 + len);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0); height = data.readUInt32BE(4);
+      if (data[8] !== 8 || data[9] !== 6 || data[12] !== 0) throw new Error("Site icon must be 8-bit RGBA, not interlaced.");
+    } else if (type === "IDAT") idat.push(data);
+    pos += 12 + len;
+  }
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = width * 4;
+  const out = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[y * (stride + 1)];
+    for (let x = 0; x < stride; x += 1) {
+      const v = raw[y * (stride + 1) + 1 + x];
+      const a = x >= 4 ? out[y * stride + x - 4] : 0;
+      const b = y > 0 ? out[(y - 1) * stride + x] : 0;
+      const c = x >= 4 && y > 0 ? out[(y - 1) * stride + x - 4] : 0;
+      let pred = 0;
+      if (filter === 1) pred = a;
+      else if (filter === 2) pred = b;
+      else if (filter === 3) pred = (a + b) >> 1;
+      else if (filter === 4) { const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c); pred = pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      out[y * stride + x] = (v + pred) & 0xff;
     }
-    if (!tile) return [0, 0, 0, 0];
-    const m = mark / tile;
-    return [0, 1, 2].map((i) => Math.round(accent[i] * (1 - m) + 255 * m)).concat(Math.round((tile / 16) * 255));
+  }
+  return { width, height, pixels: out };
+}
+
+let siteIcon = null;
+/** The site icon at `size`×`size`: area-averaged with premultiplied alpha so edges stay clean. */
+function icon(size) {
+  siteIcon ||= decodePng(readFileSync(SITE_ICON));
+  const { width, height, pixels } = siteIcon;
+  return png(size, (x, y) => {
+    const x0 = (x * width) / size, x1 = ((x + 1) * width) / size, y0 = (y * height) / size, y1 = ((y + 1) * height) / size;
+    let r = 0, g = 0, b = 0, a = 0, area = 0;
+    for (let sy = Math.floor(y0); sy < Math.ceil(y1); sy += 1) {
+      const wy = Math.min(sy + 1, y1) - Math.max(sy, y0);
+      for (let sx = Math.floor(x0); sx < Math.ceil(x1); sx += 1) {
+        const w = wy * (Math.min(sx + 1, x1) - Math.max(sx, x0));
+        const o = (sy * width + sx) * 4;
+        const alpha = pixels[o + 3] / 255;
+        r += pixels[o] * alpha * w; g += pixels[o + 1] * alpha * w; b += pixels[o + 2] * alpha * w; a += alpha * w; area += w;
+      }
+    }
+    return a ? [Math.round(r / a), Math.round(g / a), Math.round(b / a), Math.round((a / area) * 255)] : [0, 0, 0, 0];
   });
+}
+
+/* ---------- zip (deflate, no dependencies) ---------- */
+
+function zip(files) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const { name, data } of files) {
+    const nameBuf = Buffer.from(name, "utf8");
+    const packed = deflateRawSync(data, { level: 9 });
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6); local.writeUInt16LE(8, 8);
+    local.writeUInt16LE(0, 10); local.writeUInt16LE(0x21, 12); // 1980-01-01, fixed so builds are reproducible
+    local.writeUInt32LE(crc, 14); local.writeUInt32LE(packed.length, 18); local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26); local.writeUInt16LE(0, 28);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6); central.writeUInt16LE(0x0800, 8);
+    central.writeUInt16LE(8, 10); central.writeUInt16LE(0, 12); central.writeUInt16LE(0x21, 14);
+    central.writeUInt32LE(crc, 16); central.writeUInt32LE(packed.length, 20); central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28); central.writeUInt32LE(offset, 42);
+    locals.push(local, nameBuf, packed);
+    centrals.push(central, nameBuf);
+    offset += 30 + nameBuf.length + packed.length;
+  }
+  const dir = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, dir, end]);
 }
 
 /* ---------- static safety checks ---------- */
@@ -168,6 +236,14 @@ for (const browser of targets) {
     console.error(`✗ ${browser}: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
   } else {
     console.log(`✓ ${browser}: dist/${browser} (${files} files, manifest v${manifest.version}, checks passed)`);
+    if (release) {
+      mkdirSync(releaseRoot, { recursive: true });
+      const entries = walk(out).sort().map((file) => ({ name: path.relative(out, file).replaceAll("\\", "/"), data: readFileSync(file) }));
+      const name = `antivergil-${browser}-${manifest.version}.zip`;
+      writeFileSync(path.join(releaseRoot, name), zip(entries));
+      writeFileSync(path.join(releaseRoot, "store-logo-256.png"), readFileSync(SITE_ICON));
+      console.log(`  release/${name} (${entries.length} files), release/store-logo-256.png`);
+    }
   }
 }
 if (failed) process.exit(1);

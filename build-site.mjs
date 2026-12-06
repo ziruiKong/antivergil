@@ -120,6 +120,7 @@ await writeRoute("privacy", "privacy-policy.html");
 await writeRoute("skills", "skills.html");
 await writeRoute("posts", "posts.html");
 await writeRoute("extension-link", "extension-link.html");
+await writeRoute("extension", "extension.html");
 await Promise.all(appRoutes.map((route) => writeRoute(route, "index.html")));
 const coursePages = new Map();
 async function collectCoursePages(directory, files, school = "") {

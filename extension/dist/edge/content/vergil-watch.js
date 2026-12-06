@@ -700,8 +700,8 @@
       tab.type = "button";
       const light = document.createElement("span");
       light.className = "dot" + (hudConflicts ? " alert" : "");
-      tab.append(light, document.createTextNode("Vergil"));
-      tab.title = hudConflicts ? `Open the Vergil Extension window (${hudConflicts} conflicts)` : "Open the Vergil Extension window";
+      tab.append(light, document.createTextNode("Antivergil"));
+      tab.title = hudConflicts ? `Open the Antivergil window (${hudConflicts} conflicts)` : "Open the Antivergil window";
       tab.addEventListener("click", () => { saveHud({ open: true }); render(false); });
       root.append(tab);
       return;
@@ -718,7 +718,7 @@
     dot.className = "dot";
     const title = document.createElement("span");
     title.className = "title";
-    title.textContent = "Vergil";
+    title.textContent = "Antivergil";
     const status = document.createElement("span");
     status.className = "status";
     hud.dot = dot;
@@ -735,7 +735,7 @@
     if (!hud.frame) {
       hud.frame = document.createElement("iframe");
       hud.frame.src = chrome.runtime.getURL("hud/hud.html");
-      hud.frame.title = "Vergil Extension";
+      hud.frame.title = "Antivergil";
       hud.frame.allow = "";
     }
     win.append(bar, hud.frame);

@@ -153,7 +153,7 @@ export function renderDetail(container, state, course, { onBack, compact = false
       onBack ? button("Back", { icon: "chevron-left", variant: "ghost", size: "sm", onClick: onBack }) : null,
       h("span", { style: "flex:1" }),
       button(null, { icon: "star", variant: "ghost", size: "sm", "aria-label": fav ? "Remove from favorites" : "Add to favorites", "aria-pressed": String(fav), onClick: () => state.favorite(course) }),
-      h("a", { class: "btn btn-ghost btn-sm", href: siteSearchUrl(course.code), target: "_blank", rel: "noopener" }, icon("external-link", 14), h("span", {}, "Vergil"))),
+      h("a", { class: "btn btn-ghost btn-sm", href: siteSearchUrl(course.code), target: "_blank", rel: "noopener" }, icon("external-link", 14), h("span", {}, "antivergil.cc"))),
     h("header", { class: "detail-head" },
       h("span", { class: "detail-code" }, course.code),
       h("h1", { class: "detail-title" }, titleCase(course.title)),
