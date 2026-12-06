@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base href="/">
-  <meta name="theme-color" content="#efeee8">
+  <meta name="theme-color" content="#ffffff">
   <title>Community Guidelines · Antivergil</title>
   <style>
     :root {
@@ -117,15 +117,46 @@
       .rule { grid-template-columns: 1fr; gap: 7px; padding: 17px 0; }
       header { align-items: flex-start; }
     }
+    /* Apple-style: white page, system type, centred hero, soft grey rounded cards, blue links. */
+    :root { --paper: #fff; --surface: #f5f5f7; --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --link: #0066cc; }
+    body { background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    .shell { width: min(980px, calc(100% - 40px)); padding: 0 0 80px; }
+    header { position: sticky; top: 0; z-index: 5; height: 52px; padding: 0; border-bottom: 1px solid #0000001a; background: #ffffffd1; -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); }
+    .brand img { width: 78px; height: auto; border-radius: 0; }
+    .back { color: var(--link); font-size: 12px; text-decoration: none; }
+    .back:hover { text-decoration: underline; }
+    main { padding: 76px 0 0; }
+    .eyebrow { margin: 0 0 10px; color: var(--muted); font-size: 17px; font-weight: 600; letter-spacing: 0; text-align: center; text-transform: none; }
+    h1 { max-width: 820px; margin: 0 auto; font-size: clamp(40px, 6.4vw, 72px); font-weight: 600; line-height: 1.06; letter-spacing: -.02em; text-align: center; }
+    .lead { max-width: 700px; margin: 22px auto 0; color: var(--muted); font-size: clamp(17px, 2.1vw, 21px); line-height: 1.45; text-align: center; }
+    .quick-cn { max-width: 820px; margin: 48px auto 0; padding: 26px 30px; border: 0; border-radius: 18px; background: var(--surface); color: var(--ink); font-size: 17px; line-height: 1.5; }
+    .rules { display: grid; gap: 16px; margin-top: 48px; border-top: 0; }
+    .rule { grid-template-columns: 220px minmax(0, 1fr); gap: 28px; padding: 34px 36px; border: 0; border-radius: 18px; background: var(--surface); scroll-margin-top: 72px; }
+    .rule h2 { font-size: 21px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+    .rule p, .rule ul { color: var(--ink); font-size: 15px; line-height: 1.55; }
+    .rule ul { padding-left: 20px; }
+    .rule a { color: var(--link); text-decoration: none; }
+    .rule a:hover { text-decoration: underline; }
+    .rule code { padding: 1px 6px; border-radius: 6px; background: #e8e8ed; font-size: .9em; }
+    footer { margin-top: 36px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      .shell { width: calc(100% - 32px); }
+      main { padding-top: 48px; }
+      .quick-cn { padding: 20px; font-size: 15px; }
+      .rule { grid-template-columns: 1fr; gap: 10px; padding: 24px 22px; }
+      .rule h2 { font-size: 19px; }
+      header { align-items: center; }
+    }
+    .note { max-width: none; margin-top: 16px; gap: 8px; padding: 30px 36px; border: 0; border-radius: 18px; background: var(--surface); }
+    .note strong { font-size: 21px; font-weight: 600; letter-spacing: -.01em; }
+    .note p { color: var(--ink); font-size: 15px; line-height: 1.55; }
+    @media (max-width: 620px) { .note { padding: 24px 22px; } .note strong { font-size: 19px; } }
   </style>
 </head>
 <body>
   <div class="shell">
     <header>
-      <a class="brand" href="/browse/" aria-label="Antivergil">
-        <img src="/assets/favicon.png" alt="">
-        <span>Antivergil</span>
-      </a>
+      <a class="brand" href="/browse/" aria-label="Antivergil"><img src="/assets/antivergil-logo-cutout.png?v=20261124-logo-cutout-1" alt=""></a>
       <a class="back" href="/browse/">Back to Antivergil</a>
     </header>
     <main>
@@ -169,7 +200,7 @@
         <strong>Neutral coursework and quotations</strong>
         <p>Academic material may discuss law, history, politics, violence, health, or language. A work is allowed only when it explains or analyzes the topic without promoting it, targeting people, or providing actionable harmful instructions.</p>
       </div>
-      <div class="note" style="margin-top:12px">
+      <div class="note">
         <strong>Enforcement</strong>
         <p style="margin:0">Uploaded PDFs are checked before publication. A file that cannot be verified or conflicts with these rules is not uploaded. Existing material may be removed when it violates these standards.</p>
       </div>

@@ -66,3 +66,55 @@ license. Review the linked file page before redistributing the image.
 The two Pixabay files are used under the Pixabay Content License. The SIPA
 image is credited to Columbia University and is included as an editorial
 reference for this local campus planner.
+
+## Wikimedia Commons, added December 2026
+
+The about page also uses these 1,200 px derivatives. The photographer and licence are
+as listed on each Commons file page; the about page shows the photographer on hover.
+columbia-15, -24, -33 and -39 have no recorded photographer, so the about page leaves
+them out.
+
+| Local file | Photographer | Licence | Commons source |
+| --- | --- | --- | --- |
+| columbia-52.jpg | Momos | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Columbia_University_01.jpg |
+| columbia-53.jpg | Rangilo Gujarati | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Library_of_Columbia_University_by_Rangilo.JPG |
+| columbia-54.jpg | Another Believer | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Columbia_University,_NYC_(June_2014)_-_10.JPG |
+| columbia-55.jpg | Another Believer | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Columbia_University,_NYC_(June_2014)_-_26.JPG |
+| columbia-56.jpg | King of Hearts | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Columbia_University_New_York_November_2016_002.jpg |
+| columbia-57.jpg | olekinderhook | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Lights_on_College_Walk_on_a_clear_night._-_panoramio.jpg |
+| columbia-58.jpg | olekinderhook | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Low_Library_in_the_snow_-_panoramio.jpg |
+| columbia-59.jpg | Bohao Zhao | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Columbia_University_Library_-_panoramio.jpg |
+| columbia-60.jpg | Ashley98lee | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Columbia_University_Low_Memorial_Library_2.jpg |
+| columbia-61.jpg | ajay_suresh | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Columbia_University_(52009406881).jpg |
+| columbia-62.jpg | Columbia Admissions | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Low_Steps.jpg |
+| columbia-63.jpg | Z3lvs | Public domain | https://commons.wikimedia.org/wiki/File:Low_Memorial_Library_and_plaza_at_dusk,_Columbia_University,_New_York_City.jpg |
+| columbia-64.jpg | Z3lvs | Public domain | https://commons.wikimedia.org/wiki/File:Low_Memorial_Library_in_a_three-quarter_dusk_view,_Columbia_University,_New_York_City.jpg |
+| columbia-65.jpg | NevinThompson | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Low_Memorial_Library,_Columbia_University,_New_York_City,_October_2024.jpg |
+| columbia-66.jpg | NevinThompson | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Columbia_University_building_in_autumn,_New_York_City,_October_2024.jpg |
+| columbia-67.jpg | Panboy414 | Public domain | https://commons.wikimedia.org/wiki/File:ButlerinWinter.jpg |
+| columbia-68.jpg | InSapphoWeTrust | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:South_Lawn_and_Butler_Library,_Columbia_University_(6435262387).jpg |
+| columbia-69.jpg | Alex Proimos | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Outside_Columbia_University_Library_(5892425145).jpg |
+| columbia-70.jpg | Alex Proimos | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Walking_Through_Columbia_University_(5892973734).jpg |
+| columbia-71.jpg | Beyond My Ken | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2014_Columbia_University_St._Paul%27s_Chapel.jpg |
+| columbia-72.jpg | Beyond My Ken | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2014_Columbia_University_St._Paul%27s_Chapel_entrance.jpg |
+| columbia-73.jpg | Beyond My Ken | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2014_Columbia_University_Butler_Library_from_front.jpg |
+| columbia-74.jpg | Beyond My Ken | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2014_Columbia_University_Butler_Library_from_east.jpg |
+| columbia-75.jpg | Beyond My Ken | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2014_Columbia_University_Butler_Library_entrance.jpg |
+| columbia-76.jpg | Beyond My Ken | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2014_Columbia_University_Morningside_Heights_campus_from_northeast.jpg |
+| columbia-77.jpg | Onefaithlove | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:View_of_the_Butler_Library_from_the_Low_Library,_Columbia_University.jpg |
+| columbia-78.jpg | Ajay Suresh | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Columbia_University_-_Butler_Library_(48170368646).jpg |
+| columbia-79.jpg | Ajay Suresh | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Columbia_University_-_St._Paul%27s_Chapel_(48170364046).jpg |
+| columbia-80.jpg | Bitterteayen | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Columbia_University_Entrance_(Oct._2024).jpg |
+| columbia-81.jpg | PCN02WPS | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Butler_Library,_Columbia_University,_August_2021.jpg |
+| columbia-82.jpg | Karen Green | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Multi-color_hydrangeas_outside_Butler_Library.jpg |
+| columbia-83.jpg | Z3lvs | CC0 | https://commons.wikimedia.org/wiki/File:Butler_Library_beyond_South_Lawn,_Columbia_University,_New_York_City.jpg |
+| columbia-84.jpg | Z3lvs | CC0 | https://commons.wikimedia.org/wiki/File:Butler_Library_with_South_Lawn_and_fountain,_Columbia_University,_New_York_City.jpg |
+| columbia-85.jpg | Z3lvs | CC0 | https://commons.wikimedia.org/wiki/File:Butler_Library_seen_along_College_Walk,_Columbia_University,_New_York_City.jpg |
+| columbia-86.jpg | NevinThompson | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Broadway_gate_of_Columbia_University,_New_York_City,_October_2024.jpg |
+| columbia-87.jpg | Billy Hathorn | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Columbia_University_Chapel_IMG_0943.JPG |
+| columbia-88.jpg | Vikas Bhardwaj | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Columbia-Butler-Library.jpg |
+| columbia-89.jpg | Bitterteayen | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Butler_Library_-_Columbia_University.jpg |
+| columbia-90.jpg | Alphalfalfa | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:John_Jay_lobby.jpg |
+| columbia-91.jpg | Z3lvs | CC0 | https://commons.wikimedia.org/wiki/File:St._Paul%27s_Chapel_facade_and_roundel,_Columbia_University,_New_York_City.jpg |
+| columbia-92.jpg | Z3lvs | Public domain | https://commons.wikimedia.org/wiki/File:Garden_and_apse_of_St._Paul%27s_Chapel,_Columbia_University,_New_York_City.jpg |
+| columbia-93.jpg | Z3lvs | Public domain | https://commons.wikimedia.org/wiki/File:Doorway_and_apse_window_of_St._Paul%27s_Chapel,_Columbia_University,_New_York_City.jpg |
