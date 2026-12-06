@@ -2947,3 +2947,9 @@ body[data-view="recharge"] #data-as-of { display: none !important; }
 
 /* The claim prompt belongs to the welcome screen: never draw it over an open session */
 .av-atm.is-active .atm-claim { display: none; }
+
+/* The kiosk spans the full width of the page instead of stopping at a fixed maximum. */
+body.auth-authenticated[data-view="recharge"] .recharge-page {
+  width: 100%;
+  max-width: none;
+}
