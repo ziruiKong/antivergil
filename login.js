@@ -136,36 +136,34 @@ if (window.AntivergilScheduleCloud?.enabled) {
   const mount = $("#google-login-mount");
   button.disabled = true;
   loadGoogleScript().then(() => {
-    window.google.accounts.id.initialize({
+    // One Google screen signs the user in and grants calendar access, so the calendar
+    // can sync with Google later without asking again.
+    const codeClient = window.google.accounts.oauth2.initCodeClient({
       client_id: window.COLUMBIA_AUTH.googleClientId,
-      callback: async ({ credential }) => {
+      scope: `openid email profile ${window.COLUMBIA_AUTH.googleCalendarScope || "https://www.googleapis.com/auth/calendar.events"}`,
+      ux_mode: "popup",
+      select_account: true,
+      callback: async (response) => {
+        if (response.error || !response.code) {
+          setStatus("Google sign-in was cancelled. Try again.");
+          return;
+        }
         try {
           setStatus("Signing in…", "info");
           manualEmailMode = false;
-          verificationCredential = credential;
+          pendingGoogleAuthCode = response.code;
           await sendCode(); clearStatus();
         } catch (error) {
           setCaptchaView(false);
           setStatus(error.message || "Cloud sign-in failed. Try again.");
         }
       },
+      error_callback: (error) => {
+        if (error?.type !== "popup_closed") setStatus("Google sign-in could not open. Allow pop-ups and try again.");
+      },
     });
-    const container = mount.parentElement;
-    let renderedWidth = 0;
-    const renderGoogleButton = () => {
-      const width = Math.min(330, container.clientWidth);
-      if (!width || width === renderedWidth) return;
-      renderedWidth = width;
-      mount.replaceChildren();
-      window.google.accounts.id.renderButton(mount, {
-        type: "standard", theme: "filled_black", shape: "rectangular", size: "large",
-        text: "continue_with", logo_alignment: "left", width,
-      });
-      googleButtonRendered = true;
-      button.hidden = true;
-    };
-    renderGoogleButton();
-    new ResizeObserver(renderGoogleButton).observe(container);
+    button.disabled = false;
+    button.addEventListener("click", () => codeClient.requestCode());
   }).catch(() => setStatus("Google sign-in is temporarily unavailable. Reload to try again."));
 } else {
   $("#google-login").disabled = true;
@@ -175,6 +173,7 @@ if (window.AntivergilScheduleCloud?.enabled) {
 
 let verificationEmailAddress = "";
 let verificationCredential = "";
+let pendingGoogleAuthCode = "";
 let manualEmailMode = false;
 let resendAvailableAt = 0;
 const emailAuthEndpoint = new URL("/api/email-auth", window.COLUMBIA_AUTH?.scheduleApi || location.origin).href;
@@ -300,15 +299,23 @@ async function emailAuth(body) {
     response = await request({ ...body, recaptchaToken });
     result = await response.json();
   }
-  if (!response.ok) throw new Error(result.error || "Please try again.");
+  if (!response.ok) {
+    const error = new Error(result.error || "Please try again.");
+    error.payload = result;
+    throw error;
+  }
   return result;
 }
 async function sendCode() {
   let result;
+  const body = pendingGoogleAuthCode ? { authCode: pendingGoogleAuthCode } : { credential: verificationCredential };
+  pendingGoogleAuthCode = "";
   try {
-    result = await emailAuth({ credential: verificationCredential });
+    result = await emailAuth(body);
+    if (result.credential) verificationCredential = result.credential;
   } catch (error) {
-    if (!/Wait 60 seconds/.test(error.message)) throw error;
+    if (error.payload?.credential) verificationCredential = error.payload.credential;
+    if (!/Wait 60 seconds/.test(error.message) || !verificationCredential) throw error;
     const payload = JSON.parse(atob(verificationCredential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
     result = { email: payload.email };
   }
