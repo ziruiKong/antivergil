@@ -172,7 +172,9 @@
     panX: 1.97,
     panY: 130.51,
     built: false,
+    route: [],
   };
+  const WALK_SPEED = 80; // meters per minute, an unhurried walk between classes.
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
@@ -523,7 +525,50 @@
     return panels;
   }
 
+  /*
+   * Facades are drawn as hundreds of small polygons. Runs of neighbouring polygons that share
+   * every attribute but their points become one multi-part path: the picture is identical and
+   * the document holds far fewer nodes, which keeps style recalculation on the page cheap.
+   */
+  const POLYGON_TAG = /<polygon\s+([^>]*?)\s*\/>/g;
+  function compactMarkup(markup) {
+    if (!markup || markup.indexOf("<polygon") === markup.lastIndexOf("<polygon")) return markup;
+    let output = "";
+    let cursor = 0;
+    let run = null;
+    const flush = () => {
+      if (!run) return;
+      output += run.parts.length === 1
+        ? `<polygon points="${run.parts[0]}" ${run.rest}/>`
+        : `<path d="${run.parts.map((points) => "M" + points.replace(/ /g, "L") + "Z").join("")}" ${run.rest}/>`;
+      run = null;
+    };
+    for (const match of markup.matchAll(POLYGON_TAG)) {
+      const between = markup.slice(cursor, match.index);
+      const attrs = match[1];
+      const points = attrs.match(/(?:^|\s)points="([^"]*)"/);
+      if (!points || /\b(class|id|mask|transform)=/.test(attrs)) {
+        flush();
+        output += between + match[0];
+        cursor = match.index + match[0].length;
+        continue;
+      }
+      const rest = attrs.replace(points[0], "").trim();
+      if (run && run.rest === rest && !between.trim()) {
+        run.parts.push(points[1]);
+      } else {
+        flush();
+        output += between;
+        run = { rest, parts: [points[1]] };
+      }
+      cursor = match.index + match[0].length;
+    }
+    flush();
+    return output + markup.slice(cursor);
+  }
+
   function surface(points, markup, constantHeight) {
+    markup = compactMarkup(markup);
     const [a,b,c] = points;
     let dx = 0;
     let dy = 0;
@@ -566,13 +611,40 @@
   function renderBuildingSurfaces(models) {
     const surfaces = models.flatMap(({faces}) => faces);
     const masks = [];
+    // Bucket surfaces by screen box so each one is only tested against its neighbours.
+    const CELL = 24;
+    const buckets = new Map();
+    surfaces.forEach((surface, index) => {
+      if (surface.occludes === false) return;
+      for (let x = Math.floor(surface.left / CELL); x <= Math.floor(surface.right / CELL); x += 1) {
+        for (let y = Math.floor(surface.top / CELL); y <= Math.floor(surface.bottom / CELL); y += 1) {
+          const key = x * 4096 + y;
+          if (!buckets.has(key)) buckets.set(key, []);
+          buckets.get(key).push(index);
+        }
+      }
+    });
     for (const [index,back] of surfaces.entries()) {
       const blockers = [];
-      for (const [otherIndex,front] of surfaces.entries()) {
-        if (front === back || front.occludes === false || front.left >= back.right || front.right <= back.left
+      const nearby = new Set();
+      for (let x = Math.floor(back.left / CELL); x <= Math.floor(back.right / CELL); x += 1) {
+        for (let y = Math.floor(back.top / CELL); y <= Math.floor(back.bottom / CELL); y += 1) {
+          for (const other of buckets.get(x * 4096 + y) || []) nearby.add(other);
+        }
+      }
+      for (const otherIndex of [...nearby].sort((a,b) => a-b)) {
+        const front = surfaces[otherIndex];
+        if (front === back || front.left >= back.right || front.right <= back.left
           || front.top >= back.bottom || front.bottom <= back.top) continue;
         const polygon = occlusionPolygon(front, back, otherIndex > index);
-        if (polygon.length >= 3) blockers.push(`<polygon points="${pointsAttr(polygon)}" fill="#000" />`);
+        if (polygon.length < 3) continue;
+        // One path holds every blocker; giving them all the same winding keeps overlaps solid.
+        const area = polygon.reduce((sum, [x,y], at) => {
+          const [nx,ny] = polygon[(at + 1) % polygon.length];
+          return sum + x*ny - nx*y;
+        }, 0);
+        const ring = area < 0 ? [...polygon].reverse() : polygon;
+        blockers.push("M" + pointsAttr(ring).replace(/ /g, "L") + "Z");
       }
       if (!blockers.length) continue;
       const id = `campus-surface-mask-${index}`;
@@ -581,17 +653,82 @@
       const width = back.right - back.left + 4;
       const height = back.bottom - back.top + 4;
       const bounds = `x="${x}" y="${y}" width="${width}" height="${height}"`;
-      masks.push(`<mask id="${id}" maskUnits="userSpaceOnUse" ${bounds}><rect ${bounds} fill="#fff"/>${blockers.join("")}</mask>`);
+      masks.push(`<mask id="${id}" maskUnits="userSpaceOnUse" ${bounds}><rect ${bounds} fill="#fff"/><path d="${blockers.join("")}" fill="#000"/></mask>`);
       back.markup = `<g mask="url(#${id})">${back.markup}</g>`;
     }
+    // The drawing itself is baked into an image; what stays live is one light outline per
+    // building, in front-to-back order, that carries hover, focus and selection.
+    const art = `<defs>${masks.join("")}</defs>${models.map(({faces}) => faces.map(({markup}) => markup).join("")).join("")}`;
+    const hitShape = (faces) => {
+      const hull = convexHull(faces.flatMap(({points}) => points.map(([x,y]) => [x,y])));
+      return hull.length >= 3 ? { markup: `<polygon class="campus-hit-shape" points="${pointsAttr(hull)}"/>`, depth: Math.max(...hull.map(([,y]) => y)) } : null;
+    };
     const hitGroup = (name, tag, selected, inner, extra = "") => `<g class="campus-building-hit${selected ? " selected" : ""}${extra}" data-building="${escapeXml(name)}" data-building-tag="${escapeXml(tag)}">${inner}</g>`;
-    return `<defs>${masks.join("")}</defs>${models.map(({name,faces,node,landmark,selected,tag,hit}) =>
-      hit ? hitGroup(hit.name, hit.tag, selected, faces.map(({markup})=>markup).join("")
-          + `<title>${escapeXml(hit.name + " · " + hit.tag)}</title>`, " campus-sculpture")
-      : landmark ? `<g class="campus-model-pin ${selected ? "active" : ""}" data-campus-landmark="${escapeXml(landmark)}">${faces.map(({markup})=>markup).join("")}</g>`
-        : name === undefined ? `<g pointer-events="none">${faces.map(({markup})=>markup).join("")}</g>`
-        : hitGroup(name || "Building", tag || "Building", selected, faces.map(({markup}) => markup).join("") + node)
-    ).join("")}`;
+    const hits = models.map(({name,faces,node,landmark,selected,tag,hit}) => {
+      if (!hit && !landmark && name === undefined) return null;
+      const shape = hitShape(faces);
+      if (!shape) return null;
+      const markup = hit ? hitGroup(hit.name, hit.tag, selected, shape.markup + `<title>${escapeXml(hit.name + " · " + hit.tag)}</title>`, " campus-sculpture")
+        : landmark ? `<g class="campus-model-pin ${selected ? "active" : ""}" data-campus-landmark="${escapeXml(landmark)}">${shape.markup}</g>`
+        : hitGroup(name || "Building", tag || "Building", selected, shape.markup + node);
+      return { markup, depth: hit ? shape.depth + 1e4 : shape.depth };
+    }).filter(Boolean).sort((a,b) => a.depth - b.depth).map(({markup}) => markup).join("");
+    return { art, hits };
+  }
+
+  function convexHull(points) {
+    const sorted = [...points].sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+    if (sorted.length < 3) return sorted;
+    const cross = (o,a,b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
+    const lower = [], upper = [];
+    for (const point of sorted) {
+      while (lower.length >= 2 && cross(lower.at(-2), lower.at(-1), point) <= 0) lower.pop();
+      lower.push(point);
+    }
+    for (const point of sorted.reverse()) {
+      while (upper.length >= 2 && cross(upper.at(-2), upper.at(-1), point) <= 0) upper.pop();
+      upper.push(point);
+    }
+    return [...lower.slice(0,-1), ...upper.slice(0,-1)];
+  }
+
+  // The baked image cannot see the page's style sheets: copy in every rule that names a class
+  // the drawing uses. Rules are cached per class set.
+  let bakedRules = { key: "", css: "" };
+  function bakedStyleRules(markup) {
+    const classes = new Set();
+    for (const match of markup.matchAll(/class="([^"]+)"/g)) for (const name of match[1].split(/\s+/)) if (name) classes.add(name);
+    const key = [...classes].sort().join(" ");
+    if (bakedRules.key === key) return bakedRules.css;
+    const rules = [];
+    const visit = (list) => {
+      for (const rule of list || []) {
+        if (rule.cssRules && !rule.selectorText) {
+          if (rule.media && !window.matchMedia(rule.media.mediaText).matches) continue;
+          visit(rule.cssRules);
+          continue;
+        }
+        const selector = rule.selectorText;
+        if (!selector) continue;
+        const names = selector.match(/\.[a-zA-Z0-9_-]+/g);
+        if (names?.some((name) => classes.has(name.slice(1)))) rules.push(rule.cssText);
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      try { visit(sheet.cssRules); } catch { /* cross-origin sheet */ }
+    }
+    bakedRules = { key, css: rules.join("\n") };
+    return bakedRules.css;
+  }
+
+  let bakedUrl = "";
+  function bakeCampusArt(markup, defs, frame) {
+    const {left, top, width, height} = frame;
+    const scale = MODEL_STATE.zoom;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left.toFixed(1)} ${top.toFixed(1)} ${width.toFixed(1)} ${height.toFixed(1)}" width="${Math.round(width*scale)}" height="${Math.round(height*scale)}"><style>${bakedStyleRules(markup)}</style>${defs}${markup}</svg>`;
+    const previous = bakedUrl;
+    bakedUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    return { url: bakedUrl, previous };
   }
 
 
@@ -902,7 +1039,21 @@
    * a paved plaza or a street; a path that ends near a street is extended to the curb.
    * All distances are in campus-grid meters.
    */
-  function connectWalkNetwork(walks, {streets, buildings, paved}) {
+  // Joining the path network is the slowest step of a redraw and its inputs only change
+  // when the camera does, so the last result is reused.
+  let walkNetworkCache = { key: "", runs: null };
+  function connectWalkNetwork(walks, context) {
+    const sum = (lines) => lines.reduce((total, line) => total + line.length + (line[0]?.[0] || 0), 0);
+    const key = [
+      walks.length, sum(walks.map((walk) => walk.geometry.map(({lat,lon}) => [lat*1e6+lon]))),
+      context.streets.length, sum(context.streets.map(({line}) => line)),
+      context.buildings.length, sum(context.buildings), context.paved.length, sum(context.paved),
+    ].join("|");
+    if (walkNetworkCache.key !== key) walkNetworkCache = { key, runs: joinWalkNetwork(walks, context) };
+    return walkNetworkCache.runs;
+  }
+
+  function joinWalkNetwork(walks, {streets, buildings, paved}) {
     const PATH_TOLERANCE = 1.2;
     const BUILDING_TOLERANCE = 2.5;
     const CURB_REACH = 26;
@@ -955,6 +1106,153 @@
       const end = anchor(run, run.points.at(-1)).extend;
       return {...run, geometry: [...(start ? [toGeo(start)] : []), ...run.geometry, ...(end ? [toGeo(end)] : [])]};
     });
+  }
+
+  /*
+   * Walking graph, in campus-grid meters. Every path, step run and street is cut where it
+   * crosses another or where one line ends on (or within a step of) another, so routes can
+   * turn at every real junction. Steps cost a little more than level paving.
+   */
+  function buildWalkGraph(lines) {
+    const segs=[];
+    for (const {points,factor=1} of lines) {
+      for (let index=1;index<points.length;index+=1) {
+        const a=points[index-1], b=points[index];
+        if (Math.hypot(b[0]-a[0],b[1]-a[1]) < .05) continue;
+        segs.push({a,b,factor,cuts:[0,1]});
+      }
+    }
+    const CELL=16, grid=new Map();
+    segs.forEach((seg,index)=>{
+      const x0=Math.floor((Math.min(seg.a[0],seg.b[0])-2)/CELL), x1=Math.floor((Math.max(seg.a[0],seg.b[0])+2)/CELL);
+      const y0=Math.floor((Math.min(seg.a[1],seg.b[1])-2)/CELL), y1=Math.floor((Math.max(seg.a[1],seg.b[1])+2)/CELL);
+      for (let x=x0;x<=x1;x+=1) for (let y=y0;y<=y1;y+=1) {
+        const key=x+":"+y;
+        if (!grid.has(key)) grid.set(key,[]);
+        grid.get(key).push(index);
+      }
+    });
+    const project=(point,seg)=>{
+      const dx=seg.b[0]-seg.a[0], dy=seg.b[1]-seg.a[1];
+      const t=clamp(((point[0]-seg.a[0])*dx+(point[1]-seg.a[1])*dy)/(dx*dx+dy*dy),0,1);
+      const foot=[seg.a[0]+dx*t,seg.a[1]+dy*t];
+      return {t,foot,distance:Math.hypot(point[0]-foot[0],point[1]-foot[1])};
+    };
+    const links=[];
+    const seen=new Set();
+    for (const list of grid.values()) {
+      for (let i=0;i<list.length;i+=1) for (let j=i+1;j<list.length;j+=1) {
+        const [first,second]=list[i]<list[j]?[list[i],list[j]]:[list[j],list[i]];
+        const pair=first*1e6+second;
+        if (seen.has(pair)) continue;
+        seen.add(pair);
+        const one=segs[first], two=segs[second];
+        const ax=one.b[0]-one.a[0], ay=one.b[1]-one.a[1], bx=two.b[0]-two.a[0], by=two.b[1]-two.a[1];
+        const den=ax*by-ay*bx;
+        if (Math.abs(den)>1e-9) {
+          const wx=two.a[0]-one.a[0], wy=two.a[1]-one.a[1];
+          const u=(wx*by-wy*bx)/den, v=(wx*ay-wy*ax)/den;
+          if (u>0 && u<1 && v>0 && v<1) { one.cuts.push(u); two.cuts.push(v); }
+        }
+        for (const [from,onto] of [[one,two],[two,one]]) {
+          for (const end of [from.a,from.b]) {
+            const hit=project(end,onto);
+            if (hit.distance>1e-6 && hit.distance<1.8) { onto.cuts.push(hit.t); links.push([end,hit.foot,1]); }
+          }
+        }
+      }
+    }
+    const nodes=new Map(), adjacency=new Map();
+    const keyOf=([x,y])=>Math.round(x*2)+":"+Math.round(y*2);
+    const link=(a,b,factor)=>{
+      const ka=keyOf(a), kb=keyOf(b);
+      if (ka===kb) return;
+      if (!nodes.has(ka)) { nodes.set(ka,a); adjacency.set(ka,[]); }
+      if (!nodes.has(kb)) { nodes.set(kb,b); adjacency.set(kb,[]); }
+      const weight=Math.hypot(b[0]-a[0],b[1]-a[1])*factor;
+      adjacency.get(ka).push([kb,weight]);
+      adjacency.get(kb).push([ka,weight]);
+    };
+    for (const seg of segs) {
+      const cuts=[...new Set(seg.cuts)].sort((a,b)=>a-b);
+      const points=cuts.map((t)=>[seg.a[0]+(seg.b[0]-seg.a[0])*t,seg.a[1]+(seg.b[1]-seg.a[1])*t]);
+      for (let index=1;index<points.length;index+=1) link(points[index-1],points[index],seg.factor);
+    }
+    for (const [a,b,factor] of links) link(a,b,factor);
+    return {nodes,adjacency};
+  }
+
+  // Dijkstra from a set of entry nodes (with starting costs) to the cheapest of a set of exits.
+  function shortestWalk(graph, sources, targets) {
+    const best=new Map(), previous=new Map(), heap=[];
+    const push=(item)=>{
+      heap.push(item);
+      for (let index=heap.length-1;index>0;) {
+        const parent=(index-1)>>1;
+        if (heap[parent][0]<=heap[index][0]) break;
+        [heap[parent],heap[index]]=[heap[index],heap[parent]];
+        index=parent;
+      }
+    };
+    const pop=()=>{
+      const top=heap[0], last=heap.pop();
+      if (heap.length) {
+        heap[0]=last;
+        for (let index=0;;) {
+          const left=index*2+1, right=left+1;
+          let smallest=index;
+          if (left<heap.length && heap[left][0]<heap[smallest][0]) smallest=left;
+          if (right<heap.length && heap[right][0]<heap[smallest][0]) smallest=right;
+          if (smallest===index) break;
+          [heap[smallest],heap[index]]=[heap[index],heap[smallest]];
+          index=smallest;
+        }
+      }
+      return top;
+    };
+    for (const [key,cost] of sources) {
+      if (!best.has(key) || cost<best.get(key)) { best.set(key,cost); push([cost,key]); }
+    }
+    let finish=null, finishCost=Infinity;
+    while (heap.length) {
+      const [cost,key]=pop();
+      if (cost>best.get(key) || cost>=finishCost) continue;
+      if (targets.has(key) && cost+targets.get(key)<finishCost) { finish=key; finishCost=cost+targets.get(key); }
+      for (const [next,weight] of graph.adjacency.get(key) || []) {
+        const total=cost+weight;
+        if (total<(best.get(next) ?? Infinity)) { best.set(next,total); previous.set(next,key); push([total,next]); }
+      }
+    }
+    if (!finish) return null;
+    const keys=[finish];
+    while (previous.has(keys[0])) keys.unshift(previous.get(keys[0]));
+    return {points:keys.map((key)=>graph.nodes.get(key)), cost:finishCost};
+  }
+
+  // Where a stop joins the network: every node at its walls (its doors), or else the node
+  // nearest its center. A stop beyond the drawn streets joins at the node closest to it.
+  function walkEntries(graph, stop, visible) {
+    const entries=new Map();
+    if (stop.ring) {
+      for (const [key,point] of graph.nodes) if (nearRing(point,stop.ring,3.5)) entries.set(key,0);
+    }
+    if (!entries.size) {
+      const nearestNode=(accept)=>{
+        let nearest=null, distance=Infinity;
+        for (const [key,point] of graph.nodes) {
+          if (!accept(point)) continue;
+          const current=Math.hypot(point[0]-stop.point[0],point[1]-stop.point[1]);
+          if (current<distance) { distance=current; nearest=key; }
+        }
+        return [nearest,distance];
+      };
+      let [nearest,distance]=nearestNode(()=>true);
+      stop.offMap = !stop.ring && distance>60;
+      // A class beyond the drawing leaves the map at the on-screen junction nearest to it.
+      if (stop.offMap) [nearest,distance]=nearestNode(visible);
+      if (nearest) entries.set(nearest, distance*1.25);
+    }
+    return entries;
   }
 
   function campusPoly(corners) {
@@ -1197,7 +1495,7 @@
 
   // Sweep a rectangular section along a smooth path (local sculpture units, z up). Faces are
   // culled by their outward normals and shaded by how much they face the light.
-  function sweptBeam(place, controls, width, thickness, palette, samples = 6) {
+  function sweptBeam(place, controls, width, thickness, palette, samples = 3) {
     const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
     const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
     const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -1500,6 +1798,99 @@
         standingFigure(1.6, 2.1);
     }
     return { faces, hit: { name: item.name, tag: item.tag }, selected: item.name === selectedName };
+  }
+
+  // The day's classes in order, joined by the shortest walks over the path network.
+  function drawWalkingRoute(project, centralBuildings, lines, visible = () => true) {
+    const stops = (MODEL_STATE.route || []).map((target) => {
+      const alias = normalizeBuildingName(target.name);
+      let match = centralBuildings.find((entry) => {
+        const candidate = normalizeBuildingName(entry.building.name);
+        return candidate === alias || candidate.includes(alias) || alias.includes(candidate);
+      });
+      if (!match) {
+        let distance = Infinity;
+        for (const entry of centralBuildings) {
+          const current = geoDistanceMeters(target.lat, target.lng, entry.center[0], entry.center[1]);
+          if (current < distance) { distance = current; match = entry; }
+        }
+        if (distance > 90) match = null;
+      }
+      return {
+        ...target,
+        point: campusMeters(match?.center[0] ?? target.lat, match?.center[1] ?? target.lng),
+        ring: match ? match.building.poly.map(([lat,lon]) => campusMeters(lat,lon)) : null,
+      };
+    });
+    const result = { legs: [], meters: 0, minutes: 0 };
+    if (stops.length < 2) {
+      window.CAMPUS_ROUTE_RESULT = result;
+      window.dispatchEvent(new CustomEvent("campus-route", { detail: result }));
+      return { under: "", over: "" };
+    }
+    const graph = buildWalkGraph(lines);
+    const toScreen = ([east,north]) => {
+      const {lat,lon} = campusOffset(east,north);
+      return project(lat,lon,.3);
+    };
+    const entries = stops.map((stop) => walkEntries(graph, stop, visible));
+    const paths = [];
+    const ghostLinks = [];
+    const doors = stops.map(() => null);
+    for (let index = 1; index < stops.length; index += 1) {
+      const from = stops[index-1], to = stops[index];
+      const walk = shortestWalk(graph, entries[index-1], entries[index]);
+      let meters = Math.hypot(to.point[0]-from.point[0], to.point[1]-from.point[1]) * 1.3;
+      if (walk) {
+        meters = walk.cost;
+        paths.push(walk.points);
+        doors[index-1] = doors[index-1] || walk.points[0];
+        doors[index] = walk.points.at(-1);
+        // Off-map stops: carry on as a dashed bearing line past the last drawn street.
+        for (const [stop,end] of [[from,walk.points[0]],[to,walk.points.at(-1)]]) {
+          if (!stop.offMap) continue;
+          const dx = stop.point[0]-end[0], dy = stop.point[1]-end[1], length = Math.hypot(dx,dy) || 1;
+          ghostLinks.push({ from: end, to: [end[0]+dx/length*35, end[1]+dy/length*35], name: stop.name });
+        }
+      }
+      result.legs.push({
+        from: from.label || from.name, to: to.label || to.name,
+        fromBuilding: from.name, toBuilding: to.name,
+        meters: Math.round(meters / 10) * 10,
+        minutes: Math.max(1, Math.round(meters / WALK_SPEED)),
+        offMap: Boolean(from.offMap || to.offMap),
+        sameBuilding: from.name === to.name,
+      });
+      result.meters += meters;
+    }
+    result.meters = Math.round(result.meters / 10) * 10;
+    result.minutes = result.legs.reduce((sum, leg) => sum + leg.minutes, 0);
+    window.CAMPUS_ROUTE_RESULT = result;
+    window.dispatchEvent(new CustomEvent("campus-route", { detail: result }));
+
+    const line = (points) => points.map(toScreen).map(([x,y],index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+    const under = `<g class="campus-route" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      ${paths.map((points) => `<path d="${line(points)}" stroke="#fffaf2" stroke-width="5.6"/>`).join("")}
+      ${paths.map((points) => `<path d="${line(points)}" stroke="#b5304f" stroke-width="3"/>`).join("")}
+    </g>`;
+    const markers = doors.map((door, index) => {
+      if (!door) return "";
+      const [x,y] = toScreen(door);
+      return `<g class="campus-route-stop" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+        <circle r="6.4" fill="#b5304f" stroke="#fffaf2" stroke-width="1.6"/>
+        <text y="2.6" text-anchor="middle" font-size="7.4" font-weight="700" fill="#fff">${index + 1}</text></g>`;
+    }).join("");
+    const bearings = ghostLinks.map(({from,to,name}) => {
+      const [x1,y1] = toScreen(from), [x2,y2] = toScreen(to);
+      const angle = Math.atan2(y2-y1, x2-x1) * 180 / Math.PI;
+      return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#b5304f" stroke-width="2" stroke-dasharray="3 3" fill="none"/>
+        <g transform="translate(${x2.toFixed(1)} ${y2.toFixed(1)}) rotate(${angle.toFixed(1)})"><path d="M0 0L-6 -3.6L-6 3.6Z" fill="#b5304f"/></g>
+        <text x="${x2.toFixed(1)}" y="${(y2-7).toFixed(1)}" text-anchor="middle" font-size="7" font-weight="700" fill="#7a1f35" stroke="#fffaf2" stroke-width="2.4" paint-order="stroke">to ${escapeXml(name)}</text>`;
+    }).join("");
+    // Over the buildings: a faint trace so the route still reads where a building hides it.
+    const over = `<g fill="none" stroke="#b5304f" stroke-width="1.3" stroke-dasharray="1.5 2.5" opacity=".55" stroke-linecap="round">
+      ${paths.map((points) => `<path d="${line(points)}"/>`).join("")}</g>${bearings}${markers}`;
+    return { under, over };
   }
 
   function drawCoursePointers(project, centralBuildings) {
@@ -2102,6 +2493,7 @@
 
     const streets = [];
     const walks = [];
+    const routeOnly = [];
     const plazas = [];
     const streetWidth = {primary: 12, secondary: 10, tertiary: 8, residential: 7};
     for (const way of roadWays) {
@@ -2117,7 +2509,7 @@
             major: highway === "primary" || highway === "secondary"});
           continue;
         }
-        if (name === "College Walk") continue;
+        if (name === "College Walk") { routeOnly.push({points: geometry.map(({lat,lon}) => campusMeters(lat,lon)), factor: 1}); continue; }
         const main = way.id === 387468096 || way.id === 387468099 || way.id === 387468095;
         const steps = highway === "steps";
         walks.push({
@@ -2128,7 +2520,7 @@
         });
       }
     }
-    const connectedWalks = connectWalkNetwork(walks, {
+    const walkRuns = connectWalkNetwork(walks, {
       streets: streets.map(({geometry,width}) => ({line: geometry.map(({lat,lon}) => campusMeters(lat,lon)), width})),
       buildings: centralBuildings.map(({building}) => building.poly.map(([lat,lon]) => campusMeters(lat,lon))),
       paved: [
@@ -2138,8 +2530,21 @@
           .map((way) => way.geometry.map(({lat,lon}) => campusMeters(lat,lon))),
         ...undergroundWays.map((way) => way.geometry.map(({lat,lon}) => campusMeters(lat,lon))),
       ],
-    }).map(({geometry,width,color,dash}) =>
+    });
+    const connectedWalks = walkRuns.map(({geometry,width,color,dash}) =>
       `<path d="${pathForGeometry(project, geometry)}" stroke="${color}" stroke-width="${width}"${dash}/>`);
+    const route = drawWalkingRoute(project, centralBuildings, [
+      ...walkRuns.map(({geometry,dash}) => ({points: geometry.map(({lat,lon}) => campusMeters(lat,lon)), factor: dash ? 1.2 : 1})),
+      ...streets.map(({geometry}) => ({points: geometry.map(({lat,lon}) => campusMeters(lat,lon)), factor: 1.05})),
+      ...routeOnly,
+    ], ([east,north]) => {
+      // Strictly on screen, clear of the frame edge.
+      const {lat,lon} = campusOffset(east,north);
+      const [x,y] = projectLevel(lat,lon);
+      const inset = viewMargin + 45 / MODEL_STATE.zoom;
+      return x > viewWindow.left + inset && x < viewWindow.right - inset - 150 / MODEL_STATE.zoom
+        && y > viewWindow.top + inset && y < viewWindow.bottom - inset;
+    });
     const roadMarkup = MODEL_STATE.roads ? `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
       ${streets.map(({path,width}) => `<path d="${path}" stroke="#9b968a" stroke-width="${width + 2}"/>`).join("")}
       ${streets.map(({path,width,major}) => `<path d="${path}" stroke="${major ? "#e4d7bd" : "#ede8df"}" stroke-width="${width}"/>`).join("")}
@@ -2164,7 +2569,7 @@
     const monuments = LANDMARKS.filter((item)=>item.kind==="gate" || item.kind==="statue")
       .map((item)=>item.kind==="gate" ? drawGate(projectLevel,item,MODEL_STATE.selected)
         : drawAlmaMater(projectLevel,item,MODEL_STATE.selected));
-    const buildingMarkup = renderBuildingSurfaces([
+    const buildingLayers = renderBuildingSurfaces([
       ...centralBuildings.map(({building,center})=>{
         const base=campusElevation(...center);
         const buildingProject=(lat,lng,z=0)=>projectLevel(lat,lng,z+base);
@@ -2183,18 +2588,39 @@
 
     const tooltip = host.parentElement?.querySelector(".campus-building-tooltip");
     if (tooltip) tooltip.hidden = true;
+    // Ground, roads and buildings are tens of thousands of shapes. Drawn as one SVG image they
+    // rasterize once; a live document that size makes every change on the page slow.
+    const frame = {
+      left: viewWindow.left, top: viewWindow.top,
+      width: viewWindow.right - viewWindow.left, height: viewWindow.bottom - viewWindow.top,
+    };
+    const baked = bakeCampusArt(`${plate}
+        <g>${undergroundPlazas}${greenMarkup}${brickBorders}${plazaTiles}${trees.map(({trunk})=>trunk).join("")}</g>
+        <g>${roadMarkup}${route.under}<g fill="none" stroke="#a3947b" stroke-width=".68">${MODEL_STATE.roads ? stairTreads : ""}</g></g>
+        <g>${buildingLayers.art}</g>`, defs, frame);
+    const artBox = `x="${frame.left.toFixed(1)}" y="${frame.top.toFixed(1)}" width="${frame.width.toFixed(1)}" height="${frame.height.toFixed(1)}" preserveAspectRatio="none"`;
     host.innerHTML = `${defs}
       <rect width="${VIEW.width}" height="${VIEW.height}" fill="url(#campus-paper-grid)" opacity=".55"/>
       <g id="campus-model-camera">
-        ${plate}
-        <g id="campus-model-ground">${undergroundPlazas}${greenMarkup}${brickBorders}${plazaTiles}${trees.map(({trunk})=>trunk).join("")}</g>
-        <g id="campus-model-roads">${roadMarkup}<g fill="none" stroke="#a3947b" stroke-width=".68">${MODEL_STATE.roads ? stairTreads : ""}</g></g>
-        <g id="campus-model-buildings">${buildingMarkup}</g>
+        ${baked.previous ? `<image id="campus-model-art-previous" href="${baked.previous}" ${artBox}/>` : ""}
+        <image id="campus-model-art" href="${baked.url}" ${artBox}/>
+        <g id="campus-model-buildings">${buildingLayers.hits}</g>
+        <g id="campus-model-route" pointer-events="none">${route.over}</g>
         <g id="campus-model-transit">${drawSubwayEntrance(project)}</g>
         <g id="campus-model-labels">${roadLabels}</g>
         <g id="campus-model-course-pointers">${drawCoursePointers(project, centralBuildings)}</g>
         <g id="campus-model-live-points"></g>
       </g>`;
+    // Keep the last picture under the new one until it has decoded, so a redraw never flashes.
+    const art = host.querySelector("#campus-model-art");
+    const retire = () => {
+      host.querySelector("#campus-model-art-previous")?.remove();
+      if (baked.previous) URL.revokeObjectURL(baked.previous);
+    };
+    if (art) {
+      art.addEventListener("load", retire, { once: true });
+      art.addEventListener("error", retire, { once: true });
+    }
     window.updateCampusLivePoints(window.CAMPUS_LIVE_POINTS, project);
     applyCampusCamera();
     if (loading) loading.hidden = true;
@@ -2333,8 +2759,17 @@
 
   window.renderCampusModel = renderCampusModel;
   window.focusCampusModel = focusCampusModel;
-  window.updateCampusCourseTargets = (targets = []) => {
+  let lastCourseState = "";
+  window.updateCampusCourseTargets = (targets = [], { route } = {}) => {
+    // Redrawing the campus costs most of a second; skip it when nothing on the map changes.
+    const next = JSON.stringify([targets, route || []]);
+    if (next === lastCourseState && MODEL_STATE.built) {
+      window.dispatchEvent(new CustomEvent("campus-route", { detail: window.CAMPUS_ROUTE_RESULT }));
+      return;
+    }
+    lastCourseState = next;
     window.CAMPUS_MODEL_COURSE_TARGETS = Array.isArray(targets) ? targets : [];
+    MODEL_STATE.route = Array.isArray(route) ? route : [];
     if (MODEL_STATE.built) renderCampusModel();
   };
   bindCampusModelControls();

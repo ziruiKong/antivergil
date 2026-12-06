@@ -9788,6 +9788,47 @@ function refreshMapPins() {
 }
 
 let highlightedMapBuilding = "";
+// Day whose classes the map joins into a walking route: null = pick automatically, 0 = off.
+let mapRouteDay = null;
+
+function mapRouteDays(located) {
+  const days = new Set();
+  for (const { s } of located) {
+    if (s.start == null) continue;
+    for (const day of s.days || []) days.add(Number(day));
+  }
+  return [...days].filter((day) => day >= 1 && day <= 7).sort((a, b) => a - b);
+}
+
+function mapRouteStops(located, day) {
+  const sections = located
+    .filter(({ s }) => s.start != null && (s.days || []).map(Number).includes(day))
+    .sort((a, b) => a.s.start - b.s.start);
+  return sections.map(({ s, b }) => ({
+    name: b.name, lat: b.lat, lng: b.lng, label: s.code,
+    time: timeRangeLabel(s.start, s.end),
+  }));
+}
+
+function renderMapRouteSummary(result = window.CAMPUS_ROUTE_RESULT) {
+  const host = $("#map-route-legs");
+  const total = $("#map-route-total");
+  if (!host || !total) return;
+  const legs = result?.legs || [];
+  if (!legs.length) {
+    total.textContent = "";
+    host.innerHTML = mapRouteDay ? `<li class="map-route-empty">One class that day — no walk to plan.</li>` : "";
+    return;
+  }
+  total.textContent = `${result.meters >= 1000 ? (result.meters / 1000).toFixed(1) + " km" : result.meters + " m"} · ${result.minutes} min`;
+  host.innerHTML = legs.map((leg, index) => `<li>
+      <span class="map-route-step">${index + 1}→${index + 2}</span>
+      <span class="map-route-copy"><b>${esc(leg.from)} → ${esc(leg.to)}</b>
+        <small>${leg.sameBuilding ? "Same building" : `${esc(leg.fromBuilding)} → ${esc(leg.toBuilding)}`}</small></span>
+      <span class="map-route-time">${leg.sameBuilding ? "0 min" : `${leg.minutes} min`}<small>${leg.sameBuilding ? "" : (leg.offMap ? "~" : "") + leg.meters + " m"}</small></span>
+    </li>`).join("");
+}
+window.addEventListener("campus-route", (event) => renderMapRouteSummary(event.detail));
 
 function renderMapList() {
   const list = $("#map-list");
@@ -9801,13 +9842,28 @@ function renderMapList() {
     }
     courseTargets.get(b.name).codes.push(s.code);
   }
-  window.updateCampusCourseTargets?.([...courseTargets.values()]);
+  const routeDays = mapRouteDays(located);
+  if (mapRouteDay && !routeDays.includes(mapRouteDay)) mapRouteDay = null;
+  if (mapRouteDay == null) {
+    const today = ((new Date().getDay() + 6) % 7) + 1;
+    mapRouteDay = routeDays.includes(today) ? today : (routeDays[0] || 0);
+  }
+  const routeStops = mapRouteDay ? mapRouteStops(located, mapRouteDay) : [];
+  window.updateCampusCourseTargets?.([...courseTargets.values()], { route: routeStops });
   if (!state.schedule.length) {
     list.innerHTML = `<div class="notice info">No courses selected.</div>`;
     return;
   }
+  const routePanel = routeDays.length ? `<section class="map-route" aria-label="Walking route">
+      <div class="map-route-head"><b>Walking route</b><span id="map-route-total"></span></div>
+      <div class="map-route-days" role="group" aria-label="Route day">
+        ${routeDays.map((day) => `<button type="button" data-route-day="${day}" aria-pressed="${day === mapRouteDay}">${DAY_MINI[day - 1]}</button>`).join("")}
+        <button type="button" data-route-day="0" aria-pressed="${!mapRouteDay}">Off</button>
+      </div>
+      <ol class="map-route-legs" id="map-route-legs"></ol>
+    </section>` : "";
   const pin = '<svg viewBox="0 0 16 20" aria-hidden="true"><path d="M8 19C5 15 1 12 1 8a7 7 0 1 1 14 0c0 4-4 7-7 11Z"/><circle cx="8" cy="8" r="2.3"/></svg>';
-  list.innerHTML = state.schedule.map((section) => {
+  list.innerHTML = routePanel + state.schedule.map((section) => {
     const building = matchBuilding(section.location);
     const location = cleanLocation(section.location);
     const room = location.match(/^\s*(\d[\w-]*)\b/)?.[1];
@@ -9818,6 +9874,13 @@ function renderMapList() {
       ? `<button type="button" class="map-course-row" data-fly="${esc(building.name)}" aria-pressed="${building.name === highlightedMapBuilding}">${content}</button>`
       : `<div class="map-course-row">${content}</div>`;
   }).join("");
+  renderMapRouteSummary();
+  for (const button of list.querySelectorAll("[data-route-day]")) {
+    button.addEventListener("click", () => {
+      mapRouteDay = Number(button.dataset.routeDay);
+      renderMapList();
+    });
+  }
   const rows = list.querySelectorAll("[data-fly]");
   for (const row of rows) {
     row.addEventListener("click", () => {

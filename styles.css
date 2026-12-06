@@ -15284,9 +15284,11 @@ main:has(#view-map:not([hidden])) { padding-bottom: 0; }
 .campus-building-tooltip span { margin-top:2px; color:#5b5144; font-size:10px; }
 .campus-building-node:is(:hover,:focus-visible) { stroke:#982c4a; stroke-width:2; outline:none; }
 /* One hit area per building or sculpture: the whole massing lights up together. */
-.campus-building-hit { cursor:pointer; }
-.campus-building-hit:is(.hovered,:focus-within) { filter:brightness(1.12) drop-shadow(0 0 1.2px #982c4a) drop-shadow(0 0 1.2px #982c4a); }
-.campus-building-hit.selected { filter:drop-shadow(0 0 1.4px #982c4a) drop-shadow(0 0 1.4px #982c4a) drop-shadow(0 0 1.4px #982c4a); }
+.campus-building-hit, #campus-model-buildings .campus-model-pin { cursor:pointer; }
+/* The buildings are a baked picture; this outline over each one is what reacts. */
+.campus-hit-shape { fill:transparent; stroke:none; pointer-events:all; vector-effect:non-scaling-stroke; }
+:is(.campus-building-hit, #campus-model-buildings .campus-model-pin):is(.hovered,:focus-within,:hover) .campus-hit-shape { fill:rgba(255,250,242,.16); stroke:#982c4a; stroke-width:1.6; stroke-linejoin:round; }
+:is(.campus-building-hit.selected, #campus-model-buildings .campus-model-pin.active) .campus-hit-shape { fill:rgba(152,44,74,.07); stroke:#982c4a; stroke-width:2.2; stroke-linejoin:round; }
 
 /* Flat course locations in the map rail. */
 .map-course-row {
@@ -15303,6 +15305,26 @@ button.map-course-row:is(:hover,:focus-visible,[aria-pressed="true"]) { backgrou
 .map-course-copy small { font-size:9px; line-height:1.35; color:#5c554a; }
 .map-course-pin svg { display:block; width:13px; height:16px; fill:#bb3151; }
 .map-course-pin circle { fill:#fff; }
+.map-route { display:grid; gap:7px; padding:9px; border:1px solid #d9b9c0; border-radius:7px; background:#fbf4f3; }
+.map-route-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.map-route-head b { color:#982c4a; font-size:11px; }
+.map-route-head span { font-size:10px; font-weight:700; color:#5c554a; }
+.map-route-days { display:flex; flex-wrap:wrap; gap:4px; }
+.map-route-days button { padding:3px 7px; border:1px solid #c9b8ba; border-radius:999px; background:#fff; color:#5c554a; font:inherit; font-size:9.5px; cursor:pointer; }
+.map-route-days button[aria-pressed="true"] { border-color:#b5304f; background:#b5304f; color:#fff; }
+.map-route-legs { display:grid; gap:5px; margin:0; padding:0; list-style:none; }
+.map-route-legs li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:7px; }
+.map-route-step { min-width:26px; padding:2px 4px; border-radius:4px; background:#b5304f; color:#fff; font-size:8.5px; font-weight:700; text-align:center; }
+.map-route-copy { min-width:0; display:grid; gap:1px; }
+.map-route-copy b { overflow:hidden; font-size:9.5px; text-overflow:ellipsis; white-space:nowrap; }
+.map-route-copy small, .map-route-time small { overflow:hidden; color:#6d665b; font-size:8.5px; text-overflow:ellipsis; white-space:nowrap; }
+.map-route-time { display:grid; justify-items:end; font-size:10px; font-weight:700; color:#33302b; }
+.map-route-empty { color:#6d665b; font-size:9.5px; }
+/* The campus drawing is tens of thousands of shapes: keep it on its own layer so tooltips,
+   labels and the side rail repaint without re-rasterizing the map. */
+#view-map #campus-model-svg { will-change: transform; }
+/* Location controls are retired from the campus map. */
+#view-map .campus-live-controls { display: none !important; }
 #calendar-sidebar {
   background:var(--sa-bg); box-shadow:none; gap:10px;
 }
