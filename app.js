@@ -12053,7 +12053,7 @@ function rechargePageMarkup({ billing = null, billingError = "", checkoutStatus 
     !billing.configured ? "Checkout is currently unavailable." : checkoutStatus === "cancelled" ? "Checkout cancelled. No charge was made." : "");
   const balanceLabel = `${Number.isFinite(balance) ? balance.toLocaleString("en-US") : "—"} pts`;
   const fullName = String(authUser?.name || authUser?.email?.split("@")[0] || "Member").trim();
-  const firstName = fullName.split(/s+/)[0] || "Member";
+  const firstName = fullName.split(/\s+/)[0] || "Member";
   const hour = new Date().getHours();
   const greeting = hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const atmClasses = ["av-atm", card && !activeCard ? "needs-card" : "", activeCard ? "has-card" : "", offerClaim ? "is-claiming" : ""].filter(Boolean).join(" ");

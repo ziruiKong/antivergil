@@ -313,7 +313,7 @@ export default async function schedule(request) {
         const googleSub = ticket?.getPayload()?.sub;
         const sameAccount = googleSub && (googleSub === id || id === `email:${String(ticket.getPayload().email || "").toLowerCase()}`);
         if (!sameAccount) return send({ error: "Use the Google account you signed in with." }, 403);
-        if (!grant.scope.split(/s+/).includes(GOOGLE_CALENDAR_SCOPE)) return send({ connected: false, error: "Calendar access was not allowed." }, 400);
+        if (!grant.scope.split(/\s+/).includes(GOOGLE_CALENDAR_SCOPE)) return send({ connected: false, error: "Calendar access was not allowed." }, 400);
         const saved = await saveGoogleCalendarAccess(sql, id, grant);
         if (!saved) {
           const existing = await googleCalendarAccessToken(sql, id);
