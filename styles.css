@@ -28621,3 +28621,4 @@ body.is-calendar-moving, body.is-calendar-moving * { cursor: grabbing !important
 .calendar-google-link.is-on { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .calendar-google-link.is-on span { color: #4f5049; font-size: 11px; }
 .calendar-google-link.is-on button { padding: 3px 8px; font-size: 11px; font-weight: 500; }
+.calendar-google-link.is-error span { color: #a33a2b; }

@@ -7638,8 +7638,9 @@ function renderCalendarSources() {
 function googleCalendarLinkMarkup() {
   if (!authUser?.sub) return "";
   if (state.googleCalendarConnected) {
-    return `<div class="calendar-google-link is-on">
-      <span>Synced with Google Calendar</span>
+    const failed = state.googleCalendarError;
+    return `<div class="calendar-google-link is-on${failed ? " is-error" : ""}">
+      <span${failed ? ` title="${esc(failed)}"` : ""}>${failed ? "Couldn't load Google events" : "Synced with Google Calendar"}</span>
       <button type="button" data-gcal-disconnect>Disconnect</button>
     </div>`;
   }
@@ -13356,6 +13357,7 @@ async function syncGoogleCalendar({ interactive = false } = {}) {
     state.googleCalendarError = error.message || "Google Calendar sync failed.";
     if (!googleCalendarTokenValid()) state.googleCalendarConnected = false;
     if (interactive) toast(state.googleCalendarError);
+    if ($("#cal-my-sources")) renderCalendarSources();
   } finally {
     state.googleCalendarLoading = false;
     if (!googleCalendarTokenValid()) renderCalendar();
