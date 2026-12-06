@@ -3,7 +3,8 @@ import { applyTheme, h, button, clear, notice } from "../lib/dom.js";
 import { icon } from "../lib/icons.js";
 import { State, renderResults, renderDetail, renderPlan, renderWeek, renderToday, renderPlanSummary, dataStatus } from "../shared/views.js";
 import { search, extractCodes } from "../lib/search.js";
-import { INTEGRATION, probeBackend, describeProbe, getSession, SITE } from "../lib/api.js";
+import { INTEGRATION, SITE } from "../lib/api.js";
+import { renderAccount } from "../shared/account.js";
 
 const TABS = [
   { id: "search", label: "Search", icon: "search" },
@@ -18,7 +19,6 @@ const main = document.getElementById("main");
 let tab = "search";
 let query = "";
 let detailCode = null;
-let lastProbe = null;
 let pageContext = null;
 
 applyTheme();
@@ -152,32 +152,10 @@ function advisorView() {
 }
 
 function accountView() {
-  const view = h("div", { class: "view" });
-  const probeBox = h("div", { class: "card", style: "padding:var(--space-3);display:grid;gap:var(--space-2)" });
-  const drawProbe = () => {
-    clear(probeBox).append(
-      h("div", { class: "section-head" }, h("h2", { class: "section-title" }, "Backend connection"),
-        button("Check", { size: "sm", icon: "refresh-cw", onClick: async (event) => {
-          event.currentTarget.disabled = true;
-          lastProbe = await probeBackend();
-          drawProbe();
-        } })),
-      h("p", { style: "margin:0;font-size:var(--text-sm)" }, describeProbe(lastProbe)),
-      h("p", { class: "muted", style: "margin:0;font-size:var(--text-xs)" }, "Sends one unauthenticated request to antivergil-schedule.netlify.app. No personal data."));
-  };
-  drawProbe();
-  getSession().then((s) => {
-    view.prepend(s
-      ? notice("info", "Signed in", s.user?.email || "")
-      : notice("blocked", INTEGRATION.signIn.title, INTEGRATION.signIn.detail));
-  });
-  view.append(
-    probeBox,
-    notice("info", "Membership", "Membership and points are checked by the Vergil server after sign-in. The extension never unlocks features on its own."),
-    h("div", { class: "actions" },
-      h("a", { class: "btn", href: SITE, target: "_blank", rel: "noopener" }, icon("external-link", 14), h("span", {}, "Open antivergil.cc")),
-      button("Settings", { icon: "settings", onClick: () => ext.runtime.openOptionsPage() })));
-  return view;
+  const account = h("div", { class: "view" });
+  renderAccount(account);
+  return h("div", { class: "view" }, account,
+    h("div", { class: "actions" }, button("Settings", { icon: "settings", onClick: () => ext.runtime.openOptionsPage() })));
 }
 
 const VIEWS = { search: searchView, plan: planView, advisor: advisorView, calendar: calendarView, account: accountView };

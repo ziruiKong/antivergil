@@ -10,8 +10,9 @@ export const KEYS = {
   plans: "plans",
 };
 
-export const DEFAULT_TERM = "2027-Spring";
-export const TERMS = ["2027-Spring", "2026-Fall", "2026-Spring", "2025-Fall"];
+import { TERMS, DEFAULT_TERM } from "./terms.js";
+
+export { TERMS, DEFAULT_TERM };
 
 export const DEFAULT_SETTINGS = {
   theme: "system", // light | dark | system
@@ -62,6 +63,11 @@ export async function toggleFavorite(course) {
 export async function getPlan(term) {
   const plans = await local.get(KEYS.plans, {});
   return plans[term] ? cleanPlan(plans[term]) : emptyPlan();
+}
+
+/** Replaces a term's plan (used by sync with the server's copy). */
+export function savePlan(term, plan) {
+  return writePlan(term, cleanPlan(plan));
 }
 
 async function writePlan(term, plan) {

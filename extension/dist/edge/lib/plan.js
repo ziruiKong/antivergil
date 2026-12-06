@@ -96,6 +96,34 @@ export function sectionsOn(items, date) {
 }
 
 /**
+ * Places one day's timed sections in side-by-side lanes so overlapping classes
+ * do not cover each other. Each group of mutually overlapping classes shares a lane count.
+ * @returns {{ section, lane: number, lanes: number }[]}
+ */
+export function layoutDay(sections) {
+  const sorted = [...sections].sort((a, b) => a.start - b.start || b.end - a.end);
+  const out = [];
+  let group = [];
+  let groupEnd = -1;
+  let laneEnds = [];
+  const flush = () => {
+    for (const item of group) item.lanes = laneEnds.length;
+    out.push(...group);
+    group = [];
+    laneEnds = [];
+  };
+  for (const section of sorted) {
+    if (section.start >= groupEnd && group.length) flush();
+    let lane = laneEnds.findIndex((end) => end <= section.start);
+    if (lane === -1) { lane = laneEnds.length; laneEnds.push(section.end); } else laneEnds[lane] = section.end;
+    group.push({ section, lane, lanes: 1 });
+    groupEnd = Math.max(groupEnd, section.end);
+  }
+  if (group.length) flush();
+  return out;
+}
+
+/**
  * Applies the local add/remove set on top of a remote plan (for revision-conflict retries,
  * same idea as schedule-cloud.js applyChanges()).
  */

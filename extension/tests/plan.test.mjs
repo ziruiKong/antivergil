@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizeSection, normalizeSections, sectionKey } from "../src/lib/schema.js";
-import { emptyPlan, addSection, removeSection, resolvePlan, credits, findConflicts, sectionsOn, untimed, mergeForSync, cleanPlan, MAX_SECTIONS } from "../src/lib/plan.js";
+import { emptyPlan, addSection, removeSection, resolvePlan, credits, findConflicts, sectionsOn, untimed, mergeForSync, layoutDay, cleanPlan, MAX_SECTIONS } from "../src/lib/plan.js";
 import { meetingTime, creditsLabel, enrollment, UNKNOWN } from "../src/lib/format.js";
 
 const s = (code, classId, extra = {}) => normalizeSection({ code, classId, title: code, days: [1, 3], start: 600, end: 675, points: 3, ...extra });
@@ -77,6 +77,17 @@ test("today's classes use 1 = Monday … 7 = Sunday", () => {
   assert.deepEqual(sectionsOn(items, wednesday).map((x) => x.section.code), ["COMS W4111"]);
   const sunday = new Date(2026, 11, 6);
   assert.equal(sectionsOn(items, sunday).length, 0);
+});
+
+test("layoutDay puts overlapping classes side by side", () => {
+  const x = s("X X1000", "X-1", { start: 600, end: 700 });
+  const y = s("Y Y1000", "Y-1", { start: 650, end: 750 });
+  const z = s("Z Z1000", "Z-1", { start: 800, end: 850 });
+  const out = layoutDay([z, y, x]);
+  const by = Object.fromEntries(out.map((o) => [o.section.classId, o]));
+  assert.deepEqual([by["X-1"].lane, by["X-1"].lanes], [0, 2]);
+  assert.deepEqual([by["Y-1"].lane, by["Y-1"].lanes], [1, 2]);
+  assert.deepEqual([by["Z-1"].lane, by["Z-1"].lanes], [0, 1]);
 });
 
 test("mergeForSync re-applies local adds/removes on a newer remote plan", () => {

@@ -5,10 +5,10 @@ import { icon } from "../lib/icons.js";
 import { loadCourses } from "../lib/courses.js";
 import { onStorageChange } from "../lib/compat.js";
 import { getSettings, getPlan, getRecent, getFavorites, addToPlan, removeFromPlan, toggleFavorite, pushRecent, KEYS } from "../lib/store.js";
-import { resolvePlan, credits, findConflicts, untimed, sectionsOn, hasSection } from "../lib/plan.js";
+import { resolvePlan, credits, findConflicts, untimed, sectionsOn, hasSection, layoutDay } from "../lib/plan.js";
 import { search } from "../lib/search.js";
 import { meetingTime, courseCredits, creditsLabel, enrollment, orUnknown, titleCase, DAY_SHORT, clock, timeAgo, UNKNOWN } from "../lib/format.js";
-import { INTEGRATION, siteSearchUrl } from "../lib/api.js";
+import { INTEGRATION, siteSearchUrl, getSession, getSyncStatus, syncTerm } from "../lib/api.js";
 
 /** Holds the loaded term data + local plan, and re-emits when storage changes in any page. */
 export class State {
@@ -28,10 +28,23 @@ export class State {
         this.settings = await getSettings();
         if (before !== this.settings.term) await this.loadData();
       }
-      if (changes[KEYS.plans] || changes[KEYS.recent] || changes[KEYS.favorites]) await this.refreshLocal();
+      if (changes[KEYS.plans] || changes[KEYS.recent] || changes[KEYS.favorites] || changes.vergilSession || changes.syncStatus) await this.refreshLocal();
+      if (changes.vergilSession?.newValue && !changes.vergilSession.oldValue) this.sync();
       this.emit();
     });
+    this.sync();
     await this.loadData();
+  }
+
+  /** Pushes/pulls the current term's plan when an account is connected; no-op otherwise. */
+  async sync() {
+    if (!this.session) return;
+    this.syncing = true;
+    this.emit();
+    await syncTerm(this.term).catch(() => {}); // status is stored by syncTerm
+    this.syncing = false;
+    await this.refreshLocal();
+    this.emit();
   }
 
   async loadData(force = false) {
@@ -52,6 +65,8 @@ export class State {
     this.plan = await getPlan(this.settings.term);
     this.recent = await getRecent();
     this.favorites = await getFavorites();
+    this.session = await getSession();
+    this.syncStatus = await getSyncStatus(this.settings.term);
   }
 
   get term() { return this.settings.term; }
@@ -65,8 +80,8 @@ export class State {
   subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit() { for (const fn of this.listeners) fn(this); }
 
-  async add(section) { await addToPlan(this.term, section); await this.refreshLocal(); this.emit(); }
-  async remove(section) { await removeFromPlan(this.term, section); await this.refreshLocal(); this.emit(); }
+  async add(section) { await addToPlan(this.term, section); await this.refreshLocal(); this.emit(); this.sync(); }
+  async remove(section) { await removeFromPlan(this.term, section); await this.refreshLocal(); this.emit(); this.sync(); }
   async favorite(course) { await toggleFavorite(course); await this.refreshLocal(); this.emit(); }
   async viewed(course) { await pushRecent(course); await this.refreshLocal(); }
 }
@@ -217,13 +232,27 @@ export function renderBriefList(container, title, iconName, list, state, { onOpe
   })));
 }
 
+export function syncNotice(state) {
+  if (!state.session) return notice("blocked", INTEGRATION.sync.title, INTEGRATION.sync.detail, "cloud-off");
+  const status = state.syncStatus;
+  const retry = button("Sync now", { size: "sm", icon: "refresh-cw", disabled: state.syncing || null, onClick: () => state.sync() });
+  if (state.syncing) return h("div", { class: "notice notice-info" }, h("div", { class: "spinner" }), h("div", {}, h("strong", {}, "Syncing with antivergil.cc…")));
+  if (status && !status.ok) {
+    return h("div", { class: "section" }, notice("warn", "Plan sync failed", `${status.message} Your changes are kept in this browser.`), h("div", { class: "actions" }, retry));
+  }
+  return h("div", { class: "section-head" },
+    h("span", { class: "muted", style: "font-size:var(--text-sm);display:flex;gap:6px;align-items:center" }, icon("check", 14),
+      status ? `Synced with antivergil.cc ${timeAgo(status.at)}` : "Connected to antivergil.cc"),
+    retry);
+}
+
 /** Full plan view (side panel). */
 export function renderPlan(container, state, { onOpen }) {
   clear(container);
   const { items, sum, conflicts } = planStats(state);
   const status = dataStatus(state);
   if (status) container.append(status);
-  container.append(notice("blocked", INTEGRATION.sync.title, INTEGRATION.sync.detail, "cloud-off"));
+  container.append(syncNotice(state));
   const summary = h("div", { class: "section" });
   renderPlanSummary(summary, state);
   container.append(summary);
@@ -271,10 +300,11 @@ export function renderWeek(container, state) {
   for (const d of days) {
     const col = h("div", { class: "week-col", style: `height:${height}px` });
     for (let hr = startHour; hr <= endHour; hr += 1) col.append(h("div", { class: "week-line", style: `top:${y(hr * 60)}px` }));
-    for (const { section } of timed.filter((i) => i.section.days.includes(d))) {
+    for (const { section, lane, lanes } of layoutDay(timed.filter((i) => i.section.days.includes(d)).map((i) => i.section))) {
+      const width = 100 / lanes;
       col.append(h("div", {
         class: `week-block${conflictIds.has(section.classId) ? " conflict" : ""}`,
-        style: `top:${y(section.start)}px;height:${Math.max(14, y(section.end) - y(section.start))}px`,
+        style: `top:${y(section.start)}px;height:${Math.max(14, y(section.end) - y(section.start))}px;left:calc(${lane * width}% + 2px);right:auto;width:calc(${width}% - 4px)`,
         title: `${section.code} · ${meetingTime(section)} · ${orUnknown(section.location)}`,
       }, section.code));
     }

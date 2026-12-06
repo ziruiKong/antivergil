@@ -59,6 +59,7 @@ Edge：
 - 右键「Find course codes on this page」→ 右下角浮层列出页面里能在当前学期匹配到的课程。
 - Settings：切换 Light / Dark / System；切换学期；清除本地数据。
 - Account → Check：应显示「Schedule API rejected this extension's origin (HTTP 403 …)」，这是当前真实的后端状态。
+- Account → Connect account：现在应显示「Integration blocked: the Vergil backend answered HTTP 404 …」；后端按契约上线后，会打开 antivergil.cc 的确认页并显示一次性代码。
 
 ## API 集成
 
@@ -66,8 +67,8 @@ Edge：
 |---|---|---|
 | 课程数据 | `https://antivergil.cc/data/courses-<term>.json`（GitHub Pages，ACAO `*`） | ✅ 已接入，真实数据，缓存在 `chrome.storage.local`，6 小时刷新 |
 | 网站深链 | `https://antivergil.cc/#/search?q=<code>` | ✅ |
-| 登录 | 无扩展可用的入口 | ⛔ 集成阻塞 |
-| 选课计划同步 | `GET/PUT https://antivergil-schedule.netlify.app/api/schedule`（`{term, sections:[{classId, code}], revision}`，409 重试） | ⛔ 客户端代码已写（`src/lib/api.js` `syncPlan`），但拿不到 token |
+| 登录（扩展连接） | `POST /api/extension-auth?start` → 网站确认 → `?poll` | ⛔ 客户端已按契约实现（`startLink` / `waitForLink`，「Connect account」按钮），后端接口不存在，界面显示真实的 HTTP 状态 |
+| 选课计划同步 | `GET/PUT https://antivergil-schedule.netlify.app/api/schedule`（`{term, sections:[{classId, code}], revision}`，409 重试） | ⛔ 客户端已实现（`src/lib/api.js` `syncTerm`：首次合并本地与云端、之后按上次确认的快照重放增删、409 重试、401 自动退出）；加入/移除课程后自动同步，等待登录接通 |
 | Advisor | `/api/ai` | ⛔ 需要登录 |
 | Google Calendar | `/api/schedule?gcal` | ⛔ 需要登录；授权仍在网站完成 |
 | 会员 / 积分 | `/api/schedule?card` / `?points` | ⛔ 需要登录；只由服务端判定 |
@@ -107,7 +108,8 @@ Edge：
 
 ## 测试结果
 
-`node --test "extension/tests/*.test.mjs"`：18 个测试全部通过（2026-12-06）。覆盖：
+`node --test "extension/tests/*.test.mjs"`：27 个测试全部通过（2026-12-06）。覆盖：
+- 扩展连接与同步（假 fetch + 内存存储）：后端缺失时报告阻塞、start → pending → 批准保存会话、拒绝非 antivergil.cc 的确认地址、无会话不发请求、首次同步合并、409 重试、401 清除会话、本地删除重放到云端。
 - 搜索：查询解析、`QMSS 5015 → QMSS GR5015` 置顶（模拟数据 + 真实 2027-Spring 数据）、前缀缩小精确匹配、相关课程分区、按标题 / 讲师 / 系别搜索、页面文本提取课程编号。
 - 计划：添加 / 去重 / 移除、100 条上限（与服务端一致）、学分（未知学分单独计数）、冲突规则（与网站一致，相邻不算冲突）、今日课程（1=周一…7=周日）、缺失课程保留并标注、同步合并算法。
 - 数据校验：缺失或异常字段变成 Unknown，不猜测。
@@ -119,16 +121,16 @@ Edge：
 
 - 没有在真实 Chrome / Edge 里以 Load unpacked 方式跑过（本环境无法加载未打包扩展），需要人工按上面的清单测一遍。
 - 字体没有打包 Inter / Geist Mono 文件，回退到系统字体（打包字体需要下载字体文件，未经同意不下载）。
-- 周视图里同一时间的两门冲突课会重叠绘制（已标红）。
+- 周视图里冲突课程并排显示，窄面板下课程编号会被截断（悬停可看全名）。
 - 课程数据只缓存一个学期；离线时可用旧缓存，并显示 “Showing saved course data”。
-- 学期列表是写死的（2027-Spring、2026-Fall、2026-Spring、2025-Fall）。
+- 学期列表在构建时从仓库 `data/courses-<term>.json` 生成（最新 6 个）；新学期数据上线后需要重新构建扩展。
 - 浮层里点课程时，如果浏览器不认可这次点击为用户手势，侧边栏不会自动打开，浮层会提示点击工具栏图标。
 - 未打包扩展的 ID 每台机器不同，后端白名单需要用正式商店 ID，或在 manifest 加 `key` 固定开发 ID。
 
 ## 后续清单
 
 1. 后端：实现 `EXTENSION_ORIGINS` 白名单和 `/api/extension-auth`（start / approve / poll），网站 `login.html?extension=` 增加确认页。
-2. 扩展：接入扩展连接流程，启用计划同步（`syncPlan` 已写好）、Account 页显示账号与会话撤销。
+2. 扩展：连接流程和计划同步客户端已完成，后端上线后用真实账号端到端验证；之后加会话列表与撤销。
 3. Advisor（`/api/ai`）、Calendar（`?gcal` 状态）、会员（`?card`）。
 4. 如用户同意安装依赖：迁移到 WXT + React + TypeScript + Zod + Vitest（来源：npm registry）。当前纯 ES module + JSDoc 的结构可以平移。
 5. 打包 Inter / Geist Mono 字体文件（需同意下载）。

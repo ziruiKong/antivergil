@@ -23,5 +23,8 @@ test("build produces chrome and edge with minimal permissions", () => {
       assert.equal(png.readUInt32BE(16), size);
     }
     assert.ok(existsSync(path.join(root, "dist", browser, "content/overlay.js")));
+    // Term list generated from ../data/courses-<term>.json when the site data is present.
+    const terms = readFileSync(path.join(root, "dist", browser, "lib/terms.js"), "utf8");
+    if (existsSync(path.join(root, "..", "data", "courses-2027-Spring.json"))) assert.match(terms, /Generated[\s\S]*"2027-Spring"/);
   }
 });

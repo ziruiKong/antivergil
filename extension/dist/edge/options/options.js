@@ -2,7 +2,8 @@ import { ext, browserName, setOpenPanelOnActionClick, hasSidePanel, hasColumbiaA
 import { applyTheme, h, button, clear, notice } from "../lib/dom.js";
 import { getSettings, saveSettings, TERMS, KEYS, clearKeys } from "../lib/store.js";
 import { cacheInfo, clearCache, loadCourses, DATA_ORIGIN } from "../lib/courses.js";
-import { INTEGRATION, probeBackend, describeProbe, API_ORIGIN, SITE } from "../lib/api.js";
+import { API_ORIGIN, SITE } from "../lib/api.js";
+import { renderAccount } from "../shared/account.js";
 import { timeAgo } from "../lib/format.js";
 
 applyTheme();
@@ -20,7 +21,9 @@ const toggle = (checked, onChange, label) => {
   return input;
 };
 
-let probe = null;
+// Built once so a sign-in in progress survives re-rendering the rest of the page.
+const account = h("div", { style: "display:grid;gap:var(--space-2)" });
+renderAccount(account);
 
 async function render() {
   const settings = await getSettings();
@@ -81,16 +84,7 @@ async function render() {
       field("Clear cached course data", null, button("Clear", { size: "sm", icon: "trash", onClick: async () => { await clearCache(); render(); } })),
       field("Privacy policy", null, h("a", { class: "btn btn-sm", href: `${SITE}/privacy/`, target: "_blank", rel: "noopener" }, "Open"))),
 
-    h("section", { class: "group" }, h("h2", {}, "Account"),
-      notice("blocked", INTEGRATION.signIn.title, INTEGRATION.signIn.detail),
-      notice("blocked", INTEGRATION.sync.title, INTEGRATION.sync.detail, "cloud-off"),
-      h("div", { class: "card" },
-        field("Backend connection", describeProbe(probe),
-          button("Check", { size: "sm", icon: "refresh-cw", onClick: async (event) => {
-            event.currentTarget.disabled = true;
-            probe = await probeBackend();
-            render();
-          } })))),
+    h("section", { class: "group" }, h("h2", {}, "Account"), account),
 
     h("p", { class: "footer" }, `Vergil Extension ${ext.runtime.getManifest().version} · ${browserName() === "edge" ? "Microsoft Edge" : "Google Chrome"} · API ${API_ORIGIN} · Icons: Lucide (ISC)`),
   );
