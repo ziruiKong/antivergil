@@ -17721,9 +17721,9 @@ function stepTicketSwing(now) {
       continue;
     }
     // Light paper: about a 0.75 s period, with enough air drag to settle in two or three sways.
-    s.v += (-70 * (s.a - s.target) - 4.6 * s.v) * dt;
-    s.a = Math.max(-6, Math.min(6, s.a + s.v * dt));
-    const liftGoal = (s.hover ? 1 : 0) + Math.min(0.6, Math.abs(s.v) / 90);
+    s.v += (-70 * (s.a - s.target) - 3.8 * s.v) * dt;
+    s.a = Math.max(-9, Math.min(9, s.a + s.v * dt));
+    const liftGoal = (s.hover ? 1 : 0) + Math.min(0.6, Math.abs(s.v) / 140);
     s.liftV += (-140 * (s.lift - liftGoal) - 20 * s.liftV) * dt;
     s.lift = Math.max(0, Math.min(1.4, s.lift + s.liftV * dt));
     const still = !s.hover && Math.abs(s.a) < 0.015 && Math.abs(s.v) < 0.08 && s.lift < 0.004 && Math.abs(s.liftV) < 0.02;
@@ -17761,10 +17761,10 @@ function enableTicketGrab(list) {
     // How far down the pointer is: brushing the bottom edge moves the paper more than the top.
     const down = Math.max(0.15, Math.min(1, (event.clientY - bounds.top) / bounds.height));
     // Each pixel the pointer travels across the paper pushes it a little, more near the bottom.
-    if (s.px != null) s.v += Math.max(-12, Math.min(12, -(event.clientX - s.px) * 0.1 * down));
+    if (s.px != null) s.v += Math.max(-22, Math.min(22, -(event.clientX - s.px) * 0.24 * down));
     s.px = event.clientX;
     s.hover = true;
-    s.target = -across * 1.4 * down;
+    s.target = -across * 2.4 * down;
     wakeTicketSwing();
   });
   list.addEventListener("pointerout", (event) => {
