@@ -1541,6 +1541,10 @@ function mountPlanBoard() {
       const chosen = (state.courses || []).find((c) => c.classId && c.classId === course.classId) || course;
       return commitScheduleSection(chosen);
     },
+    term: () => state.term,
+    profile: () => currentProfile(),
+    taken: () => state.completedCourses || [],
+    loadHistory: () => loadCourseHistoryIndex(),
   });
 }
 
