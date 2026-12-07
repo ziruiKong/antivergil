@@ -17698,18 +17698,84 @@ document.querySelectorAll("#course-list, #search-results").forEach((list) => {
 });
 
 const ticketMotion = matchMedia("(prefers-reduced-motion: no-preference)");
+// A pinned ticket hangs from its tack like a sheet of paper: a damped pendulum.
+// The pointer brushing past pushes it (its speed, not just where it is), the
+// hovered edge leans a little toward the cursor, the bottom lifts off the board,
+// and after the pointer leaves it sways back to rest instead of snapping.
+const ticketSwing = new Map();
+let ticketSwingFrame = 0;
+let ticketSwingLast = 0;
+function ticketSwingState(ticket) {
+  let s = ticketSwing.get(ticket);
+  if (!s) { s = { a: 0, v: 0, target: 0, lift: 0, liftV: 0, hover: false, px: null }; ticketSwing.set(ticket, s); }
+  return s;
+}
+function stepTicketSwing(now) {
+  const dt = Math.min(0.034, Math.max(0.004, (now - (ticketSwingLast || now - 16)) / 1000));
+  ticketSwingLast = now;
+  for (const [ticket, s] of ticketSwing) {
+    if (!ticket.isConnected || ticket.matches(".ticket-grabbed, .ticket-returning, .ticket-source-placeholder")) {
+      ticketSwing.delete(ticket);
+      ticket.style.removeProperty("--ticket-swing");
+      ticket.style.removeProperty("--ticket-lift");
+      continue;
+    }
+    // Light paper: about a 0.75 s period, with enough air drag to settle in two or three sways.
+    s.v += (-70 * (s.a - s.target) - 4.6 * s.v) * dt;
+    s.a = Math.max(-6, Math.min(6, s.a + s.v * dt));
+    const liftGoal = (s.hover ? 1 : 0) + Math.min(0.6, Math.abs(s.v) / 90);
+    s.liftV += (-140 * (s.lift - liftGoal) - 20 * s.liftV) * dt;
+    s.lift = Math.max(0, Math.min(1.4, s.lift + s.liftV * dt));
+    const still = !s.hover && Math.abs(s.a) < 0.015 && Math.abs(s.v) < 0.08 && s.lift < 0.004 && Math.abs(s.liftV) < 0.02;
+    if (still) {
+      ticketSwing.delete(ticket);
+      ticket.style.removeProperty("--ticket-swing");
+      ticket.style.removeProperty("--ticket-lift");
+      continue;
+    }
+    ticket.style.setProperty("--ticket-swing", s.a.toFixed(3) + "deg");
+    ticket.style.setProperty("--ticket-lift", s.lift.toFixed(3));
+  }
+  ticketSwingFrame = ticketSwing.size ? requestAnimationFrame(stepTicketSwing) : 0;
+  if (!ticketSwingFrame) ticketSwingLast = 0;
+}
+function wakeTicketSwing() {
+  if (!ticketSwingFrame) ticketSwingFrame = requestAnimationFrame(stepTicketSwing);
+}
+/** Set a resting ticket swinging, e.g. when it lands back on its tack. */
+function kickTicket(ticket, velocity) {
+  if (!ticketMotion.matches || !ticket?.isConnected) return;
+  const s = ticketSwingState(ticket);
+  s.v += velocity;
+  wakeTicketSwing();
+}
+
 function enableTicketGrab(list) {
   list.addEventListener("pointermove", (event) => {
-    if (!ticketMotion.matches || event.pointerType !== "mouse") return;
+    if (!ticketMotion.matches || event.pointerType !== "mouse" || hold?.grabbed) return;
     const ticket = event.target.closest(".course-card");
-    if (!ticket) return;
+    if (!ticket || ticket.matches(".ticket-grabbed, .ticket-returning, .ticket-source-placeholder")) return;
+    const s = ticketSwingState(ticket);
     const bounds = ticket.getBoundingClientRect();
     const across = (event.clientX - bounds.left) / bounds.width * 2 - 1;
-    ticket.style.setProperty("--ticket-swing", (-across * 4.5) + "deg");
+    // How far down the pointer is: brushing the bottom edge moves the paper more than the top.
+    const down = Math.max(0.15, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+    // Each pixel the pointer travels across the paper pushes it a little, more near the bottom.
+    if (s.px != null) s.v += Math.max(-12, Math.min(12, -(event.clientX - s.px) * 0.1 * down));
+    s.px = event.clientX;
+    s.hover = true;
+    s.target = -across * 1.4 * down;
+    wakeTicketSwing();
   });
   list.addEventListener("pointerout", (event) => {
     const ticket = event.target.closest(".course-card");
-    if (ticket && !ticket.contains(event.relatedTarget)) ticket.style.removeProperty("--ticket-swing");
+    if (!ticket || ticket.contains(event.relatedTarget)) return;
+    const s = ticketSwing.get(ticket);
+    if (!s) return;
+    s.hover = false;
+    s.target = 0;
+    s.px = null;
+    wakeTicketSwing();
   });
   let hold;
   let suppressClick = false;
@@ -17747,7 +17813,7 @@ function enableTicketGrab(list) {
     if (hold.visualTicket !== hold.ticket) {
       hold.visualTicket.closest(".ticket-drag-portal")?.remove();
     }
-    hold.ticket.classList.remove("ticket-source-placeholder");
+    hold.ticket.classList.remove("ticket-source-placeholder", "ticket-torn");
   }
 
   function returnTicketToBoard(activeHold) {
@@ -17759,6 +17825,8 @@ function enableTicketGrab(list) {
         activeHold.returnFrame = requestAnimationFrame(animate);
       } else {
         removeDragLayer(activeHold);
+        // Back on its tack, the paper keeps a little of the swing it came home with.
+        kickTicket(activeHold.ticket, Math.max(-22, Math.min(22, (activeHold.landX || 0) * 0.06)) + (activeHold.landX >= 0 ? 8 : -8));
       }
     };
     activeHold.returnFrame = requestAnimationFrame(animate);
@@ -17822,6 +17890,7 @@ function enableTicketGrab(list) {
       activeHold.curX = activeHold.pointerX - activeHold.x;
       activeHold.curY = activeHold.pointerY - activeHold.y;
       placeGrabbedTicket(activeHold, activeHold.curX, activeHold.curY, 0);
+      activeHold.landX = activeHold.curX;
     }
     let filed = false;
     if (grabbed && visualTicket !== ticket && event?.type === "pointerup") {
@@ -17854,7 +17923,10 @@ function enableTicketGrab(list) {
     } else {
       visualTicket.classList.add("ticket-returning");
       visualTicket.classList.remove("ticket-grabbed", "ticket-loose", "ticket-validator-near");
-      setTimeout(() => ticket.classList.remove("ticket-returning"), 300);
+      setTimeout(() => {
+        ticket.classList.remove("ticket-returning");
+        kickTicket(ticket, Math.max(-22, Math.min(22, (activeHold.landX || 0) * 0.06)) + (activeHold.landX >= 0 ? 8 : -8));
+      }, 300);
       ticket.style.removeProperty("--grab-x");
       ticket.style.removeProperty("--grab-y");
       ticket.style.removeProperty("--ticket-swing");
@@ -17926,6 +17998,9 @@ function enableTicketGrab(list) {
       const tearAngle = Math.atan2(-dy, -dx) * 180 / Math.PI;
       hold.visualTicket.style.setProperty("--tear-direction", tearAngle + "deg");
       hold.visualTicket.classList.add("ticket-loose");
+      // The board keeps the pin, with the scrap the rip left under it.
+      hold.ticket.style.setProperty("--tear-direction", tearAngle + "deg");
+      hold.ticket.classList.add("ticket-torn");
     }
     if (!hold.frame) hold.frame = requestAnimationFrame(syncGrabbedTicket);
     const slot = document.querySelector("#validator-slot");

@@ -30669,3 +30669,79 @@ body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-plan-panel, .m
 .course-review-layout aside .culpa-review-links { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 6px; }
 .course-review-layout aside .review-outlink { justify-content: space-between; gap: 8px; min-width: 0; white-space: nowrap; }
 .course-review-layout aside .review-outlink > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Paper on a tack: app.js swings each ticket as a damped pendulum (--ticket-swing)
+ * and lifts its lower edge off the board while the pointer is on it (--ticket-lift). */
+@media (prefers-reduced-motion: no-preference) {
+  body :is(#course-list, #search-results, #validator-tickets) > .course-card {
+    rotate: var(--ticket-swing, 0deg);
+    transform: perspective(1400px) rotateX(calc(var(--ticket-lift, 0) * 2.4deg));
+    transition: none;
+  }
+  body :is(#course-list, #search-results, #validator-tickets) > .course-card:hover { rotate: var(--ticket-swing, 0deg); }
+  body :is(#course-list, #search-results, #validator-tickets) > .course-card:active { rotate: var(--ticket-swing, 0deg); }
+  body :is(#course-list, #search-results, #validator-tickets) > .course-card:is(:hover, :not(:hover)) > .stamp-shape {
+    filter:
+      drop-shadow(0 0 calc(0.9px + var(--ticket-lift, 0) * 0.2px) rgba(36, 36, 34, 0.52))
+      drop-shadow(0 calc(5px + var(--ticket-lift, 0) * 6px) calc(8px + var(--ticket-lift, 0) * 9px) rgba(36, 36, 34, calc(0.11 + var(--ticket-lift, 0) * 0.05)));
+  }
+  body :is(#course-list, #search-results, #validator-tickets) > .course-card:active > .stamp-shape {
+    filter: drop-shadow(0 0 0.9px rgba(36, 36, 34, 0.52)) drop-shadow(0 1px 2px #24242240);
+  }
+}
+
+/* Torn off the tack. The pin sits just below the paper's top edge, so pulling the
+ * ticket away rips a small ragged notch out of that edge: the paper itself is cut
+ * (a mask on its shape), the cut gets a rim of lifted fibres, and the torn piece
+ * stays on the board under the pin. */
+body :is(#course-list, #search-results, #validator-tickets, .ticket-drag-portal) > .course-card.ticket-loose {
+  -webkit-mask: url("assets/ticket-tear-notch.svg?v=tear-4") 50% 0 / 22px 14.6px no-repeat, linear-gradient(#000 0 0) -40px -40px / calc(100% + 80px) calc(100% + 80px) no-repeat;
+  -webkit-mask-composite: xor;
+  mask: url("assets/ticket-tear-notch.svg?v=tear-4") 50% 0 / 22px 14.6px no-repeat exclude, linear-gradient(#000 0 0) -40px -40px / calc(100% + 80px) calc(100% + 80px) no-repeat;
+  mask-clip: no-clip;
+}
+body :is(#course-list, #search-results, #validator-tickets, .ticket-drag-portal) .course-card > .ticket-puncture {
+  top: 0;
+  left: 50%;
+  width: 22px;
+  height: 14.6px;
+  margin: 0 0 0 -11px;
+  transform: none;
+  background: url("assets/ticket-tear-hole.svg?v=tear-4") center / 100% 100% no-repeat;
+}
+body :is(#course-list, #search-results, #validator-tickets, .ticket-drag-portal) .course-card > .ticket-puncture::before,
+body :is(#course-list, #search-results, #validator-tickets, .ticket-drag-portal) .course-card > .ticket-puncture::after { content: none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The rip opens downward from the edge in two short jerks. */
+  body :is(#course-list, #search-results, #validator-tickets, .ticket-drag-portal) .course-card.ticket-loose > .ticket-puncture {
+    animation: ticket-rip 180ms linear both;
+  }
+  @keyframes ticket-rip {
+    0% { clip-path: inset(0 0 85% 0); }
+    35% { clip-path: inset(0 0 45% 0); }
+    55% { clip-path: inset(0 0 40% 0); }
+    100% { clip-path: inset(0 0 0 0); }
+  }
+}
+/* What stays on the board: the pin, with the torn piece caught under it. */
+#course-list > .course-card.ticket-source-placeholder.ticket-torn > .course-pin::before,
+#search-results > .course-card.ticket-source-placeholder.ticket-torn > .course-pin::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  width: 20px;
+  height: 17.5px;
+  background: url("assets/ticket-tear-scrap.svg?v=tear-4") center / 100% 100% no-repeat;
+  visibility: visible;
+}
+#course-list > .course-card.ticket-source-placeholder.ticket-torn > .course-pin::after,
+#search-results > .course-card.ticket-source-placeholder.ticket-torn > .course-pin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #fffdf4 2%, #d1cec1 25%, #928f82 58%, #55554e 87%);
+  box-shadow: inset 0 0 0 1px #53524855, 1px 2px 2px #322e2466;
+  visibility: visible;
+}
