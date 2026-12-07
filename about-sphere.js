@@ -458,7 +458,7 @@ requestAnimationFrame(render);
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let current = null, closing = false, fade = null;
   const from = () => {
-    const a = current.getBoundingClientRect(), b = frame.getBoundingClientRect();
+    const a = (current.querySelector('.av-film-thumb') || current).getBoundingClientRect(), b = frame.getBoundingClientRect();
     const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
     return `translate(${dx}px,${dy}px) scale(${Math.max(.06, a.width / b.width)})`;
   };
