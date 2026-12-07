@@ -3072,7 +3072,6 @@ function cardHTML(course, opts = {}) {
           <button class="card-add" type="button" aria-label="Add to…" title="Add to…"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
           <div class="card-add-menu" hidden>
             <button type="button" data-act="cal">Add to schedule</button>
-            <button type="button" data-act="plan">Add to plan</button>
           </div>
         </div>
       </div>
@@ -4242,7 +4241,6 @@ function openOxfordCourse(code, sectionId = "") {
       </section>
     </section>
     <div class="modal-actions">
-      <button class="btn ghost" data-addplan="${esc(code)}">Add to plan</button>
       <button class="btn primary" data-addcal="${esc(code)}">Add to schedule</button>
     </div>
   </div>`;
@@ -4333,7 +4331,6 @@ function openCourse(code, sectionId = "") {
         <h2>${esc(c.title)}</h2>
         <div class="m-sub"><button class="m-dept-link" type="button" data-department="${esc(c.deptCode)}">${esc(c.dept)}</button></div>
         <div class="modal-actions">
-          <button class="btn ghost" data-addplan="${esc(c.code)}">Add to plan</button>
           <button class="btn primary" data-addcal="${esc(c.code)}">Add to schedule</button>
         </div>
       </div>
@@ -4547,7 +4544,7 @@ function renderCulpaReviews(data, instructor, host) {
   const searchName = String(instructor || "").trim();
   const rmpQuery = `site:ratemyprofessors.com ${searchName} Columbia`;
   const rmpLink = searchName && !/^(faculty|tba)$/i.test(searchName)
-    ? `<a class="review-outlink" href="https://www.google.com/search?q=${encodeURIComponent(rmpQuery)}" target="_blank" rel="noopener" title="RateMyProfessors profile pages are unavailable; search RMP on Google">Search RateMyProfessors ↗</a>`
+    ? `<a class="review-outlink" href="https://www.google.com/search?q=${encodeURIComponent(rmpQuery)}" target="_blank" rel="noopener" title="RateMyProfessors profile pages are unavailable; search RMP on Google">Search RateMyProfessors</a>`
     : "";
   if (!data?.ok) {
     const message = "";
@@ -4575,7 +4572,7 @@ function renderCulpaReviews(data, instructor, host) {
         </div>
         <div class="culpa-review-links">
           ${rmpLink}
-          <a class="review-outlink" href="https://culpa.info/course/${encodeURIComponent(data.courseId)}" target="_blank" rel="noopener">Open on CULPA ↗</a>
+          <a class="review-outlink" href="https://culpa.info/course/${encodeURIComponent(data.courseId)}" target="_blank" rel="noopener">Open on CULPA</a>
         </div>
       </div>
       <div class="culpa-review-summary">
