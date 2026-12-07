@@ -485,6 +485,7 @@ const server = http.createServer(async (req, res) => {
     "/analysis",
     "/planner",
     "/calendar",
+    "/plan",
     "/map",
     "/history",
     "/account",

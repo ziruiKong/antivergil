@@ -3989,7 +3989,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         action,
         messages,
         context: JSON.stringify(context || {}),
-        tools: action === "chat" ? toolDescriptors() : [],
+        tools: action === "chat" && options.tools !== false ? toolDescriptors() : [],
         locale: assistantResponseLanguage() === "Simplified Chinese" ? "zh-CN" : "en",
         useWebSearch: options.webSearch === true,
         ...(options.official === true ? {
@@ -4719,8 +4719,33 @@ Do not mention that you are an AI model.`,
   resetNudgeForPage();
   restoreEncryptedTabKey();
 
+  // One-shot completion for other features (the Plan board Ask block). Uses the same AI the
+  // assistant uses: official AI spends points, a personal key spends the user own tokens.
+  async function completeText(system, userText, options = {}) {
+    const official = state.settings.mode === "official";
+    if (!sessionToken() && (official || !state.apiKey)) {
+      const error = new Error("Sign in to use AI.");
+      error.code = "SIGNED_OUT";
+      throw error;
+    }
+    const requestId = official && crypto.randomUUID ? crypto.randomUUID() : "";
+    const text = await requestChat(
+      system,
+      [{ role: "user", content: `${system}
+
+${userText}` }],
+      options.maxTokens || 700,
+      "chat",
+      options.context || {},
+      { official, officialRequestId: requestId, tools: false },
+    );
+    return { text, official, points: official ? Number(state.official?.points) || 0 : null };
+  }
+
   window.AntivergilAI = {
     version: VERSION,
+    complete: completeText,
+    mode: () => state.settings.mode,
     registerTool,
     getContext: contextSnapshot,
     getTools: toolDescriptors,
