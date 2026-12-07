@@ -30661,3 +30661,11 @@ body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-plan-panel, .m
   .topbar .nav button { align-items: center; height: 44px; min-height: 0; padding: 0 14px; border-radius: 10px; font-size: 15px; line-height: 1; }
   .topbar .nav .nav-label { flex-direction: row; align-items: center; gap: 0; font-size: 15px; font-weight: 700; line-height: 1; }
 }
+
+/* Course popup › Reviews › Elsewhere: the side column is narrow, so the CULPA card stacks. */
+.course-review-layout aside .culpa-review-card { padding: 12px; }
+.course-review-layout aside .culpa-review-head { flex-direction: column; align-items: stretch; gap: 10px; }
+.course-review-layout aside .culpa-review-head h3 { overflow-wrap: anywhere; font-size: 16px; line-height: 1.25; }
+.course-review-layout aside .culpa-review-links { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 6px; }
+.course-review-layout aside .review-outlink { justify-content: space-between; gap: 8px; min-width: 0; white-space: nowrap; }
+.course-review-layout aside .review-outlink > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
