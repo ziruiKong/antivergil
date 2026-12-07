@@ -1735,7 +1735,7 @@ function renderTermSwitch() {
     const m = String(state.term).match(/^(\d{4})-(Spring|Summer|Fall|Winter)$/);
     const shortSeason = { Spring: "SP", Summer: "SU", Fall: "AU", Winter: "WI" };
     labelEl.dataset.fullLabel = fullLabel;
-    labelEl.dataset.shortLabel = m ? `${shortSeason[m[2]]}${m[1]}` : fullLabel;
+    labelEl.dataset.shortLabel = m ? `${shortSeason[m[2]]}${m[1].slice(-2)}` : fullLabel;
     syncTermMenuLabel();
     $("#term-menu-btn")?.setAttribute("aria-label", `Term: ${fullLabel}`);
   }
