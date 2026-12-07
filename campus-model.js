@@ -170,7 +170,7 @@
     selected: "",
     zoom: 2,
     panX: 1.97,
-    panY: 130.51,
+    panY: 185,
     built: false,
     route: [],
   };

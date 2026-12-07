@@ -5719,14 +5719,11 @@ function renderDailyHistory(metrics) {
   });
 }
 
-/** Non-members see the first LAB_FREE_ROWS rows; the rest of the table, CSV export and the
- * development index are for Supporters (Stripe or the 7-day promo, while it is running). */
+/** The Lab is open to everyone: every table, chart, CSV export and the development index.
+ * The row limit and lock cards below only apply if labHasAccess() is ever gated again. */
 const LAB_FREE_ROWS = 3;
 function labHasAccess() {
-  const sub = profileMembershipState;
-  if (!sub || !["active", "trialing", "past_due"].includes(sub.status)) return false;
-  const end = new Date(sub.currentPeriodEnd || "").getTime();
-  return Number.isNaN(end) || end > Date.now();
+  return true;
 }
 
 function labLockHTML(kind) {
@@ -17731,7 +17728,7 @@ function enableTicketGrab(list) {
       position: "fixed", left: `${bounds.left}px`, top: `${bounds.top}px`,
       width: `${bounds.width / scale}px`, height: `${bounds.height / scale}px`, margin: "0",
       zIndex: "2147483647", pointerEvents: "none",
-      zoom: "1", transform: `scale(${scale})`, transformOrigin: "top left"
+      zoom: "1", transform: `scale(${scale})`, transformOrigin: "top left", transition: "none"
     });
     layer.append(visual);
     document.body.append(layer);
@@ -17760,16 +17757,47 @@ function enableTicketGrab(list) {
     activeHold.returnFrame = requestAnimationFrame(animate);
   }
 
-  function syncGrabbedTicket() {
+  // The paper follows the pointer through a short spring and leans into the
+  // direction it moves, like a card held at its top edge. Styles are written
+  // once per frame, never from pointer events, so fast mice cannot queue work.
+  function placeGrabbedTicket(activeHold, dx, dy, tilt) {
+    const visualTicket = activeHold.visualTicket || activeHold.ticket;
+    // The floating copy rotates about its top-left corner; shift it so the
+    // paper turns about the point under the fingers instead.
+    let ox = 0;
+    let oy = 0;
+    if (activeHold.floats && tilt) {
+      const a = tilt * Math.PI / 180;
+      const px = activeHold.pivotX;
+      const py = activeHold.pivotY;
+      ox = px - (px * Math.cos(a) - py * Math.sin(a));
+      oy = py - (px * Math.sin(a) + py * Math.cos(a));
+    }
+    visualTicket.style.setProperty("--grab-x", (dx + ox).toFixed(2) + "px");
+    visualTicket.style.setProperty("--grab-y", (dy + oy).toFixed(2) + "px");
+    visualTicket.style.setProperty("--pin-offset-x", (-dx / activeHold.scale).toFixed(2) + "px");
+    visualTicket.style.setProperty("--pin-offset-y", (-dy / activeHold.scale).toFixed(2) + "px");
+    if (activeHold.floats) visualTicket.style.rotate = tilt.toFixed(2) + "deg";
+  }
+
+  function syncGrabbedTicket(now) {
     if (!hold?.grabbed) return;
-    const visualTicket = hold.visualTicket || hold.ticket;
-    const dx = hold.pointerX - hold.x;
-    const dy = hold.pointerY - hold.y;
-    visualTicket.style.setProperty("--grab-x", dx + "px");
-    visualTicket.style.setProperty("--grab-y", dy + "px");
-    const scale = visualTicket !== hold.ticket ? Number.parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1 : 1;
-    visualTicket.style.setProperty("--pin-offset-x", (-dx / scale) + "px");
-    visualTicket.style.setProperty("--pin-offset-y", (-dy / scale) + "px");
+    const dt = Math.min(64, Math.max(1, now - (hold.lastFrame || now - 16)));
+    hold.lastFrame = now;
+    const targetX = hold.pointerX - hold.x;
+    const targetY = hold.pointerY - hold.y;
+    const follow = ticketMotion.matches ? 1 - Math.exp(-dt / 34) : 1;
+    const prevX = hold.curX;
+    hold.curX += (targetX - hold.curX) * follow;
+    hold.curY += (targetY - hold.curY) * follow;
+    if (Math.abs(targetX - hold.curX) < 0.05) hold.curX = targetX;
+    if (Math.abs(targetY - hold.curY) < 0.05) hold.curY = targetY;
+    // Lean with horizontal speed; straighten out over the validator slot.
+    const speed = (hold.curX - prevX) / dt;
+    const lean = hold.near || !ticketMotion.matches ? 0 : Math.max(-9, Math.min(9, speed * 7));
+    hold.tilt += (lean - hold.tilt) * (1 - Math.exp(-dt / 90));
+    if (Math.abs(hold.tilt) < 0.01) hold.tilt = 0;
+    placeGrabbedTicket(hold, hold.curX, hold.curY, hold.tilt);
     hold.frame = requestAnimationFrame(syncGrabbedTicket);
   }
 
@@ -17782,6 +17810,12 @@ function enableTicketGrab(list) {
     document.body.classList.remove("validator-dragging");
     document.querySelector("#validator-slot")?.classList.remove("is-near");
     document.querySelectorAll(".ticket-validator-near").forEach((card) => card.classList.remove("ticket-validator-near"));
+    // Land exactly under the pointer and upright before anything measures the paper.
+    if (grabbed) {
+      activeHold.curX = activeHold.pointerX - activeHold.x;
+      activeHold.curY = activeHold.pointerY - activeHold.y;
+      placeGrabbedTicket(activeHold, activeHold.curX, activeHold.curY, 0);
+    }
     let filed = false;
     if (grabbed && visualTicket !== ticket && event?.type === "pointerup") {
       filed = !window.dispatchEvent(new CustomEvent("antivergil-ticket-drop", { cancelable:true, detail: {
@@ -17802,7 +17836,7 @@ function enableTicketGrab(list) {
     }
     if (visualTicket !== ticket) {
       visualTicket.classList.remove("ticket-loose", "ticket-validator-near");
-      visualTicket.style.transition = "translate 760ms cubic-bezier(.22,1,.36,1)";
+      visualTicket.style.transition = "translate 760ms cubic-bezier(.22,1,.36,1), rotate 420ms cubic-bezier(.22,1,.36,1)";
       const visualPin = visualTicket.querySelector(".course-pin");
       if (visualPin) visualPin.style.transition = "translate 760ms cubic-bezier(.22,1,.36,1)";
       visualTicket.style.setProperty("--grab-x", "0px");
@@ -17867,6 +17901,14 @@ function enableTicketGrab(list) {
       hold.visualTicket = createDragLayer(hold.ticket, bounds);
       try { hold.ticket.setPointerCapture(event.pointerId); } catch {}
       hold.grabbed = true;
+      // Measure once; reading styles on every move forces a style recalculation.
+      hold.floats = hold.visualTicket !== hold.ticket;
+      hold.scale = hold.floats ? Number.parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1 : 1;
+      hold.curX = 0;
+      hold.curY = 0;
+      hold.tilt = 0;
+      hold.pivotX = hold.x - bounds.left;
+      hold.pivotY = hold.y - bounds.top;
       hold.ticket.classList.remove("ticket-press-ready");
       hold.visualTicket.classList.add("ticket-grabbed");
       document.body.classList.add("validator-dragging");
@@ -17878,19 +17920,17 @@ function enableTicketGrab(list) {
       hold.visualTicket.style.setProperty("--tear-direction", tearAngle + "deg");
       hold.visualTicket.classList.add("ticket-loose");
     }
-    hold.visualTicket.style.setProperty("--grab-x", dx + "px");
-    hold.visualTicket.style.setProperty("--grab-y", dy + "px");
-    const scale = hold.visualTicket !== hold.ticket ? Number.parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1 : 1;
-    hold.visualTicket.style.setProperty("--pin-offset-x", (-dx / scale) + "px");
-    hold.visualTicket.style.setProperty("--pin-offset-y", (-dy / scale) + "px");
     if (!hold.frame) hold.frame = requestAnimationFrame(syncGrabbedTicket);
     const slot = document.querySelector("#validator-slot");
     if (slot) {
       const bounds = slot.getBoundingClientRect();
       const near = event.clientX >= bounds.left - 70 && event.clientX <= bounds.right + 70
         && event.clientY >= bounds.top - 50 && event.clientY <= bounds.bottom + 50;
-      slot.classList.toggle("is-near", near);
-      hold.visualTicket.classList.toggle("ticket-validator-near", near);
+      if (near !== Boolean(hold.near)) {
+        hold.near = near;
+        slot.classList.toggle("is-near", near);
+        hold.visualTicket.classList.toggle("ticket-validator-near", near);
+      }
     }
   });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
