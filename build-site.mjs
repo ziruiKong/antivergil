@@ -78,6 +78,7 @@ const appRoutes = [
   "lab/drop-off",
   "lab/instructors",
   "lab/trends",
+  "lab/distributions",
   "lab/bottlenecks",
   "lab/campus",
   "planner",

@@ -867,8 +867,9 @@ const LAB_TAB_SLUGS = {
   trends: "trends",
   bottle: "bottlenecks",
   campus: "campus",
+  dist: "distributions",
 };
-const LAB_TAB_TITLES = { fill: "Fill speed", heat: "Heatmap", slots: "Time slots", factors: "Drop-off factors", instructors: "Instructors", trends: "Trends", bottle: "Bottlenecks", campus: "Campus" };
+const LAB_TAB_TITLES = { fill: "Fill speed", heat: "Heatmap", slots: "Time slots", factors: "Drop-off factors", instructors: "Instructors", trends: "Trends", dist: "Distributions", bottle: "Bottlenecks", campus: "Campus" };
 let labActiveTab = "courses";
 
 function labTabFromSlug(slug) {
@@ -1133,6 +1134,7 @@ function mountCommunityEnrollment() {
       <button type="button" role="tab" data-dc-tab="factors" aria-selected="false">Drop-off factors</button>
       <button type="button" role="tab" data-dc-tab="instructors" aria-selected="false">Instructors</button>
       <button type="button" role="tab" data-dc-tab="trends" aria-selected="false">Trends</button>
+      <button type="button" role="tab" data-dc-tab="dist" aria-selected="false">Distributions</button>
       <button type="button" role="tab" data-dc-tab="bottle" aria-selected="false">Bottlenecks</button>
       <button type="button" role="tab" data-dc-tab="campus" aria-selected="false">Campus</button>
     </nav>
@@ -1280,6 +1282,23 @@ function mountCommunityEnrollment() {
     </div>
     <div class="trend-body"></div>`;
   bindLabTrends(trends);
+  const dist = document.createElement("div");
+  dist.className = "dc-dist";
+  dist.innerHTML = `<div class="heat-bar">
+      <div class="heat-seg" role="group" aria-label="Measure">
+        <button type="button" data-dist-measure="fill">Seats filled</button>
+        <button type="button" data-dist-measure="size">Class size</button>
+      </div>
+      <div class="heat-seg" role="group" aria-label="Group by">
+        <button type="button" data-dist-group="dept">Department</button>
+        <button type="button" data-dist-group="level">Level</button>
+        <button type="button" data-dist-group="time">Start time</button>
+      </div>
+    </div>
+    <div class="heat-insights dist-insights"></div>
+    <div class="dist-body" role="presentation"></div>
+    <p class="dist-note"></p>`;
+  bindLabDist(dist);
   const bottle = document.createElement("div");
   bottle.className = "dc-body dc-bottle";
   bottle.innerHTML = `<div class="dc-main">
@@ -1335,7 +1354,7 @@ function mountCommunityEnrollment() {
     </div>
     <aside class="dc-detail cp-detail" aria-live="polite"></aside>`;
   bindLabCampus(campus);
-  content.replaceChildren(toolbar, daily, body, fill, heat, slots, factors, instr, trends, bottle, campus, indexWrap);
+  content.replaceChildren(toolbar, daily, body, fill, heat, slots, factors, instr, trends, dist, bottle, campus, indexWrap);
 }
 
 function placeEnrollmentContentFilters() {
@@ -1367,6 +1386,7 @@ function showLabTab(tab) {
   if (labActiveTab === "factors") renderLabFactors();
   if (labActiveTab === "instructors") renderLabInstructors();
   if (labActiveTab === "trends") renderLabTrends();
+  if (labActiveTab === "dist") renderLabDist();
   if (labActiveTab === "bottle") renderLabBottlenecks();
   if (labActiveTab === "campus") renderLabCampus();
   else stopLabCampusPlay();
@@ -6051,6 +6071,7 @@ function renderAnalysis() {
   if (labTab === "factors") renderLabFactors();
   if (labTab === "instructors") renderLabInstructors();
   if (labTab === "trends") renderLabTrends();
+  if (labTab === "dist") renderLabDist();
   if (labTab === "bottle") renderLabBottlenecks();
   if (labTab === "campus") renderLabCampus();
 }
@@ -8533,6 +8554,325 @@ function fillCourseHTML(item, ctx) {
       <p class="dc-detail-note">${f.basis === "pace" ? "Forecast from this section's adds over the last 7 days, since it is past its usual fill day. " : f.basis === "blend" ? "Combines the course's usual fill day with this section's adds over the last 7 days. " : ""}${f.history ? `Based on ${f.history.n} section${f.history.n === 1 ? "" : "s"} in past ${esc(ctx.season)} terms · ${conf} confidence. A forecast, not a guarantee.` : "Forecasts appear once a course has run in a past term."}</p>
     </section>
     <button class="dc-detail-open" type="button" data-fill-open>Open course page</button>`;
+}
+
+/* ---------- Lab · Distributions: a ridgeline of how full (or how big) every section is, by group ----------
+   Each ridge is a kernel density estimate of one group's sections: Gaussian kernel, Silverman's
+   bandwidth, reflected at the lower edge so the curve does not leak below 0.
+   Ridges are scaled to their own peak so shapes compare; the median, the middle half (IQR) and a
+   rug of every section sit on each baseline. Lower ridges are drawn in front of higher ones. */
+let labDistMeasure = "fill";
+let labDistGroup = "dept";
+let labDistDrawn = "";
+let labDistRows = [];
+const DIST_MIN_N = 12;
+const DIST_MAX_ROWS = 16;
+const DIST_FILL_MAX = 1.25;
+const DIST_TIMES = [[600, "Before 10am"], [720, "10am–noon"], [840, "Noon–2pm"], [960, "2–4pm"], [1080, "4–6pm"], [1e9, "6pm or later"]];
+
+function distQuantile(sorted, q) {
+  if (!sorted.length) return null;
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+function distGroupMode() {
+  return labDistGroup === "dept" && state.dailyDept !== "all" ? "level" : labDistGroup;
+}
+
+function distGroupOf(c, mode) {
+  if (mode === "level") {
+    const level = c.level || levelOf(c.code);
+    if (level >= 5000) return ["5000+", "Graduate", 5];
+    if (level >= 1000) return [`${Math.floor(level / 1000)}000s`, ["Intro", "Intermediate", "Advanced", "Undergrad + grad"][Math.floor(level / 1000) - 1], Math.floor(level / 1000)];
+    return ["Other", "Unnumbered", 6];
+  }
+  if (mode === "time") {
+    const start = c.section?.start;
+    if (start == null) return ["TBA", "No set time", 7];
+    const index = DIST_TIMES.findIndex(([end]) => start < end);
+    return [DIST_TIMES[index][1], "", index];
+  }
+  const subject = c.code.split(/\s+/)[0].toUpperCase();
+  return [subject, String(c.dept || "").replace(/\s*\([^)]*\)\s*$/, ""), 0];
+}
+
+function distValue(c) {
+  return labDistMeasure === "fill" ? Math.min(DIST_FILL_MAX, c.enrolledTotal / c.capacityTotal) : Math.log10(c.enrolledTotal);
+}
+
+function distStats(items, lo, hi) {
+  const values = items.map((x) => x.v).sort((a, b) => a - b);
+  const n = values.length;
+  const mean = values.reduce((sum, v) => sum + v, 0) / n;
+  let m2 = 0, m3 = 0, m4 = 0;
+  values.forEach((v) => { const d = v - mean; m2 += d * d; m3 += d * d * d; m4 += d * d * d * d; });
+  m2 /= n; m3 /= n; m4 /= n;
+  const sd = Math.sqrt(m2);
+  const q1 = distQuantile(values, 0.25);
+  const med = distQuantile(values, 0.5);
+  const q3 = distQuantile(values, 0.75);
+  // Sarle's bimodality coefficient: above 5/9 suggests two humps rather than one.
+  const skew = m2 ? m3 / m2 ** 1.5 : 0;
+  const kurt = m2 ? m4 / (m2 * m2) - 3 : 0;
+  const bc = n > 3 ? (skew * skew + 1) / (kurt + (3 * (n - 1) ** 2) / ((n - 2) * (n - 3))) : null;
+  const spread = Math.min(sd, (q3 - q1) / 1.34) || sd || 0.1;
+  const h = Math.max(labDistMeasure === "fill" ? 0.022 : 0.05, 0.9 * spread * n ** -0.2);
+  const steps = 140;
+  const density = new Float64Array(steps + 1);
+  const cut = 4 * h;
+  values.forEach((v) => {
+    [v, 2 * lo - v].forEach((center) => {
+      const from = Math.max(0, Math.floor(((center - cut - lo) / (hi - lo)) * steps));
+      const to = Math.min(steps, Math.ceil(((center + cut - lo) / (hi - lo)) * steps));
+      for (let i = from; i <= to; i += 1) {
+        const z = (lo + ((hi - lo) * i) / steps - center) / h;
+        density[i] += Math.exp(-0.5 * z * z);
+      }
+    });
+  });
+  const peak = Math.max(...density) || 1;
+  return { n, values, mean, sd, q1, med, q3, bc, h, density: [...density].map((d) => d / peak), full: items.filter((x) => x.c.enrolledTotal >= x.c.capacityTotal).length };
+}
+
+function distFormat(v, short = false) {
+  if (v == null) return "—";
+  if (labDistMeasure === "fill") return `${Math.round(v * 100)}%${!short && v >= DIST_FILL_MAX ? "+" : ""}`;
+  const people = 10 ** v;
+  return people >= 100 ? labNumber(Math.round(people)) : people >= 10 ? String(Math.round(people)) : people.toFixed(1).replace(/\.0$/, "");
+}
+
+function distRows() {
+  const mode = distGroupMode();
+  const items = getLabSections().filter((c) => {
+    if ((c.capacityTotal || 0) < 5) return false;
+    if (state.dailyDept !== "all" && c.code.split(/\s+/)[0].toUpperCase() !== state.dailyDept) return false;
+    return labDistMeasure === "fill" || c.enrolledTotal >= 1;
+  }).map((c) => ({ c, v: distValue(c), g: distGroupOf(c, mode) }));
+  if (items.length < DIST_MIN_N) return { items, rows: [], mode, lo: 0, hi: 1 };
+  const lo = 0;
+  const hi = labDistMeasure === "fill" ? DIST_FILL_MAX : Math.max(2, Math.ceil(Math.max(...items.map((x) => x.v)) * 2) / 2);
+  const groups = new Map();
+  items.forEach((x) => {
+    if (!groups.has(x.g[0])) groups.set(x.g[0], { key: x.g[0], name: x.g[1], order: x.g[2], items: [] });
+    groups.get(x.g[0]).items.push(x);
+  });
+  let rows = [...groups.values()].filter((g) => g.items.length >= DIST_MIN_N);
+  if (mode === "dept") rows = rows.sort((a, b) => b.items.length - a.items.length).slice(0, DIST_MAX_ROWS);
+  rows.forEach((row) => Object.assign(row, distStats(row.items, lo, hi)));
+  if (mode === "dept") rows.sort((a, b) => b.med - a.med || b.n - a.n);
+  else rows.sort((a, b) => a.order - b.order);
+  const all = { key: "All", name: state.dailyDept !== "all" ? `All ${state.dailyDept} sections` : "All sections", items, all: true, ...distStats(items, lo, hi) };
+  return { items, rows: [all, ...rows], mode, lo, hi, shown: rows.length };
+}
+
+function distTicks(lo, hi) {
+  if (labDistMeasure === "fill") return [0, 0.25, 0.5, 0.75, 1, 1.25].map((v) => [v, v === 1.25 ? "125%+" : `${v * 100}%`]);
+  const ticks = [];
+  for (let p = 0; p <= hi + 1e-9; p += 1) {
+    ticks.push([p, labNumber(10 ** p)]);
+    if (p + Math.log10(3) <= hi + 1e-9) ticks.push([p + Math.log10(3), labNumber(3 * 10 ** p)]);
+  }
+  return ticks.filter(([v]) => v >= lo);
+}
+
+function distSVG(model, width, animate) {
+  const { rows, lo, hi } = model;
+  const narrow = width < 640;
+  const L = narrow ? 64 : 200;
+  const R = narrow ? 46 : 112;
+  const step = narrow ? 30 : 34;
+  const amp = step * 1.75;
+  const top = amp - step + 26;
+  const height = top + rows.length * step + 40;
+  const x = (v) => L + ((v - lo) / (hi - lo)) * (width - L - R);
+  const base = (i) => top + (i + 1) * step;
+  const fillStops = labDistMeasure === "fill"
+    ? [[0, "#eef2ff"], [0.4, "#c7d2fe"], [0.64, "#93c5fd"], [0.8, "#1d4ed8"], [0.8, "#fb923c"], [1, "#c2410c"]]
+    : [[0, "#ecfeff"], [0.35, "#a5f3fc"], [0.65, "#38bdf8"], [1, "#1e3a8a"]];
+  const ticks = distTicks(lo, hi);
+  const xs = rows[0].density.map((_, i) => x(lo + ((hi - lo) * i) / (rows[0].density.length - 1)));
+  const rowSVG = (row, i) => {
+    const y = base(i);
+    const pts = row.density.map((d, k) => `${xs[k].toFixed(1)},${(y - d * amp).toFixed(1)}`);
+    const line = `M${pts.join("L")}`;
+    const area = `M${xs[0].toFixed(1)},${y}L${pts.join("L")}L${xs.at(-1).toFixed(1)},${y}Z`;
+    const at = (v) => {
+      const t = ((v - lo) / (hi - lo)) * (row.density.length - 1);
+      const k = Math.min(row.density.length - 2, Math.floor(t));
+      return row.density[k] + (row.density[k + 1] - row.density[k]) * (t - k);
+    };
+    const rug = row.values.length > 400 ? row.values.filter((_, k) => k % Math.ceil(row.values.length / 400) === 0) : row.values;
+    const aria = `${row.all ? row.name : `${row.key}${row.name ? ` ${row.name}` : ""}`}: ${labNumber(row.n)} sections, median ${distFormat(row.med)}, middle half ${distFormat(row.q1)} to ${distFormat(row.q3)}`;
+    return `<g class="dist-row${row.all ? " is-all" : ""}" data-dist-row="${i}" tabindex="0" role="listitem" aria-label="${esc(aria)}" style="--i:${i}">
+      <rect class="dist-hit" x="0" y="${y - step}" width="${width}" height="${step}"/>
+      <g class="dist-ridge">
+        <path class="dist-area" d="${area}"/>
+        <path class="dist-line" d="${line}"/>
+        <path class="dist-rug" d="${rug.map((v) => `M${x(v).toFixed(1)},${y - 4}v3.5`).join("")}"/>
+        <line class="dist-iqr" x1="${x(row.q1).toFixed(1)}" x2="${x(row.q3).toFixed(1)}" y1="${y - 0.5}" y2="${y - 0.5}"/>
+        <line class="dist-med" x1="${x(row.med).toFixed(1)}" x2="${x(row.med).toFixed(1)}" y1="${y}" y2="${(y - at(row.med) * amp).toFixed(1)}"/>
+        <circle class="dist-med-dot" cx="${x(row.med).toFixed(1)}" cy="${y - 0.5}" r="3"/>
+      </g>
+      <text class="dist-label" x="${narrow ? 0 : 0}" y="${y - 5}"><tspan class="dist-key">${esc(narrow ? row.key : row.all ? row.name : row.key)}</tspan>${!narrow && !row.all && row.name ? `<tspan class="dist-name" dx="7">${esc(row.name.length > 21 ? `${row.name.slice(0, 20)}…` : row.name)}</tspan>` : ""}</text>
+      <text class="dist-stat" x="${width}" y="${y - 5}" text-anchor="end"><tspan class="dist-stat-med">${esc(distFormat(row.med))}</tspan>${narrow ? "" : `<tspan class="dist-stat-n" dx="8">n=${labNumber(row.n)}</tspan>`}</text>
+    </g>`;
+  };
+  return `<svg class="dist-svg${animate ? " is-entering" : ""}" data-hi="${hi}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="list" aria-label="Distribution of ${labDistMeasure === "fill" ? "seats filled" : "class size"} by group">
+    <defs><linearGradient id="dist-grad" gradientUnits="userSpaceOnUse" x1="${x(lo)}" x2="${x(hi)}" y1="0" y2="0">${fillStops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
+    <g class="dist-grid">${ticks.map(([v]) => `<line x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="${top - amp + step - 6}" y2="${height - 30}"/>`).join("")}</g>
+    ${rows.map(rowSVG).join("")}
+    ${labDistMeasure === "fill" ? `<g class="dist-cap"><line x1="${x(1).toFixed(1)}" x2="${x(1).toFixed(1)}" y1="${top - amp + step - 10}" y2="${height - 30}"/><text x="${x(1).toFixed(1)}" y="${top - amp + step - 16}" text-anchor="middle">Capacity</text></g>` : ""}
+    <g class="dist-axis">${ticks.map(([v, t]) => `<text x="${x(v).toFixed(1)}" y="${height - 12}" text-anchor="middle">${esc(t)}</text>`).join("")}</g>
+    <line class="dist-cross" x1="0" x2="0" y1="${top - amp + step - 6}" y2="${height - 30}"/>
+  </svg>
+  <div class="dist-tip" hidden></div>`;
+}
+
+function distInsightsHTML(model) {
+  const all = model.rows[0];
+  if (!all) return "";
+  const cell = (label, value, note) => `<div class="heat-insight"><span>${esc(label)}</span><b>${value}</b><small>${note}</small></div>`;
+  const ranked = model.rows.slice(1);
+  const topRow = ranked.slice().sort((a, b) => b.med - a.med)[0];
+  const lowRow = ranked.slice().sort((a, b) => a.med - b.med)[0];
+  const shape = all.bc == null ? "—" : all.bc > 5 / 9 ? "Two humps" : "One hump";
+  const shapeNote = all.bc == null ? "" : `Bimodality coefficient ${all.bc.toFixed(2)}. ${all.bc > 5 / 9
+    ? labDistMeasure === "fill" ? "Sections split into ones that fill and ones that stay half empty." : "Small seminars and big lectures form two separate clusters."
+    : "Above 0.56 would point to two separate clusters."}`;
+  if (labDistMeasure === "fill") {
+    return cell("Typical section", `${distFormat(all.med)} full`, `Middle half of sections: ${distFormat(all.q1)} to ${distFormat(all.q3)}.`)
+      + cell("At or over capacity", `${Math.round((all.full / all.n) * 100)}%`, `${labNumber(all.full)} of ${labNumber(all.n)} sections.${topRow && lowRow && topRow !== lowRow ? ` Fullest: ${esc(topRow.key)} (median ${distFormat(topRow.med)}); emptiest: ${esc(lowRow.key)} (${distFormat(lowRow.med)}).` : ""}`)
+      + cell("Shape", shape, shapeNote);
+  }
+  return cell("Typical class", `${distFormat(all.med)} students`, `Middle half of sections: ${distFormat(all.q1)} to ${distFormat(all.q3)} students.`)
+    + cell("Biggest classes", topRow ? esc(topRow.key) : "—", topRow ? `Median ${distFormat(topRow.med)} students${lowRow && lowRow !== topRow ? `; smallest: ${esc(lowRow.key)} (${distFormat(lowRow.med)}).` : "."}` : "")
+    + cell("Shape", shape, shapeNote);
+}
+
+function renderLabDist({ animate } = {}) {
+  const root = $("#community-enrollment-root .dc-dist");
+  if (!root) return;
+  root.querySelectorAll("[data-dist-measure]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.distMeasure === labDistMeasure)));
+  const mode = distGroupMode();
+  root.querySelectorAll("[data-dist-group]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.distGroup === mode));
+    b.disabled = b.dataset.distGroup === "dept" && state.dailyDept !== "all";
+  });
+  const body = root.querySelector(".dist-body");
+  const model = distRows();
+  labDistRows = model.rows;
+  root.querySelector(".dist-insights").innerHTML = distInsightsHTML(model);
+  if (!model.rows.length) {
+    body.innerHTML = `<div class="notice info">Not enough sections with capacity data to draw a distribution.</div>`;
+    root.querySelector(".dist-note").textContent = "";
+    return;
+  }
+  const key = [state.term, state.dailyDept, labDistMeasure, mode].join("|");
+  const enter = animate ?? key !== labDistDrawn;
+  labDistDrawn = key;
+  const width = Math.max(300, Math.floor(body.clientWidth || 900));
+  body.innerHTML = distSVG(model, width, enter && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  body.dataset.width = width;
+  const groupWord = { dept: "department", level: "course level", time: "start time" }[mode];
+  root.querySelector(".dist-note").textContent = `Each ridge is a kernel density estimate of one ${groupWord}'s sections (Gaussian kernel, Silverman bandwidth), scaled to its own peak so shapes compare. The dark bar on each baseline is the middle half (25th–75th percentile), the dot and line the median, the ticks individual sections. ${labDistMeasure === "fill" ? "Seats filled = enrolled ÷ capacity right now; over-full sections are drawn at 125%." : "Class size = students enrolled right now, on a log scale; sections with nobody enrolled yet are left out."} Sections with a capacity under 5 are left out${mode === "dept" ? `; the ${model.shown} largest departments with at least ${DIST_MIN_N} sections are shown, fullest first` : `; groups with fewer than ${DIST_MIN_N} sections are hidden`}.`;
+}
+
+function distTipAt(root, rowIndex, clientX) {
+  const svg = root.querySelector(".dist-svg");
+  const tip = root.querySelector(".dist-tip");
+  const row = labDistRows[rowIndex];
+  if (!svg || !tip || !row) return;
+  const box = svg.getBoundingClientRect();
+  const width = Number(svg.getAttribute("width"));
+  const narrow = width < 640;
+  const L = narrow ? 64 : 200;
+  const R = narrow ? 46 : 112;
+  const lo = 0;
+  const hi = Number(svg.dataset.hi) || DIST_FILL_MAX;
+  const px = clientX == null ? L + ((row.med - lo) / (hi - lo)) * (width - L - R) : Math.max(L, Math.min(width - R, clientX - box.left));
+  const v = lo + ((px - L) / (width - L - R)) * (hi - lo);
+  let best = row.items[0];
+  row.items.forEach((item) => { if (Math.abs(item.v - v) < Math.abs(best.v - v)) best = item; });
+  const below = row.values.filter((x) => x <= v).length;
+  svg.querySelectorAll(".dist-row").forEach((g) => g.classList.toggle("is-on", Number(g.dataset.distRow) === rowIndex));
+  svg.classList.add("is-hovering");
+  const cross = svg.querySelector(".dist-cross");
+  cross.setAttribute("x1", px.toFixed(1));
+  cross.setAttribute("x2", px.toFixed(1));
+  const c = best.c;
+  tip.innerHTML = `<b>${esc(row.all ? row.name : row.key)}</b><span>${Math.round((below / row.n) * 100)}% of sections at or below ${esc(distFormat(v))}</span><em>Nearest: <strong>${esc(c.code)}</strong> ${esc(c.title || "")}</em><i>${labNumber(c.enrolledTotal)} / ${labNumber(c.capacityTotal)} seats · click to open</i>`;
+  tip.hidden = false;
+  tip.dataset.code = c.code;
+  tip.dataset.section = c.section?.classId || "";
+  const bodyBox = root.querySelector(".dist-body").getBoundingClientRect();
+  const rowBox = svg.querySelector(`[data-dist-row="${rowIndex}"] .dist-hit`).getBoundingClientRect();
+  const tipWidth = tip.offsetWidth;
+  const left = Math.max(4, Math.min(bodyBox.width - tipWidth - 4, box.left - bodyBox.left + px - tipWidth / 2));
+  tip.style.left = `${left}px`;
+  tip.style.top = `${rowBox.top - bodyBox.top - tip.offsetHeight - 8}px`;
+}
+
+function distTipOff(root) {
+  root.querySelector(".dist-svg")?.classList.remove("is-hovering");
+  root.querySelectorAll(".dist-row.is-on").forEach((g) => g.classList.remove("is-on"));
+  const tip = root.querySelector(".dist-tip");
+  if (tip) tip.hidden = true;
+}
+
+function bindLabDist(root) {
+  root.addEventListener("click", (event) => {
+    const measure = event.target.closest("[data-dist-measure]");
+    if (measure) {
+      labDistMeasure = measure.dataset.distMeasure;
+      renderLabDist();
+      return;
+    }
+    const group = event.target.closest("[data-dist-group]");
+    if (group && !group.disabled) {
+      labDistGroup = group.dataset.distGroup;
+      renderLabDist();
+      return;
+    }
+    const row = event.target.closest(".dist-row");
+    const tip = root.querySelector(".dist-tip");
+    if (row && tip && !tip.hidden && tip.dataset.code) openCourse(tip.dataset.code, tip.dataset.section || "");
+  });
+  root.addEventListener("pointermove", (event) => {
+    const row = event.target.closest?.(".dist-row");
+    if (!row) return distTipOff(root);
+    distTipAt(root, Number(row.dataset.distRow), event.clientX);
+  });
+  root.addEventListener("pointerleave", () => distTipOff(root));
+  root.addEventListener("focusin", (event) => {
+    const row = event.target.closest?.(".dist-row");
+    if (row) distTipAt(root, Number(row.dataset.distRow), null);
+  });
+  root.addEventListener("focusout", () => distTipOff(root));
+  root.addEventListener("keydown", (event) => {
+    const row = event.target.closest?.(".dist-row");
+    if (!row) return;
+    if (event.key === "Enter" && root.querySelector(".dist-tip")?.dataset.code) {
+      const tip = root.querySelector(".dist-tip");
+      openCourse(tip.dataset.code, tip.dataset.section || "");
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      root.querySelector(`[data-dist-row="${Number(row.dataset.distRow) + (event.key === "ArrowDown" ? 1 : -1)}"]`)?.focus();
+    }
+  });
+  if ("ResizeObserver" in window) {
+    let last = 0;
+    new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (!width || Math.abs(width - last) < 8) return;
+      const first = !last;
+      last = width;
+      if (!first && $("#community-enrollment-root .dc-console")?.dataset.dcTab === "dist") requestAnimationFrame(() => renderLabDist({ animate: false }));
+    }).observe(root.querySelector(".dist-body"));
+  }
 }
 
 let fillItems = [];
