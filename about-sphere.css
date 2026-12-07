@@ -55,3 +55,39 @@ a{color:inherit}
 }
 @media (prefers-reduced-motion:reduce){.av-hover{transition:none}.av-caret{display:none}}
 
+
+/* Film: a silent 16:9 loop sits in the bottom-right corner; clicking it grows it into the full film with sound. */
+.av-film{position:fixed;right:20px;bottom:20px;z-index:5;display:block;width:clamp(240px,24vw,400px);aspect-ratio:16/9;padding:0;border:0;border-radius:10px;overflow:hidden;background:#141414 url(assets/film/gods-exit-interview-loop.jpg) center/cover;color:#f2f2f2;cursor:pointer;box-shadow:0 0 0 1px #ffffff1f,0 18px 50px #000a;animation:av-film-in .7s 2.4s cubic-bezier(.2,.8,.2,1) both;transition:box-shadow .2s,transform .25s cubic-bezier(.2,.8,.2,1)}
+.av-film::after{content:"";position:absolute;inset:0;background:linear-gradient(#000a,#0000 38%,#0000 62%,#0008);pointer-events:none}
+.av-film:hover,.av-film:focus-visible{outline:none;transform:translateY(-3px);box-shadow:0 0 0 2px #ff5a1f,0 24px 60px #000c}
+.av-film-loop{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.av-film-title{position:absolute;z-index:1;top:12px;left:14px;display:flex;align-items:baseline;gap:8px;text-align:left;white-space:nowrap}
+.av-film-title b{font:900 15px/1 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em;text-transform:uppercase}
+.av-film-title span{color:#ffffffb3;font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}
+.av-film-play{position:absolute;z-index:1;left:12px;bottom:12px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#ff5a1f;box-shadow:0 6px 18px #0007;transition:transform .2s}
+.av-film-play::before{content:"";margin-left:3px;border-style:solid;border-width:7px 0 7px 12px;border-color:transparent transparent transparent #000}
+.av-film:hover .av-film-play{transform:scale(1.1)}
+.av-film-time{position:absolute;z-index:1;right:12px;bottom:14px;color:#ffffffcc;font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@keyframes av-film-in{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
+
+.av-film-dialog{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));border:0;background:transparent;overflow:hidden}
+.av-film-dialog[open]{display:grid;place-items:center}
+.av-film-dialog::backdrop{background:#000000b8;-webkit-backdrop-filter:blur(16px) saturate(.8);backdrop-filter:blur(16px) saturate(.8)}
+.av-film-frame{position:relative;width:min(100%,calc((100svh - 40px) * 16 / 9),1280px);aspect-ratio:16/9;border-radius:14px;background:#000;box-shadow:0 0 0 1px #ffffff14,0 30px 90px #000c}
+.av-film-frame video{display:block;width:100%;height:100%;border-radius:inherit;background:#000;object-fit:contain}
+.av-film-close{position:absolute;top:-14px;right:-14px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:#f2f2f2;color:#000;cursor:pointer;box-shadow:0 6px 18px #0009;transition:transform .16s,background .16s}
+.av-film-close:hover,.av-film-close:focus-visible{background:#ff5a1f;transform:rotate(90deg);outline:none}
+.av-film-close svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+@media (max-width:650px){
+  .av-film{right:12px;bottom:12px;width:min(56vw,230px);border-radius:8px}
+  .av-film-title{top:9px;left:10px;gap:6px}
+  .av-film-title b{font-size:12px}
+  .av-film-title span{font-size:9.5px}
+  .av-film-play{left:9px;bottom:9px;width:32px;height:32px}
+  .av-film-play::before{border-width:6px 0 6px 10px}
+  .av-film-time{right:9px;bottom:11px;font-size:10px}
+  .av-film-dialog{padding:12px}
+  .av-film-frame{border-radius:10px}
+  .av-film-close{top:-52px;right:0}
+}
+@media (prefers-reduced-motion:reduce){.av-film{animation:none}.av-film-close,.av-film-play{transition:none}}
