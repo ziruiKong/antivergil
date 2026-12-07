@@ -793,6 +793,15 @@ function sectionToCard(section) {
 }
 
 let sectionCache = null;
+/** Every section of the term, for the Lab: enrollment data is not split by the profile's
+ * graduate / undergraduate setting the way Browse is. */
+let labSectionCache = null;
+function getLabSections() {
+  if (labSectionCache && labSectionCache.src === state.courses) return labSectionCache.list;
+  labSectionCache = { src: state.courses, list: state.courses.map(sectionToCard) };
+  return labSectionCache.list;
+}
+
 function getSections() {
   if (sectionCache && sectionCache.src === state.courses) return sectionCache.list;
   const list = state.courses
@@ -830,7 +839,7 @@ const AUTH_REQUIRED_VIEWS = new Set(["rankings", "analysis", "history", "instruc
 const VIEW_PATHS = {
   browse: "/browse/",
   rankings: "/rankings/",
-  analysis: "/enrollment/",
+  analysis: "/lab/",
   planner: "/planner/",
   calendar: "/calendar/",
   map: "/map/",
@@ -845,7 +854,37 @@ const VIEW_PATHS = {
   department: "/department/",
 };
 
+/** Each Lab tab has its own address under /lab/; Courses is /lab/ itself. */
+const LAB_TAB_SLUGS = {
+  courses: "",
+  fill: "fill-speed",
+  heat: "heatmap",
+  slots: "time-slots",
+  factors: "drop-off",
+  instructors: "instructors",
+  trends: "trends",
+  bottle: "bottlenecks",
+  campus: "campus",
+};
+const LAB_TAB_TITLES = { fill: "Fill speed", heat: "Heatmap", slots: "Time slots", factors: "Drop-off factors", instructors: "Instructors", trends: "Trends", bottle: "Bottlenecks", campus: "Campus" };
+let labActiveTab = "courses";
+
+function labTabFromSlug(slug) {
+  const s = String(slug || "").toLowerCase();
+  return (s && Object.keys(LAB_TAB_SLUGS).find((tab) => LAB_TAB_SLUGS[tab] === s)) || "courses";
+}
+
+function labPath(tab = labActiveTab) {
+  const slug = LAB_TAB_SLUGS[tab];
+  return slug ? `/lab/${slug}/` : "/lab/";
+}
+
+function labTitle(tab = labActiveTab) {
+  return LAB_TAB_TITLES[tab] ? `${LAB_TAB_TITLES[tab]} · Antivergil Lab` : "Antivergil · Lab";
+}
+
 const PATH_VIEWS = {
+  lab: "community",
   browse: "browse",
   rankings: "rankings",
   ranking: "rankings",
@@ -878,7 +917,7 @@ function routeSlug(value) {
 
 function authViewPath(id) {
   if (id === "community") {
-    if (communityMode === "enrollment") return VIEW_PATHS.analysis;
+    if (communityMode === "enrollment") return labPath();
     if (communityMode !== "plaza") return VIEW_PATHS.community;
     return communityTag
       ? `${VIEW_PATHS.plaza}tag/${encodeURIComponent(communityTag)}/`
@@ -935,7 +974,7 @@ function legacyViewEntry(hash = location.hash) {
   if (path === "plaza") {
     return { view: "community", q: null, dept: null, instructor: null, instructorName: null, departmentCode: null, communityMode: "plaza" };
   }
-  if (path === "enrollment" || path === "analysis") {
+  if (path === "lab" || path === "enrollment" || path === "analysis") {
     return { view: "community", q: null, dept: null, instructor: null, instructorName: null, departmentCode: null, communityMode: "enrollment" };
   }
   if (path.startsWith("instructor/")) {
@@ -979,7 +1018,8 @@ function pathViewEntry(pathname = location.pathname, search = location.search) {
       instructor: null,
       instructorName: null,
       departmentCode: null,
-      communityMode: first === "plaza" ? "plaza" : first === "enrollment" || first === "analysis" ? "enrollment" : "messages",
+      communityMode: first === "plaza" ? "plaza" : ["lab", "enrollment", "analysis"].includes(first) ? "enrollment" : "messages",
+      labTab: first === "lab" ? labTabFromSlug(segments[1]) : "courses",
       communityTag: pathTag || (first === "plaza" && segments[1]?.toLowerCase() === "tag" ? (params.get("tag") || "") : ""),
     };
   }
@@ -1031,7 +1071,8 @@ function sameViewEntry(a, b) {
     && (a.instructorName || "") === (b.instructorName || "")
     && (a.departmentCode || "") === (b.departmentCode || "")
     && (a.communityMode || "messages") === (b.communityMode || "messages")
-    && (a.communityTag || "") === (b.communityTag || "");
+    && (a.communityTag || "") === (b.communityTag || "")
+    && (a.communityMode === "enrollment" ? (a.labTab || "courses") === (b.labTab || "courses") : true);
 }
 
 function restoreViewEntry(entry) {
@@ -1046,11 +1087,20 @@ function restoreViewEntry(entry) {
   if (entry.view === "community") {
     communityMode = ["plaza", "enrollment"].includes(entry.communityMode) ? entry.communityMode : "messages";
     communityTag = communityMode === "plaza" ? entry.communityTag || "" : "";
+    if (communityMode === "enrollment") showLabTab(entry.labTab || "courses");
   }
 }
 
 let communityMode = "messages";
 let communityTag = "";
+
+/** The Lab is visible either as its own view or as the Lab mode of the Community page. */
+function labIsVisible() {
+  const view = $("#view-analysis");
+  if (view && !view.hidden) return true;
+  const lab = $("#community-enrollment-root");
+  return Boolean(lab && !lab.hidden && !$("#view-community")?.hidden && communityMode === "enrollment");
+}
 
 function mountCommunityEnrollment() {
   const root = $("#community-enrollment-root");
@@ -1061,18 +1111,275 @@ function mountCommunityEnrollment() {
   </div>`;
   const content = root.querySelector(".enrollment-content");
   content.append(...source.children);
-  content.querySelector(".analysis-stat-controls")?.remove();
+  // Database-console layout: toolbar, KPI strip, course table + detail panel, then the index chart.
+  content.classList.add("dc-console");
+  const toolbar = content.querySelector(".enrollment-content-toolbar");
+  const controls = content.querySelector(".analysis-stat-controls");
+  const daily = content.querySelector("#analysis-daily");
+  const index = content.querySelector("#program-development-index");
+  const head = content.querySelector(".analysis-table-head");
+  const list = content.querySelector("#analysis-list");
+  toolbar.classList.add("dc-toolbar");
+  toolbar.innerHTML = `
+    <div class="dc-title"><b>Enrollment</b><span data-dc-term></span></div>
+    <nav class="dc-tabs" role="tablist" aria-label="Lab views">
+      <button type="button" role="tab" data-dc-tab="courses" aria-selected="true">Courses</button>
+      <button type="button" role="tab" data-dc-tab="fill" aria-selected="false">Fill speed</button>
+      <button type="button" role="tab" data-dc-tab="heat" aria-selected="false">Heatmap</button>
+      <button type="button" role="tab" data-dc-tab="slots" aria-selected="false">Time slots</button>
+      <button type="button" role="tab" data-dc-tab="factors" aria-selected="false">Drop-off factors</button>
+      <button type="button" role="tab" data-dc-tab="instructors" aria-selected="false">Instructors</button>
+      <button type="button" role="tab" data-dc-tab="trends" aria-selected="false">Trends</button>
+      <button type="button" role="tab" data-dc-tab="bottle" aria-selected="false">Bottlenecks</button>
+      <button type="button" role="tab" data-dc-tab="campus" aria-selected="false">Campus</button>
+    </nav>
+    <div class="dc-filter-slot"></div>
+    <div class="dc-tools"></div>`;
+  const tools = toolbar.querySelector(".dc-tools");
+  if (controls) tools.append(controls);
+  tools.insertAdjacentHTML("beforeend", `
+    <button class="dc-export" type="button" title="Download the course table as CSV">
+      <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 14.5v1.5h12v-1.5"/></svg>
+      <span>Export</span>
+    </button>`);
+  tools.querySelector(".dc-export").addEventListener("click", exportLabTable);
+  content.dataset.dcTab = labActiveTab;
+  toolbar.querySelectorAll("[data-dc-tab]").forEach((button) => button.setAttribute("aria-selected", String(button.dataset.dcTab === labActiveTab)));
+  toolbar.querySelector(".dc-tabs").addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-dc-tab]");
+    if (!tab || tab.dataset.dcTab === labActiveTab) return;
+    showLabTab(tab.dataset.dcTab);
+    pushLabTabHistory();
+  });
+  const search = controls?.querySelector("#analysis-search");
+  if (search) {
+    search.placeholder = "Search courses or instructors";
+    search.setAttribute("aria-label", "Search courses or instructors");
+    search.insertAdjacentHTML("afterend", `<kbd class="dc-kbd" aria-hidden="true">/</kbd>`);
+    // "/" focuses the search from anywhere in the Lab; Escape clears it.
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!labIsVisible() || event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+      event.preventDefault();
+      search.focus();
+      search.select();
+    });
+    search.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !search.value) return;
+      event.preventDefault();
+      search.value = "";
+      renderAnalysis();
+    });
+  }
+  const body = document.createElement("div");
+  body.className = "dc-body";
+  body.innerHTML = `<div class="dc-main"></div><aside class="dc-detail" id="lab-detail" aria-live="polite"></aside>`;
+  body.querySelector(".dc-main").append(head, list);
+  body.querySelector(".dc-detail").addEventListener("click", onLabDetailClick);
+  if ("ResizeObserver" in window) {
+    let lastWidth = 0;
+    new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (!width || Math.abs(width - lastWidth) < 8) return;
+      const first = !lastWidth;
+      lastWidth = width;
+      if (!first) requestAnimationFrame(renderLabDetail);
+    }).observe(body.querySelector(".dc-detail"));
+  }
+  head.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-lab-sort]");
+    if (button) setLabSort(button.dataset.labSort);
+  });
+  const indexWrap = document.createElement("div");
+  indexWrap.className = "dc-index";
+  indexWrap.append(index);
+  const fill = document.createElement("div");
+  fill.className = "dc-body dc-fill";
+  fill.innerHTML = `<div class="dc-main">
+      <div class="fill-head" role="row">
+        <span role="columnheader">Course <em data-fill-count></em></span>
+        <span role="columnheader">Filled now</span>
+        <span role="columnheader">Usually fills</span>
+        <span role="columnheader">Pace</span>
+        <span role="columnheader">Forecast</span>
+      </div>
+      <div class="fill-list" role="rowgroup"></div>
+    </div>
+    <aside class="dc-detail fill-detail" aria-live="polite"></aside>`;
+  bindLabFill(fill);
+  const heat = document.createElement("div");
+  heat.className = "dc-heat";
+  heat.innerHTML = `<div class="heat-insights"></div>
+    <div class="heat-bar">
+      <div class="heat-seg" role="group" aria-label="Measure">
+        <button type="button" data-heat-metric="added">Adds</button>
+        <button type="button" data-heat-metric="dropped">Drops</button>
+        <button type="button" data-heat-metric="net">Net</button>
+      </div>
+      <div class="heat-seg" role="group" aria-label="Scale">
+        <button type="button" data-heat-scale="count">Count</button>
+        <button type="button" data-heat-scale="rate">Per 100 enrolled</button>
+      </div>
+      <div class="heat-legend"><span>0</span><i class="heat-legend-ramp"></i><span data-heat-legend-max></span></div>
+    </div>
+    <div class="heat-body"></div>`;
+  bindLabHeat(heat);
+  const slots = document.createElement("div");
+  slots.className = "dc-body dc-slots";
+  slots.innerHTML = `<div class="dc-main">
+      <div class="heat-insights slot-insights"></div>
+      <div class="heat-bar">
+        <div class="heat-seg" role="group" aria-label="Measure">
+          <button type="button" data-slot-metric="fill">Seats filled</button>
+          <button type="button" data-slot-metric="full">Sections full</button>
+          <button type="button" data-slot-metric="drop">Drop-off</button>
+          <button type="button" data-slot-metric="count">Sections</button>
+        </div>
+        <div class="heat-legend slot-legend"></div>
+      </div>
+      <div class="slot-wrap"><div class="slot-grid" role="grid" aria-label="Weekday by start hour"></div><div class="slot-lock"></div></div>
+    </div>
+    <aside class="dc-detail slot-detail" aria-live="polite"></aside>`;
+  bindLabSlots(slots);
+  const factors = document.createElement("div");
+  factors.className = "dc-factors";
+  const instr = document.createElement("div");
+  instr.className = "dc-body dc-instr";
+  const sortButton = (key, label) => `<button class="dc-sort" type="button" data-instr-sort="${key}">${label}<i aria-hidden="true"></i></button>`;
+  instr.innerHTML = `<div class="dc-main">
+      <div class="instr-head" role="row">
+        <span role="columnheader">${sortButton("name", "Instructor")}<em data-instr-count></em></span>
+        <span role="columnheader">Enrolled by term</span>
+        <span role="columnheader">${sortButton("offerings", "Courses")}</span>
+        <span role="columnheader">${sortButton("fill", "Seats filled")}</span>
+        <span role="columnheader">${sortButton("fillDay", "Fills by")}</span>
+        <span role="columnheader">${sortButton("drop", "Drop-off")}</span>
+      </div>
+      <div class="instr-list" role="rowgroup"></div>
+    </div>
+    <aside class="dc-detail instr-detail" aria-live="polite"></aside>`;
+  bindLabInstructors(instr);
+  const trends = document.createElement("div");
+  trends.className = "dc-trends";
+  trends.innerHTML = `<div class="heat-bar">
+      <div class="heat-seg" role="group" aria-label="Measure">
+        <button type="button" data-trend-metric="u">Courses</button>
+        <button type="button" data-trend-metric="s">Sections</button>
+        <button type="button" data-trend-metric="n">New courses</button>
+        <button type="button" data-trend-metric="c">Seats</button>
+      </div>
+      <div class="heat-seg" role="group" aria-label="Order">
+        <button type="button" data-trend-sort="growth">Fastest growing</button>
+        <button type="button" data-trend-sort="size">Largest</button>
+        <button type="button" data-trend-sort="name">A–Z</button>
+      </div>
+      <label class="trend-archive-toggle"><input type="checkbox" data-trend-archive> Show 2015–2020 archive</label>
+    </div>
+    <div class="trend-body"></div>`;
+  bindLabTrends(trends);
+  const bottle = document.createElement("div");
+  bottle.className = "dc-body dc-bottle";
+  bottle.innerHTML = `<div class="dc-main">
+      <div class="bn-head" role="row">
+        <span role="columnheader">Course <em data-bn-count></em></span>
+        <span role="columnheader">Needed by</span>
+        <span role="columnheader">Filled before</span>
+        <span role="columnheader">Bottleneck score</span>
+      </div>
+      <div class="bn-list" role="rowgroup"></div>
+    </div>
+    <aside class="dc-detail bn-detail" aria-live="polite"></aside>`;
+  bindLabBottlenecks(bottle);
+  const campus = document.createElement("div");
+  campus.className = "dc-body dc-campus";
+  const lockGlyph = `<svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>`;
+  campus.innerHTML = `<div class="dc-main">
+    <div class="cp-stage">
+      <div class="heat-bar cp-bar">
+        <div class="heat-seg" role="group" aria-label="Campus">
+          <button type="button" data-campus-area="ms">Morningside &amp; Barnard</button>
+          <button type="button" data-campus-area="mv">Manhattanville</button>
+        </div>
+        <div class="heat-seg" role="group" aria-label="Measure">
+          <button type="button" data-campus-metric="peak">Peak hour</button>
+          <button type="button" data-campus-metric="students">Students</button>
+          <button type="button" data-campus-metric="seats">Seats</button>
+          <button type="button" data-campus-metric="fill">Seats filled</button>
+          <button type="button" data-campus-metric="now" class="cp-now">${lockGlyph}In class at…</button>
+        </div>
+        <button type="button" class="cp-btn" data-campus-rotate title="Turn the model a quarter turn">
+          <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 8.5A6 6 0 1 0 16 12"/><path d="M16 4v4.5h-4.5"/></svg>Turn
+        </button>
+      </div>
+      <div class="cp-time">
+        <div class="heat-seg" role="group" aria-label="Weekday">${["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => `<button type="button" data-campus-day="${i + 1}">${d}</button>`).join("")}</div>
+        <button type="button" class="cp-btn cp-play" data-campus-play aria-pressed="false" title="Play through the week">
+          <svg class="play" viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg><svg class="pause" viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><path d="M6 4.5h3v11H6zM11 4.5h3v11h-3z" fill="currentColor"/></svg>
+        </button>
+        <input type="range" min="0" max="27" step="1" aria-label="Time of day">
+        <span class="cp-clock" data-campus-clock></span>
+      </div>
+      <div class="cp-map"></div>
+      <div class="heat-legend cp-legend"></div>
+    </div>
+      <div class="cp-head" role="row">
+        <span role="columnheader">Building <em data-cp-count></em></span>
+        <span role="columnheader">Peak hour</span>
+        <span role="columnheader">Students</span>
+        <span role="columnheader">Seats filled</span>
+      </div>
+      <div class="cp-list" role="rowgroup"></div>
+    </div>
+    <aside class="dc-detail cp-detail" aria-live="polite"></aside>`;
+  bindLabCampus(campus);
+  content.replaceChildren(toolbar, daily, body, fill, heat, slots, factors, instr, trends, bottle, campus, indexWrap);
 }
 
 function placeEnrollmentContentFilters() {
   const root = $("#community-enrollment-root");
-  const toolbar = root?.querySelector(".enrollment-content-toolbar");
+  const slot = root?.querySelector(".dc-filter-slot");
   const filters = root?.querySelector("#analysis-daily .daily-head-side");
-  if (!toolbar || !filters) return;
-  toolbar.querySelectorAll(".enrollment-content-filters").forEach((node) => node.remove());
+  const term = root?.querySelector("[data-dc-term]");
+  if (term) term.textContent = termLabel(state.term);
+  if (!slot || !filters) return;
   filters.classList.remove("enrollment-sidebar-filters");
   filters.classList.add("enrollment-content-filters");
-  toolbar.append(filters);
+  slot.replaceChildren(filters);
+}
+
+/** Show one Lab tab (no history change). Before the Lab is built this only records the choice. */
+function showLabTab(tab) {
+  labActiveTab = LAB_TAB_SLUGS[tab] !== undefined ? tab : "courses";
+  const content = $("#community-enrollment-root .dc-console");
+  if (!content) return;
+  const changed = content.dataset.dcTab !== labActiveTab;
+  content.dataset.dcTab = labActiveTab;
+  content.querySelectorAll("[data-dc-tab]").forEach((button) => button.setAttribute("aria-selected", String(button.dataset.dcTab === labActiveTab)));
+  if (labIsVisible()) document.title = labTitle();
+  if (!changed) return;
+  content.scrollTop = 0;
+  if (labActiveTab === "fill") renderLabFill();
+  if (labActiveTab === "heat") renderLabHeat();
+  if (labActiveTab === "slots") renderLabSlots();
+  if (labActiveTab === "factors") renderLabFactors();
+  if (labActiveTab === "instructors") renderLabInstructors();
+  if (labActiveTab === "trends") renderLabTrends();
+  if (labActiveTab === "bottle") renderLabBottlenecks();
+  if (labActiveTab === "campus") renderLabCampus();
+  else stopLabCampusPlay();
+}
+
+/** Give the tab just opened its own address and back-button step. */
+function pushLabTabHistory() {
+  const entry = { view: "community", q: null, dept: null, instructor: null, instructorName: null, departmentCode: null, communityMode: "enrollment", communityTag: "", labTab: labActiveTab };
+  if (!sameViewEntry(viewStack[viewIndex], entry)) {
+    viewStack.length = viewIndex + 1;
+    viewStack.push(entry);
+    viewIndex = viewStack.length - 1;
+  }
+  const currentState = history.state && typeof history.state === "object" ? history.state : {};
+  history.pushState({ ...currentState, appViewEntry: entry }, "", labPath());
+  updateViewNav();
 }
 
 function arrangeEnrollmentSidebar() {
@@ -1113,7 +1420,7 @@ function changeCommunityMode(mode) {
   communityTag = "";
   document.title = nextMode === "plaza"
     ? "Antivergil · Plaza"
-    : nextMode === "enrollment" ? "Antivergil · Lab" : "Antivergil";
+    : nextMode === "enrollment" ? labTitle() : "Antivergil";
   const entry = {
     view: "community",
     q: null,
@@ -1123,6 +1430,7 @@ function changeCommunityMode(mode) {
     departmentCode: null,
     communityMode: nextMode,
     communityTag: "",
+    labTab: labActiveTab,
   };
   const current = viewStack[viewIndex];
   if (!sameViewEntry(current, entry)) {
@@ -1134,7 +1442,7 @@ function changeCommunityMode(mode) {
   history.pushState(
     { ...currentState, appViewEntry: entry },
     "",
-    nextMode === "plaza" ? VIEW_PATHS.plaza : nextMode === "enrollment" ? VIEW_PATHS.analysis : VIEW_PATHS.community,
+    nextMode === "plaza" ? VIEW_PATHS.plaza : nextMode === "enrollment" ? labPath() : VIEW_PATHS.community,
   );
   updateViewNav();
 }
@@ -1249,7 +1557,7 @@ function switchView(id, opts = {}) {
     : currentNav().find(([view]) => view === navId)?.[1] || "Menu";
   document.title = id === "community" && communityMode === "plaza"
     ? communityTag ? `#${communityTag} · Antivergil Plaza` : "Antivergil · Plaza"
-    : id === "community" && communityMode === "enrollment" ? "Antivergil · Lab"
+    : id === "community" && communityMode === "enrollment" ? labTitle()
     : id === "recharge" ? "Antivergil · Add points"
     : state.school === "miami" ? "Antivergil · Miami Oxford" : "Antivergil";
   if (id !== "browse") setFilterPanelOpen(false);
@@ -1274,6 +1582,7 @@ function switchView(id, opts = {}) {
       departmentCode: id === "department" ? state.departmentCode : null,
       communityMode: id === "community" ? communityMode : null,
       communityTag: id === "community" ? communityTag : null,
+      labTab: id === "community" && communityMode === "enrollment" ? labActiveTab : null,
     };
     const cur = viewStack[viewIndex];
     if (!sameViewEntry(cur, historyEntry)) {
@@ -1432,7 +1741,7 @@ function setTerm(term) {
   renderCalendar();
   refreshDataFreshness();
   if (!$("#view-search").hidden) renderSearchResults();
-  if (!$("#view-analysis").hidden) renderAnalysis();
+  if (labIsVisible()) renderAnalysis();
   const sel = $("#term-select");
   if (sel && [...sel.options].some((o) => o.value === term)) {
     sel.value = term;
@@ -1656,7 +1965,7 @@ async function selectTerm(term) {
     renderTermSwitch();
     renderCalendar();
     refreshDataFreshness();
-    if (!$("#view-analysis").hidden) renderAnalysis();
+    if (labIsVisible()) renderAnalysis();
     refreshMapPins();
     if (!$("#view-me").hidden) renderMyPage();
     toast(`Switched to ${termShort(term)}.`);
@@ -4475,7 +4784,7 @@ async function loadEnrollmentForTerm() {
     sectionCache = null;
     buildFilters();
     renderBrowse();
-    if (!$("#view-analysis").hidden) renderAnalysis();
+    if (labIsVisible()) renderAnalysis();
     $("#history-meta").textContent = `Merged enrollment for ${matched} sections in ${term} (updated ${snapshot || "—"}).`;
   } catch (err) {
     $("#history-meta").textContent = `Enrollment load failed: ${err.message}`;
@@ -4869,6 +5178,25 @@ function updateLabIndexReadout() {
   });
 }
 
+/** Y domain fitted to the metric's plotted values (series and mean), padded and snapped to a nice step. */
+function labIndexScale(metricKey) {
+  const values = [];
+  LAB_DEVELOPMENT_INDEX.periods.forEach((_, index) => {
+    values.push(labIndexDisplayMean(metricKey, index));
+    for (const series of LAB_DEVELOPMENT_INDEX.series) values.push(labIndexDisplayValue(metricKey, series.values[metricKey][index]));
+  });
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const span = Math.max(0.04, hi - lo);
+  const rough = (span * 1.3) / 4;
+  const step = [0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25].find((candidate) => candidate >= rough) || 0.25;
+  const domainMin = Math.max(0, Math.floor((lo - span * 0.15) / step) * step);
+  const domainMax = Math.min(1, Math.ceil((hi + span * 0.15) / step) * step);
+  const ticks = [];
+  for (let tick = domainMin; tick <= domainMax + step / 2; tick += step) ticks.push(Number(tick.toFixed(4)));
+  return { domainMin, domainMax: Math.max(domainMax, domainMin + step), ticks };
+}
+
 function renderLabIndexChart({ animate = false } = {}) {
   const root = $("#program-development-index");
   const plot = root?.querySelector(".lab-index-plot");
@@ -4880,11 +5208,7 @@ function renderLabIndexChart({ animate = false } = {}) {
   const width = measuredWidth;
   const height = measuredHeight || (width < 560 ? 244 : 292);
   const metric = LAB_DEVELOPMENT_INDEX.metrics[labIndexMetric];
-  const scale = {
-    domainMin: 0,
-    domainMax: 1,
-    ticks: [0, 0.25, 0.5, 0.75, 1],
-  };
+  const scale = labIndexScale(labIndexMetric);
   const left = width < 520 ? 34 : 48;
   const right = 14;
   const top = 16;
@@ -5172,8 +5496,8 @@ function bindFlowChart(root) {
     setActive(hit);
     tip.innerHTML = `
       <b>${esc(hit.dataset.date)}</b>
-      <span><em class="up">+${Number(hit.dataset.added).toLocaleString("en-US")}</em> added</span>
-      <span><em class="down">-${Number(hit.dataset.dropped).toLocaleString("en-US")}</em> dropped</span>
+      <span><em class="up">${Number(hit.dataset.added) ? "+" : ""}${Number(hit.dataset.added).toLocaleString("en-US")}</em> added</span>
+      <span><em class="down">${Number(hit.dataset.dropped) ? "−" : ""}${Number(hit.dataset.dropped).toLocaleString("en-US")}</em> dropped</span>
       <span>${Number(hit.dataset.total).toLocaleString("en-US")} enrolled</span>`;
     tip.hidden = false;
     const x = hitRect.left - panelRect.left + hitRect.width / 2;
@@ -5235,6 +5559,7 @@ function bindFlowChart(root) {
 
 function renderDailyHistory(metrics) {
   const box = $("#analysis-daily");
+  labOverview = null;
   const h = dailyHistoryForTerm();
   box.hidden = false;
   if (!h) {
@@ -5285,7 +5610,7 @@ function renderDailyHistory(metrics) {
     .filter((move) => dept === "all" || String(move.code).startsWith(`${dept} `))
     .sort((a, b) => Math.abs(b.de) - Math.abs(a.de))
     .slice(0, 3);
-  const chart = combinedFlowChartSVG(cyclePoints);
+  labOverview = { dept, cyclePoints, fillPct, enrolled, capacity, openSeats, topMoves };
   const latestLabel = h.complete ? "Complete through" : "Latest";
   const stat = (label, value, note = "") => `
     <div class="pulse-stat">
@@ -5312,44 +5637,15 @@ function renderDailyHistory(metrics) {
             </div>
           </div>
         </div>
-        <div class="daily-badge"><span class="daily-badge-prefix">${esc(latestLabel)} </span>${esc(h.complete ? h.dropDeadline : h.latestDate)}</div>
+        <div class="daily-badge" title="${esc(latestLabel)} ${esc(h.complete ? h.dropDeadline : h.latestDate)}"><span class="daily-badge-prefix">${h.complete ? "Final as of" : "Updated"} </span><time datetime="${esc(h.complete ? h.dropDeadline : h.latestDate)}">${esc(labDateLabel(h.complete ? h.dropDeadline : h.latestDate))}</time></div>
       </div>
     </div>
-    <div class="enrollment-dashboard">
-      <section class="flow-panel">
-        <div class="pulse-panel-head">
-          <div><b>Adds vs drops</b></div>
-          <div class="flow-legend">
-            <span><i class="add"></i>Added</span>
-            <span><i class="drop"></i>Dropped</span>
-            <span><i class="line"></i>Enrolled</span>
-          </div>
-        </div>
-        ${chart}
-        <div class="flow-tooltip" hidden></div>
-      </section>
-      <aside class="capacity-panel">
-        <div class="pulse-panel-head"><div><b>Seat utilization</b></div></div>
-        <div class="capacity-ring" style="--fill:${fillPct}%">
-          <div><b>${fillPct}%</b><span>filled</span></div>
-        </div>
-        <div class="capacity-copy">
-          <span><b>${enrolled.toLocaleString("en-US")}</b> enrolled</span>
-          <span><b>${openSeats == null ? "—" : openSeats.toLocaleString("en-US")}</b> open seats</span>
-        </div>
-        <div class="pulse-movers">
-          <span>Largest changes today</span>
-          ${topMoves.length
-            ? topMoves.map((move) => `<div><b>${esc(move.code)}</b><em class="${move.de >= 0 ? "up" : "down"}">${move.de >= 0 ? "+" : ""}${move.de}</em></div>`).join("")
-            : `<small>No section-level movements in the latest snapshot.</small>`}
-        </div>
-      </aside>
-    </div>
     <div class="pulse-stats">
-      ${stat("Current enrolled", enrolled.toLocaleString("en-US"))}
+      ${stat("Enrolled", enrolled.toLocaleString("en-US"), capacity ? `of ${capacity.toLocaleString("en-US")} seats` : "")}
+      ${stat("Seats filled", `${fillPct}%`, openSeats == null ? "" : `${openSeats.toLocaleString("en-US")} open`)}
       ${stat("7-day net", `${weekNet >= 0 ? "+" : ""}${weekNet.toLocaleString("en-US")}`)}
-      ${stat("Today added", `+${(lastValue?.added || 0).toLocaleString("en-US")}`)}
-      ${stat("Today dropped", `-${(lastValue?.dropped || 0).toLocaleString("en-US")}`)}
+      ${stat("Today added", lastValue?.added ? `+${lastValue.added.toLocaleString("en-US")}` : "0")}
+      ${stat("Today dropped", lastValue?.dropped ? `−${lastValue.dropped.toLocaleString("en-US")}` : "0")}
     </div>
   `;
   const dd = box.querySelector(".daily-dept-dd");
@@ -5399,42 +5695,267 @@ function renderDailyHistory(metrics) {
       renderAnalysis();
     });
   });
-  bindFlowChart(box);
-  bindSparklines(box);
+}
+
+/** Non-members see the first LAB_FREE_ROWS rows; the rest of the table, CSV export and the
+ * development index are for Supporters (Stripe or the 7-day promo, while it is running). */
+const LAB_FREE_ROWS = 3;
+function labHasAccess() {
+  const sub = profileMembershipState;
+  if (!sub || !["active", "trialing", "past_due"].includes(sub.status)) return false;
+  const end = new Date(sub.currentPeriodEnd || "").getTime();
+  return Number.isNaN(end) || end > Date.now();
+}
+
+function labLockHTML(kind) {
+  const [title, line] = {
+    rows: ["See all courses", "Full table and CSV export for Supporters."],
+    index: ["Development index", "Available to Supporters."],
+    trends: ["See every department", "All departments' trends for Supporters."],
+    bottle: ["See every bottleneck", "The full ranking and network for Supporters."],
+    campus: ["See every building", "All buildings and the hour-by-hour map for Supporters."],
+    campusMap: ["See the campus map", "Every building's peak hour and who is in class when, for Supporters."],
+    instructors: ["See every instructor", "The full table and charts for Supporters."],
+    factors: ["See every factor", "All traits and term trends for Supporters."],
+    slots: ["See every time slot", "The full week for Supporters."],
+    heat: ["See every department", "The full heatmap for Supporters."],
+    fill: ["See every forecast", "All courses and their fill dates for Supporters."],
+  }[kind];
+  return `<div class="dc-lock dc-lock-${kind}">
+    <span class="dc-lock-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg></span>
+    <div class="dc-lock-copy"><b>${title}</b><p>${line}</p></div>
+    <a class="dc-lock-cta" href="/membership/">Become a Supporter</a>
+  </div>`;
+}
+
+function applyLabAccess() {
+  const content = $("#community-enrollment-root .dc-console");
+  if (!content) return;
+  const locked = !labHasAccess();
+  content.classList.toggle("is-locked", locked);
+  const index = content.querySelector(".dc-index");
+  let gate = index?.querySelector(".dc-lock-index");
+  if (locked && index && !gate) index.insertAdjacentHTML("afterbegin", labLockHTML("index"));
+  if (!locked) gate?.remove();
+}
+
+let labOverview = null;
+/** Course table sort: a column key and a direction, set from the header or the Drop-off / Enrollment presets. */
+let labSort = { key: "change", dir: "desc" };
+const LAB_SORT_DEFAULT_DIR = { course: "asc", latest: "desc", peak: "desc", change: "desc", enrolled: "desc" };
+const LAB_SORT_VALUES = {
+  course: ({ c }) => `${c.code} ${sectionLabel(c.section)}`,
+  latest: ({ an }) => an.end?.e ?? -1,
+  peak: ({ an }) => an.base || -1,
+  change: ({ an }) => (an.hasPostStart && !an.ended ? an.rate : -Infinity),
+  enrolled: ({ c }) => c.enrolledTotal,
+};
+
+function setLabSort(key) {
+  labSort = labSort.key === key
+    ? { key, dir: labSort.dir === "asc" ? "desc" : "asc" }
+    : { key, dir: LAB_SORT_DEFAULT_DIR[key] || "desc" };
+  renderAnalysis();
+}
+let labSelection = "";
+const labRows = new Map();
+let labExportItems = [];
+
+/** "2026-12-06" → "Dec 6, 2026". */
+function labDateLabel(value) {
+  const m = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return value || "";
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m[2]) - 1];
+  return `${month} ${Number(m[3])}, ${m[1]}`;
+}
+
+function labRowKey(c) {
+  return `${c.code}|${c.section?.classId || ""}`;
+}
+
+function labNumber(value) {
+  return Number.isFinite(value) ? value.toLocaleString("en-US") : "—";
+}
+
+function labChangeHTML(an) {
+  if (!an.hasPostStart) return `<span class="dc-change muted">Registration</span>`;
+  if (an.ended) return `<span class="dc-change muted">Ended</span>`;
+  const pct = Math.round(an.rate * 100);
+  if (an.rate > 0) return `<span class="dc-change ${difficultySignal(an.rate, an.ended).tone}">−${pct}%</span>`;
+  return `<span class="dc-change up">+${Math.abs(pct)}%</span>`;
 }
 
 function analysisRowHTML(c, an) {
-  const pct = an.hasPostStart ? Math.round(an.rate * 100) : null;
-  const sig = an.hasPostStart ? difficultySignal(an.rate, an.ended) : null;
-  const badge = !an.hasPostStart
-    ? `<span class="drop-badge stable">Registration</span>`
-    : an.ended
-      ? `<span class="drop-badge stable">Ended</span>`
-    : an.rate > 0
-      ? `<span class="drop-badge ${sig.tone}">↓ ${pct}%</span>`
-      : `<span class="drop-badge stable">↑ ${Math.abs(pct)}%</span>`;
+  const key = labRowKey(c);
   return `
-    <div class="analysis-row" data-code="${esc(c.code)}" data-section="${esc(c.section?.classId || "")}">
+    <div class="analysis-row${key === labSelection ? " is-selected" : ""}" role="row" tabindex="0" data-key="${esc(key)}" data-code="${esc(c.code)}" data-section="${esc(c.section?.classId || "")}" aria-selected="${key === labSelection}">
       <div class="ar-main">
-        <div class="ar-code">${esc(c.code)} · Section ${esc(sectionLabel(c.section))} · ${esc(c.deptCode)}</div>
+        <div class="ar-code">${esc(c.code)} <span>§${esc(sectionLabel(c.section))}</span></div>
         <div class="ar-title" title="${esc(c.title)}">${esc(c.title)}</div>
       </div>
       <div class="ar-spark">${sparklineSVG(c.series, 180, 48, c.code + "a")}</div>
-      <div class="ar-side">
-        ${badge}
-      </div>
+      <div class="ar-num">${labNumber(an.end?.e)}</div>
+      <div class="ar-num">${an.base ? labNumber(an.base) : "—"}</div>
+      <div class="ar-side">${labChangeHTML(an)}</div>
     </div>`;
+}
+
+/** Chart width in SVG units matched to the panel, so text and bars are not scaled. */
+function labChartWidth(panel = $("#lab-detail")) {
+  const inner = panel ? panel.clientWidth - 40 : 0;
+  return Math.max(300, Math.round(inner || 420));
+}
+
+function labOverviewHTML() {
+  const o = labOverview;
+  if (!o) return `<div class="dc-detail-empty">Daily enrollment history is not available for this term yet.</div>`;
+  return `
+    <div class="dc-detail-bar"><b>${esc(o.dept === "all" ? "All departments" : o.dept)}</b></div>
+    <section class="dc-detail-block flow-panel">
+      <div class="dc-block-head"><b>Adds vs drops</b>
+        <div class="flow-legend"><span><i class="add"></i>Added</span><span><i class="drop"></i>Dropped</span><span><i class="line"></i>Enrolled</span></div>
+      </div>
+      ${combinedFlowChartSVG(o.cyclePoints, labChartWidth(), Math.round(labChartWidth() * 0.6))}
+      <div class="flow-tooltip" hidden></div>
+    </section>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Seat utilization</b><span>${o.fillPct}%</span></div>
+      <div class="dc-meter"><i style="width:${o.fillPct}%"></i></div>
+      <dl class="dc-kv">
+        <div><dt>Enrolled</dt><dd>${labNumber(o.enrolled)}</dd></div>
+        <div><dt>Capacity</dt><dd>${o.capacity ? labNumber(o.capacity) : "—"}</dd></div>
+        <div><dt>Open seats</dt><dd>${o.openSeats == null ? "—" : labNumber(o.openSeats)}</dd></div>
+      </dl>
+    </section>`;
+}
+
+function labCourseHTML({ c, an }) {
+  const section = c.section || {};
+  const fill = c.capacityTotal ? Math.min(100, Math.round((c.enrolledTotal / c.capacityTotal) * 100)) : null;
+  const sig = an.hasPostStart ? difficultySignal(an.rate, an.ended) : null;
+  const net = an.base ? an.end.e - an.base : null;
+  const point = (p) => (p ? labNumber(p.e) : "—");
+  const instructor = displayInstructorName(section.instructor || "");
+  return `
+    <div class="dc-detail-bar">
+      <button class="dc-detail-back" type="button" data-lab-overview>
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>Overview
+      </button>
+    </div>
+    <div class="dc-detail-head">
+      <span class="dc-detail-kicker">${esc(c.code)} · Section ${esc(sectionLabel(section))} · ${esc(c.deptCode || "")}</span>
+      <h3>${esc(c.title)}</h3>
+      ${instructor ? `<p>${esc(instructor)}</p>` : ""}
+    </div>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Enrollment trend</b>${sig ? `<span class="dc-change ${an.ended ? "muted" : sig.tone}">${esc(sig.label)}</span>` : `<span class="dc-change muted">Registration</span>`}</div>
+      ${sparklineSVG(c.series, labChartWidth() - 40, 170, `${c.code}d`, true) || `<p class="dc-detail-note">Not enough snapshots to draw a trend.</p>`}
+    </section>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Seats</b><span>${fill == null ? "—" : `${fill}%`}</span></div>
+      <div class="dc-meter"><i style="width:${fill || 0}%"></i></div>
+      <dl class="dc-kv">
+        <div><dt>Enrolled</dt><dd>${labNumber(c.enrolledTotal)}</dd></div>
+        <div><dt>Capacity</dt><dd>${c.capacityTotal ? labNumber(c.capacityTotal) : "—"}</dd></div>
+        <div><dt>Open</dt><dd>${c.capacityTotal ? labNumber(Math.max(0, c.capacityTotal - c.enrolledTotal)) : "—"}</dd></div>
+      </dl>
+    </section>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Drop-off</b><span>${an.hasPostStart && !an.ended ? `${Math.round(an.rate * 100)}%` : "—"}</span></div>
+      <dl class="dc-kv dc-kv-wide">
+        <div><dt>First day</dt><dd>${point(an.start)}</dd></div>
+        <div><dt>Week 1</dt><dd>${point(an.week1)}</dd></div>
+        <div><dt>Week 2</dt><dd>${point(an.week2)}</dd></div>
+        <div><dt>Peak</dt><dd>${an.base ? labNumber(an.base) : "—"}</dd></div>
+        <div><dt>Latest</dt><dd>${point(an.end)}</dd></div>
+        <div><dt>Net</dt><dd class="${net == null ? "" : net < 0 ? "down" : "up"}">${net == null ? "—" : `${net > 0 ? "+" : net < 0 ? "−" : ""}${labNumber(Math.abs(net))}`}</dd></div>
+      </dl>
+      <p class="dc-detail-note">Latest snapshot ${esc(an.end?.d || "—")}${an.deadline ? ` · drop deadline ${esc(an.deadline)}` : ""}</p>
+    </section>
+    <button class="dc-detail-open" type="button" data-lab-open>Open course page</button>`;
+}
+
+function renderLabDetail() {
+  const panel = $("#lab-detail");
+  if (!panel) return;
+  const selected = labSelection ? labRows.get(labSelection) : null;
+  if (labSelection && !selected) labSelection = "";
+  panel.classList.toggle("is-course", Boolean(selected));
+  panel.innerHTML = `<div class="dc-detail-inner">${selected ? labCourseHTML(selected) : labOverviewHTML()}</div>`;
+  bindFlowChart(panel);
+  bindSparklines(panel);
+}
+
+function selectLabRow(key) {
+  if (!$(`#analysis-list > .analysis-row[data-key="${CSS.escape(key)}"]`) && key !== labSelection) return;
+  labSelection = labSelection === key ? "" : key;
+  $("#analysis-list")?.querySelectorAll(".analysis-row").forEach((row) => {
+    const on = row.dataset.key === labSelection;
+    row.classList.toggle("is-selected", on);
+    row.setAttribute("aria-selected", String(on));
+  });
+  renderLabDetail();
+  const panel = $("#lab-detail");
+  if (panel && window.matchMedia("(max-width: 980px)").matches) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function onLabDetailClick(event) {
+  if (event.target.closest("[data-lab-overview]")) {
+    selectLabRow(labSelection);
+    return;
+  }
+  if (event.target.closest("[data-lab-open]")) {
+    const selected = labRows.get(labSelection);
+    if (selected) openCourse(selected.c.code, selected.c.section?.classId || "");
+  }
+}
+
+function exportLabTable() {
+  if (!labHasAccess()) {
+    toast("CSV export is a Supporter feature.");
+    return;
+  }
+  if (!labExportItems.length) {
+    toast("Nothing to export yet");
+    return;
+  }
+  const cell = (value) => {
+    const text = value == null ? "" : String(value);
+    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const header = ["Course", "Section", "Department", "Title", "Instructor", "Enrolled", "Capacity", "Peak", "Latest", "Drop-off %", "Latest snapshot"];
+  const lines = labExportItems.map(({ c, an }) => [
+    c.code,
+    sectionLabel(c.section),
+    c.deptCode,
+    c.title,
+    displayInstructorName(c.section?.instructor || ""),
+    c.enrolledTotal,
+    c.capacityTotal,
+    an.base || "",
+    an.end?.e ?? "",
+    an.hasPostStart && !an.ended ? Math.round(an.rate * 100) : "",
+    an.end?.d || "",
+  ].map(cell).join(","));
+  const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `antivergil-enrollment-${state.term}${state.dailyDept !== "all" ? `-${state.dailyDept}` : ""}.csv`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 function renderAnalysis() {
   renderProgramDevelopmentIndex();
   if (!enrollHistoryCache.has(state.term)) {
     loadEnrollHistory(state.term).then(() => {
-      if ($("#view-analysis") && !$("#view-analysis").hidden) renderAnalysis();
+      if (labIsVisible()) renderAnalysis();
     });
   }
   const query = ($("#analysis-search")?.value || "").trim().toLowerCase();
-  const all = getSections().filter((c) => {
+  const all = getLabSections().filter((c) => {
     if (state.dailyDept !== "all" && c.code.split(/\s+/)[0].toUpperCase() !== state.dailyDept) return false;
     if (!query) return true;
     const section = c.section;
@@ -5458,22 +5979,2648 @@ function renderAnalysis() {
     averageDropOff: post.length ? Math.round(avg * 100) : null,
     highDropCount: high,
   });
-  requestAnimationFrame(placeEnrollmentContentFilters);
+  placeEnrollmentContentFilters();
 
   const hasPost = post.length > 0;
   const sortRoot = $("#analysis-sort");
   if (sortRoot) {
-    sortRoot.innerHTML = [["drop", "By drop-off"], ["enroll", "By enrollment"]]
-      .map(([k, label]) => `<button class="btn small ${analysisSort === k ? "active" : ""}" data-sort="${k}">${label}</button>`).join("");
+    const preset = labSort.dir === "desc" ? { change: "drop", enrolled: "enroll" }[labSort.key] : "";
+    sortRoot.innerHTML = [["drop", "Drop-off"], ["enroll", "Enrollment"]]
+      .map(([k, label]) => `<button class="btn small ${preset === k ? "active" : ""}" data-sort="${k}" aria-pressed="${preset === k}">${label}</button>`).join("");
   }
 
   const sorted = [...(hasPost ? post : items)];
-  sorted.sort((a, b) => analysisSort === "drop" && hasPost
-    ? b.an.rate - a.an.rate
-    : b.c.enrolledTotal - a.c.enrolledTotal);
-  const visible = sorted.slice(0, 80);
-  $("#analysis-list").innerHTML = visible.map(({ c, an }) => analysisRowHTML(c, an)).join("")
-    || `<div class="notice info">No data available.</div>`;
+  const sortValue = LAB_SORT_VALUES[labSort.key] || LAB_SORT_VALUES.change;
+  const sign = labSort.dir === "asc" ? 1 : -1;
+  sorted.sort((a, b) => {
+    const x = sortValue(a);
+    const y = sortValue(b);
+    const order = typeof x === "string" ? x.localeCompare(y) : x - y;
+    return order * sign || b.c.enrolledTotal - a.c.enrolledTotal;
+  });
+  document.querySelectorAll("[data-lab-sort]").forEach((button) => {
+    const on = button.dataset.labSort === labSort.key;
+    button.classList.toggle("is-sorted", on);
+    button.dataset.dir = on ? labSort.dir : "";
+    button.closest("[role=columnheader]")?.setAttribute("aria-sort", on ? (labSort.dir === "asc" ? "ascending" : "descending") : "none");
+  });
+  labExportItems = sorted;
+  labRows.clear();
+  (labHasAccess() ? sorted : sorted.slice(0, LAB_FREE_ROWS)).forEach((item) => labRows.set(labRowKey(item.c), item));
+  const access = labHasAccess();
+  const visible = sorted.slice(0, access ? 80 : LAB_FREE_ROWS);
+  const teaser = access ? [] : sorted.slice(LAB_FREE_ROWS, LAB_FREE_ROWS + 5);
+  if (!access && labSelection && !visible.some(({ c }) => labRowKey(c) === labSelection)) labSelection = "";
+  $("#analysis-list").innerHTML = (visible.map(({ c, an }) => analysisRowHTML(c, an)).join("")
+    || `<div class="notice info">No data available.</div>`)
+    + (teaser.length ? `<div class="dc-teaser" aria-hidden="true" inert>${teaser.map(({ c, an }) => analysisRowHTML(c, an)).join("")}</div>${labLockHTML("rows")}` : "");
+  const count = $("#lab-row-count");
+  if (count) count.textContent = sorted.length > visible.length ? `${visible.length} of ${sorted.length.toLocaleString("en-US")} rows` : `${sorted.length} rows`;
+  applyLabAccess();
+  renderLabDetail();
+  const labTab = $("#community-enrollment-root .dc-console")?.dataset.dcTab;
+  if (labTab === "fill") renderLabFill();
+  if (labTab === "heat") renderLabHeat();
+  if (labTab === "slots") renderLabSlots();
+  if (labTab === "factors") renderLabFactors();
+  if (labTab === "instructors") renderLabInstructors();
+  if (labTab === "trends") renderLabTrends();
+  if (labTab === "bottle") renderLabBottlenecks();
+  if (labTab === "campus") renderLabCampus();
+}
+
+/* ============================================================
+ * Lab · Campus: a white massing model of the campus (data/campus-lab.json, built by
+ * build-campus-lab.mjs) with this term's classes standing on it: students, seats and fill per
+ * building, and how many students are in class there at a chosen weekday and time.
+ * ============================================================ */
+let campusLab = null;
+let campusLabPromise = null;
+let campusStatsCache = null;
+let labCampusArea = "ms";
+let labCampusMetric = "peak";
+let labCampusView = 0;
+let labCampusSelection = "";
+let labCampusTime = { day: 2, slot: 4 };
+let labCampusTimer = null;
+/** Map zoom: screen = base x k + (x, y), in SVG pixels. */
+let labCampusZoom = { k: 1, x: 0, y: 0 };
+let labCampusDrag = null;
+const CAMPUS_SLOT0 = 8 * 60;
+const CAMPUS_SLOT = 30;
+const CAMPUS_SLOTS = 28;
+const CAMPUS_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const CAMPUS_METRICS = {
+  peak: { label: "Peak hour", short: "at peak hour" },
+  students: { label: "Students", short: "students" },
+  seats: { label: "Seats", short: "seats" },
+  fill: { label: "Seats filled", short: "filled" },
+  now: { label: "In class at…", short: "in class" },
+};
+
+function loadCampusLab() {
+  if (campusLab) return Promise.resolve(campusLab);
+  campusLabPromise ||= fetch("data/campus-lab.json")
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      if (!data) return null;
+      const areas = {};
+      for (const [key, area] of Object.entries(data.areas)) {
+        areas[key] = {
+          key,
+          label: area.label,
+          box: area.box,
+          buildings: area.buildings.map(([id, name, height, flat]) => {
+            const ring = [];
+            for (let i = 0; i < flat.length; i += 2) ring.push([flat[i], flat[i + 1]]);
+            return { id, name, height, ring };
+          }),
+          roads: (area.roads || []).map(([name, kind, flat]) => {
+            const line = [];
+            for (let i = 0; i < flat.length; i += 2) line.push([flat[i], flat[i + 1]]);
+            return { name, kind, line };
+          }),
+        };
+      }
+      const placeOf = new Map();
+      for (const [key, place] of Object.entries(data.places)) place.ids.forEach((id) => placeOf.set(id, key));
+      campusLab = { areas, places: data.places, rules: data.rules.map(([source, key]) => [new RegExp(source, "i"), key]), placeOf };
+      return campusLab;
+    })
+    .catch(() => null);
+  return campusLabPromise;
+}
+
+function campusPlaceFor(location) {
+  const first = String(location || "").split(",")[0];
+  if (!first.trim()) return null;
+  return campusLab.rules.find(([re]) => re.test(first))?.[1] || null;
+}
+
+const campusSlotLabel = (slot) => {
+  const minutes = CAMPUS_SLOT0 + slot * CAMPUS_SLOT;
+  const h = Math.floor(minutes / 60);
+  return `${((h + 11) % 12) + 1}:${String(minutes % 60).padStart(2, "0")}${h < 12 ? "am" : "pm"}`;
+};
+
+/** Per teaching building, this term and department: sections, students, seats, and students in class per weekday half hour. */
+function campusStats() {
+  const dept = state.dailyDept;
+  if (campusStatsCache && campusStatsCache.src === state.courses && campusStatsCache.dept === dept) return campusStatsCache;
+  const places = new Map();
+  const total = new Float64Array(5 * CAMPUS_SLOTS);
+  let unmapped = 0;
+  let sections = 0;
+  for (const row of state.courses || []) {
+    const code = String(row.code || "").trim();
+    if (!code || (dept !== "all" && code.split(/\s+/)[0].toUpperCase() !== dept)) continue;
+    sections += 1;
+    const key = campusPlaceFor(row.location);
+    if (!key) {
+      unmapped += 1;
+      continue;
+    }
+    const meta = campusLab.places[key];
+    let p = places.get(key);
+    if (!p) {
+      p = { key, label: meta.label, area: meta.area, sections: 0, students: 0, seats: 0, filledStudents: 0, full: 0, capped: 0, depts: new Map(), rows: [], grid: new Float64Array(5 * CAMPUS_SLOTS) };
+      places.set(key, p);
+    }
+    const enrolled = Number(row.enrolled) || 0;
+    const capacity = Number(row.capacity) || 0;
+    p.sections += 1;
+    p.students += enrolled;
+    if (capacity > 0) {
+      p.seats += capacity;
+      p.filledStudents += Math.min(enrolled, capacity);
+    }
+    if (capacity >= 5) {
+      p.capped += 1;
+      if (enrolled >= capacity) p.full += 1;
+    }
+    const d = code.split(/\s+/)[0].toUpperCase();
+    p.depts.set(d, (p.depts.get(d) || 0) + enrolled);
+    p.rows.push(row);
+    if (row.start != null && row.end != null && enrolled) {
+      const first = Math.max(0, Math.floor((row.start - CAMPUS_SLOT0) / CAMPUS_SLOT));
+      const last = Math.min(CAMPUS_SLOTS - 1, Math.ceil((row.end - CAMPUS_SLOT0) / CAMPUS_SLOT) - 1);
+      for (const day of row.days || []) {
+        if (day < 1 || day > 5) continue;
+        for (let s = first; s <= last; s += 1) {
+          p.grid[(day - 1) * CAMPUS_SLOTS + s] += enrolled;
+          total[(day - 1) * CAMPUS_SLOTS + s] += enrolled;
+        }
+      }
+    }
+  }
+  places.forEach((p) => {
+    p.fill = p.seats ? p.filledStudents / p.seats : null;
+    // Peak: the half hour of the week with the most students in class here at once.
+    let at = 0;
+    p.grid.forEach((v, i) => { if (v > p.grid[at]) at = i; });
+    p.peak = p.grid[at];
+    p.peakDay = Math.floor(at / CAMPUS_SLOTS) + 1;
+    p.peakSlot = at % CAMPUS_SLOTS;
+  });
+  campusStatsCache = { src: state.courses, dept, places, total, unmapped, sections };
+  return campusStatsCache;
+}
+
+function campusValue(p, metric = labCampusMetric) {
+  if (!p) return 0;
+  if (metric === "now") return p.grid[(labCampusTime.day - 1) * CAMPUS_SLOTS + labCampusTime.slot];
+  if (metric === "fill") return p.fill ?? 0;
+  if (metric === "peak") return p.peak || 0;
+  return p[metric] || 0;
+}
+
+function campusFormat(value, metric = labCampusMetric) {
+  if (metric === "fill") return `${Math.round(value * 100)}%`;
+  return labNumber(Math.round(value));
+}
+
+/** White to deep indigo. */
+function campusColor(t, lift = 0) {
+  const k = Math.max(0, Math.min(1, t)) * (1 - lift);
+  // Flat blue: pale sky, through mid blue, to a clean royal blue.
+  const stops = [[239, 246, 255], [147, 197, 253], [37, 99, 235]];
+  const f = k * 2;
+  const [p, q] = f < 1 ? [stops[0], stops[1]] : [stops[1], stops[2]];
+  const r = f < 1 ? f : f - 1;
+  return `rgb(${p.map((c, i) => Math.round(c + (q[i] - c) * r)).join(", ")})`;
+}
+
+function campusScale(list, metric) {
+  if (metric === "fill") return (v) => (v - 0.4) / 0.6;
+  if (metric === "now" || metric === "peak") {
+    const peak = Math.max(1, ...list.map((p) => Math.max(...p.grid)));
+    return (v) => Math.sqrt(v / peak);
+  }
+  const max = Math.max(1, ...list.map((p) => campusValue(p, metric)));
+  return (v) => Math.sqrt(v / max);
+}
+
+/** Styles for the flattened city image. */
+const CAMPUS_IMAGE_CSS = `.cp-ground{fill:#e6e7ea}.cp-road{fill:none;stroke:#f6f6f7;stroke-linecap:round;stroke-linejoin:round}.cp-road.k1{stroke:#f1f1f3}
+.cp-road-name{fill:#8a8f98;font:italic 500 9.5px Inter,"Segoe UI",system-ui,sans-serif;text-anchor:middle;letter-spacing:.02em;paint-order:stroke;stroke:#f6f6f7;stroke-width:2px}
+.cp-win{fill:url(#cp-win-p);stroke:none}.cp-wall{stroke:rgba(51,65,85,.22);stroke-width:.35;stroke-linejoin:round}.cp-roof{stroke:rgba(51,65,85,.25);stroke-width:.35;stroke-linejoin:round}
+.cp-shadow{fill:#1e293b;opacity:.13}`;
+
+/** Heat ramp for the massing: white, lavender, indigo, deep indigo. shade < 1 darkens (walls). */
+function campusHeat(t, shade = 1) {
+  const stops = [[0, [255, 255, 255]], [0.22, [224, 236, 255]], [0.5, [147, 197, 253]], [0.78, [59, 130, 246]], [1, [29, 78, 216]]];
+  const k = Math.max(0, Math.min(1, t));
+  let i = 1;
+  while (i < stops.length - 1 && stops[i][0] < k) i += 1;
+  const [ka, ca] = stops[i - 1];
+  const [kb, cb] = stops[i];
+  const f = (k - ka) / (kb - ka || 1);
+  return `rgb(${ca.map((c, j) => Math.round((c + (cb[j] - c) * f) * shade)).join(", ")})`;
+}
+
+function campusMapSVG(stats, w) {
+  const area = campusLab.areas[labCampusArea];
+  // Fit the view to the core of campus: teaching buildings between the 10th and 90th percentile
+  // of position on each axis; outliers may run past the edge (the city carries on around them).
+  const teaching = area.buildings.filter((b) => campusLab.placeOf.has(b.id));
+  const centre = (b) => b.ring.reduce((sum, q) => [sum[0] + q[0] / b.ring.length, sum[1] + q[1] / b.ring.length], [0, 0]);
+  const cu = teaching.map((b) => centre(b)[0]).sort((a, b) => a - b);
+  const cv = teaching.map((b) => centre(b)[1]).sort((a, b) => a - b);
+  const q = (list, f) => list[Math.max(0, Math.min(list.length - 1, Math.round(f * (list.length - 1))))];
+  // With callout columns at the sides, fit every teaching building so none sits under a card.
+  const core = teaching.length > 8 && w < 640 ? teaching.filter((b) => {
+    const [cx, cy] = centre(b);
+    return cx >= q(cu, 0.1) && cx <= q(cu, 0.9) && cy >= q(cv, 0.1) && cy <= q(cv, 0.9);
+  }) : teaching;
+  const shown = core.length ? core : teaching;
+  const us = shown.flatMap((b) => b.ring.map((q2) => q2[0]));
+  const vs = shown.flatMap((b) => b.ring.map((q2) => q2[1]));
+  const TILT = 0.6;
+  const ZK = 0.9;
+  const metric = labCampusMetric;
+  const places = [...stats.places.values()].filter((p) => p.area === labCampusArea);
+  const scale = campusScale(places, metric);
+  const heatOf = (p) => (p && campusValue(p) > 0 ? Math.max(0.06, Math.min(1, scale(campusValue(p)))) : 0);
+  const M = 26;
+  const [u0, v0, u1, v1] = [Math.min(...us) - M, Math.min(...vs) - M, Math.max(...us) + M, Math.max(...vs) + M];
+  const pad = 18;
+  const maxH = Math.max(400, Math.min(760, (window.innerHeight || 800) * 0.74));
+  // Callout columns: cards exactly this wide, and the model kept clear of them.
+  const CARD_W = 146;
+  const gutter = w >= 640 ? CARD_W + 16 : 0;
+  const headroom = 70;
+  // Try a few viewing angles (a quarter turn apart per "Turn") and keep the one that draws the model largest.
+  const fitAt = (deg) => {
+    const angle = (deg * Math.PI) / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const rot = ([u, v]) => [u * cos - v * sin, u * sin + v * cos];
+    const plateR = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(rot);
+    const minX = Math.min(...plateR.map((p) => p[0]));
+    const maxX = Math.max(...plateR.map((p) => p[0]));
+    const minY = Math.min(...plateR.map((p) => p[1]));
+    const maxY = Math.max(...plateR.map((p) => p[1]));
+    let riseK = 0;
+    for (const bl of shown) for (const q of bl.ring) riseK = Math.max(riseK, bl.height * ZK - (maxY - rot(q)[1]) * TILT);
+    const sc = Math.min((w - pad * 2 - gutter * 2) / (maxX - minX), (maxH - pad * 2 - headroom) / (riseK + (maxY - minY) * TILT));
+    return { rot, plateR, minX, maxX, minY, maxY, riseK, s: sc };
+  };
+  const fit = [-80, -66, -52, -38, -24, -10].map((deg) => fitAt(deg + labCampusView * 90)).sort((x, y) => y.s - x.s)[0];
+  const { rot, plateR, minX, maxX, minY, maxY, riseK, s } = fit;
+  const left = (w - (maxX - minX) * s) / 2;
+  const modelH = headroom + Math.max(0, riseK * s) + (maxY - minY) * TILT * s + pad * 2;
+  const h = Math.round(Math.max(modelH, gutter ? maxH : 0));
+  const top = (h - modelH) / 2 + pad + headroom + Math.max(0, riseK * s);
+  const Z = labCampusZoom;
+  const screen = ([x, y], z = 0) => [(left + (x - minX) * s) * Z.k + Z.x, (top + (maxY - y) * TILT * s - z * ZK * s) * Z.k + Z.y];
+  const sk = s * Z.k;
+  const pts = (list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const ringArea = (ring) => ring.reduce((sum, q, j) => sum + q[0] * ring[(j + 1) % ring.length][1] - ring[(j + 1) % ring.length][0] * q[1], 0);
+
+  // Ground: the city floor, street ribbons, and one name per street along its longest visible run.
+  let ground = `<rect class="cp-ground" x="0" y="0" width="${w}" height="${h}"/>`;
+  const ROAD_W = { 3: 20, 2: 12, 1: 7 };
+  const roadLabels = new Map();
+  for (const road of area.roads) {
+    const line = road.line.map((q) => screen(rot(q)));
+    ground += `<polyline class="cp-road k${road.kind}" points="${pts(line)}" style="stroke-width:${(ROAD_W[road.kind] * sk).toFixed(1)}"/>`;
+    for (let i = 1; i < line.length; i += 1) {
+      const [ax, ay] = line[i - 1];
+      const [bx, by] = line[i];
+      const len = Math.hypot(bx - ax, by - ay);
+      const mx = (ax + bx) / 2;
+      const my = (ay + by) / 2;
+      if (mx < 40 || mx > w - 40 || my < 70 || my > h - 20) continue;
+      const best = roadLabels.get(road.name);
+      if (!best || len > best.len) roadLabels.set(road.name, { len, mx, my, deg: (Math.atan2(by - ay, bx - ax) * 180) / Math.PI });
+    }
+  }
+  let roadText = "";
+  for (const [name, l] of roadLabels) {
+    if (l.len < name.length * 5.5) continue;
+    const deg = l.deg > 90 ? l.deg - 180 : l.deg < -90 ? l.deg + 180 : l.deg;
+    roadText += `<text class="cp-road-name" transform="translate(${l.mx.toFixed(1)} ${l.my.toFixed(1)}) rotate(${deg.toFixed(1)})" dy="3">${esc(name)}</text>`;
+  }
+  ground += roadText;
+
+  // Every building in the area: the teaching ones carry data, the rest are the city around them.
+  const near = 75;
+  const anchors = teaching.map(centre);
+  const context = area.buildings.filter((bl) => campusLab.placeOf.has(bl.id) || (() => {
+    const [x, y] = centre(bl);
+    return anchors.some(([ax, ay]) => Math.abs(ax - x) < near && Math.abs(ay - y) < near);
+  })());
+  const items = context.map((b) => {
+    const ring = b.ring.map(rot);
+    const base = ring.map((q2) => screen(q2));
+    const lift = b.height * ZK * sk;
+    if (base.every(([x]) => x < -4) || base.every(([x]) => x > w + 4) || base.every(([, y]) => y - lift > h + 4) || base.every(([, y]) => y < -40)) return null;
+    const c = ring.reduce((sum, p) => [sum[0] + p[0] / ring.length, sum[1] + p[1] / ring.length], [0, 0]);
+    return { b, ring, c, key: campusLab.placeOf.get(b.id) || "", size: Math.abs(ringArea(ring)) };
+  }).filter(Boolean);
+  const mainOf = new Map();
+  for (const item of items) {
+    if (!item.key) continue;
+    const prev = mainOf.get(item.key);
+    if (!prev || item.size > prev.size) mainOf.set(item.key, item);
+  }
+
+  // Heat glow on the ground under each building.
+  let halos = "";
+  for (const [key, item] of mainOf) {
+    const t = heatOf(stats.places.get(key));
+    if (!t) continue;
+    const r = (22 + 70 * t) * sk;
+    const [cx, cy] = screen(item.c);
+    halos += `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${r.toFixed(1)}" ry="${(r * TILT).toFixed(1)}" fill="url(#cp-halo)" opacity="${(0.25 + 0.75 * t).toFixed(2)}"/>`;
+  }
+
+  // Window grid about one storey high, never so small it turns to noise.
+  const winH = Math.max(4.2, 3.6 * ZK * sk);
+  const winW = winH * 0.82;
+
+  // Soft cast shadows toward the north-east, one blurred layer.
+  const SUN = rot([0.5, 0.7]);
+  let shadows = "";
+  for (const { b, ring } of items) {
+    const off = (q) => [q[0] + SUN[0] * b.height, q[1] + SUN[1] * b.height];
+    shadows += `<polygon points="${pts(ring.map(off).map((q) => screen(q)))}"/>`;
+    for (let j = 0; j < ring.length; j += 1) {
+      const a = ring[j];
+      const c = ring[(j + 1) % ring.length];
+      shadows += `<polygon points="${pts([screen(a), screen(c), screen(off(c)), screen(off(a))])}"/>`;
+    }
+  }
+
+  // Buildings far to near, tinted by their value.
+  items.sort((a, b) => b.c[1] - a.c[1]);
+  const ranked = places.filter((p) => campusValue(p) > 0).sort((a, b) => campusValue(b) - campusValue(a));
+  const labelled = new Set(ranked.slice(0, 3).map((p) => p.key));
+  if (labCampusSelection) labelled.add(labCampusSelection);
+  const labels = [];
+  let body = "";
+  let hits = "";
+  for (const item of items) {
+    const { b, ring, key } = item;
+    const p = stats.places.get(key);
+    const t = heatOf(p);
+    const dir = ringArea(ring) > 0 ? 1 : -1;
+    const z = b.height;
+    // Context greys: a steady light grey, a few buildings darker, as in a printed city model.
+    const tone = 222 - ((Math.abs(b.id) * 2654435761) % 97 < 14 ? 52 : (Math.abs(b.id) * 40503) % 22);
+    const grey = (k) => { const v = Math.max(0, Math.min(250, Math.round(tone * k))); return `rgb(${v}, ${v}, ${Math.min(252, v + 3)})`; };
+    let walls = "";
+    const hitQuads = [];
+    for (let j = 0; j < ring.length; j += 1) {
+      const a = ring[j];
+      const c = ring[(j + 1) % ring.length];
+      const nx = (c[1] - a[1]) * dir;
+      const ny = -(c[0] - a[0]) * dir;
+      if (ny >= 0) continue;
+      const quad = pts([screen(a), screen(c), screen(c, z), screen(a, z)]);
+      if (key) hitQuads.push(quad);
+      const fillWall = key ? campusHeat(Math.max(t, 0.08) * 0.92, nx < 0 ? 0.95 : 0.84) : grey(nx < 0 ? 1 : 0.86);
+      walls += `<polygon class="cp-wall" points="${quad}" style="fill:${fillWall}"/><polygon class="cp-win" points="${quad}"/>`;
+    }
+    if (!key) {
+      body += `<g class="cp-bldg">${walls}<polygon class="cp-roof" points="${pts(ring.map((q) => screen(q, z)))}" style="fill:${grey(1.05)}"/></g>`;
+      continue;
+    }
+    const roofPts = pts(ring.map((q) => screen(q, z)));
+    body += `<g>${walls}<polygon class="cp-roof" points="${roofPts}" style="fill:${campusHeat(Math.max(t, 0.08))}"/></g>`;
+    hits += `<g class="cp-hit${key === labCampusSelection ? " is-selected" : ""}" data-campus="${esc(key)}">${hitQuads.map((qd) => `<polygon points="${qd}"/>`).join("")}<polygon points="${roofPts}"/></g>`;
+    if (mainOf.get(key) === item && p && campusValue(p) > 0) {
+      const [lx, ly] = screen(item.c, z);
+      if (lx < 4 || lx > w - 4 || ly < 4 || ly > h - 4) continue;
+      labels.push({ key, x: lx, y: ly, t, named: labelled.has(key), name: p.label, value: campusFormat(campusValue(p)), when: metric === "peak" ? `${CAMPUS_DAYS[p.peakDay - 1]} ${campusSlotLabel(p.peakSlot)}` : "" });
+    }
+  }
+
+  // Callouts in two side columns, each card level with its building where it can be, tied to the
+  // roof by an elbow leader; the model stays clear in the middle.
+  const ch = 30;
+  const gap = 4;
+  const minTop = 60;
+  const perSide = w < 640 ? 2 : Math.max(3, Math.floor((h - minTop - 8) / (ch + gap)));
+  const all = labels.map((l) => ({ ...l, line2: l.when ? `${l.value} · ${l.when}` : l.value }));
+  const midX = all.length ? [...all].sort((a, b) => a.x - b.x)[Math.floor(all.length / 2)].x : w / 2;
+  const sides = { left: [], right: [] };
+  for (const l of all) sides[l.x < midX ? "left" : "right"].push(l);
+  let chips = "";
+  for (const [side, list] of Object.entries(sides)) {
+    const keep = [...list].sort((a, b) => (a.key === labCampusSelection ? -1 : b.key === labCampusSelection ? 1 : b.t - a.t)).slice(0, perSide).sort((a, b) => a.y - b.y);
+    if (!keep.length) continue;
+    const cw = gutter ? CARD_W : Math.min(176, Math.max(...keep.map((l) => Math.max(l.name.length * 5.7, l.line2.length * 6.1))) + 20);
+    const maxChars = Math.floor((cw - 20) / 5.6);
+    keep.forEach((l) => { l.short = l.name.length > maxChars ? `${l.name.slice(0, maxChars - 1).trimEnd()}…` : l.name; });
+    // Stack downward from each card's ideal height, then pull back up if the column runs off the bottom.
+    let y = minTop;
+    for (const l of keep) {
+      l.cy = Math.max(y, l.y - ch / 2);
+      y = l.cy + ch + gap;
+    }
+    let limit = h - 8 - ch;
+    for (let i = keep.length - 1; i >= 0; i -= 1) {
+      keep[i].cy = Math.min(keep[i].cy, limit);
+      limit = keep[i].cy - ch - gap;
+    }
+    for (const l of keep) {
+      const x0 = side === "left" ? 8 : w - cw - 8;
+      const edge = side === "left" ? x0 + cw : x0;
+      const my = l.cy + ch / 2;
+      const elbow = side === "left" ? Math.min(l.x - 8, edge + 18) : Math.max(l.x + 8, edge - 18);
+      chips += `<g class="cp-chip${l.key === labCampusSelection ? " is-selected" : ""}" data-campus="${esc(l.key)}">
+        <polyline points="${edge.toFixed(1)},${my.toFixed(1)} ${elbow.toFixed(1)},${my.toFixed(1)} ${l.x.toFixed(1)},${l.y.toFixed(1)}"/><circle cx="${l.x.toFixed(1)}" cy="${l.y.toFixed(1)}" r="2.2"/>
+        <rect x="${x0.toFixed(1)}" y="${l.cy.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch}" rx="7"/>
+        <rect class="bar" x="${(x0 + 6).toFixed(1)}" y="${(l.cy + 6).toFixed(1)}" width="3" height="${ch - 12}" rx="1.5" style="fill:${campusHeat(Math.max(0.35, l.t))}"/>
+        <text x="${(x0 + 14).toFixed(1)}" y="${(l.cy + 12.5).toFixed(1)}"><tspan class="n">${esc(l.short)}</tspan><title>${esc(l.name)}</title><tspan class="v" x="${(x0 + 14).toFixed(1)}" dy="12">${esc(l.line2)}</tspan></text>
+      </g>`;
+    }
+  }
+
+  const total = metric === "peak"
+    ? (() => { const g = new Float64Array(5 * CAMPUS_SLOTS); places.forEach((p) => p.grid.forEach((v, i) => { g[i] += v; })); return Math.max(0, ...g); })()
+    : places.reduce((sum, p) => sum + campusValue(p), 0);
+  const big = metric === "fill"
+    ? campusFormat(places.reduce((a, p) => a + p.filledStudents, 0) / Math.max(1, places.reduce((a, p) => a + p.seats, 0)))
+    : labNumber(Math.round(total));
+  const unit = metric === "peak" ? "in class at the busiest half hour"
+    : metric === "now" ? `in class · ${CAMPUS_DAYS[labCampusTime.day - 1]} ${campusSlotLabel(labCampusTime.slot)}`
+    : CAMPUS_METRICS[metric].short;
+  const headline = `<g class="cp-headline"><text x="${pad + 4}" y="${pad + 12}"><tspan class="k">${esc(area.label)}</tspan><tspan class="v" x="${pad + 4}" dy="24">${big}</tspan><tspan class="u" dx="8">${esc(unit)}</tspan></text></g>`;
+  const defs = `<defs>
+    <pattern id="cp-win-p" width="${winW.toFixed(2)}" height="${winH.toFixed(2)}" patternUnits="userSpaceOnUse"><rect x="${(winW * 0.22).toFixed(2)}" y="${(winH * 0.2).toFixed(2)}" width="${(winW * 0.5).toFixed(2)}" height="${(winH * 0.55).toFixed(2)}" fill="#1e293b" fill-opacity=".2"/></pattern>
+    <radialGradient id="cp-halo"><stop offset="0" stop-color="#3b82f6" stop-opacity=".42"/><stop offset=".5" stop-color="#60a5fa" stop-opacity=".14"/><stop offset="1" stop-color="#93c5fd" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cp-ao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f172a" stop-opacity="0"/><stop offset=".7" stop-color="#0f172a" stop-opacity=".03"/><stop offset="1" stop-color="#0f172a" stop-opacity=".13"/></linearGradient>
+    <filter id="cp-blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${Math.max(1.5, 2.6 * Z.k).toFixed(1)}"/></filter>
+    <filter id="cp-soft" x="-10%" y="-10%" width="120%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
+  </defs>`;
+  const image = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><style>${CAMPUS_IMAGE_CSS}</style>${defs}${ground}${halos}<g class="cp-shadow" filter="url(#cp-blur)">${shadows}</g>${body}</svg>`;
+  const overlay = `<svg class="cp-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Massing model of ${esc(area.label)}, buildings shaded by ${esc(CAMPUS_METRICS[metric].short)}"><g class="cp-world">${hits}${chips}</g>${headline}</svg>`;
+  return `<div class="cp-canvas"><img class="cp-img" alt="" width="${w}" height="${h}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(image)}">${overlay}</div>`;
+}
+
+function campusWeekSVG(grid, w, clickable) {
+  const left = 30;
+  const topPad = 16;
+  const cw = (w - left) / CAMPUS_SLOTS;
+  const ch = 14;
+  const max = Math.max(1, ...grid);
+  let out = "";
+  for (let d = 0; d < 5; d += 1) {
+    out += `<text class="cp-wk-day" x="0" y="${topPad + d * (ch + 2) + 10.5}">${CAMPUS_DAYS[d]}</text>`;
+    for (let s = 0; s < CAMPUS_SLOTS; s += 1) {
+      const v = grid[d * CAMPUS_SLOTS + s];
+      const on = labCampusMetric === "now" && labCampusTime.day === d + 1 && labCampusTime.slot === s;
+      out += `<rect class="cp-wk${on ? " on" : ""}" x="${(left + s * cw + 0.5).toFixed(1)}" y="${topPad + d * (ch + 2)}" width="${Math.max(1, cw - 1).toFixed(1)}" height="${ch}" rx="1" style="fill:${v ? campusColor(0.08 + 0.92 * Math.sqrt(v / max)) : "#f6f7f9"}"${clickable ? ` data-campus-time="${d + 1}|${s}"` : ""}><title>${CAMPUS_DAYS[d]} ${campusSlotLabel(s)}: ${labNumber(Math.round(v))} in class</title></rect>`;
+    }
+  }
+  for (let s = 0; s <= CAMPUS_SLOTS; s += 4) out += `<text class="cp-wk-hour" x="${(left + s * cw).toFixed(1)}" y="10">${campusSlotLabel(s).replace(":00", "")}</text>`;
+  return `<svg class="cp-week" viewBox="0 0 ${w} ${topPad + 5 * (ch + 2)}" width="100%" role="img" aria-label="Students in class by weekday and time">${out}</svg>`;
+}
+
+function campusPeaks(grid, count = 3) {
+  return [...grid].map((v, i) => ({ v, day: Math.floor(i / CAMPUS_SLOTS) + 1, slot: i % CAMPUS_SLOTS }))
+    .sort((a, b) => b.v - a.v)
+    .filter((x, i, list) => x.v > 0 && !list.slice(0, i).some((y) => y.day === x.day && Math.abs(y.slot - x.slot) < 3))
+    .slice(0, count);
+}
+
+function campusRowHTML(p, max) {
+  const t = campusScale([], "fill")(p.fill ?? 0);
+  return `<div class="cp-row${p.key === labCampusSelection ? " is-selected" : ""}" role="row" tabindex="0" data-key="${esc(p.key)}" aria-selected="${p.key === labCampusSelection}">
+    <div class="ar-main"><div class="ar-title">${esc(p.label)}</div><div class="ar-code">${esc([...p.depts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([d]) => d).join(" · "))}</div></div>
+    <div class="instr-num"><b>${labNumber(Math.round(p.peak || 0))}</b><small>${p.peak ? `${CAMPUS_DAYS[p.peakDay - 1]} ${campusSlotLabel(p.peakSlot)}` : ""}</small></div>
+    <div class="instr-num"><b>${labNumber(p.students)}</b><small>${labNumber(p.seats)} seats</small></div>
+    <div class="bn-score"><i><b style="width:${Math.min(100, Math.round((p.fill ?? 0) * 100))}%;background:${campusColor(0.3 + 0.7 * Math.max(0, t))}"></b></i><em>${p.fill == null ? "—" : `${Math.round(p.fill * 100)}%`}</em></div>
+  </div>`;
+}
+
+const CAMPUS_WEEKDAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** Every section placed in a building, in week order, with when, where and who. */
+function campusCourseRows(p) {
+  return p.rows.map((row) => {
+    const days = String(row.days ?? "").split(/[^0-9]+/).map(Number).filter((d) => d >= 1 && d <= 7);
+    const start = row.start === "" || row.start == null ? null : Number(row.start);
+    const time = start == null ? "" : `${row.startLabel || ""}–${row.endLabel || ""}`;
+    const room = String(row.location || "").split(",")[0].trim();
+    const sec = String(row.classId || "").split("-").pop();
+    const sub = [room, row.instructor].filter(Boolean).join(" · ");
+    return {
+      code: String(row.code || ""),
+      title: String(row.title || ""),
+      sec: sec ? ` §${sec}` : "",
+      when: days.length ? `${days.map((d) => CAMPUS_WEEKDAYS[d]).join(" ")}${time ? `
+${time}` : ""}` : "TBA",
+      sub,
+      enrolled: Number(row.enrolled) || 0,
+      capacity: Number(row.capacity) || 0,
+      sort: (days[0] ?? 9) * 2000 + (start ?? 1999),
+      q: `${row.code} ${row.title} ${sub}`.toLowerCase(),
+    };
+  }).sort((x, y) => x.sort - y.sort || x.code.localeCompare(y.code));
+}
+
+function campusDeptBarsHTML(p) {
+  const list = [...p.depts].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const max = Math.max(1, ...list.map(([, v]) => v));
+  return `<div class="slot-bars">${list.map(([dept, v]) => `<div class="slot-bar"><span>${esc(dept)}</span><i><b style="width:${(v / max) * 100}%;background:${campusColor(0.75)}"></b></i><em>${labNumber(v)}</em></div>`).join("")}</div>`;
+}
+
+function campusDetailHTML(stats, w) {
+  const access = labHasAccess();
+  const p = labCampusSelection ? stats.places.get(labCampusSelection) : null;
+  if (p) {
+    const courses = campusCourseRows(p);
+    const peaks = campusPeaks(p.grid, 3);
+    return `
+      <div class="dc-detail-bar">
+        <button class="dc-detail-back" type="button" data-campus-overview>
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>Overview
+        </button>
+      </div>
+      <div class="dc-detail-head">
+        <span class="dc-detail-kicker">${esc(campusLab.areas[p.area]?.label || "")} · ${esc(termLabel(state.term))}</span>
+        <h3>${esc(p.label)}</h3>
+      </div>
+      <div class="cp-stats">
+        <div><b>${labNumber(Math.round(p.peak || 0))}</b><small>at peak${p.peak ? `, ${CAMPUS_DAYS[p.peakDay - 1]} ${campusSlotLabel(p.peakSlot)}` : ""}</small></div>
+        <div><b>${labNumber(p.students)}</b><small>students · ${labNumber(p.sections)} sections</small></div>
+        <div><b>${p.fill == null ? "—" : `${Math.round(p.fill * 100)}%`}</b><small>seats filled</small></div>
+        <div><b>${p.capped ? `${p.full}/${p.capped}` : "—"}</b><small>sections full</small></div>
+      </div>
+      <section class="dc-detail-block">
+        <div class="dc-block-head"><b>Students in class, by time</b></div>
+        ${campusWeekSVG(p.grid, w, access)}
+        ${peaks.length ? `<p class="dc-detail-note">Busiest: ${peaks.map((x) => `${CAMPUS_DAYS[x.day - 1]} ${campusSlotLabel(x.slot)} (${labNumber(Math.round(x.v))})`).join(", ")}.</p>` : ""}
+      </section>
+      <section class="dc-detail-block">
+        <div class="dc-block-head"><b>Departments here</b><span>students</span></div>
+        ${campusDeptBarsHTML(p)}
+      </section>
+      <section class="dc-detail-block">
+        <div class="dc-block-head"><b>All classes here</b><span>${labNumber(courses.length)} · by meeting time</span></div>
+        ${courses.length > 8 ? `<input class="cp-course-filter" type="search" placeholder="Filter by code, title, instructor or room" aria-label="Filter classes in this building">` : ""}
+        <div class="cp-courses">${courses.map((x) => `<button type="button" class="cp-course" data-campus-course="${esc(x.code)}" data-q="${esc(x.q)}">
+          <span class="cp-course-when">${esc(x.when)}</span>
+          <span class="cp-course-main"><b>${esc(x.code)}<small>${esc(x.sec)}</small></b><span>${esc(x.title)}</span><small>${esc(x.sub)}</small></span>
+          <span class="cp-course-num"><b>${labNumber(x.enrolled)}</b><small>${x.capacity ? `of ${labNumber(x.capacity)}` : "no cap"}</small></span>
+        </button>`).join("")}</div>
+        <p class="cp-course-empty" hidden>No class matches.</p>
+      </section>`;
+  }
+  const area = campusLab.areas[labCampusArea];
+  const here = [...stats.places.values()].filter((x) => x.area === labCampusArea);
+  const grid = new Float64Array(5 * CAMPUS_SLOTS);
+  here.forEach((x) => x.grid.forEach((v, i) => { grid[i] += v; }));
+  const students = here.reduce((sum, x) => sum + x.students, 0);
+  const seats = here.reduce((sum, x) => sum + x.seats, 0);
+  const filled = here.reduce((sum, x) => sum + x.filledStudents, 0);
+  const peaks = campusPeaks(grid, 3);
+  const peak = peaks[0];
+  const atPeak = peak ? here.map((x) => [x, x.grid[(peak.day - 1) * CAMPUS_SLOTS + peak.slot]]).sort((a, b) => b[1] - a[1])[0] : null;
+  return `
+    <div class="dc-detail-bar"><b>${esc(area.label)}</b></div>
+    <div class="cp-stats">
+      <div><b>${labNumber(here.length)}</b><small>buildings</small></div>
+      <div><b>${labNumber(here.reduce((sum, x) => sum + x.sections, 0))}</b><small>sections</small></div>
+      <div><b>${labNumber(students)}</b><small>students</small></div>
+      <div><b>${seats ? `${Math.round((filled / seats) * 100)}%` : "—"}</b><small>seats filled</small></div>
+    </div>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Students in class, by time</b>${access ? `<span>click a cell for the map</span>` : ""}</div>
+      ${campusWeekSVG(grid, w, access)}
+      ${peak ? `<p class="dc-detail-note">Rush hour is ${CAMPUS_DAYS[peak.day - 1]} at ${campusSlotLabel(peak.slot)}, with ${labNumber(Math.round(peak.v))} students in class here${atPeak && atPeak[1] ? `, ${labNumber(Math.round(atPeak[1]))} of them in ${esc(atPeak[0].label)}` : ""}.${peaks.length > 1 ? ` Next: ${peaks.slice(1).map((x) => `${CAMPUS_DAYS[x.day - 1]} ${campusSlotLabel(x.slot)}`).join(", ")}.` : ""}</p>` : ""}
+    </section>
+    <section class="dc-detail-block">
+      <p class="dc-detail-note">Each class is placed by the first room listed for it; ${labNumber(stats.unmapped)} of ${labNumber(stats.sections)} sections have no room yet, are online or meet outside these two campuses. Students = enrollment right now; a class counts for every half hour it meets. Peak hour = the half hour of the week with the most students in class in that building at once, worked out from every section's days and times. Only buildings with classes are drawn. Footprints and heights from OpenStreetMap and NYC building data; the International Affairs Building is drawn as an approximate block.</p>
+    </section>`;
+}
+
+function renderLabCampus() {
+  const root = $("#community-enrollment-root .dc-campus");
+  if (!root) return;
+  const mapBox = root.querySelector(".cp-map");
+  const list = root.querySelector(".cp-list");
+  const panel = root.querySelector(".cp-detail");
+  if (!campusLab) {
+    mapBox.innerHTML = `<div class="dc-detail-empty">Loading campus model…</div>`;
+    loadCampusLab().then((data) => {
+      if (data) renderLabCampus();
+      else mapBox.innerHTML = `<div class="dc-detail-empty">The campus model is not available.</div>`;
+    });
+    return;
+  }
+  const access = labHasAccess();
+  if (!access && labCampusMetric === "now") labCampusMetric = "students";
+  const stats = campusStats();
+  root.querySelectorAll("[data-campus-area]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.campusArea === labCampusArea)));
+  root.querySelectorAll("[data-campus-metric]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.campusMetric === labCampusMetric)));
+  root.classList.toggle("is-now", labCampusMetric === "now");
+  root.classList.toggle("is-locked", !access);
+  const timeBar = root.querySelector(".cp-time");
+  timeBar.querySelectorAll("[data-campus-day]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.campusDay) === labCampusTime.day)));
+  const range = timeBar.querySelector("input[type=range]");
+  range.value = String(labCampusTime.slot);
+  const here = [...stats.places.values()].filter((p) => p.area === labCampusArea);
+  const nowTotal = here.reduce((sum, p) => sum + campusValue(p, "now"), 0);
+  timeBar.querySelector("[data-campus-clock]").innerHTML = `<b>${CAMPUS_DAYS[labCampusTime.day - 1]} ${campusSlotLabel(labCampusTime.slot)}</b> · ${labNumber(Math.round(nowTotal))} students in class`;
+  timeBar.querySelector("[data-campus-play]").setAttribute("aria-pressed", String(Boolean(labCampusTimer)));
+  const w = Math.max(300, Math.round(mapBox.clientWidth || 760));
+  mapBox.classList.toggle("is-locked", !access);
+  if (!access) {
+    // Supporters only: a blurred glimpse of the city, without labels, hover, zoom or selection.
+    labCampusZoom = { k: 1, x: 0, y: 0 };
+    mapBox.innerHTML = `<div class="cp-map-glimpse" aria-hidden="true" inert>${campusMapSVG(stats, w)}</div>${labLockHTML("campusMap")}`;
+    mapBox.querySelector(".cp-svg")?.remove();
+  } else mapBox.innerHTML = campusMapSVG(stats, w) + `<div class="cp-tip" hidden></div>
+    <div class="cp-zoom" role="group" aria-label="Zoom">
+      <button type="button" data-campus-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>
+      <button type="button" data-campus-zoom="out" title="Zoom out" aria-label="Zoom out"${labCampusZoom.k <= 1 ? " disabled" : ""}>−</button>
+      ${labCampusZoom.k > 1 ? `<button type="button" data-campus-zoom="reset" title="Show the whole campus">Reset</button>` : ""}
+    </div>`;
+  mapBox.classList.toggle("is-zoomed", labCampusZoom.k > 1);
+  const sample = [0, 0.5, 1];
+  const legendValue = (t) => {
+    if (labCampusMetric === "fill") return `${Math.round((0.4 + t * 0.6) * 100)}%`;
+    const max = labCampusMetric === "now" || labCampusMetric === "peak" ? Math.max(1, ...here.map((p) => Math.max(...p.grid))) : Math.max(1, ...here.map((p) => campusValue(p)));
+    return labNumber(Math.round(max * t * t));
+  };
+  root.querySelector(".cp-legend").innerHTML = `<span>${legendValue(0)}</span><i style="background:linear-gradient(90deg, ${[0.06, 0.3, 0.55, 0.8, 1].map((t) => campusHeat(t)).join(", ")})"></i><span>${legendValue(1)}</span><em>Building colour: ${esc(CAMPUS_METRICS[labCampusMetric].short)} · double-click or pinch to zoom</em>`;
+  // Ranked buildings on this campus.
+  const ranked = here.sort((a, b) => campusValue(b) - campusValue(a) || b.students - a.students);
+  root.querySelector("[data-cp-count]")?.setAttribute("title", "");
+  const visible = access ? ranked : ranked.slice(0, LAB_FREE_ROWS);
+  const teaser = access ? [] : ranked.slice(LAB_FREE_ROWS, LAB_FREE_ROWS + 4);
+  if (labCampusSelection && !visible.some((p) => p.key === labCampusSelection)) labCampusSelection = "";
+  list.innerHTML = (visible.map((p) => campusRowHTML(p)).join("") || `<div class="notice info">No classes with a room on this campus.</div>`)
+    + (teaser.length ? `<div class="dc-teaser" aria-hidden="true" inert>${teaser.map((p) => campusRowHTML(p)).join("")}</div>${labLockHTML("campus")}` : "");
+  const count = root.querySelector("[data-cp-count]");
+  if (count) count.textContent = String(ranked.length);
+  panel.innerHTML = `<div class="dc-detail-inner">${campusDetailHTML(stats, labChartWidth(panel))}</div>`;
+}
+
+function selectLabCampus(key) {
+  if (!campusLab) return;
+  if (!labHasAccess() && !$("#community-enrollment-root .cp-list")?.querySelector(`.cp-row[data-key="${CSS.escape(key)}"]`)) return;
+  labCampusSelection = labCampusSelection === key ? "" : key;
+  renderLabCampus();
+  const panel = $("#community-enrollment-root .cp-detail");
+  if (labCampusSelection && panel && window.matchMedia("(max-width: 980px)").matches) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function zoomLabCampus(factor, cx, cy) {
+  const svg = $("#community-enrollment-root .cp-svg");
+  if (!svg) return;
+  const [, , w, h] = svg.getAttribute("viewBox").split(" ").map(Number);
+  const z = labCampusZoom;
+  const k = Math.max(1, Math.min(6, z.k * factor));
+  const px = cx ?? w / 2;
+  const py = cy ?? h / 2;
+  labCampusZoom = k === 1 ? { k: 1, x: 0, y: 0 } : { k, x: px - ((px - z.x) * k) / z.k, y: py - ((py - z.y) * k) / z.k };
+  clampLabCampusPan(w, h);
+  renderLabCampus();
+}
+
+function clampLabCampusPan(w, h) {
+  const z = labCampusZoom;
+  z.x = Math.min(0, Math.max(w - w * z.k, z.x));
+  z.y = Math.min(0, Math.max(h - h * z.k, z.y));
+}
+
+function stopLabCampusPlay() {
+  if (labCampusTimer) clearInterval(labCampusTimer);
+  labCampusTimer = null;
+}
+
+function bindLabCampus(root) {
+  root.addEventListener("click", (event) => {
+    const area = event.target.closest("[data-campus-area]");
+    if (area) {
+      labCampusArea = area.dataset.campusArea;
+      labCampusSelection = "";
+      labCampusZoom = { k: 1, x: 0, y: 0 };
+      return renderLabCampus();
+    }
+    const metric = event.target.closest("[data-campus-metric]");
+    if (metric) {
+      if (metric.dataset.campusMetric === "now" && !labHasAccess()) return;
+      labCampusMetric = metric.dataset.campusMetric;
+      if (labCampusMetric !== "now") stopLabCampusPlay();
+      return renderLabCampus();
+    }
+    const zoom = event.target.closest("[data-campus-zoom]");
+    if (zoom) {
+      if (zoom.dataset.campusZoom === "reset") {
+        labCampusZoom = { k: 1, x: 0, y: 0 };
+        return renderLabCampus();
+      }
+      return zoomLabCampus(zoom.dataset.campusZoom === "in" ? 1.6 : 1 / 1.6);
+    }
+    if (labCampusDrag?.moved) return;
+    if (event.target.closest("[data-campus-rotate]")) {
+      labCampusView = (labCampusView + 1) % 4;
+      labCampusZoom = { k: 1, x: 0, y: 0 };
+      return renderLabCampus();
+    }
+    const day = event.target.closest("[data-campus-day]");
+    if (day) {
+      labCampusTime.day = Number(day.dataset.campusDay);
+      return renderLabCampus();
+    }
+    if (event.target.closest("[data-campus-play]")) {
+      if (labCampusTimer) stopLabCampusPlay();
+      else {
+        labCampusTimer = setInterval(() => {
+          const content = $("#community-enrollment-root .dc-console");
+          if (content?.dataset.dcTab !== "campus" || labCampusMetric !== "now") return stopLabCampusPlay();
+          labCampusTime.slot += 1;
+          if (labCampusTime.slot >= CAMPUS_SLOTS) {
+            labCampusTime.slot = 0;
+            labCampusTime.day = (labCampusTime.day % 5) + 1;
+          }
+          renderLabCampus();
+        }, 650);
+      }
+      return renderLabCampus();
+    }
+    const cell = event.target.closest("[data-campus-time]");
+    if (cell && labHasAccess()) {
+      const [d, s] = cell.dataset.campusTime.split("|").map(Number);
+      labCampusTime = { day: d, slot: s };
+      labCampusMetric = "now";
+      return renderLabCampus();
+    }
+    const course = event.target.closest("[data-campus-course]");
+    if (course) return openCourse(course.dataset.campusCourse);
+    if (event.target.closest("[data-campus-overview]")) return selectLabCampus(labCampusSelection);
+    const row = event.target.closest(".cp-row");
+    if (row && !row.closest(".dc-teaser")) return selectLabCampus(row.dataset.key);
+    const building = event.target.closest("[data-campus]");
+    if (building) return selectLabCampus(building.dataset.campus);
+  });
+  root.addEventListener("input", (event) => {
+    if (event.target.matches(".cp-course-filter")) {
+      const q = event.target.value.trim().toLowerCase();
+      const block = event.target.closest(".dc-detail-block");
+      let shown = 0;
+      block.querySelectorAll(".cp-course").forEach((el) => {
+        const hit = !q || el.dataset.q.includes(q);
+        el.hidden = !hit;
+        shown += hit;
+      });
+      block.querySelector(".cp-course-empty").hidden = shown > 0;
+      return;
+    }
+    if (!event.target.matches(".cp-time input[type=range]")) return;
+    labCampusTime.slot = Number(event.target.value);
+    renderLabCampus();
+  });
+  root.addEventListener("keydown", (event) => {
+    const row = event.target.closest(".cp-row");
+    if (!row) return;
+    if (event.key === "Enter") selectLabCampus(row.dataset.key);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = event.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+      if (next?.classList.contains("cp-row")) {
+        next.focus();
+        selectLabCampus(next.dataset.key);
+      }
+    }
+  });
+  const mapBox = root.querySelector(".cp-map");
+  const svgPoint = (event) => {
+    const svg = mapBox.querySelector(".cp-svg");
+    const box = svg.getBoundingClientRect();
+    const w = Number(svg.getAttribute("width")) || box.width;
+    return [((event.clientX - box.left) * w) / box.width, ((event.clientY - box.top) * w) / box.width, w / box.width];
+  };
+  // Pinch (or Ctrl + wheel) zooms at the pointer; plain wheel keeps scrolling the page.
+  mapBox.addEventListener("wheel", (event) => {
+    if (!event.ctrlKey || !mapBox.querySelector(".cp-svg")) return;
+    event.preventDefault();
+    const [x, y] = svgPoint(event);
+    zoomLabCampus(Math.exp(-event.deltaY * 0.01), x, y);
+  }, { passive: false });
+  mapBox.addEventListener("dblclick", (event) => {
+    if (!mapBox.querySelector(".cp-svg") || event.target.closest(".cp-zoom")) return;
+    const [x, y] = svgPoint(event);
+    zoomLabCampus(event.shiftKey ? 1 / 1.8 : 1.8, x, y);
+  });
+  mapBox.addEventListener("pointerdown", (event) => {
+    if (labCampusZoom.k <= 1 || event.button !== 0 || event.target.closest(".cp-zoom")) return;
+    const [, , ratio] = svgPoint(event);
+    labCampusDrag = { x: event.clientX, y: event.clientY, zx: labCampusZoom.x, zy: labCampusZoom.y, ratio, moved: false };
+  });
+  window.addEventListener("pointermove", (event) => {
+    if (!labCampusDrag) return;
+    const dx = (event.clientX - labCampusDrag.x) * labCampusDrag.ratio;
+    const dy = (event.clientY - labCampusDrag.y) * labCampusDrag.ratio;
+    if (!labCampusDrag.moved && Math.hypot(dx, dy) < 4) return;
+    labCampusDrag.moved = true;
+    mapBox.classList.add("is-dragging");
+    labCampusZoom.x = labCampusDrag.zx + dx;
+    labCampusZoom.y = labCampusDrag.zy + dy;
+    const svg = mapBox.querySelector(".cp-svg");
+    const [, , w, h] = svg.getAttribute("viewBox").split(" ").map(Number);
+    clampLabCampusPan(w, h);
+    const canvas = mapBox.querySelector(".cp-canvas");
+    if (canvas) canvas.style.transform = `translate(${((labCampusZoom.x - labCampusDrag.zx) / labCampusDrag.ratio).toFixed(1)}px, ${((labCampusZoom.y - labCampusDrag.zy) / labCampusDrag.ratio).toFixed(1)}px)`;
+  });
+  window.addEventListener("pointerup", () => {
+    if (!labCampusDrag) return;
+    mapBox.classList.remove("is-dragging");
+    if (labCampusDrag.moved) {
+      labCampusDrag.moved = false;
+      renderLabCampus();
+      labCampusDrag.moved = true;
+    }
+    // Let the click that ends a drag see it, then forget it.
+    setTimeout(() => { labCampusDrag = null; }, 0);
+  });
+  mapBox.addEventListener("pointermove", (event) => {
+    if (labCampusDrag?.moved) return;
+    const tip = mapBox.querySelector(".cp-tip");
+    if (!tip || !campusStatsCache) return;
+    const target = event.target.closest("[data-campus]");
+    const p = target ? campusStatsCache.places.get(target.dataset.campus) : null;
+    if ((p?.key || "") !== mapBox.dataset.hover) {
+      mapBox.dataset.hover = p?.key || "";
+      mapBox.querySelectorAll(".cp-hit.is-hover, .cp-chip.is-hover").forEach((g) => g.classList.remove("is-hover"));
+      if (p) mapBox.querySelectorAll(`.cp-hit[data-campus="${CSS.escape(p.key)}"], .cp-chip[data-campus="${CSS.escape(p.key)}"]`).forEach((g) => g.classList.add("is-hover"));
+    }
+    if (!p) {
+      tip.hidden = true;
+      return;
+    }
+    const box = mapBox.getBoundingClientRect();
+    tip.hidden = false;
+    tip.innerHTML = `<b>${esc(p.label)}</b><span>${labNumber(p.sections)} sections · ${labNumber(p.students)} students${p.fill == null ? "" : ` · ${Math.round(p.fill * 100)}% filled`}</span>${labCampusMetric === "now" ? `<span>${labNumber(Math.round(campusValue(p, "now")))} in class ${CAMPUS_DAYS[labCampusTime.day - 1]} ${campusSlotLabel(labCampusTime.slot)}</span>` : ""}`;
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    tip.style.left = `${Math.min(box.width - 220, Math.max(4, x + 14))}px`;
+    tip.style.top = `${Math.max(4, y - 56)}px`;
+  });
+  mapBox.addEventListener("pointerleave", () => {
+    const tip = mapBox.querySelector(".cp-tip");
+    if (tip) tip.hidden = true;
+    mapBox.dataset.hover = "";
+    mapBox.querySelectorAll(".cp-hit.is-hover, .cp-chip.is-hover").forEach((g) => g.classList.remove("is-hover"));
+  });
+}
+
+/* ============================================================
+ * Lab · Bottlenecks: prerequisite courses that many others depend on and that fill early
+ * (data/bottlenecks.json, built by build-bottlenecks.mjs), as a ranked table and a network.
+ * ============================================================ */
+let bottleData = null;
+let bottlePromise = null;
+let labBottleSelection = "";
+const labBottleRows = new Map();
+
+function loadBottlenecks() {
+  if (bottleData) return Promise.resolve(bottleData);
+  bottlePromise ||= fetch("data/bottlenecks.json")
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      if (!data) return null;
+      const nodes = new Map(Object.entries(data.nodes).map(([code, [title, dept, reach, direct, n, f, day, score]]) => [code, { code, title, dept, reach, direct, n, f, day, score }]));
+      const out = new Map();
+      const into = new Map();
+      for (const [from, to] of data.edges) {
+        if (!out.has(from)) out.set(from, []);
+        if (!into.has(to)) into.set(to, []);
+        out.get(from).push(to);
+        into.get(to).push(from);
+      }
+      bottleData = { terms: data.terms, nodes, edges: data.edges, out, into };
+      return bottleData;
+    })
+    .catch(() => null);
+  return bottlePromise;
+}
+
+function bottleDescendants(code) {
+  const seen = new Set();
+  const stack = [code];
+  while (stack.length) {
+    for (const next of bottleData.out.get(stack.pop()) || []) {
+      if (!seen.has(next)) {
+        seen.add(next);
+        stack.push(next);
+      }
+    }
+  }
+  return seen;
+}
+
+function bottleColor(score) {
+  if (score == null) return "#ffffff";
+  const t = Math.max(0, Math.min(1, score / 80));
+  const mix = (a, b) => Math.round(a + (b - a) * t);
+  return `rgb(${mix(254, 153)}, ${mix(226, 27)}, ${mix(226, 27)})`;
+}
+
+/** Courses to draw: the selection's chain, a department, or the top bottlenecks and what they unlock. */
+function bottleGraphNodes(ranked) {
+  const pick = new Set();
+  if (labBottleSelection) {
+    pick.add(labBottleSelection);
+    (bottleData.into.get(labBottleSelection) || []).forEach((code) => pick.add(code));
+    for (const code of bottleDescendants(labBottleSelection)) {
+      if (pick.size >= 90) break;
+      pick.add(code);
+    }
+    return pick;
+  }
+  const seeds = ranked.slice(0, state.dailyDept === "all" ? 18 : 30);
+  seeds.forEach(({ code }) => pick.add(code));
+  for (const { code } of seeds) {
+    for (const next of bottleData.out.get(code) || []) {
+      if (pick.size >= 110) break;
+      pick.add(next);
+    }
+  }
+  return pick;
+}
+
+/** Small deterministic force layout (no animation frames, so it also works in background tabs). */
+function bottleLayout(codes, w, h) {
+  const list = [...codes];
+  const index = new Map(list.map((code, i) => [code, i]));
+  const pos = list.map((code, i) => {
+    const angle = (i / list.length) * Math.PI * 2;
+    const ring = 0.3 + 0.15 * (i % 3);
+    return { x: w / 2 + Math.cos(angle) * w * ring, y: h / 2 + Math.sin(angle) * h * ring, vx: 0, vy: 0 };
+  });
+  const links = bottleData.edges.filter(([a, b]) => index.has(a) && index.has(b)).map(([a, b]) => [index.get(a), index.get(b)]);
+  const k = Math.sqrt((w * h) / Math.max(1, list.length)) * 0.7;
+  for (let step = 0; step < 260; step += 1) {
+    const cool = 1 - step / 260;
+    for (let i = 0; i < pos.length; i += 1) {
+      for (let j = i + 1; j < pos.length; j += 1) {
+        let dx = pos[i].x - pos[j].x;
+        let dy = pos[i].y - pos[j].y;
+        const d2 = Math.max(1, dx * dx + dy * dy);
+        const force = (k * k) / d2;
+        dx *= force;
+        dy *= force;
+        pos[i].vx += dx; pos[i].vy += dy;
+        pos[j].vx -= dx; pos[j].vy -= dy;
+      }
+    }
+    for (const [a, b] of links) {
+      const dx = pos[b].x - pos[a].x;
+      const dy = pos[b].y - pos[a].y;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      const force = (d - k) / d * 0.08;
+      pos[a].vx += dx * force; pos[a].vy += dy * force;
+      pos[b].vx -= dx * force; pos[b].vy -= dy * force;
+    }
+    for (const p of pos) {
+      p.vx += (w / 2 - p.x) * 0.012;
+      p.vy += (h / 2 - p.y) * 0.012;
+      const speed = Math.hypot(p.vx, p.vy);
+      const limit = 18 * cool + 0.5;
+      if (speed > limit) { p.vx *= limit / speed; p.vy *= limit / speed; }
+      p.x += p.vx; p.y += p.vy;
+      p.vx *= 0.5; p.vy *= 0.5;
+    }
+  }
+  // Fit into the box.
+  const xs = pos.map((p) => p.x);
+  const ys = pos.map((p) => p.y);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const pad = 28;
+  const sx = (w - pad * 2) / Math.max(1, maxX - minX);
+  const sy = (h - pad * 2) / Math.max(1, maxY - minY);
+  return { list, links, pos: pos.map((p) => ({ x: pad + (p.x - minX) * sx, y: pad + (p.y - minY) * sy })) };
+}
+
+function bottleGraphSVG(ranked, w, h) {
+  const codes = bottleGraphNodes(ranked);
+  if (codes.size < 2) return `<p class="dc-detail-note">No prerequisite links to draw here.</p>`;
+  const { list, links, pos } = bottleLayout(codes, w, h);
+  const chain = labBottleSelection ? bottleDescendants(labBottleSelection) : null;
+  const labelled = new Set(list.filter((code) => bottleData.nodes.get(code)?.score != null).sort((a, b) => bottleData.nodes.get(b).score - bottleData.nodes.get(a).score).slice(0, 10));
+  if (labBottleSelection) labelled.add(labBottleSelection);
+  const radius = (node) => 3.5 + Math.sqrt(node?.reach || 0) * 1.4;
+  const edgesSVG = links.map(([a, b]) => {
+    const p = pos[a];
+    const q = pos[b];
+    const r = radius(bottleData.nodes.get(list[b])) + 2;
+    const d = Math.max(1, Math.hypot(q.x - p.x, q.y - p.y));
+    const ex = q.x - ((q.x - p.x) / d) * r;
+    const ey = q.y - ((q.y - p.y) / d) * r;
+    const on = chain && (list[a] === labBottleSelection || chain.has(list[a])) && chain.has(list[b]);
+    return `<line class="bn-edge${on ? " on" : ""}" x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" marker-end="url(#bn-arrow${on ? "-on" : ""})"/>`;
+  }).join("");
+  const nodesSVG = list.map((code, i) => {
+    const node = bottleData.nodes.get(code);
+    const dim = chain && code !== labBottleSelection && !chain.has(code) && !(bottleData.into.get(labBottleSelection) || []).includes(code);
+    const p = pos[i];
+    return `<g class="bn-node${code === labBottleSelection ? " is-selected" : ""}${dim ? " dim" : ""}" data-bn="${esc(code)}">
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${radius(node).toFixed(1)}" fill="${bottleColor(node?.score)}"/>
+      ${labelled.has(code) ? `<text x="${p.x.toFixed(1)}" y="${(p.y - radius(node) - 4).toFixed(1)}">${esc(code)}</text>` : ""}
+      <title>${esc(code)} · ${esc(node?.title || "")}${node?.score != null ? ` · score ${node.score}` : ""} · needed by ${node?.reach || 0}</title>
+    </g>`;
+  }).join("");
+  return `<svg class="bn-graph" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Prerequisite network">
+    <defs>
+      <marker id="bn-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8z" fill="#cbd5e1"/></marker>
+      <marker id="bn-arrow-on" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8z" fill="#991b1b"/></marker>
+    </defs>
+    ${edgesSVG}${nodesSVG}
+  </svg>`;
+}
+
+function bottleRowHTML(node) {
+  const width = node.score == null ? 0 : Math.min(100, node.score);
+  return `<div class="bn-row${node.code === labBottleSelection ? " is-selected" : ""}" role="row" tabindex="0" data-key="${esc(node.code)}" aria-selected="${node.code === labBottleSelection}">
+    <div class="ar-main"><div class="ar-code">${esc(node.code)}</div><div class="ar-title" title="${esc(node.title)}">${esc(node.title)}</div></div>
+    <div class="instr-num"><b>${labNumber(node.reach)}</b><small>${node.direct} direct</small></div>
+    <div class="instr-num"><b>${node.n ? `${node.f} of ${node.n}` : "—"}</b><small>${node.day == null ? "" : `usually day ${node.day}`}</small></div>
+    <div class="bn-score"><i><b style="width:${width}%;background:${bottleColor(node.score)}"></b></i><em>${node.score ?? "—"}</em></div>
+  </div>`;
+}
+
+function bottleDetailHTML(node, ranked, w) {
+  const needs = (bottleData.into.get(node.code) || []).map((code) => bottleData.nodes.get(code)).filter(Boolean);
+  const unlocks = (bottleData.out.get(node.code) || []).map((code) => bottleData.nodes.get(code)).filter(Boolean).sort((a, b) => b.reach - a.reach);
+  const link = (n) => `<button type="button" class="slot-item" data-bn-pick="${esc(n.code)}"><span><span><b>${esc(n.code)}</b></span><small>${esc(n.title)}</small></span><span class="slot-item-num">${n.score == null ? "" : `score ${n.score}`}</span></button>`;
+  return `
+    <div class="dc-detail-bar">
+      <button class="dc-detail-back" type="button" data-bn-overview>
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>Overview
+      </button>
+    </div>
+    <div class="dc-detail-head">
+      <span class="dc-detail-kicker">${esc(node.code)} · ${esc(node.dept)}${node.score != null ? ` · score ${node.score}` : ""}</span>
+      <h3>${esc(node.title)}</h3>
+      <p>${labNumber(node.reach)} course${node.reach === 1 ? "" : "s"} list it as a prerequisite, directly or through a chain.${node.n ? ` ${node.f} of ${node.n} past sections filled${node.day == null ? "" : `, usually by day ${node.day} of registration`}.` : ""}</p>
+    </div>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>What it unlocks</b><span>highlighted</span></div>
+      ${bottleGraphSVG(ranked, w, Math.round(w * 0.72))}
+    </section>
+    ${unlocks.length ? `<section class="dc-detail-block"><div class="dc-block-head"><b>Required for</b><span>${unlocks.length}</span></div><div class="slot-list">${unlocks.slice(0, 12).map(link).join("")}</div></section>` : ""}
+    ${needs.length ? `<section class="dc-detail-block"><div class="dc-block-head"><b>Requires</b></div><div class="slot-list">${needs.map(link).join("")}</div></section>` : ""}
+    <button class="dc-detail-open" type="button" data-bn-open>Open course page</button>`;
+}
+
+function renderLabBottlenecks() {
+  const root = $("#community-enrollment-root .dc-bottle");
+  if (!root) return;
+  const list = root.querySelector(".bn-list");
+  const panel = root.querySelector(".bn-detail");
+  if (!bottleData) {
+    list.innerHTML = `<div class="dc-detail-empty">Loading prerequisite network…</div>`;
+    loadBottlenecks().then((data) => {
+      if (data) renderLabBottlenecks();
+      else list.innerHTML = `<div class="dc-detail-empty">Prerequisite data is not available.</div>`;
+    });
+    return;
+  }
+  const query = ($("#analysis-search")?.value || "").trim().toLowerCase();
+  const dept = state.dailyDept;
+  const ranked = [...bottleData.nodes.values()]
+    .filter((node) => node.reach > 0 && node.score != null && (dept === "all" || node.dept === dept))
+    .sort((a, b) => b.score - a.score || b.reach - a.reach);
+  const rows = ranked.filter((node) => !query || `${node.code} ${node.title}`.toLowerCase().includes(query));
+  const access = labHasAccess();
+  const visible = rows.slice(0, access ? 100 : LAB_FREE_ROWS);
+  const teaser = access ? [] : rows.slice(LAB_FREE_ROWS, LAB_FREE_ROWS + 5);
+  labBottleRows.clear();
+  visible.forEach((node) => labBottleRows.set(node.code, node));
+  if (labBottleSelection && !access && !labBottleRows.has(labBottleSelection)) labBottleSelection = "";
+  list.innerHTML = (visible.map(bottleRowHTML).join("") || `<div class="notice info">No prerequisite courses with fill history here.</div>`)
+    + (teaser.length ? `<div class="dc-teaser" aria-hidden="true" inert>${teaser.map(bottleRowHTML).join("")}</div>${labLockHTML("bottle")}` : "");
+  const count = root.querySelector("[data-bn-count]");
+  if (count) count.textContent = rows.length > visible.length ? `${visible.length} of ${rows.length}` : `${rows.length}`;
+  const w = labChartWidth(panel);
+  const selected = labBottleSelection ? bottleData.nodes.get(labBottleSelection) : null;
+  panel.innerHTML = `<div class="dc-detail-inner">${selected ? bottleDetailHTML(selected, ranked, w) : `
+    <div class="dc-detail-bar"><b>${esc(dept === "all" ? "All departments" : dept)}</b></div>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Prerequisite network</b>
+        <div class="flow-legend"><span><i class="bn-key low"></i>Low</span><span><i class="bn-key high"></i>High score</span><span><i class="bn-key none"></i>No fill history</span></div>
+      </div>
+      ${access ? bottleGraphSVG(ranked, w, Math.round(w * 0.78)) : `<div class="instr-scatter-lock">${labLockHTML("bottle")}</div>`}
+      <p class="dc-detail-note">Arrows point from a prerequisite to the course that needs it. Bigger circles unlock more courses; darker ones fill earlier and more often. ${dept === "all" ? "Showing the top bottlenecks and what they unlock; pick a department or a course to see more." : ""}</p>
+    </section>
+    <section class="dc-detail-block">
+      <p class="dc-detail-note">Score = how many courses depend on it (directly or through a chain) × how often and how early it filled in past terms. Built from the prerequisites listed in ${esc(termLabel(bottleData.terms[0]))} to ${esc(termLabel(bottleData.terms.at(-1)))}; many courses list their prerequisites only in the description, so the network is incomplete.</p>
+    </section>`}</div>`;
+}
+
+function selectLabBottle(code) {
+  if (!bottleData?.nodes.has(code)) return;
+  if (!labHasAccess() && !labBottleRows.has(code)) return;
+  labBottleSelection = labBottleSelection === code ? "" : code;
+  renderLabBottlenecks();
+  const panel = $("#community-enrollment-root .bn-detail");
+  if (labBottleSelection && panel && window.matchMedia("(max-width: 980px)").matches) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function bindLabBottlenecks(root) {
+  root.addEventListener("click", (event) => {
+    const row = event.target.closest(".bn-row");
+    if (row && !row.closest(".dc-teaser")) return selectLabBottle(row.dataset.key);
+    const node = event.target.closest("[data-bn]");
+    if (node) return selectLabBottle(node.dataset.bn);
+    const pick = event.target.closest("[data-bn-pick]");
+    if (pick) return selectLabBottle(pick.dataset.bnPick);
+    if (event.target.closest("[data-bn-overview]")) return selectLabBottle(labBottleSelection);
+    if (event.target.closest("[data-bn-open]") && labBottleSelection) openCourse(labBottleSelection);
+  });
+  root.addEventListener("keydown", (event) => {
+    const row = event.target.closest(".bn-row");
+    if (!row) return;
+    if (event.key === "Enter") openCourse(row.dataset.key);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = event.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+      if (next?.classList.contains("bn-row")) {
+        next.focus();
+        selectLabBottle(next.dataset.key);
+      }
+    }
+  });
+}
+
+/* ============================================================
+ * Lab · Trends: sections, courses, new courses and seats per department over the years
+ * (data/trends.json, built by build-trends.mjs), as a grid of small line charts.
+ * ============================================================ */
+let trendsData = null;
+let trendsPromise = null;
+let labTrendMetric = "u";
+let labTrendSort = "growth";
+let labTrendArchive = false;
+const TREND_FREE = 6;
+const TREND_METRICS = { s: "Sections", u: "Courses", n: "New courses", c: "Seats" };
+
+function loadTrends() {
+  if (trendsData) return Promise.resolve(trendsData);
+  trendsPromise ||= fetch("data/trends.json")
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => (trendsData = data))
+    .catch(() => null);
+  return trendsPromise;
+}
+
+const trendShort = (term) => term.replace(/^20(\d\d)-(Spring|Fall)$/, (m, y, s) => `${s[0]}${y}`);
+
+/** Indexes to plot: tracked terms, optionally the archive before them; "new" skips the first tracked term. */
+function trendRange(metric) {
+  const start = trendsData.terms.indexOf(trendsData.firstTracked);
+  const from = metric === "c" ? start : labTrendArchive ? 0 : metric === "n" ? start + 1 : start;
+  return { start, from, to: trendsData.terms.length - 1 };
+}
+
+/** Change between the latest Fall and the earliest tracked Fall (same season, so no Spring/Fall swing). */
+function trendChange(series, metric) {
+  const terms = trendsData.terms;
+  const start = terms.indexOf(trendsData.firstTracked) + (metric === "n" ? 1 : 0);
+  const falls = terms.map((term, i) => (i >= start && term.endsWith("Fall") ? i : -1)).filter((i) => i >= 0);
+  if (falls.length < 2) return null;
+  const a = series[falls[0]];
+  const b = series[falls.at(-1)];
+  if (a == null || b == null) return null;
+  return { from: terms[falls[0]], to: terms[falls.at(-1)], a, b, pct: a ? (b - a) / a : null };
+}
+
+function trendLineSVG(series, metric, w, h, { big = false } = {}) {
+  const { start, from, to } = trendRange(metric);
+  const idx = [];
+  for (let i = from; i <= to; i += 1) if (series[i] != null) idx.push(i);
+  if (idx.length < 2) return `<svg class="trend-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"></svg>`;
+  const values = idx.map((i) => series[i]);
+  const trackedValues = idx.filter((i) => i >= start).map((i) => series[i]);
+  const max = Math.max(1, ...(labTrendArchive ? trackedValues.concat(values.map((v) => Math.min(v, Math.max(...trackedValues) * 1.6))) : values));
+  const pad = big ? { l: 4, r: 4, t: 8, b: 4 } : { l: 2, r: 2, t: 4, b: 4 };
+  const x = (i) => pad.l + ((i - from) / Math.max(1, to - from)) * (w - pad.l - pad.r);
+  const y = (v) => h - pad.b - (Math.min(v, max) / max) * (h - pad.t - pad.b);
+  const seg = (list) => list.map((i, k) => `${k ? "L" : "M"}${x(i).toFixed(1)} ${y(series[i]).toFixed(1)}`).join(" ");
+  const archive = idx.filter((i) => i < start);
+  const tracked = idx.filter((i) => i >= start);
+  const terms = trendsData.terms;
+  const area = tracked.length > 1 ? `${seg(tracked)} L${x(tracked.at(-1)).toFixed(1)} ${h - pad.b} L${x(tracked[0]).toFixed(1)} ${h - pad.b} Z` : "";
+  return `<svg class="trend-svg${big ? " big" : ""}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" aria-hidden="true">
+    ${archive.length ? `<path class="trend-archive" d="${seg(archive.concat(tracked.slice(0, 1)))}"/><line class="trend-split" x1="${x(start).toFixed(1)}" x2="${x(start).toFixed(1)}" y1="${pad.t}" y2="${h - pad.b}"/>` : ""}
+    ${area ? `<path class="trend-area" d="${area}"/>` : ""}
+    <path class="trend-line" d="${seg(tracked)}"/>
+    <circle class="trend-dot" cx="${x(tracked.at(-1)).toFixed(1)}" cy="${y(series[tracked.at(-1)]).toFixed(1)}" r="${big ? 3.5 : 2.5}"/>
+  </svg>${big ? `<span class="trend-axis"><i>${esc(termLabel(terms[idx[0]]))}</i><i>${esc(termLabel(terms[idx.at(-1)]))}</i></span>` : ""}`;
+}
+
+function trendSinceHTML(change) {
+  return change ? `${esc(termLabel(change.from))} → ${esc(termLabel(change.to))}: ${labNumber(change.a)} → ${labNumber(change.b)}` : "";
+}
+
+function trendChangeHTML(change) {
+  if (!change || change.pct == null) return `<span class="trend-chg muted">—</span>`;
+  const pct = Math.round(change.pct * 100);
+  const tone = pct > 5 ? "up" : pct < -5 ? "down" : "flat";
+  return `<span class="trend-chg ${tone}" title="${esc(termLabel(change.from))} ${labNumber(change.a)} → ${esc(termLabel(change.to))} ${labNumber(change.b)}">${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct)}%</span>`;
+}
+
+function trendThemeCardHTML(key) {
+  const theme = trendsData.themes[key];
+  const series = theme.u;
+  const change = trendChange(series, "u");
+  const latest = series.at(-1);
+  const examples = theme.top.slice().reverse().find((list) => list.length) || [];
+  return `<section class="trend-theme">
+    <div class="trend-theme-head"><span>${esc(theme.label)}</span>${trendChangeHTML(change)}</div>
+    <b>${labNumber(latest)} courses</b>
+    <small>in ${esc(termLabel(trendsData.terms.at(-1)))}${change ? ` · ${trendSinceHTML(change)}` : ""}</small>
+    ${trendLineSVG(series, "u", 320, 84, { big: true })}
+    ${examples.length ? `<p>New: ${examples.map((title) => esc(title)).join(" · ")}</p>` : ""}
+  </section>`;
+}
+
+function renderLabTrends() {
+  const root = $("#community-enrollment-root .dc-trends");
+  if (!root) return;
+  const body = root.querySelector(".trend-body");
+  if (!trendsData) {
+    body.innerHTML = `<div class="dc-detail-empty">Loading course history…</div>`;
+    loadTrends().then((data) => {
+      if (data) renderLabTrends();
+      else body.innerHTML = `<div class="dc-detail-empty">Course history is not available.</div>`;
+    });
+    return;
+  }
+  const metric = labTrendMetric;
+  root.querySelectorAll("[data-trend-metric]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.trendMetric === metric)));
+  root.querySelectorAll("[data-trend-sort]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.trendSort === labTrendSort)));
+  const archiveToggle = root.querySelector("[data-trend-archive]");
+  if (archiveToggle) {
+    archiveToggle.checked = labTrendArchive;
+    archiveToggle.disabled = metric === "c";
+  }
+  const access = labHasAccess();
+  const cards = Object.entries(trendsData.depts).map(([dept, d]) => {
+    const series = d[metric];
+    const change = trendChange(series, metric);
+    return { dept, name: trendsData.names[dept] || dept, series, change, latest: series.at(-1), size: Math.max(...d.u) };
+  }).filter((card) => card.size >= 3);
+  const pinned = state.dailyDept !== "all" ? state.dailyDept : "";
+  cards.sort((a, b) => {
+    if (a.dept === pinned) return -1;
+    if (b.dept === pinned) return 1;
+    if (labTrendSort === "growth") {
+      const rank = (card) => (card.change?.pct == null ? -Infinity : card.change.a >= 10 ? card.change.pct : card.change.pct - 1000);
+      return rank(b) - rank(a);
+    }
+    if (labTrendSort === "size") return (b.latest || 0) - (a.latest || 0);
+    return a.dept.localeCompare(b.dept);
+  });
+  const allChange = trendChange(trendsData.all[metric], metric);
+  const terms = trendsData.terms;
+  body.innerHTML = `
+    <div class="trend-themes">
+      <section class="trend-theme">
+        <div class="trend-theme-head"><span>All departments · ${esc(TREND_METRICS[metric])}</span>${trendChangeHTML(allChange)}</div>
+        <b>${labNumber(trendsData.all[metric].at(-1))}</b>
+        <small>in ${esc(termLabel(terms.at(-1)))}${allChange ? ` · ${trendSinceHTML(allChange)}` : ""}</small>
+        ${trendLineSVG(trendsData.all[metric], metric, 320, 84, { big: true })}
+      </section>
+      ${trendThemeCardHTML("ai")}
+      ${trendThemeCardHTML("data")}
+    </div>
+    <div class="trend-grid">
+      ${cards.map((card, i) => `<button type="button" class="trend-card${card.dept === pinned ? " is-pinned" : ""}${!access && i >= TREND_FREE ? " is-locked" : ""}" data-trend-dept="${esc(card.dept)}" title="${esc(card.name)}"${!access && i >= TREND_FREE ? ' tabindex="-1" aria-hidden="true"' : ""}>
+        <span class="trend-card-head"><b>${esc(card.dept)}</b>${trendChangeHTML(card.change)}</span>
+        <small>${esc(card.name)}</small>
+        ${trendLineSVG(card.series, metric, 160, 40)}
+        <span class="trend-card-foot"><em>${card.latest == null ? "—" : labNumber(card.latest)}</em><i>${esc(trendShort(terms.at(-1)))}</i></span>
+      </button>${!access && i === TREND_FREE - 1 ? `<div class="trend-lock">${labLockHTML("trends")}</div>` : ""}`).join("")}
+    </div>
+    <p class="factor-foot">Fastest growing ranks departments that started with at least 10 first; smaller ones follow. Change compares ${esc(termLabel(allChange?.from || trendsData.firstTracked))} with ${esc(termLabel(allChange?.to || terms.at(-1)))} (Fall to Fall, so the Spring/Fall swing does not count). Tracked since ${esc(termLabel(trendsData.firstTracked))}: the same departments every term.${labTrendArchive && metric !== "c" ? " The faint line before it is an older archive whose coverage varies a lot from term to term; read its shape, not its level." : ""} Topic counts match course titles, so they are approximate.</p>`;
+}
+
+function bindLabTrends(root) {
+  root.addEventListener("click", (event) => {
+    const metric = event.target.closest("[data-trend-metric]");
+    const sort = event.target.closest("[data-trend-sort]");
+    if (metric) labTrendMetric = metric.dataset.trendMetric;
+    if (sort) labTrendSort = sort.dataset.trendSort;
+    if (metric || sort) renderLabTrends();
+  });
+  root.addEventListener("change", (event) => {
+    if (!event.target.matches("[data-trend-archive]")) return;
+    labTrendArchive = event.target.checked;
+    renderLabTrends();
+  });
+}
+
+/* ============================================================
+ * Lab · Instructors: compare instructors by how full their courses get, how fast they fill and
+ * how many students drop (data/instructor-lab.json, built by build-instructor-lab.mjs).
+ * ============================================================ */
+let instructorLab = null;
+let instructorLabPromise = null;
+let labInstrSort = { key: "enrolled", dir: "desc" };
+let labInstrSelection = "";
+const labInstrRows = new Map();
+const INSTR_SORT_DEFAULT = { name: "asc", offerings: "desc", enrolled: "desc", fill: "desc", fillDay: "asc", drop: "desc" };
+
+function loadInstructorLab() {
+  if (instructorLab) return Promise.resolve(instructorLab);
+  instructorLabPromise ||= fetch("data/instructor-lab.json")
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      if (!data) return null;
+      instructorLab = {
+        terms: data.terms,
+        rows: data.rows.map(([name, dept, depts, offerings, terms, enrolled, capacity, full, capped, fillDay, drop, dropN, codes, perTerm]) => ({
+          name, dept, depts, offerings, terms, enrolled, capacity, full, capped, fillDay, drop, dropN, codes, perTerm,
+          fill: capacity ? enrolled / capacity : null,
+          hay: `${name} ${depts.join(" ")} ${codes.map(([code]) => code).join(" ")}`.toLowerCase(),
+        })),
+      };
+      return instructorLab;
+    })
+    .catch(() => null);
+  return instructorLabPromise;
+}
+
+const INSTR_SORT_VALUES = {
+  name: (r) => r.name,
+  offerings: (r) => r.offerings,
+  enrolled: (r) => r.enrolled,
+  fill: (r) => r.fill ?? -1,
+  fillDay: (r) => (r.fillDay == null ? Infinity : r.fillDay),
+  drop: (r) => (r.drop == null || r.dropN < 2 ? -Infinity : r.drop),
+};
+
+function instrTermBarsSVG(r, w, h) {
+  const terms = instructorLab.terms;
+  const byIndex = new Map(r.perTerm.map(([i, e, d]) => [i, { e, d }]));
+  const max = Math.max(1, ...r.perTerm.map(([, e]) => e));
+  const bw = w / terms.length;
+  return `<svg class="instr-spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${terms.map((_, i) => {
+    const cell = byIndex.get(i);
+    const bh = cell ? Math.max(2, (cell.e / max) * (h - 2)) : 1;
+    return `<rect x="${(i * bw + 1).toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${bh.toFixed(1)}" rx="1" class="${cell ? "" : "off"}"/>`;
+  }).join("")}</svg>`;
+}
+
+function instrDropText(r) {
+  if (r.drop == null) return `<span class="dc-change muted">—</span>`;
+  const tone = r.dropN < 2 ? "muted" : r.drop >= 0.2 ? "high" : r.drop >= 0.1 ? "mid" : "low";
+  return `<span class="instr-drop ${tone}">${(r.drop * 100).toFixed(1)}%</span><small>${r.dropN} offering${r.dropN === 1 ? "" : "s"}</small>`;
+}
+
+function instrRowHTML(r) {
+  const key = r.name;
+  return `
+    <div class="instr-row${key === labInstrSelection ? " is-selected" : ""}" role="row" tabindex="0" data-key="${esc(key)}" aria-selected="${key === labInstrSelection}">
+      <div class="ar-main">
+        <div class="ar-title" title="${esc(r.name)}">${esc(r.name)}</div>
+        <div class="ar-code">${esc(r.depts.slice(0, 3).join(" · "))}<span> · ${esc(r.codes.slice(0, 2).map(([code]) => code).join(", "))}</span></div>
+      </div>
+      <div class="instr-trend">${instrTermBarsSVG(r, 120, 26)}</div>
+      <div class="instr-num"><b>${labNumber(r.offerings)}</b><small>${r.terms} term${r.terms === 1 ? "" : "s"}</small></div>
+      <div class="instr-num"><b>${r.fill == null ? "—" : `${Math.round(r.fill * 100)}%`}</b><small>${r.capped ? `${r.full} of ${r.capped} full` : ""}</small></div>
+      <div class="instr-num"><b>${r.fillDay == null ? "—" : `Day ${Math.round(r.fillDay)}`}</b><small>${r.fillDay == null ? "" : "median"}</small></div>
+      <div class="instr-num">${instrDropText(r)}</div>
+    </div>`;
+}
+
+/** Overview: every instructor as a dot, seats filled against drop-off. */
+function instrScatterSVG(rows, w, h) {
+  const pts = rows.filter((r) => r.fill != null && r.drop != null && r.dropN >= 2);
+  const pad = { l: 38, r: 10, t: 10, b: 28 };
+  const yMax = Math.max(0.3, Math.min(1, Math.ceil((Math.max(0, ...pts.map((r) => r.drop)) + 0.02) * 10) / 10));
+  const sx = (v) => pad.l + Math.min(1.2, v) / 1.2 * (w - pad.l - pad.r);
+  const sy = (v) => h - pad.b - (Math.min(v, yMax) / yMax) * (h - pad.t - pad.b);
+  const maxE = Math.max(1, ...pts.map((r) => r.enrolled));
+  const grid = [0, yMax / 2, yMax].map((v) => `<g class="fill-ytick"><line x1="${pad.l}" x2="${w - pad.r}" y1="${sy(v).toFixed(1)}" y2="${sy(v).toFixed(1)}"/><text x="${pad.l - 6}" y="${(sy(v) + 3.5).toFixed(1)}">${Math.round(v * 100)}%</text></g>`).join("");
+  const xt = [0, 0.5, 1].map((v) => `<text class="fill-xtick" x="${sx(v).toFixed(1)}" y="${h - 8}">${Math.round(v * 100)}%</text>`).join("");
+  return `<svg class="fill-chart instr-scatter" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Seats filled against drop-off, one dot per instructor">
+    ${grid}<line class="instr-cap" x1="${sx(1).toFixed(1)}" x2="${sx(1).toFixed(1)}" y1="${pad.t}" y2="${h - pad.b}"/>
+    ${pts.map((r) => `<circle data-instr="${esc(r.name)}" cx="${sx(r.fill).toFixed(1)}" cy="${sy(r.drop).toFixed(1)}" r="${(2 + Math.sqrt(r.enrolled / maxE) * 7).toFixed(1)}"${r.name === labInstrSelection ? ' class="on"' : ""}><title>${esc(r.name)} · ${Math.round(r.fill * 100)}% filled · ${(r.drop * 100).toFixed(1)}% drop-off</title></circle>`).join("")}
+    ${xt}
+  </svg>`;
+}
+
+function instrOverviewHTML(rows, access) {
+  const withDrop = rows.filter((r) => r.drop != null && r.dropN >= 2).map((r) => r.drop).sort((a, b) => a - b);
+  const mid = withDrop.length ? withDrop[Math.floor(withDrop.length / 2)] : null;
+  const days = rows.filter((r) => r.fillDay != null).map((r) => r.fillDay).sort((a, b) => a - b);
+  const w = labChartWidth($("#community-enrollment-root .instr-detail"));
+  return `
+    <div class="dc-detail-bar"><b>${esc(state.dailyDept === "all" ? "All departments" : state.dailyDept)}</b></div>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Seats filled vs drop-off</b><span>dot size: enrollments</span></div>
+      ${access ? instrScatterSVG(rows, w, Math.round(w * 0.62)) : `<div class="instr-scatter-lock">${labLockHTML("instructors")}</div>`}
+      <p class="dc-detail-note">One dot per instructor with drop-off data for at least 2 offerings. Right of the line: courses over capacity on average.</p>
+    </section>
+    <section class="dc-detail-block">
+      <dl class="dc-kv">
+        <div><dt>Instructors</dt><dd>${labNumber(rows.length)}</dd></div>
+        <div><dt>Median drop-off</dt><dd>${mid == null ? "—" : `${(mid * 100).toFixed(1)}%`}</dd></div>
+        <div><dt>Median fill day</dt><dd>${days.length ? `Day ${Math.round(days[Math.floor(days.length / 2)])}` : "—"}</dd></div>
+      </dl>
+      <p class="dc-detail-note">${esc(termLabel(instructorLab.terms[0]))} to ${esc(termLabel(instructorLab.terms.at(-1)))}. Drop-off depends on the course as much as the teacher; compare instructors within the same courses.</p>
+    </section>`;
+}
+
+function instrTermChartSVG(r, w, h) {
+  const terms = instructorLab.terms;
+  const byIndex = new Map(r.perTerm.map(([i, e, d]) => [i, { e, d }]));
+  const pad = { l: 34, r: 34, t: 10, b: 24 };
+  const max = Math.max(1, ...r.perTerm.map(([, e]) => e));
+  const dMax = Math.max(0.2, ...r.perTerm.map(([, , d]) => d || 0));
+  const bw = (w - pad.l - pad.r) / terms.length;
+  const y = (v) => h - pad.b - (v / max) * (h - pad.t - pad.b);
+  const yd = (v) => h - pad.b - (v / dMax) * (h - pad.t - pad.b);
+  const bars = terms.map((_, i) => {
+    const cell = byIndex.get(i);
+    if (!cell) return "";
+    return `<rect class="instr-bar" x="${(pad.l + i * bw + 2).toFixed(1)}" y="${y(cell.e).toFixed(1)}" width="${Math.max(2, bw - 4).toFixed(1)}" height="${(h - pad.b - y(cell.e)).toFixed(1)}" rx="2"><title>${esc(termLabel(terms[i]))}: ${labNumber(cell.e)} enrolled${cell.d == null ? "" : `, ${(cell.d * 100).toFixed(1)}% drop-off`}</title></rect>`;
+  }).join("");
+  const line = terms.map((_, i) => byIndex.get(i)?.d).map((d, i) => (d == null ? null : [pad.l + i * bw + bw / 2, yd(d)])).filter(Boolean);
+  const path = line.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  const labels = terms.map((term, i) => (i % 2 === 0 || terms.length < 8 ? `<text class="fill-xtick" x="${(pad.l + i * bw + bw / 2).toFixed(1)}" y="${h - 8}">${esc(term.replace(/^20(\d\d)-(Spring|Fall)$/, (m, yy, s) => `${s[0]}${yy}`))}</text>` : "")).join("");
+  return `<svg class="fill-chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Enrollment and drop-off by term">
+    <g class="fill-ytick"><line x1="${pad.l}" x2="${w - pad.r}" y1="${y(0)}" y2="${y(0)}"/><text x="${pad.l - 6}" y="${(y(max) + 3.5).toFixed(1)}">${labNumber(max)}</text></g>
+    <text class="instr-axis-r" x="${w - pad.r + 6}" y="${(yd(dMax) + 3.5).toFixed(1)}">${Math.round(dMax * 100)}%</text>
+    ${bars}
+    ${path ? `<path class="instr-drop-line" d="${path}"/>${line.map((p) => `<circle class="instr-drop-dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join("")}` : ""}
+    ${labels}
+  </svg>`;
+}
+
+function instrDetailHTML(r) {
+  const w = labChartWidth($("#community-enrollment-root .instr-detail"));
+  return `
+    <div class="dc-detail-bar">
+      <button class="dc-detail-back" type="button" data-instr-overview>
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>Overview
+      </button>
+    </div>
+    <div class="dc-detail-head">
+      <span class="dc-detail-kicker">${esc(r.depts.join(" · "))}</span>
+      <h3>${esc(r.name)}</h3>
+      <p>${labNumber(r.offerings)} course offerings over ${r.terms} term${r.terms === 1 ? "" : "s"}.</p>
+    </div>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>By term</b>
+        <div class="flow-legend"><span><i class="bar"></i>Enrolled</span><span><i class="drop"></i>Drop-off</span></div>
+      </div>
+      ${instrTermChartSVG(r, w, Math.round(w * 0.5))}
+    </section>
+    <section class="dc-detail-block">
+      <dl class="dc-kv dc-kv-wide">
+        <div><dt>Enrollments</dt><dd>${labNumber(r.enrolled)}</dd></div>
+        <div><dt>Seats filled</dt><dd>${r.fill == null ? "—" : `${Math.round(r.fill * 100)}%`}</dd></div>
+        <div><dt>Reached capacity</dt><dd>${r.capped ? `${r.full} of ${r.capped}` : "—"}</dd></div>
+        <div><dt>Median fill day</dt><dd>${r.fillDay == null ? "—" : `Day ${Math.round(r.fillDay)}`}</dd></div>
+        <div><dt>Drop-off</dt><dd>${r.drop == null ? "—" : `${(r.drop * 100).toFixed(1)}%`}</dd></div>
+        <div><dt>Offerings measured</dt><dd>${labNumber(r.dropN)}</dd></div>
+      </dl>
+      <p class="dc-detail-note">Fill day counts days from when registration opened to the first snapshot at capacity. Drop-off is weighted by class size.</p>
+    </section>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Most taught</b></div>
+      <div class="slot-list">${r.codes.map(([code, count]) => `
+        <button type="button" class="slot-item" data-instr-course="${esc(code)}"><span><span><b>${esc(code)}</b></span></span><span class="slot-item-num">${count} term${count === 1 ? "" : "s"}</span></button>`).join("")}</div>
+    </section>
+    <button class="dc-detail-open" type="button" data-instr-profile>Open full profile</button>`;
+}
+
+function renderLabInstructors() {
+  const root = $("#community-enrollment-root .dc-instr");
+  if (!root) return;
+  const list = root.querySelector(".instr-list");
+  const panel = root.querySelector(".instr-detail");
+  if (!instructorLab) {
+    list.innerHTML = `<div class="dc-detail-empty">Loading instructor history…</div>`;
+    loadInstructorLab().then((data) => {
+      if (data) renderLabInstructors();
+      else list.innerHTML = `<div class="dc-detail-empty">Instructor history is not available.</div>`;
+    });
+    return;
+  }
+  const query = ($("#analysis-search")?.value || "").trim().toLowerCase();
+  const dept = state.dailyDept;
+  const inDept = instructorLab.rows.filter((r) => dept === "all" || r.depts.includes(dept));
+  const rows = inDept.filter((r) => !query || r.hay.includes(query));
+  const value = INSTR_SORT_VALUES[labInstrSort.key];
+  const sign = labInstrSort.dir === "asc" ? 1 : -1;
+  rows.sort((a, b) => {
+    const x = value(a);
+    const y = value(b);
+    const order = typeof x === "string" ? x.localeCompare(y) : x === y ? 0 : x > y ? 1 : -1;
+    return order * sign || b.enrolled - a.enrolled;
+  });
+  root.querySelectorAll("[data-instr-sort]").forEach((button) => {
+    const on = button.dataset.instrSort === labInstrSort.key;
+    button.classList.toggle("is-sorted", on);
+    button.dataset.dir = on ? labInstrSort.dir : "";
+    button.closest("[role=columnheader]")?.setAttribute("aria-sort", on ? (labInstrSort.dir === "asc" ? "ascending" : "descending") : "none");
+  });
+  const access = labHasAccess();
+  const visible = rows.slice(0, access ? 100 : LAB_FREE_ROWS);
+  const teaser = access ? [] : rows.slice(LAB_FREE_ROWS, LAB_FREE_ROWS + 5);
+  labInstrRows.clear();
+  visible.forEach((r) => labInstrRows.set(r.name, r));
+  if (labInstrSelection && !labInstrRows.has(labInstrSelection)) labInstrSelection = "";
+  list.innerHTML = (visible.map(instrRowHTML).join("") || `<div class="notice info">No instructors match.</div>`)
+    + (teaser.length ? `<div class="dc-teaser" aria-hidden="true" inert>${teaser.map(instrRowHTML).join("")}</div>${labLockHTML("instructors")}` : "");
+  const count = root.querySelector("[data-instr-count]");
+  if (count) count.textContent = rows.length > visible.length ? `${visible.length} of ${rows.length.toLocaleString("en-US")}` : `${rows.length.toLocaleString("en-US")}`;
+  const selected = labInstrSelection ? labInstrRows.get(labInstrSelection) : null;
+  panel.innerHTML = `<div class="dc-detail-inner">${selected ? instrDetailHTML(selected) : instrOverviewHTML(inDept, access)}</div>`;
+}
+
+function selectLabInstructor(key) {
+  if (!labInstrRows.has(key) && key !== labInstrSelection) return;
+  labInstrSelection = labInstrSelection === key ? "" : key;
+  renderLabInstructors();
+  const panel = $("#community-enrollment-root .instr-detail");
+  if (panel && window.matchMedia("(max-width: 980px)").matches) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function bindLabInstructors(root) {
+  root.addEventListener("click", (event) => {
+    const sort = event.target.closest("[data-instr-sort]");
+    if (sort) {
+      const key = sort.dataset.instrSort;
+      labInstrSort = labInstrSort.key === key ? { key, dir: labInstrSort.dir === "asc" ? "desc" : "asc" } : { key, dir: INSTR_SORT_DEFAULT[key] || "desc" };
+      renderLabInstructors();
+      return;
+    }
+    const row = event.target.closest(".instr-row");
+    if (row && !row.closest(".dc-teaser")) {
+      selectLabInstructor(row.dataset.key);
+      return;
+    }
+    const dot = event.target.closest("circle[data-instr]");
+    if (dot && labInstrRows.has(dot.dataset.instr)) {
+      selectLabInstructor(dot.dataset.instr);
+      return;
+    }
+    if (event.target.closest("[data-instr-overview]")) selectLabInstructor(labInstrSelection);
+    if (event.target.closest("[data-instr-profile]") && labInstrSelection) openInstructor(labInstrSelection);
+    const course = event.target.closest("[data-instr-course]");
+    if (course) openCourse(course.dataset.instrCourse);
+  });
+  root.addEventListener("keydown", (event) => {
+    const row = event.target.closest(".instr-row");
+    if (!row) return;
+    if (event.key === "Enter") openInstructor(row.dataset.key);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = event.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+      if (next?.classList.contains("instr-row")) {
+        next.focus();
+        selectLabInstructor(next.dataset.key);
+      }
+    }
+  });
+}
+
+/* ============================================================
+ * Lab · Drop-off factors: which course traits go with higher drop-off, pooled over past terms
+ * (data/drop-factors.json, built by build-drop-factors.mjs). Associations, not causes.
+ * ============================================================ */
+let dropFactors = null;
+let dropFactorsPromise = null;
+const FACTOR_MIN_GROUP = 20;
+const FACTOR_FREE = 2;
+const FACTOR_INFO = {
+  time: { label: "Start time", order: ["Before 10am", "10am–noon", "Noon–2pm", "2–4pm", "4–6pm", "6pm or later", "No set time"] },
+  days: { label: "Meetings per week", order: ["1 day a week", "2 days a week", "3+ days a week", "No set days"] },
+  level: { label: "Course level", order: ["1000s", "2000s", "3000s", "4000s", "5000+", "Other"] },
+  points: { label: "Credits", order: ["0 points", "1–2.5 points", "3 points", "4 points", "5+ points"] },
+  size: { label: "Class size", order: ["Up to 20 seats", "21–40", "41–80", "81–150", "Over 150"] },
+  type: { label: "Section type", order: ["Lecture", "Seminar", "Language", "Lab", "Discussion", "Recitation", "Other"] },
+  culpa: { label: "CULPA rating", order: ["Below 3", "3–3.9", "4–4.4", "4.5 and up", "No CULPA rating"] },
+};
+
+function loadDropFactors() {
+  if (dropFactors) return Promise.resolve(dropFactors);
+  dropFactorsPromise ||= fetch("data/drop-factors.json")
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => (dropFactors = data))
+    .catch(() => null);
+  return dropFactorsPromise;
+}
+
+/** Share of the variation in drop-off that a grouping accounts for, adjusted for its number of groups. */
+function factorEffect(n, k, ssb, sst) {
+  if (!sst || n <= k) return 0;
+  return Math.max(0, 1 - (1 - ssb / sst) * ((n - 1) / (n - k)));
+}
+
+function factorSummary(key, groups) {
+  // CULPA compares rated offerings only; it is left out when too few can be matched to a rating.
+  const entries = Object.entries(groups).filter(([name]) => key !== "culpa" || name !== "No CULPA rating");
+  const tooFew = key === "culpa" && entries.reduce((sum, [, g]) => sum + g[0], 0) < 200;
+  const n = entries.reduce((sum, [, g]) => sum + g[0], 0);
+  const total = entries.reduce((sum, [, g]) => sum + g[1], 0);
+  const sumSq = entries.reduce((sum, [, g]) => sum + g[2], 0);
+  const mean = n ? total / n : 0;
+  const ssb = entries.reduce((sum, [, g]) => sum + g[0] * (g[1] / g[0] - mean) ** 2, 0);
+  const sst = sumSq - n * mean * mean;
+  const order = FACTOR_INFO[key]?.order || [];
+  const rows = entries.map(([name, [count, sum, sq]]) => {
+    const m = sum / count;
+    const sd = Math.sqrt(Math.max(0, sq / count - m * m));
+    return { name, n: count, mean: m, ci: count > 1 ? (1.96 * sd) / Math.sqrt(count) : 0 };
+  }).sort((a, b) => (order.indexOf(a.name) + 1 || 99) - (order.indexOf(b.name) + 1 || 99));
+  const shown = tooFew ? [] : rows.filter((row) => row.n >= FACTOR_MIN_GROUP);
+  const ranked = [...shown].sort((a, b) => b.mean - a.mean);
+  return { key, label: FACTOR_INFO[key]?.label || key, n, mean, effect: factorEffect(n, entries.length, ssb, sst), rows, shown, high: ranked[0], low: ranked.at(-1) };
+}
+
+function factorCardHTML(f, overall, max) {
+  const x = (v) => `${Math.min(100, (v / max) * 100).toFixed(1)}%`;
+  const hidden = f.rows.length - f.shown.length;
+  const body = f.shown.length < 2
+    ? `<p class="dc-detail-note">Not enough data: only ${labNumber(f.n)} offering${f.n === 1 ? "" : "s"} can be matched to an instructor rating with at least 3 CULPA reviews.</p>`
+    : `<div class="factor-rows">${f.shown.map((row) => `
+        <div class="factor-row">
+          <span title="${esc(row.name)}">${esc(row.name)}</span>
+          <i class="factor-track"><b style="width:${x(row.mean)}"></b><s style="left:${x(Math.max(0, row.mean - row.ci))};width:calc(${x(Math.min(max, row.mean + row.ci))} - ${x(Math.max(0, row.mean - row.ci))})"></s><u style="left:${x(overall)}"></u></i>
+          <em>${(row.mean * 100).toFixed(1)}%</em>
+          <small>${labNumber(row.n)}</small>
+        </div>`).join("")}</div>
+      ${hidden ? `<p class="dc-detail-note">${hidden} group${hidden === 1 ? "" : "s"} with fewer than ${FACTOR_MIN_GROUP} offerings not shown.</p>` : ""}`;
+  return `<section class="factor-card">
+    <div class="factor-card-head"><b>${esc(f.label)}</b><span>${f.shown.length < 2 ? "—" : `${(f.effect * 100).toFixed(1)}% of variation`}</span></div>
+    ${body}
+  </section>`;
+}
+
+function renderLabFactors() {
+  const root = $("#community-enrollment-root .dc-factors");
+  if (!root) return;
+  if (!dropFactors) {
+    root.innerHTML = `<div class="dc-detail-empty">Loading drop-off history…</div>`;
+    loadDropFactors().then((data) => {
+      if (data) renderLabFactors();
+      else root.innerHTML = `<div class="dc-detail-empty">Drop-off history is not available.</div>`;
+    });
+    return;
+  }
+  const dept = state.dailyDept;
+  const scope = dept !== "all" && dropFactors.depts[dept] ? dropFactors.depts[dept] : dropFactors.all;
+  const fallback = dept !== "all" && !dropFactors.depts[dept];
+  const overall = Object.values(scope.terms).reduce((s, t) => s + t[1], 0) / (scope.n || 1);
+  const summaries = Object.entries(scope.factors).map(([key, groups]) => factorSummary(key, groups));
+  const [n, k, ssb, sst] = scope.instructor;
+  const instructor = { key: "instructor", label: "Instructor", effect: factorEffect(n, k, ssb, sst), groups: k };
+  const usable = summaries.filter((f) => f.shown.length >= 2);
+  const ranking = [...usable, instructor].sort((a, b) => b.effect - a.effect);
+  const top = Math.max(...ranking.map((f) => f.effect), 0.01);
+  const max = Math.max(0.05, ...usable.flatMap((f) => f.shown.map((r) => r.mean + r.ci))) * 1.05;
+  const access = labHasAccess();
+  // Traits with too little data get one line under the cards instead of an empty card of their own.
+  const cards = [...usable].sort((a, b) => b.effect - a.effect);
+  const leftOut = summaries.filter((f) => f.shown.length < 2);
+  const termRows = Object.entries(scope.terms).sort(([a], [b]) => dropFactors.terms.indexOf(a) - dropFactors.terms.indexOf(b));
+  const termMax = Math.max(...termRows.map(([, [c, s]]) => s / c), 0.01);
+  const first = dropFactors.terms[0];
+  const last = dropFactors.terms.at(-1);
+
+  root.innerHTML = `
+    <div class="heat-insights factor-insights">
+      <div class="heat-insight"><span>Average drop-off</span><b>${(overall * 100).toFixed(1)}%</b><small>${labNumber(scope.n)} course offerings, ${esc(termLabel(first))} to ${esc(termLabel(last))}${fallback ? ` · ${esc(dept)} has too few, showing all departments` : dept !== "all" ? ` · ${esc(dept)}` : ""}</small></div>
+      ${ranking[0] && ranking[0].effect >= 0.02
+        ? `<div class="heat-insight"><span>Strongest link</span><b>${esc(ranking[0].label)}</b><small>accounts for ${(ranking[0].effect * 100).toFixed(1)}% of the variation in drop-off</small></div>`
+        : `<div class="heat-insight"><span>Strongest link</span><b>No clear link</b><small>No single trait accounts for more than ${((ranking[0]?.effect || 0) * 100).toFixed(1)}% of the variation here.</small></div>`}
+      <div class="heat-insight"><span>Read with care</span><b>Related, not causes</b><small>Factors overlap: large lectures are also 3-point, mid-level courses. Each bar compares averages one trait at a time.</small></div>
+    </div>
+    <div class="factor-layout">
+      <section class="factor-rank">
+        <div class="dc-block-head"><b>Which traits go with drop-off</b><span>Variation explained</span></div>
+        ${ranking.map((f, i) => `<div class="factor-rank-row${!access && i >= 3 ? " is-locked" : ""}">
+          <span>${esc(f.label)}</span>
+          <i><b style="width:${((f.effect / top) * 100).toFixed(1)}%"></b></i>
+          <em>${(f.effect * 100).toFixed(1)}%</em>
+          <small>${f.key === "instructor" ? `${labNumber(f.groups)} instructors` : f.high && f.low ? `${esc(f.high.name)} ${(f.high.mean * 100).toFixed(0)}% · ${esc(f.low.name)} ${(f.low.mean * 100).toFixed(0)}%` : ""}</small>
+        </div>`).join("")}
+        <p class="dc-detail-note">Share of the differences in drop-off between offerings that each trait accounts for on its own, adjusted for how many groups it has. Instructor is high partly because each instructor teaches only a few courses.</p>
+        <div class="dc-block-head factor-terms-head"><b>By term</b></div>
+        <div class="factor-terms${access ? "" : " is-locked"}">${termRows.map(([term, [c, s]]) => `<div title="${esc(termLabel(term))}: ${(s / c * 100).toFixed(1)}% over ${labNumber(c)} offerings"><i style="height:${((s / c / termMax) * 100).toFixed(1)}%"></i><span>${esc(term.replace(/^20(\d\d)-(Spring|Fall)$/, (m, y, season) => `${season[0]}${y}`))}</span></div>`).join("")}</div>
+      </section>
+      <div class="factor-cards">
+        ${cards.map((f, i) => `<div class="${!access && i >= FACTOR_FREE ? "is-locked" : ""}">${factorCardHTML(f, overall, max)}</div>`).join("")}
+        ${access ? "" : `<div class="factor-lock">${labLockHTML("factors")}</div>`}
+        ${leftOut.length ? `<p class="factor-left-out">${leftOut.map((f) => `<b>${esc(f.label)}</b> is left out: ${f.key === "culpa" ? `only ${labNumber(f.n)} offering${f.n === 1 ? "" : "s"} can be matched to an instructor rating with at least 3 CULPA reviews.` : "too few offerings in each group."}`).join(" ")}</p>` : ""}
+      </div>
+    </div>
+    <p class="factor-foot">Drop-off is the fall from peak enrollment in the first two weeks of classes to the last snapshot before the drop deadline, for offerings with at least ${dropFactors.minBase} students. Bars show the average; the grey band is a 95% range for that average; the tick marks the overall average.</p>`;
+}
+
+/* ============================================================
+ * Lab · Time slots: fill rate, share full and drop-off by weekday × start hour.
+ * ============================================================ */
+let labSlotMetric = "fill";
+let labSlotSelection = "";
+const SLOT_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const SLOT_COLS = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat–Sun"]];
+const SLOT_MIN_N = 4;
+const SLOT_FREE_ROWS = 3;
+const SLOT_METRICS = {
+  fill: { label: "Seats filled", tone: [37, 99, 235] },
+  full: { label: "Sections full", tone: [17, 24, 39] },
+  drop: { label: "Drop-off", tone: [220, 38, 38] },
+  count: { label: "Sections", tone: [100, 116, 139] },
+};
+
+function slotHourLabel(hour) {
+  const h = hour % 12 || 12;
+  return `${h}${hour < 12 ? "am" : "pm"}`;
+}
+
+/** Group the term's sections into weekday × start-hour cells. */
+function slotCells() {
+  const cells = new Map();
+  const add = (key, item) => {
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(item);
+  };
+  const all = [];
+  getLabSections().forEach((c) => {
+    if (state.dailyDept !== "all" && c.code.split(/\s+/)[0].toUpperCase() !== state.dailyDept) return;
+    const s = c.section || {};
+    if (s.start == null || !s.days?.length || (c.capacityTotal || 0) < 5) return;
+    const hour = Math.max(8, Math.min(20, Math.floor(s.start / 60)));
+    const an = enrollAnalysis(c);
+    const item = {
+      c,
+      hour,
+      fill: Math.min(1.5, c.enrolledTotal / c.capacityTotal),
+      full: c.enrolledTotal >= c.capacityTotal,
+      drop: an && an.hasPostStart && !an.ended && !an.lowSample ? an.rate : null,
+    };
+    all.push(item);
+    const cols = new Set(s.days.map((d) => (d >= 6 ? 6 : d)));
+    cols.forEach((col) => add(`${col}|${hour}`, item));
+  });
+  return { cells, all };
+}
+
+function slotStats(items) {
+  const enrolled = items.reduce((sum, x) => sum + x.c.enrolledTotal, 0);
+  const capacity = items.reduce((sum, x) => sum + x.c.capacityTotal, 0);
+  const drops = items.filter((x) => x.drop != null);
+  return {
+    n: items.length,
+    fill: capacity ? enrolled / capacity : null,
+    full: items.length ? items.filter((x) => x.full).length / items.length : null,
+    drop: drops.length >= SLOT_MIN_N ? drops.reduce((sum, x) => sum + x.drop, 0) / drops.length : null,
+    dropN: drops.length,
+    count: items.length,
+  };
+}
+
+function slotFormat(metric, value) {
+  if (value == null) return "—";
+  if (metric === "count") return labNumber(value);
+  return `${Math.round(value * 100)}%`;
+}
+
+function slotInsightsHTML(all) {
+  const early = all.filter((x) => x.hour < 10);
+  const rest = all.filter((x) => x.hour >= 10);
+  const e = slotStats(early);
+  const r = slotStats(rest);
+  const line = (metric, label) => (e[metric] == null || r[metric] == null ? "" : `<small>${label}: <b>${slotFormat(metric, e[metric])}</b> before 10am vs <b>${slotFormat(metric, r[metric])}</b> later</small>`);
+  return { e, r, html: `
+    <div class="heat-insight"><span>Classes before 10am</span><b>${labNumber(early.length)} sections</b>${line("fill", "Seats filled")}${line("drop", "Drop-off") || `<small>Drop-off appears once classes have started.</small>`}</div>` };
+}
+
+function slotDetailHTML(cells, all) {
+  const [col, hour] = labSlotSelection.split("|").map(Number);
+  const items = cells.get(labSlotSelection) || [];
+  const s = slotStats(items);
+  const colName = SLOT_COLS.find(([key]) => key === col)?.[1] || "";
+  const top = [...items].sort((a, b) => b.c.enrolledTotal - a.c.enrolledTotal).slice(0, 8);
+  return `
+    <div class="dc-detail-bar">
+      <button class="dc-detail-back" type="button" data-slot-overview>
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>Overview
+      </button>
+    </div>
+    <div class="dc-detail-head">
+      <span class="dc-detail-kicker">${esc(termLabel(state.term))}${state.dailyDept !== "all" ? ` · ${esc(state.dailyDept)}` : ""}</span>
+      <h3>${esc(colName)} · ${esc(slotHourLabel(hour))}–${esc(slotHourLabel(hour + 1))}</h3>
+      <p>${labNumber(s.n)} section${s.n === 1 ? "" : "s"} start in this hour.</p>
+    </div>
+    <section class="dc-detail-block">
+      <dl class="dc-kv dc-kv-wide">
+        <div><dt>Seats filled</dt><dd>${slotFormat("fill", s.fill)}</dd></div>
+        <div><dt>Sections full</dt><dd>${slotFormat("full", s.full)}</dd></div>
+        <div><dt>Drop-off</dt><dd>${slotFormat("drop", s.drop)}</dd></div>
+      </dl>
+      <p class="dc-detail-note">Compared with ${slotFormat("fill", slotStats(all).fill)} seats filled across all time slots.</p>
+    </section>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Largest sections</b></div>
+      <div class="slot-list">${top.map(({ c, full }) => `
+        <button type="button" class="slot-item" data-slot-open="${esc(c.code)}" data-slot-section="${esc(c.section?.classId || "")}">
+          <span><span><b>${esc(c.code)}</b> <em>§${esc(sectionLabel(c.section))}</em></span><small>${esc(c.title)}</small></span>
+          <span class="slot-item-num${full ? " full" : ""}">${labNumber(c.enrolledTotal)} / ${labNumber(c.capacityTotal)}</span>
+        </button>`).join("") || `<p class="dc-detail-note">No sections.</p>`}</div>
+    </section>`;
+}
+
+function slotOverviewHTML(all, early) {
+  const s = slotStats(all);
+  return `
+    <div class="dc-detail-bar"><b>${esc(state.dailyDept === "all" ? "All departments" : state.dailyDept)}</b></div>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>By start hour</b><span>${esc(SLOT_METRICS[labSlotMetric].label)}</span></div>
+      ${slotHourBarsHTML(all)}
+    </section>
+    <section class="dc-detail-block">
+      <dl class="dc-kv">
+        <div><dt>Sections</dt><dd>${labNumber(s.n)}</dd></div>
+        <div><dt>Seats filled</dt><dd>${slotFormat("fill", s.fill)}</dd></div>
+        <div><dt>Drop-off</dt><dd>${slotFormat("drop", s.drop)}</dd></div>
+      </dl>
+      <p class="dc-detail-note">Each section counts once per meeting day, by the hour it starts. Cells with fewer than ${SLOT_MIN_N} sections are left blank. These are associations, not causes: early slots also differ in level and department.</p>
+    </section>`;
+}
+
+/** One bar per start hour for the chosen measure, all weekdays together. */
+function slotHourBarsHTML(all) {
+  const metric = labSlotMetric;
+  const rows = SLOT_HOURS.map((hour) => ({ hour, s: slotStats(all.filter((x) => x.hour === hour)) }));
+  const values = rows.map(({ s }) => s[metric]).filter((v) => v != null);
+  const max = Math.max(...values, metric === "count" ? 1 : 0.01);
+  const access = labHasAccess();
+  return `<div class="slot-bars">${rows.map(({ hour, s }, index) => {
+    const v = s[metric];
+    return `<div class="slot-bar${v == null || s.n < SLOT_MIN_N ? " empty" : ""}${!access && index >= SLOT_FREE_ROWS ? " is-locked" : ""}"><span>${esc(slotHourLabel(hour))}</span><i><b style="width:${v == null ? 0 : Math.round((v / max) * 100)}%" data-metric="${metric}"></b></i><em>${s.n < SLOT_MIN_N ? "—" : slotFormat(metric, v)}</em></div>`;
+  }).join("")}</div>`;
+}
+
+function renderLabSlots() {
+  const root = $("#community-enrollment-root .dc-slots");
+  if (!root) return;
+  const { cells, all } = slotCells();
+  const metric = labSlotMetric;
+  root.querySelectorAll("[data-slot-metric]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.slotMetric === metric)));
+  const stats = new Map([...cells].map(([key, items]) => [key, slotStats(items)]));
+  // Colour range from the 5th to the 95th percentile, so one thin outlier cell does not wash out the rest.
+  const values = [...stats.values()].filter((s) => s.n >= SLOT_MIN_N).map((s) => s[metric]).filter((v) => v != null).sort((a, b) => a - b);
+  const pick = (q) => (values.length ? values[Math.min(values.length - 1, Math.max(0, Math.round(q * (values.length - 1))))] : 0);
+  const lo = metric === "count" ? 0 : pick(0.05);
+  const hi = Math.max(pick(0.95), lo + 0.01);
+  const [r, g, b] = SLOT_METRICS[metric].tone;
+  const color = (v) => {
+    const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo || 1)));
+    const mix = (x) => Math.round(246 + (x - 246) * (0.08 + 0.92 * t));
+    return { bg: `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`, ink: t > 0.55 ? "#fff" : "#111827" };
+  };
+  const access = labHasAccess();
+  const insight = slotInsightsHTML(all);
+  root.querySelector(".slot-insights").innerHTML = insight.html + slotRankHTML(stats, metric);
+  const grid = root.querySelector(".slot-grid");
+  grid.innerHTML = `<span class="slot-corner"></span>${SLOT_COLS.map(([, name]) => `<span class="slot-col">${esc(name)}</span>`).join("")}`
+    + SLOT_HOURS.map((hour, row) => {
+      const locked = !access && row >= SLOT_FREE_ROWS;
+      return `<span class="slot-row${locked ? " is-locked" : ""}">${esc(slotHourLabel(hour))}</span>` + SLOT_COLS.map(([col]) => {
+        const key = `${col}|${hour}`;
+        const s = stats.get(key);
+        if (!s || s.n < SLOT_MIN_N || s[metric] == null) return `<span class="slot-cell empty${locked ? " is-locked" : ""}" title="${s ? `${s.n} section${s.n === 1 ? "" : "s"}` : "No sections"}"></span>`;
+        const { bg, ink } = color(s[metric]);
+        return `<button type="button" class="slot-cell${key === labSlotSelection ? " is-selected" : ""}${locked ? " is-locked" : ""}" data-slot="${key}" style="background:${bg};color:${ink}" ${locked ? "tabindex=\"-1\" aria-hidden=\"true\"" : ""}>
+          <b>${slotFormat(metric, s[metric])}</b><small>${labNumber(s.n)}</small></button>`;
+      }).join("");
+    }).join("");
+  root.querySelector(".slot-legend").innerHTML = `<span>${slotFormat(metric, lo)}</span><i style="background:linear-gradient(90deg, ${color(lo).bg}, ${color(hi).bg})"></i><span>${slotFormat(metric, hi)}</span><em>Small number: sections</em>`;
+  root.querySelector(".slot-lock").innerHTML = access ? "" : labLockHTML("slots");
+  root.classList.toggle("is-locked", !access);
+  if (labSlotSelection && (!cells.has(labSlotSelection) || (!access && SLOT_HOURS.indexOf(Number(labSlotSelection.split("|")[1])) >= SLOT_FREE_ROWS))) labSlotSelection = "";
+  root.querySelector(".dc-detail").innerHTML = `<div class="dc-detail-inner">${labSlotSelection ? slotDetailHTML(cells, all) : slotOverviewHTML(all)}</div>`;
+}
+
+function slotRankHTML(stats, metric) {
+  // Highest / lowest only among slots with enough sections to mean something.
+  const ranked = [...stats].filter(([, s]) => s.n >= 15 && s[metric] != null).sort((a, b) => b[1][metric] - a[1][metric]);
+  const name = ([key]) => {
+    const [col, hour] = key.split("|").map(Number);
+    return `${SLOT_COLS.find(([k]) => k === col)?.[1]} ${slotHourLabel(hour)}`;
+  };
+  const card = (label, entry) => `<div class="heat-insight"><span>${label}</span>${entry ? `<b>${esc(name(entry))}</b><small>${esc(SLOT_METRICS[metric].label)} ${slotFormat(metric, entry[1][metric])} · ${labNumber(entry[1].n)} sections</small>` : "<b>—</b>"}</div>`;
+  return card(metric === "drop" ? "Most drop-off" : "Highest", ranked[0]) + card(metric === "drop" ? "Least drop-off" : "Lowest", ranked.at(-1));
+}
+
+function bindLabSlots(root) {
+  root.addEventListener("click", (event) => {
+    const metric = event.target.closest("[data-slot-metric]");
+    if (metric) {
+      labSlotMetric = metric.dataset.slotMetric;
+      renderLabSlots();
+      return;
+    }
+    const cell = event.target.closest(".slot-cell[data-slot]");
+    if (cell && !cell.classList.contains("is-locked")) {
+      labSlotSelection = labSlotSelection === cell.dataset.slot ? "" : cell.dataset.slot;
+      renderLabSlots();
+      if (labSlotSelection && window.matchMedia("(max-width: 980px)").matches) root.querySelector(".dc-detail")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (event.target.closest("[data-slot-overview]")) {
+      labSlotSelection = "";
+      renderLabSlots();
+      return;
+    }
+    const open = event.target.closest("[data-slot-open]");
+    if (open) openCourse(open.dataset.slotOpen, open.dataset.slotSection || "");
+  });
+}
+
+/* ============================================================
+ * Lab · Heatmap: adds and drops per department per day, from the term's daily history.
+ * ============================================================ */
+let labHeatMetric = "added";
+let labHeatScale = "count";
+const HEAT_ROW = 18;
+const HEAT_FREE_DEPTS = 3;
+const HEAT_COLORS = { added: [37, 99, 235], dropped: [220, 38, 38] };
+let labHeatState = null;
+
+function heatValue(entry, metric) {
+  if (!entry) return 0;
+  if (metric === "net") return (entry.added || 0) - (entry.dropped || 0);
+  return entry[metric] || 0;
+}
+
+/** Rows of the heatmap: All first, the selected department next, then departments by activity. */
+function heatRows(history, metric, scale) {
+  const days = history.days || [];
+  const depts = new Set();
+  days.forEach((day) => Object.keys(day.depts || {}).forEach((dept) => depts.add(dept)));
+  const toRow = (key, pick) => {
+    const values = days.map((day) => {
+      const entry = pick(day);
+      const raw = heatValue(entry, metric);
+      if (scale === "count") return raw;
+      const enrolled = entry?.totalEnrolled || 0;
+      return enrolled >= 50 ? (raw / enrolled) * 100 : 0;
+    });
+    const total = days.reduce((sum, day) => sum + heatValue(pick(day), metric), 0);
+    const enrolled = pick(days.at(-1))?.totalEnrolled || 0;
+    return { key, values, total, enrolled };
+  };
+  const all = toRow("ALL", (day) => day);
+  const rows = [...depts].map((dept) => toRow(dept, (day) => day.depts?.[dept]))
+    .filter((row) => row.enrolled >= (scale === "count" ? 1 : 50));
+  rows.sort((a, b) => (scale === "count" ? Math.abs(b.total) - Math.abs(a.total) : Math.abs(b.total) / (b.enrolled || 1) - Math.abs(a.total) / (a.enrolled || 1)));
+  const pinned = state.dailyDept !== "all" ? rows.findIndex((row) => row.key === state.dailyDept) : -1;
+  if (pinned > 0) rows.unshift(...rows.splice(pinned, 1));
+  return [all, ...rows];
+}
+
+/** Robust top of a value list: the 98th percentile of non-zero magnitudes. */
+function heatTop(values) {
+  const list = values.map(Math.abs).filter((v) => v > 0).sort((a, b) => a - b);
+  if (!list.length) return 1;
+  return list[Math.min(list.length - 1, Math.floor(list.length * 0.98))] || list.at(-1);
+}
+
+/** Registration waves, the post-start drop wave and the department where drops gather most. */
+function heatInsights(history, opening) {
+  const days = history.days || [];
+  const start = opening ? days.findIndex((day) => day.date >= opening) : 0;
+  const adds = days.map((day) => day.added || 0);
+  const peaks = [];
+  [...adds.keys()].filter((i) => i >= Math.max(0, start)).sort((a, b) => adds[b] - adds[a]).forEach((i) => {
+    if (peaks.length < 3 && adds[i] > 0 && peaks.every((p) => Math.abs(p - i) >= 2)) peaks.push(i);
+  });
+  peaks.sort((a, b) => a - b);
+  const classes = history.classesStart;
+  const deadline = history.dropDeadline;
+  const after = days.filter((day) => classes && day.date >= classes && (!deadline || day.date <= deadline));
+  const dropsAfter = after.reduce((sum, day) => sum + (day.dropped || 0), 0);
+  const dropsAll = days.filter((day) => !opening || day.date >= opening).reduce((sum, day) => sum + (day.dropped || 0), 0);
+  const dropPeak = after.reduce((best, day) => (!best || day.dropped > best.dropped ? day : best), null);
+  const deptDrops = new Map();
+  days.forEach((day) => {
+    if (opening && day.date < opening) return;
+    Object.entries(day.depts || {}).forEach(([dept, entry]) => deptDrops.set(dept, (deptDrops.get(dept) || 0) + (entry.dropped || 0)));
+  });
+  const last = days.at(-1)?.depts || {};
+  const rated = [...deptDrops].map(([dept, drops]) => ({ dept, drops, enrolled: last[dept]?.totalEnrolled || 0 }))
+    .filter((d) => d.enrolled >= 300)
+    .map((d) => ({ ...d, rate: (d.drops / d.enrolled) * 100 }))
+    .sort((a, b) => b.rate - a.rate);
+  return {
+    peaks: peaks.map((i) => ({ date: days[i].date, added: days[i].added })),
+    classesStarted: Boolean(after.length),
+    dropsAfter,
+    dropShare: dropsAll ? Math.round((dropsAfter / dropsAll) * 100) : null,
+    dropPeak,
+    topDrop: rated[0] || null,
+  };
+}
+
+function heatInsightsHTML(info) {
+  const peaks = info.peaks.length
+    ? info.peaks.map((p) => `<b>${esc(fillShortDate(p.date))}</b><small>+${labNumber(p.added)}</small>`).join("")
+    : `<b>—</b>`;
+  const wave = info.classesStarted
+    ? `<b>${info.dropShare == null ? "—" : `${info.dropShare}%`}</b><small>of drops came after classes began${info.dropPeak ? `; most on ${esc(fillShortDate(info.dropPeak.date))} (−${labNumber(info.dropPeak.dropped)})` : ""}</small>`
+    : `<b>Not yet</b><small>Classes have not started this term</small>`;
+  const top = info.topDrop
+    ? `<b>${esc(info.topDrop.dept)}</b><small>${info.topDrop.rate.toFixed(1)} drops per 100 enrolled (${labNumber(info.topDrop.drops)} drops)</small>`
+    : `<b>—</b>`;
+  return `
+    <div class="heat-insight"><span>Busiest add days</span><div class="heat-peaks">${peaks}</div></div>
+    <div class="heat-insight"><span>Drop wave</span>${wave}</div>
+    <div class="heat-insight"><span>Most drops for its size</span>${top}</div>`;
+}
+
+function heatColor(value, top, metric) {
+  if (!value) return "#f3f4f6";
+  const t = Math.min(1, Math.sqrt(Math.abs(value) / top));
+  const [r, g, b] = metric === "net" ? (value > 0 ? HEAT_COLORS.added : HEAT_COLORS.dropped) : HEAT_COLORS[metric];
+  const mix = (c) => Math.round(243 + (c - 243) * (0.12 + 0.88 * t));
+  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+}
+
+function renderLabHeat() {
+  const root = $("#community-enrollment-root .dc-heat");
+  if (!root) return;
+  // The page's history file keeps one record per day in summary (the JSON build calls it days).
+  const loaded = dailyHistoryForTerm();
+  const history = loaded ? { ...loaded, days: loaded.summary || loaded.days || [] } : null;
+  const body = root.querySelector(".heat-body");
+  if (!history && !enrollHistoryCache.has(state.term)) {
+    const term = state.term;
+    body.innerHTML = `<div class="dc-detail-empty">Loading daily history…</div>`;
+    loadEnrollHistory(term).then(() => {
+      if (state.term === term && enrollHistoryCache.has(term) && $("#community-enrollment-root .dc-console")?.dataset.dcTab === "heat") renderLabHeat();
+    });
+    return;
+  }
+  if (!history?.days?.length) {
+    body.innerHTML = `<div class="dc-detail-empty">Daily history for ${esc(termLabel(state.term))} is not available yet.</div>`;
+    root.querySelector(".heat-insights").innerHTML = "";
+    return;
+  }
+  if (!fillModel) loadFillModel().then((model) => model && renderLabHeat());
+  const opening = fillModel?.terms?.[state.term]?.opening || history.registrationStart;
+  root.querySelector(".heat-insights").innerHTML = heatInsightsHTML(heatInsights(history, opening));
+  root.querySelectorAll("[data-heat-metric]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.heatMetric === labHeatMetric)));
+  root.querySelectorAll("[data-heat-scale]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.heatScale === labHeatScale)));
+
+  const days = history.days;
+  const rows = heatRows(history, labHeatMetric, labHeatScale);
+  const access = labHasAccess();
+  const shown = access ? rows.length : Math.min(rows.length, 1 + HEAT_FREE_DEPTS);
+  const locked = access ? 0 : Math.min(rows.length - shown, 6);
+  const drawn = shown + locked;
+  const topAll = heatTop(rows[0].values);
+  const topDept = heatTop(rows.slice(1).flatMap((row) => row.values));
+
+  const labelW = 64;
+  const totalW = 64;
+  const width = (body.clientWidth || 800) - 32;
+  const cell = Math.max(3, (width - labelW - totalW - 4) / days.length);
+  const plotW = Math.round(cell * days.length);
+  const plotH = drawn * HEAT_ROW;
+  const fmt = (v) => (labHeatScale === "count" ? labNumber(Math.round(v)) : v.toFixed(1));
+  const sign = labHeatMetric === "dropped" ? "−" : "";
+  const totalText = (row) => labHeatScale === "count"
+    ? `${row.total > 0 && labHeatMetric === "net" ? "+" : row.total < 0 ? "−" : sign}${labNumber(Math.abs(row.total))}`
+    : `${((Math.abs(row.total) / (row.enrolled || 1)) * 100).toFixed(1)}`;
+
+  // Date axis: a label at the start of each week, plus term milestones.
+  const stepDays = Math.max(7, Math.ceil(56 / cell / 7) * 7);
+  const ticks = days.map((day, i) => (i % stepDays === 0 ? `<span style="left:${(i * cell).toFixed(1)}px">${esc(fillShortDate(day.date))}</span>` : "")).join("");
+  const markIndex = (date) => (date ? days.findIndex((day) => day.date >= date) : -1);
+  const marks = [[opening, "Opened"], [history.classesStart, "Classes"], [history.dropDeadline, "Drop deadline"]]
+    .map(([date, label]) => [markIndex(date), label])
+    .filter(([i]) => i > 0)
+    .map(([i, label]) => `<i class="heat-mark${i > days.length * 0.85 ? " is-end" : ""}" style="left:${(i * cell).toFixed(1)}px"><em>${label}</em></i>`).join("");
+
+  body.innerHTML = `
+    <div class="heat-grid" style="--heat-label:${labelW}px; --heat-total:${totalW}px; --heat-plot:${plotW}px">
+      <div class="heat-head"><span>Department</span><div class="heat-marks">${marks}</div><span>${labHeatScale === "count" ? "Total" : "Per 100"}</span></div>
+      <div class="heat-labels">${rows.slice(0, drawn).map((row, i) => `<span class="${i === 0 ? "is-all" : ""}${row.key === state.dailyDept ? " is-pinned" : ""}" title="${esc(row.key)}">${esc(row.key === "ALL" ? "All" : row.key)}</span>`).join("")}</div>
+      <div class="heat-plot"><canvas width="${plotW}" height="${plotH}"></canvas>${marks.replace(/<em>.*?<\/em>/g, "")}<div class="heat-tip" hidden></div></div>
+      <div class="heat-totals">${rows.slice(0, drawn).map((row) => `<span>${totalText(row)}</span>`).join("")}</div>
+      <div class="heat-axis">${ticks}</div>
+      ${locked ? `<div class="heat-veil" style="top:${38 + shown * HEAT_ROW}px; height:${locked * HEAT_ROW}px"></div>` : ""}
+    </div>
+    ${locked ? labLockHTML("heat") : ""}`;
+
+  const canvas = body.querySelector("canvas");
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(plotW * ratio);
+  canvas.height = Math.round(plotH * ratio);
+  canvas.style.width = `${plotW}px`;
+  canvas.style.height = `${plotH}px`;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  rows.slice(0, drawn).forEach((row, r) => {
+    const top = r === 0 ? topAll : topDept;
+    row.values.forEach((value, c) => {
+      ctx.fillStyle = heatColor(value, top, labHeatMetric);
+      ctx.fillRect(c * cell, r * HEAT_ROW + 1, Math.max(1, cell - (cell > 5 ? 1 : 0)), HEAT_ROW - 2);
+    });
+    if (r === 0) {
+      ctx.fillStyle = "#e5e7eb";
+      ctx.fillRect(0, HEAT_ROW - 0.5, plotW, 1);
+    }
+  });
+  labHeatState = { rows, days, cell, shown, fmt };
+
+  const legendTop = root.querySelector("[data-heat-legend-max]");
+  if (legendTop) legendTop.textContent = `${labHeatMetric === "net" ? "±" : ""}${fmt(topDept)}${labHeatScale === "count" ? "" : " per 100"}`;
+  root.querySelector(".heat-legend-ramp")?.setAttribute("data-metric", labHeatMetric);
+}
+
+function bindLabHeat(root) {
+  root.addEventListener("click", (event) => {
+    const metric = event.target.closest("[data-heat-metric]");
+    const scale = event.target.closest("[data-heat-scale]");
+    if (metric) labHeatMetric = metric.dataset.heatMetric;
+    if (scale) labHeatScale = scale.dataset.heatScale;
+    if (metric || scale) renderLabHeat();
+  });
+  root.addEventListener("mousemove", (event) => {
+    const canvas = event.target.closest("canvas");
+    const tip = root.querySelector(".heat-tip");
+    if (!tip) return;
+    if (!canvas || !labHeatState) {
+      tip.hidden = true;
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const { rows, days, cell, shown } = labHeatState;
+    const r = Math.floor(y / HEAT_ROW);
+    const c = Math.floor(x / cell);
+    if (r < 0 || r >= shown || c < 0 || c >= days.length) {
+      tip.hidden = true;
+      return;
+    }
+    const row = rows[r];
+    const day = days[c];
+    const entry = row.key === "ALL" ? day : day.depts?.[row.key];
+    tip.innerHTML = `<b>${esc(row.key === "ALL" ? "All departments" : row.key)} · ${esc(labDateLabel(day.date))}</b>
+      <span class="add">+${labNumber(entry?.added || 0)} added</span><span class="drop">−${labNumber(entry?.dropped || 0)} dropped</span>
+      <span>${labNumber(entry?.totalEnrolled || 0)} enrolled</span>`;
+    tip.hidden = false;
+    const left = Math.min(x + 12, rect.width - tip.offsetWidth - 4);
+    tip.style.left = `${Math.max(0, left)}px`;
+    tip.style.top = `${r * HEAT_ROW + HEAT_ROW + 4}px`;
+  });
+  root.addEventListener("mouseleave", () => {
+    const tip = root.querySelector(".heat-tip");
+    if (tip) tip.hidden = true;
+  });
+  if ("ResizeObserver" in window) {
+    let lastWidth = 0;
+    new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (!width || Math.abs(width - lastWidth) < 8) return;
+      const first = !lastWidth;
+      lastWidth = width;
+      if (!first && $("#community-enrollment-root .dc-console")?.dataset.dcTab === "heat") requestAnimationFrame(renderLabHeat);
+    }).observe(root.querySelector(".heat-body"));
+  }
+}
+
+/* ============================================================
+ * Lab · Fill speed: how fast each section is filling compared with the same course in
+ * past terms (data/fill-model.json, built by build-fill-model.mjs).
+ * ============================================================ */
+let fillModel = null;
+let fillModelPromise = null;
+let labFillSelection = "";
+const labFillRows = new Map();
+const FILL_RARE = 0.3;
+const FILL_MIN_CAPACITY = 5;
+
+function loadFillModel() {
+  if (fillModel) return Promise.resolve(fillModel);
+  fillModelPromise ||= fetch("data/fill-model.json")
+    .then((response) => (response.ok ? response.json() : null))
+    .then((model) => (fillModel = model))
+    .catch(() => null);
+  return fillModelPromise;
+}
+
+const fillDayNumber = (date) => Math.round(Date.parse(`${String(date).slice(0, 10)}T00:00:00Z`) / 86400000);
+function fillDateFromDay(day) {
+  return new Date(day * 86400000).toISOString().slice(0, 10);
+}
+function fillShortDate(value) {
+  return labDateLabel(value).replace(/, \d{4}$/, "");
+}
+
+/** Where the current term stands: its opening day, the latest data day and the day offset. */
+function fillTermContext() {
+  const info = fillModel?.terms?.[state.term];
+  if (!info) return null;
+  const history = dailyHistoryForTerm();
+  const latest = history?.lastDataDate || history?.days?.at(-1)?.date
+    || getLabSections().reduce((max, c) => (c.enrollLastDate && c.enrollLastDate > max ? c.enrollLastDate : max), "");
+  if (!latest) return null;
+  const today = fillDayNumber(latest) - fillDayNumber(info.opening);
+  return {
+    ...info,
+    latest,
+    today,
+    classesOffset: info.classesStart ? fillDayNumber(info.classesStart) - fillDayNumber(info.opening) : null,
+    deadlineOffset: info.dropDeadline ? fillDayNumber(info.dropDeadline) - fillDayNumber(info.opening) : null,
+    model: fillModel.seasons?.[info.season] || null,
+  };
+}
+
+/** Value of a grid curve (percent) at a day offset, linearly interpolated. */
+function fillCurveAt(curve, offset) {
+  const grid = fillModel.grid;
+  if (offset <= grid[0]) return curve[0];
+  for (let i = 1; i < grid.length; i += 1) {
+    if (offset <= grid[i]) {
+      const t = (offset - grid[i - 1]) / (grid[i] - grid[i - 1]);
+      return curve[i - 1] + t * (curve[i] - curve[i - 1]);
+    }
+  }
+  return curve.at(-1);
+}
+
+/** First day offset at which a curve (percent) reaches a level, or null. */
+function fillCurveReach(curve, level) {
+  const grid = fillModel.grid;
+  if (curve[0] >= level) return 0;
+  for (let i = 1; i < grid.length; i += 1) {
+    if (curve[i] >= level) {
+      const span = curve[i] - curve[i - 1] || 1;
+      return grid[i - 1] + ((level - curve[i - 1]) / span) * (grid[i] - grid[i - 1]);
+    }
+  }
+  return null;
+}
+
+/** Forecast for one section: status, fill ratio, history and an estimated fill date. */
+function fillForecast(c, ctx) {
+  const capacity = c.capacityTotal || 0;
+  const ratio = capacity ? c.enrolledTotal / capacity : null;
+  const entry = ctx.model?.courses?.[c.code] || null;
+  const history = entry ? { n: entry[0], f: entry[1], day: entry[2], curve: entry.slice(3) } : null;
+  const base = { ratio, history, eta: null, etaDay: null, pace: "", rank: 5 };
+  if (!capacity || capacity < FILL_MIN_CAPACITY) return { ...base, status: "nocap", label: "No seat limit", rank: 6 };
+  if (ratio >= 1) return { ...base, status: "full", label: "Full", rank: 0 };
+  if (ctx.complete) return { ...base, status: "closed", label: "Did not fill", rank: 4 };
+  if (!history) return { ...base, status: "new", label: "No history", rank: 5 };
+  const pct = ratio * 100;
+  const expected = fillCurveAt(history.curve, Math.max(0, ctx.today));
+  const gap = pct - expected;
+  const pace = gap > 10 ? "ahead" : gap < -10 ? "behind" : "even";
+  if (history.f / history.n < FILL_RARE || history.day == null) {
+    return { ...base, status: "rare", label: "Rarely fills", pace, rank: 3 };
+  }
+  let remaining;
+  let basis = "history";
+  if (ctx.today < history.day) {
+    // Still before the usual fill day: read the section's position off the course's typical
+    // curve and add the typical time left to fill.
+    const reached = fillCurveReach(history.curve, pct);
+    const position = reached == null ? history.day : Math.min(reached, history.day);
+    remaining = Math.max(1, Math.round(history.day - position));
+    // Temper it with the section's own pace this past week, when it has one.
+    const velocity = fillVelocity(c);
+    if (velocity > 0.05) {
+      const byPace = (capacity - c.enrolledTotal) / velocity;
+      remaining = Math.max(1, Math.round(Math.sqrt(remaining * byPace)));
+      basis = "blend";
+    }
+  } else {
+    // Past the usual fill day and still open: the section's own adds over the last week decide.
+    const velocity = fillVelocity(c);
+    if (velocity <= 0.05) return { ...base, status: "stalled", label: "Stalled", pace, rank: 2 };
+    remaining = Math.max(1, Math.ceil((capacity - c.enrolledTotal) / velocity));
+    basis = "pace";
+  }
+  const etaDay = ctx.today + remaining;
+  if (ctx.deadlineOffset != null && etaDay > ctx.deadlineOffset) return { ...base, status: "rare", label: "Unlikely to fill", pace, rank: 3 };
+  const eta = fillDateFromDay(fillDayNumber(ctx.opening) + etaDay);
+  return { ...base, status: "eta", label: fillShortDate(eta), eta, etaDay, pace, remaining, basis, rank: 1 };
+}
+
+/** Average seats taken per day over the section's last 7 days of snapshots. */
+function fillVelocity(c) {
+  const series = c.series || [];
+  const last = series.at(-1);
+  if (!last) return 0;
+  const cutoff = fillDayNumber(last[0]) - 7;
+  const earlier = [...series].reverse().find(([date]) => fillDayNumber(date) <= cutoff) || series[0];
+  const days = Math.max(1, fillDayNumber(last[0]) - fillDayNumber(earlier[0]));
+  return (last[1] - earlier[1]) / days;
+}
+
+function fillConfidence(history) {
+  if (!history) return "";
+  return history.n >= 6 ? "high" : history.n >= 3 ? "medium" : "low";
+}
+
+function fillRowHTML(item) {
+  const { c, f } = item;
+  const key = labRowKey(c);
+  const pct = f.ratio == null ? null : Math.round(f.ratio * 100);
+  const width = pct == null ? 0 : Math.min(100, pct);
+  const tone = f.status === "full" ? "full" : f.status === "eta" && f.remaining <= 7 ? "soon" : "";
+  const usually = f.history
+    ? f.history.f
+      ? `<b>${f.history.day == null ? "—" : `Day ${f.history.day}`}</b><small>${f.history.f} of ${f.history.n} filled</small>`
+      : `<b>Never</b><small>0 of ${f.history.n} filled</small>`
+    : `<b>—</b><small>New course</small>`;
+  const pace = f.pace ? `<span class="fill-pace ${f.pace}">${{ ahead: "Ahead", behind: "Behind", even: "On pace" }[f.pace]}</span>` : `<span class="fill-pace none">—</span>`;
+  return `
+    <div class="fill-row${key === labFillSelection ? " is-selected" : ""}" role="row" tabindex="0" data-key="${esc(key)}" aria-selected="${key === labFillSelection}">
+      <div class="ar-main">
+        <div class="ar-code">${esc(c.code)} <span>§${esc(sectionLabel(c.section))}</span></div>
+        <div class="ar-title" title="${esc(c.title)}">${esc(c.title)}</div>
+      </div>
+      <div class="fill-now ${tone}"><span class="fill-bar"><i style="width:${width}%"></i></span><b>${pct == null ? "—" : `${pct}%`}</b><small>${labNumber(c.enrolledTotal)}${c.capacityTotal ? ` / ${labNumber(c.capacityTotal)}` : ""}</small></div>
+      <div class="fill-usual">${usually}</div>
+      <div class="fill-pace-cell">${pace}</div>
+      <div class="fill-eta ${f.status} ${tone}">${f.status === "eta" ? `<b>${esc(f.label)}</b><small>in ~${f.remaining} day${f.remaining === 1 ? "" : "s"}</small>` : `<b>${esc(f.label)}</b>`}</div>
+    </div>`;
+}
+
+/** Share of sections full by day since registration opened: past terms faint, this term bold. */
+function fillDeptChartSVG(ctx, dept, w, h) {
+  const series = ctx.model?.depts?.[dept] || {};
+  const grid = fillModel.grid;
+  const xMax = Math.max(28, Math.min(grid.at(-1), ctx.deadlineOffset || 112));
+  const pad = { l: 34, r: 12, t: 12, b: 26 };
+  const sx = (d) => pad.l + Math.sqrt(Math.max(0, d) / xMax) * (w - pad.l - pad.r);
+  const past = Object.entries(series).filter(([term]) => term !== state.term && fillModel.terms[term]?.complete);
+  const current = series[state.term] || null;
+  const values = [...past.flatMap(([, list]) => list), ...(current || [])].filter((v) => v != null);
+  const top = Math.max(10, Math.ceil(Math.max(0, ...values) / 10) * 10);
+  const sy = (v) => h - pad.b - (v / top) * (h - pad.t - pad.b);
+  const path = (list, limit = xMax) => list
+    .map((v, i) => (v == null || grid[i] > limit ? null : [sx(grid[i]), sy(v)]))
+    .filter(Boolean)
+    .map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  const ticksY = [0, top / 2, top].map((v) => `<g class="fill-ytick"><line x1="${pad.l}" x2="${w - pad.r}" y1="${sy(v).toFixed(1)}" y2="${sy(v).toFixed(1)}"/><text x="${pad.l - 8}" y="${(sy(v) + 3.5).toFixed(1)}">${Math.round(v)}%</text></g>`).join("");
+  const ticksX = (w < 460 ? [0, 14, 28, 56, 84] : [0, 7, 14, 28, 56, 84]).filter((d) => d <= xMax).map((d) => `<text class="fill-xtick" x="${sx(d).toFixed(1)}" y="${h - 8}">${d ? `Day ${d}` : "Open"}</text>`).join("");
+  const marker = (offset, label, cls) => (offset != null && offset >= 0 && offset <= xMax
+    ? `<g class="fill-marker ${cls}"><line x1="${sx(offset).toFixed(1)}" x2="${sx(offset).toFixed(1)}" y1="${pad.t}" y2="${h - pad.b}"/><text x="${(sx(offset) + 4).toFixed(1)}" y="${pad.t + 10}">${label}</text></g>`
+    : "");
+  // This term: grid points up to today, then today's live value.
+  let currentPath = "";
+  let currentDot = "";
+  if (current && !ctx.complete) {
+    const pts = current.map((v, i) => (v == null || grid[i] > ctx.today ? null : [grid[i], v])).filter(Boolean);
+    if (ctx.today >= 0) pts.push([Math.min(ctx.today, xMax), ctx.liveShare ?? pts.at(-1)?.[1] ?? 0]);
+    currentPath = pts.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(1)} ${sy(p[1]).toFixed(1)}`).join(" ");
+    const last = pts.at(-1);
+    if (last) currentDot = `<circle class="fill-now-dot" cx="${sx(last[0]).toFixed(1)}" cy="${sy(last[1]).toFixed(1)}" r="3.5"/>`;
+  } else if (current) {
+    currentPath = path(current);
+  }
+  return `<svg class="fill-chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Share of sections full by day since registration opened">
+    ${ticksY}
+    ${marker(ctx.classesOffset, "Classes", "classes")}
+    ${!ctx.complete ? marker(ctx.today, "Today", "today") : ""}
+    ${past.map(([term]) => `<path class="fill-past" d="${path(series[term])}"><title>${esc(termLabel(term))}</title></path>`).join("")}
+    ${currentPath ? `<path class="fill-current" d="${currentPath}"/>` : ""}
+    ${currentDot}
+    ${ticksX}
+  </svg>`;
+}
+
+/** One course: its typical fill curve against this section today. */
+function fillCourseChartSVG(item, ctx, w, h) {
+  const { c, f } = item;
+  const grid = fillModel.grid;
+  const xMax = Math.max(28, Math.min(grid.at(-1), ctx.deadlineOffset || 112));
+  const pad = { l: 34, r: 12, t: 12, b: 26 };
+  const sx = (d) => pad.l + Math.sqrt(Math.max(0, d) / xMax) * (w - pad.l - pad.r);
+  const pct = f.ratio == null ? 0 : f.ratio * 100;
+  const top = Math.max(100, Math.ceil(Math.max(pct, ...(f.history?.curve || [0])) / 25) * 25);
+  const sy = (v) => h - pad.b - (Math.min(v, top) / top) * (h - pad.t - pad.b);
+  const ticksY = [0, 50, 100].map((v) => `<g class="fill-ytick${v === 100 ? " cap" : ""}"><line x1="${pad.l}" x2="${w - pad.r}" y1="${sy(v).toFixed(1)}" y2="${sy(v).toFixed(1)}"/><text x="${pad.l - 8}" y="${(sy(v) + 3.5).toFixed(1)}">${v}%</text></g>`).join("");
+  const ticksX = (w < 460 ? [0, 14, 28, 56, 84] : [0, 7, 14, 28, 56, 84]).filter((d) => d <= xMax).map((d) => `<text class="fill-xtick" x="${sx(d).toFixed(1)}" y="${h - 8}">${d ? `Day ${d}` : "Open"}</text>`).join("");
+  const typical = f.history
+    ? f.history.curve.map((v, i) => (grid[i] > xMax ? null : `${sx(grid[i]).toFixed(1)} ${sy(v).toFixed(1)}`)).filter(Boolean).map((p, i) => `${i ? "L" : "M"}${p}`).join(" ")
+    : "";
+  // This section: its own snapshots placed on the same day axis.
+  const opening = fillDayNumber(ctx.opening);
+  const own = (c.series || [])
+    .map(([date, n]) => [fillDayNumber(date) - opening, c.capacityTotal ? (n / c.capacityTotal) * 100 : 0])
+    .filter(([d]) => d >= 0 && d <= xMax);
+  const ownPath = own.map(([d, v], i) => `${i ? "L" : "M"}${sx(d).toFixed(1)} ${sy(v).toFixed(1)}`).join(" ");
+  const last = own.at(-1);
+  const eta = f.status === "eta" && f.etaDay <= xMax
+    ? `<g class="fill-eta-mark"><line x1="${sx(f.etaDay).toFixed(1)}" x2="${sx(f.etaDay).toFixed(1)}" y1="${sy(100).toFixed(1)}" y2="${h - pad.b}"/><circle cx="${sx(f.etaDay).toFixed(1)}" cy="${sy(100).toFixed(1)}" r="3.5"/></g>`
+    : "";
+  return `<svg class="fill-chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Fill ratio by day since registration opened">
+    ${ticksY}
+    ${!ctx.complete && ctx.today >= 0 && ctx.today <= xMax ? `<g class="fill-marker today"><line x1="${sx(ctx.today).toFixed(1)}" x2="${sx(ctx.today).toFixed(1)}" y1="${pad.t}" y2="${h - pad.b}"/><text x="${(sx(ctx.today) + 4).toFixed(1)}" y="${pad.t + 10}">Today</text></g>` : ""}
+    ${typical ? `<path class="fill-typical" d="${typical}"/>` : ""}
+    ${ownPath ? `<path class="fill-current" d="${ownPath}"/>` : ""}
+    ${last ? `<circle class="fill-now-dot" cx="${sx(last[0]).toFixed(1)}" cy="${sy(last[1]).toFixed(1)}" r="3.5"/>` : ""}
+    ${eta}
+    ${ticksX}
+  </svg>`;
+}
+
+function fillOverviewHTML(ctx, items) {
+  const dept = state.dailyDept === "all" ? "ALL" : state.dailyDept;
+  const withCap = items.filter(({ f }) => f.status !== "nocap");
+  const full = withCap.filter(({ f }) => f.status === "full").length;
+  const week = withCap.filter(({ f }) => f.status === "eta" && f.etaDay - ctx.today <= 7).length;
+  const ahead = withCap.filter(({ f }) => f.pace === "ahead").length;
+  const w = labChartWidth($("#community-enrollment-root .fill-detail"));
+  return `
+    <div class="dc-detail-bar"><b>${esc(dept === "ALL" ? "All departments" : dept)}</b></div>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Sections full</b>
+        <div class="flow-legend"><span><i class="line"></i>${esc(termLabel(state.term))}</span><span><i class="past"></i>Past ${esc(ctx.season)} terms</span></div>
+      </div>
+      ${fillDeptChartSVG(ctx, dept, w, Math.round(w * 0.56))}
+      <p class="dc-detail-note">Share of sections at capacity, by days since registration opened.</p>
+    </section>
+    <section class="dc-detail-block">
+      <dl class="dc-kv">
+        <div><dt>Full now</dt><dd>${labNumber(full)}</dd></div>
+        <div><dt>Likely full in 7 days</dt><dd>${labNumber(week)}</dd></div>
+        <div><dt>Ahead of pace</dt><dd>${labNumber(ahead)}</dd></div>
+      </dl>
+      <p class="dc-detail-note">${ctx.complete ? `Final data for ${esc(termLabel(state.term))}.` : `Day ${ctx.today} of registration · data as of ${esc(labDateLabel(ctx.latest))}.`}</p>
+    </section>`;
+}
+
+function fillCourseHTML(item, ctx) {
+  const { c, f } = item;
+  const w = labChartWidth($("#community-enrollment-root .fill-detail"));
+  const conf = fillConfidence(f.history);
+  const pct = f.ratio == null ? "—" : `${Math.round(f.ratio * 100)}%`;
+  const headline = {
+    full: "This section is full.",
+    eta: `Likely full around ${labDateLabel(f.eta)}.`,
+    rare: f.history && f.history.f / f.history.n >= FILL_RARE ? "Unlikely to fill before the drop deadline at its current pace." : "This course rarely fills.",
+    stalled: "Past its usual fill day, with no new seats taken in the last week.",
+    new: "No past terms to compare with.",
+    closed: "Registration has ended without filling.",
+    nocap: "No seat limit is listed.",
+  }[f.status];
+  return `
+    <div class="dc-detail-bar">
+      <button class="dc-detail-back" type="button" data-fill-overview>
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>Overview
+      </button>
+    </div>
+    <div class="dc-detail-head">
+      <span class="dc-detail-kicker">${esc(c.code)} · Section ${esc(sectionLabel(c.section))} · ${esc(c.deptCode || "")}</span>
+      <h3>${esc(c.title)}</h3>
+      <p>${esc(headline)}</p>
+    </div>
+    <section class="dc-detail-block">
+      <div class="dc-block-head"><b>Fill ratio</b>
+        <div class="flow-legend"><span><i class="line"></i>This section</span>${f.history ? `<span><i class="typical"></i>Typical ${esc(ctx.season)}</span>` : ""}</div>
+      </div>
+      ${fillCourseChartSVG(item, ctx, w, Math.round(w * 0.56))}
+    </section>
+    <section class="dc-detail-block">
+      <dl class="dc-kv dc-kv-wide">
+        <div><dt>Filled now</dt><dd>${pct}</dd></div>
+        <div><dt>Open seats</dt><dd>${c.capacityTotal ? labNumber(Math.max(0, c.capacityTotal - c.enrolledTotal)) : "—"}</dd></div>
+        <div><dt>Pace</dt><dd class="${f.pace === "ahead" ? "down" : f.pace === "behind" ? "up" : ""}">${f.pace ? { ahead: "Ahead", behind: "Behind", even: "On pace" }[f.pace] : "—"}</dd></div>
+        <div><dt>Past sections</dt><dd>${f.history ? labNumber(f.history.n) : "—"}</dd></div>
+        <div><dt>Filled before</dt><dd>${f.history ? `${f.history.f} of ${f.history.n}` : "—"}</dd></div>
+        <div><dt>Usually fills</dt><dd>${f.history?.day != null && f.history.f ? `Day ${f.history.day}` : "—"}</dd></div>
+      </dl>
+      <p class="dc-detail-note">${f.basis === "pace" ? "Forecast from this section's adds over the last 7 days, since it is past its usual fill day. " : f.basis === "blend" ? "Combines the course's usual fill day with this section's adds over the last 7 days. " : ""}${f.history ? `Based on ${f.history.n} section${f.history.n === 1 ? "" : "s"} in past ${esc(ctx.season)} terms · ${conf} confidence. A forecast, not a guarantee.` : "Forecasts appear once a course has run in a past term."}</p>
+    </section>
+    <button class="dc-detail-open" type="button" data-fill-open>Open course page</button>`;
+}
+
+let fillItems = [];
+function renderLabFill() {
+  const root = $("#community-enrollment-root .dc-fill");
+  if (!root) return;
+  const list = root.querySelector(".fill-list");
+  const panel = root.querySelector(".fill-detail");
+  if (!fillModel) {
+    list.innerHTML = `<div class="dc-detail-empty">Loading fill history…</div>`;
+    panel.innerHTML = "";
+    loadFillModel().then((model) => {
+      if (model) renderLabFill();
+      else list.innerHTML = `<div class="dc-detail-empty">Fill history is not available.</div>`;
+    });
+    return;
+  }
+  const ctx = fillTermContext();
+  if (!ctx || !ctx.model) {
+    list.innerHTML = `<div class="dc-detail-empty">Fill forecasts are not available for ${esc(termLabel(state.term))}.</div>`;
+    panel.innerHTML = "";
+    return;
+  }
+  const query = ($("#analysis-search")?.value || "").trim().toLowerCase();
+  const sections = getLabSections().filter((c) => {
+    if (state.dailyDept !== "all" && c.code.split(/\s+/)[0].toUpperCase() !== state.dailyDept) return false;
+    if (!query) return true;
+    return [c.code, c.title, c.deptCode, sectionLabel(c.section), c.section.instructor || ""].join(" ").toLowerCase().includes(query);
+  });
+  const items = sections.map((c) => ({ c, f: fillForecast(c, ctx) }));
+  const capped = items.filter(({ c }) => (c.capacityTotal || 0) >= FILL_MIN_CAPACITY);
+  ctx.liveShare = capped.length ? Math.round((capped.filter(({ f }) => f.status === "full").length / capped.length) * 1000) / 10 : null;
+  // Soonest to fill first; full sections after the forecasts, then the rest by how full they are.
+  const order = { eta: 0, full: 1, stalled: 2, rare: 2, closed: 2, new: 3, nocap: 4 };
+  items.sort((a, b) => (order[a.f.status] - order[b.f.status])
+    || ((a.f.etaDay ?? 0) - (b.f.etaDay ?? 0))
+    || ((b.f.ratio ?? 0) - (a.f.ratio ?? 0))
+    || b.c.enrolledTotal - a.c.enrolledTotal);
+  fillItems = items;
+  const access = labHasAccess();
+  const visible = items.slice(0, access ? 80 : LAB_FREE_ROWS);
+  const teaser = access ? [] : items.slice(LAB_FREE_ROWS, LAB_FREE_ROWS + 5);
+  labFillRows.clear();
+  visible.forEach((item) => labFillRows.set(labRowKey(item.c), item));
+  if (labFillSelection && !labFillRows.has(labFillSelection)) labFillSelection = "";
+  list.innerHTML = (visible.map(fillRowHTML).join("") || `<div class="notice info">No sections match.</div>`)
+    + (teaser.length ? `<div class="dc-teaser" aria-hidden="true" inert>${teaser.map(fillRowHTML).join("")}</div>${labLockHTML("fill")}` : "");
+  const count = root.querySelector("[data-fill-count]");
+  if (count) count.textContent = items.length > visible.length ? `${visible.length} of ${items.length.toLocaleString("en-US")} rows` : `${items.length} rows`;
+  renderLabFillDetail(ctx, items);
+}
+
+function renderLabFillDetail(ctx = fillTermContext(), items = fillItems) {
+  const panel = $("#community-enrollment-root .fill-detail");
+  if (!panel || !ctx) return;
+  const selected = labFillSelection ? labFillRows.get(labFillSelection) : null;
+  panel.innerHTML = `<div class="dc-detail-inner">${selected ? fillCourseHTML(selected, ctx) : fillOverviewHTML(ctx, items)}</div>`;
+}
+
+function selectLabFillRow(key) {
+  if (!labFillRows.has(key) && key !== labFillSelection) return;
+  labFillSelection = labFillSelection === key ? "" : key;
+  $("#community-enrollment-root .fill-list")?.querySelectorAll(".fill-row").forEach((row) => {
+    const on = row.dataset.key === labFillSelection;
+    row.classList.toggle("is-selected", on);
+    row.setAttribute("aria-selected", String(on));
+  });
+  renderLabFillDetail();
+  const panel = $("#community-enrollment-root .fill-detail");
+  if (panel && window.matchMedia("(max-width: 980px)").matches) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function bindLabFill(root) {
+  const list = root.querySelector(".fill-list");
+  list.addEventListener("click", (event) => {
+    const row = event.target.closest(".fill-row");
+    if (row && !row.closest(".dc-teaser")) selectLabFillRow(row.dataset.key);
+  });
+  list.addEventListener("dblclick", (event) => {
+    const item = labFillRows.get(event.target.closest(".fill-row")?.dataset.key);
+    if (item) openCourse(item.c.code, item.c.section?.classId || "");
+  });
+  list.addEventListener("keydown", (event) => {
+    const row = event.target.closest(".fill-row");
+    if (!row) return;
+    if (event.key === "Enter") {
+      const item = labFillRows.get(row.dataset.key);
+      if (item) openCourse(item.c.code, item.c.section?.classId || "");
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = event.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+      if (next?.classList.contains("fill-row")) {
+        next.focus();
+        selectLabFillRow(next.dataset.key);
+      }
+    }
+  });
+  if ("ResizeObserver" in window) {
+    let lastWidth = 0;
+    new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (!width || Math.abs(width - lastWidth) < 8) return;
+      const first = !lastWidth;
+      lastWidth = width;
+      if (!first && fillModel) requestAnimationFrame(() => renderLabFillDetail());
+    }).observe(root.querySelector(".fill-detail"));
+  }
+  root.querySelector(".fill-detail").addEventListener("click", (event) => {
+    if (event.target.closest("[data-fill-overview]")) selectLabFillRow(labFillSelection);
+    if (event.target.closest("[data-fill-open]")) {
+      const item = labFillRows.get(labFillSelection);
+      if (item) openCourse(item.c.code, item.c.section?.classId || "");
+    }
+  });
 }
 
 /* ============================================================
@@ -10015,7 +13162,7 @@ async function refreshLoadedCourseData(status) {
       buildFilters();
       renderBrowse();
       renderPlanner();
-      if (!$("#view-analysis").hidden) renderAnalysis();
+      if (labIsVisible()) renderAnalysis();
       if (!$("#view-calendar").hidden) renderCalendar();
       if (!$("#modal").hidden && state.modalCourse?.code) {
         openCourse(state.modalCourse.code, state.modalCourse.sectionId);
@@ -10974,7 +14121,9 @@ function profileMembershipMarkup(subscription) {
 }
 
 function applyProfileMembership(subscription) {
+  const hadLabAccess = labHasAccess();
   profileMembershipState = subscription || null;
+  if (hadLabAccess !== labHasAccess() && typeof labIsVisible === "function" && labIsVisible()) renderAnalysis();
   const root = document.querySelector("[data-profile-membership]");
   if (!root) return;
   const markup = profileMembershipMarkup(profileMembershipState);
@@ -14149,11 +17298,34 @@ function bindGlobal() {
     const b = e.target.closest("button[data-sort]");
     if (!b) return;
     analysisSort = b.dataset.sort;
+    labSort = { key: analysisSort === "enroll" ? "enrolled" : "change", dir: "desc" };
     renderAnalysis();
   });
   $("#analysis-list").addEventListener("click", (e) => {
     const row = e.target.closest(".analysis-row");
+    if (row) selectLabRow(row.dataset.key);
+  });
+  $("#analysis-list").addEventListener("dblclick", (e) => {
+    const row = e.target.closest(".analysis-row");
     if (row) openCourse(row.dataset.code, row.dataset.section);
+  });
+  $("#analysis-list").addEventListener("keydown", (e) => {
+    const row = e.target.closest(".analysis-row");
+    if (!row) return;
+    if (e.key === " ") {
+      e.preventDefault();
+      selectLabRow(row.dataset.key);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      openCourse(row.dataset.code, row.dataset.section);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = e.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+      if (next?.classList.contains("analysis-row")) {
+        next.focus();
+        selectLabRow(next.dataset.key);
+      }
+    }
   });
 
   $("#plan-template-btn")?.addEventListener("click", (e) => {

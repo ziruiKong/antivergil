@@ -144,7 +144,7 @@
     browse: "/browse/",
     rankings: "/rankings/",
     instructor: "/instructor/",
-    enrollment: "/enrollment/",
+    enrollment: "/lab/",
     planner: "/planner/",
     calendar: "/calendar/",
     map: "/map/",

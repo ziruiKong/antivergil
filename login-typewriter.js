@@ -8,6 +8,142 @@ import { RoomEnvironment } from '/assets/vendor/three/RoomEnvironment.js';
 const root = document.querySelector('.login-typewriter');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* ---------- sound: a synthesized typewriter (Web Audio, no samples) ----------
+   Browsers only allow audio after a user gesture, so the machine stays silent until the
+   first click, tap or key press on the page, then every key, strike, bell and return sounds. */
+const sfx = (() => {
+  let ctx = null, out = null, noise = null;
+  const unlock = () => {
+    if (ctx) { ctx.resume?.(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4;
+    out = ctx.createGain(); out.gain.value = 0.55;
+    out.connect(comp).connect(ctx.destination);
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i += 1) d[i] = Math.random() * 2 - 1;
+  };
+  ['pointerdown', 'keydown', 'touchstart'].forEach((t) => addEventListener(t, unlock, { capture: true, passive: true }));
+  // Mute switch, bottom right; the choice is remembered on this device.
+  let muted = false;
+  try { muted = localStorage.getItem('antivergil-typewriter-muted') === '1'; } catch { /* storage blocked */ }
+  const ICON_ON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8v4h3l4 3.5v-11L6.5 8z"/><path d="M13.5 7.2a4 4 0 0 1 0 5.6M15.6 5a7 7 0 0 1 0 10"/></svg>';
+  const ICON_OFF = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8v4h3l4 3.5v-11L6.5 8z"/><path d="m13.5 8 4 4M17.5 8l-4 4"/></svg>';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'typewriter-mute';
+  const paint = () => {
+    button.innerHTML = muted ? ICON_OFF : ICON_ON;
+    button.setAttribute('aria-pressed', String(muted));
+    button.setAttribute('aria-label', muted ? 'Turn typewriter sound on' : 'Mute typewriter sound');
+    button.title = muted ? 'Sound off' : 'Sound on';
+  };
+  button.addEventListener('click', () => {
+    muted = !muted;
+    try { localStorage.setItem('antivergil-typewriter-muted', muted ? '1' : '0'); } catch { /* storage blocked */ }
+    if (out && ctx) out.gain.setTargetAtTime(muted ? 0 : 0.55, ctx.currentTime, 0.02);
+    paint();
+  });
+  paint();
+  document.body.append(button);
+  const live = () => !muted && ctx && ctx.state === 'running';
+  const jit = (v, amt = 0.08) => v * (1 + (Math.random() * 2 - 1) * amt);
+
+  // Filtered noise burst with a fast attack and exponential decay.
+  const burst = (t, { type = 'bandpass', freq = 2000, q = 1, gain = 0.3, dur = 0.03, attack = 0.001 }) => {
+    const src = ctx.createBufferSource(); src.buffer = noise;
+    src.playbackRate.value = jit(1, 0.2);
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(out);
+    src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+  };
+  // Pitched body: a short sine (or other wave) that drops in pitch, for thumps and rings.
+  const tone = (t, { freq = 120, to = freq, gain = 0.2, dur = 0.08, type = 'sine' }) => {
+    const o = ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + dur + 0.02);
+  };
+
+  return {
+    // Finger on the key: a light plastic-and-lever tick.
+    key() {
+      if (!live()) return; const t = ctx.currentTime;
+      burst(t, { freq: jit(3600), q: 0.9, gain: 0.07, dur: 0.012 });
+      tone(t, { freq: jit(420), to: 260, gain: 0.025, dur: 0.03, type: 'triangle' });
+    },
+    // Type slug hits the ribbon and platen: the sharp clack plus a little metal ring.
+    strike() {
+      if (!live()) return; const t = ctx.currentTime;
+      burst(t, { freq: jit(2300), q: 1.3, gain: 0.55, dur: 0.035 });
+      burst(t, { type: 'highpass', freq: 5200, q: 0.7, gain: 0.12, dur: 0.018 });
+      tone(t, { freq: jit(160), to: 85, gain: 0.32, dur: 0.07 });
+      tone(t, { freq: jit(1870, 0.03), gain: 0.025, dur: 0.09, type: 'triangle' });
+      tone(t, { freq: jit(3140, 0.03), gain: 0.014, dur: 0.06 });
+    },
+    // Space bar: no strike, just the wide bar and the escapement.
+    space() {
+      if (!live()) return; const t = ctx.currentTime;
+      burst(t, { type: 'lowpass', freq: 1100, q: 0.7, gain: 0.22, dur: 0.05 });
+      tone(t, { freq: jit(110), to: 70, gain: 0.18, dur: 0.06 });
+    },
+    // Carriage escapement stepping one character.
+    tick() {
+      if (!live()) return; const t = ctx.currentTime;
+      burst(t, { freq: jit(4300), q: 2, gain: 0.05, dur: 0.01 });
+    },
+    // End-of-line bell.
+    bell() {
+      if (!live()) return; const t = ctx.currentTime;
+      [[2093, 0.16, 1.5], [4186, 0.05, 0.9], [5410, 0.035, 0.6], [6830, 0.015, 0.35]].forEach(([f, g, d]) => tone(t, { freq: f, gain: g, dur: d }));
+      burst(t, { freq: 6000, q: 3, gain: 0.04, dur: 0.02 });
+    },
+    // Return lever ratchets the paper up, the carriage zips back, and lands with a clunk.
+    carriage(slideMs = 640) {
+      if (!live()) return; const t = ctx.currentTime;
+      for (let i = 0; i < 2; i += 1) burst(t + i * 0.07, { freq: jit(2600), q: 2.2, gain: 0.16, dur: 0.02 });
+      const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.9;
+      f.frequency.setValueAtTime(700, t + 0.12); f.frequency.linearRampToValueAtTime(1500, t + slideMs / 1000);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t + 0.1);
+      g.gain.exponentialRampToValueAtTime(0.09, t + 0.2);
+      g.gain.setValueAtTime(0.09, t + slideMs / 1000 - 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + slideMs / 1000);
+      s.connect(f).connect(g).connect(out);
+      s.start(t + 0.1); s.stop(t + slideMs / 1000 + 0.05);
+      for (let i = 0; i < 9; i += 1) burst(t + 0.14 + i * (slideMs / 1000 - 0.18) / 9, { freq: jit(3200), q: 2.5, gain: 0.025, dur: 0.008 });
+      const end = t + slideMs / 1000;
+      burst(end, { type: 'lowpass', freq: 900, q: 0.8, gain: 0.45, dur: 0.09 });
+      tone(end, { freq: 95, to: 55, gain: 0.4, dur: 0.14 });
+      burst(end, { freq: 2400, q: 1.5, gain: 0.12, dur: 0.03 });
+    },
+    // Platen knob rolling a sheet in or out.
+    feed(ms = 1200) {
+      if (!live()) return; const t = ctx.currentTime;
+      const n = Math.round(ms / 70);
+      for (let i = 0; i < n; i += 1) burst(t + (i * ms) / n / 1000, { freq: jit(2000), q: 1.8, gain: 0.03 + 0.02 * Math.sin((Math.PI * i) / n), dur: 0.015 });
+      burst(t, { type: 'bandpass', freq: 1200, q: 0.5, gain: 0.03, dur: ms / 1000, attack: 0.2 });
+    },
+    backspace() {
+      if (!live()) return; const t = ctx.currentTime;
+      burst(t, { freq: jit(3000), q: 1.5, gain: 0.1, dur: 0.02 });
+    },
+  };
+})();
+
 function webglOK() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
@@ -381,6 +517,7 @@ function build() {
 
   const press = (ch) => {
     const cap = keyMap.get(ch.toUpperCase()) || keyMap.get(' ');
+    if (ch !== ' ') sfx.key();
     tween(150, (p) => { cap.position.y = -0.32 * Math.sin(Math.PI * p); });
   };
 
@@ -441,18 +578,19 @@ function build() {
   const typeChar = (ch, done, red = false) => {
     press(ch);
     const myCol = col; const myLine = lineNo; col += 1;
-    const escape = () => setCarriage(-charLocalX(myCol + 1), 70);
-    if (ch === ' ') { setTimeout(escape, 40); setTimeout(done, 110 + Math.random() * 50); return; }
-    swing(ch, () => { printChar(ch, myCol, myLine, red); escape(); });
+    const escape = () => { setCarriage(-charLocalX(myCol + 1), 70); sfx.tick(); };
+    if (ch === ' ') { sfx.space(); setTimeout(escape, 40); setTimeout(done, 110 + Math.random() * 50); return; }
+    swing(ch, () => { sfx.strike(); printChar(ch, myCol, myLine, red); escape(); });
     const quick = ch === '.' || ch === '-';           // leaders and rules are typed in quick runs
     setTimeout(done, quick ? 95 : 150 + Math.random() * 90);
   };
 
-  const bell = () => tween(260, (p) => { ribbon.position.y = 14.55 + 0.18 * Math.sin(Math.PI * p * 3) * (1 - p); });
+  const bell = () => sfx.bell() || tween(260, (p) => { ribbon.position.y = 14.55 + 0.18 * Math.sin(Math.PI * p * 3) * (1 - p); });
 
   const newSheet = (done) => {
     // Pull the sheet up and out over the back until its bottom edge clears the platen.
     const from = paper.position.y, to = PAPER_H / 2 + 0.8;
+    sfx.feed(900);
     tween(900, (p) => { paper.position.y = from + (to - from) * easeInOut(p); }, () => {
       clearPaper(); paperTex.needsUpdate = true; lineNo = 0; col = 0;
       setCarriage(-charLocalX(0), 0);
@@ -463,11 +601,13 @@ function build() {
   // A fresh sheet comes up from behind the platen.
   const feedIn = (done) => {
     paper.position.y = lineLocalY(0) - (TOP_PX / CH) * PAPER_H - 0.3;
+    sfx.feed(1300);
     tween(1300, (p) => { paper.position.y = lineLocalY(0) - ((TOP_PX / CH) * PAPER_H + 0.3) * (1 - easeInOut(p)); }, done);
   };
 
   const carriageReturn = (done) => {
     tween(460, (p) => { leverPivot.rotation.z = -0.5 * Math.sin(Math.PI * p); });
+    sfx.carriage(640);
     col = 0;
     lineNo += 1;
     if (lineNo >= MAX_LINES) {
@@ -484,7 +624,7 @@ function build() {
   };
 
   const backspace = (done) => {
-    if (col > 0) { col -= 1; setCarriage(-charLocalX(col), 90); }
+    if (col > 0) { col -= 1; setCarriage(-charLocalX(col), 90); sfx.backspace(); }
     setTimeout(done, 120);
   };
 
