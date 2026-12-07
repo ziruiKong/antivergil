@@ -73,7 +73,6 @@ const appRoutes = [
   "enrollment",
   "lab",
   "lab/fill-speed",
-  "lab/forecast",
   "lab/heatmap",
   "lab/time-slots",
   "lab/drop-off",

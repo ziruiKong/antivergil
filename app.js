@@ -860,7 +860,6 @@ const VIEW_PATHS = {
 const LAB_TAB_SLUGS = {
   courses: "",
   fill: "fill-speed",
-  forecast: "forecast",
   heat: "heatmap",
   slots: "time-slots",
   factors: "drop-off",
@@ -870,7 +869,7 @@ const LAB_TAB_SLUGS = {
   campus: "campus",
   dist: "distributions",
 };
-const LAB_TAB_TITLES = { fill: "Fill speed", forecast: "Forecast", heat: "Heatmap", slots: "Time slots", factors: "Drop-off factors", instructors: "Instructors", trends: "Trends", dist: "Distributions", bottle: "Bottlenecks", campus: "Campus" };
+const LAB_TAB_TITLES = { fill: "Fill speed", heat: "Heatmap", slots: "Time slots", factors: "Drop-off factors", instructors: "Instructors", trends: "Trends", dist: "Distributions", bottle: "Bottlenecks", campus: "Campus" };
 let labActiveTab = "courses";
 
 function labTabFromSlug(slug) {
@@ -1130,7 +1129,6 @@ function mountCommunityEnrollment() {
     <nav class="dc-tabs" role="tablist" aria-label="Lab views">
       <button type="button" role="tab" data-dc-tab="courses" aria-selected="true">Courses</button>
       <button type="button" role="tab" data-dc-tab="fill" aria-selected="false">Fill speed</button>
-      <button type="button" role="tab" data-dc-tab="forecast" aria-selected="false">Forecast</button>
       <button type="button" role="tab" data-dc-tab="heat" aria-selected="false">Heatmap</button>
       <button type="button" role="tab" data-dc-tab="slots" aria-selected="false">Time slots</button>
       <button type="button" role="tab" data-dc-tab="factors" aria-selected="false">Drop-off factors</button>
@@ -1218,19 +1216,7 @@ function mountCommunityEnrollment() {
   forecast.className = "dc-forecast";
   forecast.innerHTML = `<div class="heat-insights fc-insights"></div>
     <div class="fc-top"><div class="fc-main"></div><aside class="fc-side"></aside></div>
-    <div class="heat-bar">
-      <div class="heat-seg" role="group" aria-label="Order">
-        <button type="button" data-fc-sort="chance">Most likely to fill</button>
-        <button type="button" data-fc-sort="growth">Most growth ahead</button>
-      </div>
-    </div>
-    <div class="fc-head" role="row">
-      <span role="columnheader">Section <em data-fc-count></em></span>
-      <span role="columnheader">Now</span>
-      <span role="columnheader">Expected by drop deadline</span>
-      <span role="columnheader">Fills</span>
-    </div>
-    <div class="fc-list" role="rowgroup"></div>
+    <div class="fc-checks"></div>
     <p class="fc-note"></p>`;
   bindLabForecast(forecast);
   const heat = document.createElement("div");
@@ -1375,7 +1361,7 @@ function mountCommunityEnrollment() {
     </div>
     <aside class="dc-detail cp-detail" aria-live="polite"></aside>`;
   bindLabCampus(campus);
-  content.replaceChildren(toolbar, daily, body, fill, forecast, heat, slots, factors, instr, trends, dist, bottle, campus, indexWrap);
+  content.replaceChildren(toolbar, daily, body, forecast, fill, heat, slots, factors, instr, trends, dist, bottle, campus, indexWrap);
 }
 
 function placeEnrollmentContentFilters() {
@@ -1402,7 +1388,7 @@ function showLabTab(tab) {
   if (!changed) return;
   content.scrollTop = 0;
   if (labActiveTab === "fill") renderLabFill();
-  if (labActiveTab === "forecast") renderLabForecast();
+  if (labActiveTab === "fill") renderLabForecast();
   if (labActiveTab === "heat") renderLabHeat();
   if (labActiveTab === "slots") renderLabSlots();
   if (labActiveTab === "factors") renderLabFactors();
@@ -6088,7 +6074,7 @@ function renderAnalysis() {
   renderLabDetail();
   const labTab = $("#community-enrollment-root .dc-console")?.dataset.dcTab;
   if (labTab === "fill") renderLabFill();
-  if (labTab === "forecast") renderLabForecast();
+  if (labTab === "fill") renderLabForecast();
   if (labTab === "heat") renderLabHeat();
   if (labTab === "slots") renderLabSlots();
   if (labTab === "factors") renderLabFactors();
@@ -8898,13 +8884,12 @@ function bindLabDist(root) {
   }
 }
 
-/* ---------- Lab · Forecast: machine-learned enrollment forecast for the term in progress ----------
+/* ---------- Lab · Fill speed · Forecast: machine-learned enrollment forecast for the term in progress ----------
    data/forecast-model.json, built by build-forecast-model.mjs: gradient-boosted trees trained on
-   past terms' daily enrollment curves, with backtested (split-conformal) ranges. */
+   past terms' daily enrollment curves, with backtested (split-conformal) ranges, isotonic-calibrated
+   chances of filling and out-of-sample diagnostics. Drawn at the top of the Fill speed tab. */
 let forecastModel = null;
 let forecastModelPromise = null;
-let labForecastSort = "chance";
-let labForecastLimit = 40;
 let labForecastDrawn = "";
 
 function loadForecastModel() {
@@ -8926,18 +8911,24 @@ function forecastSeries() {
   return { dept, ...forecastModel.depts[dept] };
 }
 
-function forecastSections() {
-  const byCall = new Map(getLabSections().map((c) => [String(c.section?.callNumber || ""), c]));
-  return Object.entries(forecastModel.sections).map(([id, row]) => {
-    const [code, enrolled, capacity, cLow, cMid, cHigh, low, mid, high, chance] = row;
-    return { id, code, enrolled, capacity, cLow, cMid, cHigh, low, mid, high, chance, card: byCall.get(id) || null };
-  }).filter((s) => state.dailyDept === "all" || s.code.split(/\s+/)[0].toUpperCase() === state.dailyDept);
+function forecastSectionRow(id) {
+  const row = forecastModel?.sections?.[id];
+  if (!row) return null;
+  const [code, enrolled, capacity, cLow, cMid, cHigh, low, mid, high, chance] = row;
+  return { id, code, enrolled, capacity, cLow, cMid, cHigh, low, mid, high, chance };
 }
+
+function forecastSections() {
+  return Object.keys(forecastModel.sections).map(forecastSectionRow)
+    .filter((s) => state.dailyDept === "all" || s.code.split(/\s+/)[0].toUpperCase() === state.dailyDept);
+}
+
+const fcPct = (v) => `${Math.round(v * 100)}%`;
 
 function forecastFanSVG(series, width) {
   const m = forecastModel;
   const narrow = width < 560;
-  const height = narrow ? 230 : 300;
+  const height = narrow ? 230 : 290;
   const pad = { l: narrow ? 40 : 52, r: narrow ? 12 : 20, t: 26, b: 28 };
   const lastDays = series.last ? series.last.length - 1 : 0;
   const xMax = Math.max(m.dropDeadline, lastDays);
@@ -8954,10 +8945,11 @@ function forecastFanSVG(series, width) {
   const band = (lo, hi) => `${line(fan.map((f) => [f[0], f[lo]]))}${fan.slice().reverse().map((f) => `L${x(f[0]).toFixed(1)},${y(f[hi]).toFixed(1)}`).join("")}Z`;
   const ticks = [];
   for (let v = 0; v <= top + 1e-9; v += step) ticks.push(v);
-  const marks = [[today, "Today"], [m.classesStart, "Classes start"], [m.dropDeadline, "Drop deadline"]];
+  const marks = [[today, "Today"], [m.classesStart, narrow ? "Classes" : "Classes start"], [m.dropDeadline, narrow ? "Drop" : "Drop deadline"]];
   const end = series.fan.at(-1);
-  return `<svg class="fc-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Enrollment so far and forecast to the drop deadline: ${labNumber(end[3])} expected, 80% range ${labNumber(end[1])} to ${labNumber(end[5])}." data-xmax="${xMax}" data-top="${top}" data-l="${pad.l}" data-r="${pad.r}">
-    <g class="fc-grid">${ticks.map((v) => `<line x1="${pad.l}" x2="${width - pad.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${pad.l - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${v >= 1000 ? `${labNumber(v / 1000)}k` : labNumber(v)}</text>`).join("")}</g>
+  const fmt = (v) => (v >= 1000 ? `${labNumber(Math.round(v / 100) / 10)}k` : labNumber(v));
+  return `<svg class="fc-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Enrollment so far and forecast to the drop deadline: ${labNumber(end[3])} expected, 80% range ${labNumber(end[1])} to ${labNumber(end[5])}." data-xmax="${xMax}" data-l="${pad.l}" data-r="${pad.r}">
+    <g class="fc-grid">${ticks.map((v) => `<line x1="${pad.l}" x2="${width - pad.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${pad.l - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`).join("")}</g>
     <g class="fc-marks">${marks.map(([d, label], i) => `<line x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${pad.t - 8}" y2="${height - pad.b}"/><text x="${x(d).toFixed(1)}" y="${pad.t - 12}" text-anchor="${i === 2 ? "end" : i === 0 ? "start" : "middle"}">${label}</text>`).join("")}</g>
     ${series.last ? `<path class="fc-last" d="${line(series.last.map((v, d) => [d, v]))}"/>` : ""}
     <path class="fc-band80 fc-grow" d="${band(1, 5)}"/>
@@ -8966,6 +8958,7 @@ function forecastFanSVG(series, width) {
     <path class="fc-actual" d="${line(series.actual.map((v, d) => [d, v]))}"/>
     <circle class="fc-now" cx="${x(today).toFixed(1)}" cy="${y(now).toFixed(1)}" r="4"/>
     <circle class="fc-end fc-grow" cx="${x(end[0]).toFixed(1)}" cy="${y(end[3]).toFixed(1)}" r="3.5"/>
+    <text class="fc-end-label fc-grow" x="${(x(end[0]) - 6).toFixed(1)}" y="${(y(end[5]) - 6).toFixed(1)}" text-anchor="end">${labNumber(end[3])}</text>
     <g class="fc-axis">${[0, 0.25, 0.5, 0.75, 1].map((k) => Math.round(k * xMax)).map((d, i) => `<text x="${x(d).toFixed(1)}" y="${height - 8}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}">${esc(forecastDate(d))}</text>`).join("")}</g>
     <line class="fc-cross" x1="0" x2="0" y1="${pad.t}" y2="${height - pad.b}"/>
   </svg>
@@ -8975,65 +8968,188 @@ function forecastFanSVG(series, width) {
 function forecastImportanceHTML() {
   const list = forecastModel.importance.slice(0, 9);
   const max = list[0]?.[2] || 1;
-  return `<div class="dc-block-head"><b>What the model weighs</b><span>share of splits' gain</span></div>
-    <div class="fc-imp">${list.map(([, label, share]) => `<div class="fc-imp-row"><span>${esc(label)}</span><i><b style="width:${Math.round((share / max) * 100)}%"></b></i><em>${Math.round(share * 100)}%</em></div>`).join("")}</div>`;
+  return `<div class="dc-block-head"><b>What the model weighs</b><span>share of split gain</span></div>
+    <div class="fc-imp">${list.map(([, label, share]) => `<div class="fc-imp-row" title="${esc(label)}"><span>${esc(label)}</span><i><b style="width:${Math.round((share / max) * 100)}%"></b></i><em>${Math.round(share * 100)}%</em></div>`).join("")}</div>`;
 }
 
-function forecastRangeHTML(s) {
-  const top = Math.max(s.capacity, s.high, s.enrolled) * 1.08 || 1;
-  const pct = (v) => `${Math.min(100, (v / top) * 100).toFixed(1)}%`;
-  return `<span class="fc-range" aria-hidden="true"><i class="fc-range-band" style="left:${pct(s.low)};width:calc(${pct(s.high)} - ${pct(s.low)})"></i><i class="fc-range-cap" style="left:${pct(s.capacity)}"></i><i class="fc-range-now" style="left:${pct(s.enrolled)}"></i><i class="fc-range-mid" style="left:${pct(s.mid)}"></i></span>`;
+/** Forest plot: each department's expected growth to the drop deadline with its 80% range. */
+function forecastOutlookHTML(width) {
+  const m = forecastModel;
+  const sizes = new Map();
+  Object.values(m.sections).forEach(([code]) => { const d = code.split(/\s+/)[0].toUpperCase(); sizes.set(d, (sizes.get(d) || 0) + 1); });
+  const rows = Object.entries(m.depts).filter(([d, s]) => d !== "ALL" && s.actual[m.today] >= 150)
+    .sort((a, b) => (sizes.get(b[0]) || 0) - (sizes.get(a[0]) || 0)).slice(0, 14)
+    .map(([d, s]) => { const now = s.actual[m.today]; const e = s.fan.at(-1); return { d, lo: e[1] / now - 1, mid: e[3] / now - 1, hi: e[5] / now - 1 }; })
+    .sort((a, b) => b.mid - a.mid);
+  if (!rows.length) return "";
+  const all = m.depts.ALL;
+  const allMid = all.fan.at(-1)[3] / all.actual[m.today] - 1;
+  const lo = Math.min(0, ...rows.map((r) => r.lo));
+  const hi = Math.max(0.05, ...rows.map((r) => r.hi));
+  const L = 52, R = 44, rowH = 20, top = 8;
+  const height = top + rows.length * rowH + 22;
+  const x = (v) => L + ((v - lo) / (hi - lo)) * (width - L - R);
+  const ticks = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.75, 1].filter((v) => v >= lo && v <= hi);
+  return `<div class="dc-block-head"><b>Department outlook</b><span>growth to drop deadline · 80% range</span></div>
+    <svg class="fc-mini fc-forest" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="list" aria-label="Expected growth by department">
+      ${ticks.map((v) => `<line class="fc-mini-grid" x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="${top}" y2="${height - 20}"/><text class="fc-mini-axis" x="${x(v).toFixed(1)}" y="${height - 6}" text-anchor="middle">${v ? `+${fcPct(v)}` : "0"}</text>`).join("")}
+      <line class="fc-forest-all" x1="${x(allMid).toFixed(1)}" x2="${x(allMid).toFixed(1)}" y1="${top}" y2="${height - 20}"><title>All sections: +${fcPct(allMid)}</title></line>
+      ${rows.map((r, i) => {
+        const cy = top + i * rowH + rowH / 2;
+        const selected = state.dailyDept === r.d;
+        return `<g class="fc-forest-row${selected ? " is-on" : ""}" role="listitem" tabindex="0" data-fc-dept="${esc(r.d)}" aria-label="${esc(`${r.d}: ${r.mid >= 0 ? "+" : ""}${fcPct(r.mid)} expected, ${fcPct(r.lo)} to ${fcPct(r.hi)}`)}">
+          <rect x="0" y="${cy - rowH / 2}" width="${width}" height="${rowH}"/>
+          <text class="fc-forest-key" x="0" y="${cy + 4}">${esc(r.d)}</text>
+          <line class="fc-forest-ci" x1="${x(r.lo).toFixed(1)}" x2="${x(r.hi).toFixed(1)}" y1="${cy}" y2="${cy}"/>
+          <circle class="fc-forest-dot" cx="${x(r.mid).toFixed(1)}" cy="${cy}" r="4"/>
+          <text class="fc-forest-val" x="${width}" y="${cy + 4}" text-anchor="end">${r.mid >= 0 ? "+" : ""}${fcPct(r.mid)}</text>
+        </g>`;
+      }).join("")}
+    </svg>
+    <p class="fc-mini-note">Dashed line: all sections (+${fcPct(allMid)}). Click a department to focus on it.</p>`;
+}
+
+/** Grouped bars: average miss per section at the drop deadline, by stage of registration. */
+function forecastAccuracyHTML(width) {
+  const phases = forecastModel.backtest.byPhase;
+  const series = [["model", "This model"], ["seasonal", "Same fill as last year"], ["naive", "No change from today"]];
+  const max = Math.max(...phases.flatMap((p) => series.map(([k]) => p[k])));
+  const L = 74, R = 34, groupH = 40, top = 4;
+  const height = top + phases.length * groupH + 4;
+  const x = (v) => L + (v / max) * (width - L - R);
+  return `<div class="dc-block-head"><b>Accuracy by stage</b><span>avg. miss per section, students</span></div>
+    <svg class="fc-mini" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(phases.map((p) => `${p.label}: model ${p.model.toFixed(1)}, last year ${p.seasonal.toFixed(1)}, no change ${p.naive.toFixed(1)}`).join("; "))}">
+      ${phases.map((p, i) => {
+        const y0 = top + i * groupH;
+        return `<text class="fc-acc-label" x="0" y="${y0 + 20}">${esc(p.label)}</text>` + series.map(([k], j) => `<rect class="fc-acc-bar is-${k}" x="${L}" y="${y0 + 4 + j * 11}" width="${(x(p[k]) - L).toFixed(1)}" height="8" rx="2"/><text class="fc-mini-axis" x="${(x(p[k]) + 4).toFixed(1)}" y="${y0 + 11 + j * 11}">${p[k].toFixed(1)}</text>`).join("");
+      }).join("")}
+    </svg>
+    <div class="fc-legend">${series.map(([k, label]) => `<span><i class="is-${k}"></i>${esc(label)}</span>`).join("")}</div>`;
+}
+
+/** Reliability diagram: predicted chance of filling against how often those sections really filled. */
+function forecastCalibrationHTML(width) {
+  const d = forecastModel.diagnostics;
+  if (!d?.reliability?.length) return "";
+  const size = Math.min(width, 230);
+  const pad = 26;
+  const s = (v) => pad + v * (size - pad - 8);
+  const y = (v) => size - pad - v * (size - pad - 8);
+  const maxN = Math.max(...d.reliability.map((r) => r[2]));
+  const dot = (cls) => ([p, o, n]) => `<circle class="${cls}" cx="${s(p).toFixed(1)}" cy="${y(o).toFixed(1)}" r="${(2.5 + 6 * Math.sqrt(n / maxN)).toFixed(1)}"><title>${fcPct(p)} predicted → ${fcPct(o)} filled (${labNumber(n)} forecasts)</title></circle>`;
+  const path = (list) => list.map(([p, o], i) => `${i ? "L" : "M"}${s(p).toFixed(1)},${y(o).toFixed(1)}`).join("");
+  const skill = d.brier && d.brierBase ? Math.round((1 - d.brier / d.brierBase) * 100) : null;
+  return `<div class="dc-block-head"><b>Are the chances honest?</b><span>reliability, out of sample</span></div>
+    <div class="fc-calib">
+      <svg class="fc-mini" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="Predicted chance of filling against the share that filled.">
+        ${[0, 0.25, 0.5, 0.75, 1].map((v) => `<line class="fc-mini-grid" x1="${s(v)}" x2="${s(v)}" y1="${y(0)}" y2="${y(1)}"/><line class="fc-mini-grid" x1="${s(0)}" x2="${s(1)}" y1="${y(v)}" y2="${y(v)}"/><text class="fc-mini-axis" x="${s(v)}" y="${size - 10}" text-anchor="middle">${fcPct(v)}</text><text class="fc-mini-axis" x="${pad - 5}" y="${y(v) + 3}" text-anchor="end">${v ? fcPct(v) : ""}</text>`).join("")}
+        <line class="fc-diag" x1="${s(0)}" y1="${y(0)}" x2="${s(1)}" y2="${y(1)}"/>
+        ${d.reliabilityRaw ? `<path class="fc-calib-raw" d="${path(d.reliabilityRaw)}"/>${d.reliabilityRaw.map(dot("fc-calib-raw-dot")).join("")}` : ""}
+        <path class="fc-calib-line" d="${path(d.reliability)}"/>${d.reliability.map(dot("fc-calib-dot")).join("")}
+      </svg>
+      <div class="fc-calib-side">
+        <p><b>${skill != null ? `${skill}%` : "—"}</b> better Brier score than guessing the average fill rate.</p>
+        <div class="fc-legend fc-legend-col"><span><i class="is-model"></i>Calibrated (isotonic)</span><span><i class="is-raw"></i>Raw model</span><span><i class="is-diag"></i>Perfect</span></div>
+        <p class="fc-mini-note">Dots on the diagonal mean a “30%” really fills 3 times in 10. Few forecasts go above 50%, so those points are rougher.</p>
+      </div>
+    </div>`;
+}
+
+/** Predicted vs actual at the drop deadline, for forecasts made at this point of registration. */
+function forecastFitHTML(width) {
+  const fit = forecastModel.diagnostics?.fit;
+  if (!fit?.points?.length) return "";
+  const size = Math.min(width, 260);
+  const height = Math.round(size * 0.86);
+  const pad = 30;
+  const max = Math.max(...fit.points.flatMap(([p, a]) => [p, a]));
+  const lmax = Math.log10(max + 1);
+  const x = (v) => pad + (Math.log10(v + 1) / lmax) * (size - pad - 8);
+  const y = (v) => height - pad + 6 - (Math.log10(v + 1) / lmax) * (height - pad - 4);
+  const ticks = [0, 10, 100, 1000].filter((v) => v <= max);
+  return `<div class="dc-block-head"><b>Forecast vs. what happened</b><span>R² ${fit.r2 != null ? fit.r2.toFixed(2) : "—"} · log scale</span></div>
+    <svg class="fc-mini" viewBox="0 0 ${size} ${height}" width="${size}" height="${height}" role="img" aria-label="Forecast against actual enrollment at the drop deadline, ${labNumber(fit.n)} backtest forecasts made around day ${fit.stage}; R squared ${fit.r2}.">
+      ${ticks.map((v) => `<line class="fc-mini-grid" x1="${x(v)}" x2="${x(v)}" y1="${y(0)}" y2="${y(max)}"/><line class="fc-mini-grid" x1="${x(0)}" x2="${x(max)}" y1="${y(v)}" y2="${y(v)}"/><text class="fc-mini-axis" x="${x(v)}" y="${height - 8}" text-anchor="middle">${labNumber(v)}</text><text class="fc-mini-axis" x="${pad - 5}" y="${y(v) + 3}" text-anchor="end">${v ? labNumber(v) : ""}</text>`).join("")}
+      <line class="fc-diag" x1="${x(0)}" y1="${y(0)}" x2="${x(max)}" y2="${y(max)}"/>
+      ${fit.points.map(([p, a, c]) => `<circle class="fc-fit-dot${a >= c ? " is-full" : ""}" cx="${x(p).toFixed(1)}" cy="${y(a).toFixed(1)}" r="2"/>`).join("")}
+    </svg>
+    <p class="fc-mini-note">Each dot is one section in ${esc(forecastModel.backtest.terms.map(termLabel).join(" or "))}, forecast around day ${fit.stage} like today: across = forecast, up = actual. <span class="fc-fit-key"></span> ended full.</p>`;
 }
 
 function renderLabForecast() {
   const root = $("#community-enrollment-root .dc-forecast");
   if (!root) return;
   if (!forecastModel) {
-    root.querySelector(".fc-main").innerHTML = `<div class="notice info">Loading the forecast model…</div>`;
+    root.querySelector(".fc-main").innerHTML = `<div class="dc-detail-empty">Loading the forecast model…</div>`;
     loadForecastModel().then((model) => {
-      if (model) renderLabForecast();
-      else root.querySelector(".fc-main").innerHTML = `<div class="notice info">The forecast model is not available.</div>`;
+      if (model) {
+        renderLabForecast();
+        if ($("#community-enrollment-root .dc-console")?.dataset.dcTab === "fill") renderLabFillDetail();
+      } else root.hidden = true;
     });
     return;
   }
   const m = forecastModel;
-  root.querySelectorAll("[data-fc-sort]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fcSort === labForecastSort)));
-  const other = state.term !== m.term;
+  // The model forecasts one term: the one in progress. Other terms keep the plain Fill speed view.
+  root.hidden = state.term !== m.term;
+  if (root.hidden) return;
   const series = forecastSeries();
   const end = series.fan.at(-1);
   const now = series.actual[m.today];
   const sections = forecastSections();
-  const likely = sections.filter((s) => s.chance >= 50 && s.enrolled < s.capacity).length;
-  const full = sections.filter((s) => s.enrolled >= s.capacity).length;
+  const open = sections.filter((s) => s.enrolled < s.capacity);
+  const expectedToFill = Math.round(open.reduce((sum, s) => sum + s.chance / 100, 0));
   const bt = m.backtest.atDropDeadline;
   const better = (a, b) => Math.round((1 - a / b) * 100);
   const scope = series.dept === "ALL" ? "all sections" : series.dept;
   root.querySelector(".fc-insights").innerHTML = `
-    <div class="heat-insight"><span>Expected at the drop deadline · ${esc(scope)}</span><b>${labNumber(end[3])} <small class="fc-chg">${end[3] >= now ? "+" : ""}${Math.round((end[3] / Math.max(1, now) - 1) * 100)}%</small></b><small>80% range ${labNumber(end[1])}–${labNumber(end[5])}, from ${labNumber(now)} on ${esc(forecastDate(m.today))}.</small></div>
-    <div class="heat-insight"><span>Backtested accuracy</span><b>±${bt.model.toFixed(1)} students</b><small>Average miss per section at the drop deadline: ${better(bt.model, bt.naive)}% lower than assuming no change, ${better(bt.model, bt.seasonal)}% lower than last year's fill. 80% ranges held ${Math.round(m.backtest.coverage80 * 100)}% of outcomes.</small></div>
-    <div class="heat-insight"><span>Likely to fill</span><b>${labNumber(likely)} section${likely === 1 ? "" : "s"}</b><small>Not full yet, but at least a 50% chance of reaching capacity by the drop deadline. ${labNumber(full)} already full.</small></div>`;
+    <div class="heat-insight"><span>Expected at the drop deadline · ${esc(scope)}</span><b>${labNumber(end[3])} <small class="fc-chg${end[3] < now ? " is-down" : ""}">${end[3] >= now ? "+" : ""}${Math.round((end[3] / Math.max(1, now) - 1) * 100)}%</small></b><small>80% range ${labNumber(end[1])}–${labNumber(end[5])}, from ${labNumber(now)} on ${esc(forecastDate(m.today))}.</small></div>
+    <div class="heat-insight"><span>Backtested accuracy</span><b>±${bt.model.toFixed(1)} students</b><small>Average miss per section at the drop deadline: ${better(bt.model, bt.naive)}% smaller than assuming no change, ${better(bt.model, bt.seasonal)}% smaller than last year's fill. 80% ranges held ${Math.round(m.backtest.coverage80 * 100)}% of outcomes.</small></div>
+    <div class="heat-insight"><span>More sections expected to fill</span><b>≈${labNumber(expectedToFill)}</b><small>Sum of the calibrated chances for the ${labNumber(open.length)} sections not full yet; ${labNumber(sections.length - open.length)} already full.</small></div>`;
   const main = root.querySelector(".fc-main");
-  const width = Math.max(300, Math.floor(main.clientWidth || 700));
+  const width = Math.max(300, Math.floor(main.clientWidth - (window.matchMedia("(max-width: 720px)").matches ? 24 : 40) || 700));
   const key = [m.term, series.dept].join("|");
   const animate = key !== labForecastDrawn && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   labForecastDrawn = key;
-  main.innerHTML = `<div class="dc-block-head"><b>${esc(series.dept === "ALL" ? "Total enrollment" : `${series.dept} enrollment`)}</b><span><i class="fc-key fc-key-actual"></i>So far <i class="fc-key fc-key-fan"></i>Forecast, 50% and 80% ranges${series.last ? ` <i class="fc-key fc-key-last"></i>${esc(termLabel(m.lastTerm.term))}` : ""}</span></div>
-    ${other ? `<p class="fc-other">Forecasts are for ${esc(termLabel(m.term))}, the term in progress.</p>` : ""}
+  main.innerHTML = `<div class="dc-block-head"><b>${esc(series.dept === "ALL" ? "Enrollment forecast · all sections" : `Enrollment forecast · ${series.dept}`)}</b><span><i class="fc-key fc-key-actual"></i>So far <i class="fc-key fc-key-fan"></i>Forecast, 50% / 80% ranges${series.last ? ` <i class="fc-key fc-key-last"></i>${esc(termLabel(m.lastTerm.term))}` : ""}</span></div>
     <div class="fc-chart${animate ? " is-entering" : ""}">${forecastFanSVG(series, width)}</div>`;
   root.querySelector(".fc-side").innerHTML = forecastImportanceHTML();
-  const sorted = sections.filter((s) => s.capacity >= 5).sort(labForecastSort === "growth"
-    ? (a, b) => (b.mid - b.enrolled) - (a.mid - a.enrolled) || b.chance - a.chance
-    : (a, b) => (a.enrolled >= a.capacity) - (b.enrolled >= b.capacity) || b.chance - a.chance || (b.mid - b.enrolled) - (a.mid - a.enrolled));
-  const shown = sorted.slice(0, labForecastLimit);
-  root.querySelector("[data-fc-count]").textContent = `${labNumber(sorted.length)} sections`;
-  root.querySelector(".fc-list").innerHTML = shown.map((s) => `
-    <button type="button" class="fc-row" role="row" data-fc-open="${esc(s.code)}" data-fc-section="${esc(s.card?.section?.classId || "")}" aria-label="${esc(`${s.code}: ${s.enrolled} of ${s.capacity} now, about ${s.mid} expected by the drop deadline (${s.low} to ${s.high}), ${s.chance}% chance of filling`)}">
-      <span class="fc-course"><b>${esc(s.code)}</b><small>${esc(s.card?.title || "")}</small></span>
-      <span class="fc-num">${labNumber(s.enrolled)}<small>/${labNumber(s.capacity)}</small></span>
-      <span class="fc-expect">${forecastRangeHTML(s)}<em>${labNumber(s.mid)} <small>${labNumber(s.low)}–${labNumber(s.high)}</small></em></span>
-      <span class="fc-chance${s.enrolled >= s.capacity ? " is-full" : s.chance >= 50 ? " is-likely" : ""}">${s.enrolled >= s.capacity ? "Full" : `${s.chance}%`}</span>
-    </button>`).join("") + (sorted.length > shown.length ? `<button type="button" class="fc-more" data-fc-more>Show ${labNumber(Math.min(40, sorted.length - shown.length))} more</button>` : "");
-  root.querySelector(".fc-note").textContent = `How it works: a gradient-boosted tree model (${m.method.trees} trees, depth ${m.method.depth}) learned from the daily enrollment curves of ${m.trainedOn.length} past terms (${termLabel(m.trainedOn[0])} to ${termLabel(m.trainedOn.at(-1))}) how much a section still grows from any day of registration to any later day. It looks at the section's fill and recent adds, how far ahead it is forecasting, and how the same course, department and whole term were doing at this point ${m.lastTerm ? `in ${termLabel(m.lastTerm.term)}` : "last year"}. Ranges and chances come from its errors when it forecast ${m.backtest.terms.map(termLabel).join(" and ")} using only earlier terms. Department totals add up every section's expected count. Updated ${labDateLabel(m.builtAt.slice(0, 10))}, with data through ${forecastDate(m.today, true)}. A forecast, not a guarantee.`;
+  const checks = root.querySelector(".fc-checks");
+  checks.innerHTML = `<section class="fc-check" data-fc-check="outlook"></section><section class="fc-check" data-fc-check="accuracy"></section><section class="fc-check" data-fc-check="calib"></section><section class="fc-check" data-fc-check="fit"></section>`;
+  const inner = (el) => Math.max(220, Math.floor(el.clientWidth - 32));
+  checks.querySelector('[data-fc-check="outlook"]').innerHTML = forecastOutlookHTML(inner(checks.querySelector('[data-fc-check="outlook"]')));
+  checks.querySelector('[data-fc-check="accuracy"]').innerHTML = forecastAccuracyHTML(inner(checks.querySelector('[data-fc-check="accuracy"]')));
+  checks.querySelector('[data-fc-check="calib"]').innerHTML = forecastCalibrationHTML(inner(checks.querySelector('[data-fc-check="calib"]')));
+  checks.querySelector('[data-fc-check="fit"]').innerHTML = forecastFitHTML(inner(checks.querySelector('[data-fc-check="fit"]')));
+  root.querySelector(".fc-note").textContent = `How the forecast works: a gradient-boosted tree model (${m.method.trees} trees, depth ${m.method.depth}) learned from the daily enrollment curves of ${m.trainedOn.length} past terms (${termLabel(m.trainedOn[0])} to ${termLabel(m.trainedOn.at(-1))}) how much a section still grows between any two days of registration. It looks at the section's fill and recent adds, how far ahead it is forecasting, and how the same course, department and whole term were doing at this point ${m.lastTerm ? `in ${termLabel(m.lastTerm.term)}` : "last year"}. Ranges come from its misses when it forecast ${m.backtest.terms.map(termLabel).join(" and ")} using only earlier terms; chances of filling are recalibrated on those misses. Department and term totals add up every section's expected count. Data through ${forecastDate(m.today, true)}. A forecast, not a guarantee.`;
+}
+
+/** The model's view of one section, for the Fill speed detail panel. */
+function forecastSectionHTML(c) {
+  if (!forecastModel || state.term !== forecastModel.term) return "";
+  const s = forecastSectionRow(String(c.section?.callNumber || ""));
+  if (!s) return "";
+  const top = Math.max(s.capacity, s.high, s.cHigh, s.enrolled) * 1.1 || 1;
+  const pct = (v) => `${Math.min(100, (v / top) * 100).toFixed(1)}%`;
+  const bar = (lo, mid, hi, label) => `<div class="fc-sec-row"><span>${label}</span><span class="fc-range" aria-hidden="true"><i class="fc-range-band" style="left:${pct(lo)};width:calc(${pct(hi)} - ${pct(lo)})"></i><i class="fc-range-cap" style="left:${pct(s.capacity)}"></i><i class="fc-range-now" style="left:${pct(s.enrolled)}"></i><i class="fc-range-mid" style="left:${pct(mid)}"></i></span><em>${labNumber(mid)} <small>${labNumber(lo)}–${labNumber(hi)}</small></em></div>`;
+  const full = s.enrolled >= s.capacity;
+  return `<section class="dc-detail-block fc-sec">
+    <div class="dc-block-head"><b>Model forecast</b><span>80% range</span></div>
+    ${bar(s.cLow, s.cMid, s.cHigh, "Classes start")}
+    ${bar(s.low, s.mid, s.high, "Drop deadline")}
+    <div class="fc-sec-foot"><span><i class="fc-dot-now"></i>Now ${labNumber(s.enrolled)}</span><span><i class="fc-dot-cap"></i>Capacity ${labNumber(s.capacity)}</span><b class="${full ? "" : s.chance >= 50 ? "is-likely" : ""}">${full ? "Full now" : `${s.chance}% chance of being full at the drop deadline`}</b></div>
+  </section>`;
+}
+
+/** The overview panel's ranking: sections the model thinks are most likely to fill next. */
+function forecastNextHTML() {
+  if (!forecastModel || state.term !== forecastModel.term) return "";
+  const byCall = new Map(getLabSections().map((c) => [String(c.section?.callNumber || ""), c]));
+  const list = forecastSections().filter((s) => s.enrolled < s.capacity && s.chance >= 15).sort((a, b) => b.chance - a.chance || (b.mid - b.enrolled) - (a.mid - a.enrolled)).slice(0, 8);
+  if (!list.length) return "";
+  return `<section class="dc-detail-block"><div class="dc-block-head"><b>Likely full at the drop deadline</b><span>model chance, not full yet</span></div>
+    <div class="slot-list">${list.map((s) => `<button type="button" class="slot-item" data-fc-open="${esc(s.code)}" data-fc-section="${esc(byCall.get(s.id)?.section?.classId || "")}"><span><span><b>${esc(s.code)}</b>${byCall.get(s.id)?.title ? ` ${esc(byCall.get(s.id).title)}` : ""}</span></span><span class="slot-item-num">${s.chance}%</span></button>`).join("")}</div>
+  </section>`;
 }
 
 function forecastTip(root, clientX) {
@@ -9051,8 +9167,8 @@ function forecastTip(root, clientX) {
   if (day <= m.today) html += `<em>Enrolled: <strong>${labNumber(series.actual[Math.min(day, series.actual.length - 1)])}</strong></em>`;
   else if (day <= m.dropDeadline) {
     const fan = [[m.today, ...Array(5).fill(series.actual[m.today])], ...series.fan];
-    const k = fan.findIndex((f) => f[0] >= day);
-    const a = fan[Math.max(0, k - 1)], b = fan[k];
+    const k = Math.max(1, fan.findIndex((f) => f[0] >= day));
+    const a = fan[k - 1], b = fan[k];
     const t = b[0] === a[0] ? 1 : (day - a[0]) / (b[0] - a[0]);
     const at = (j) => Math.round(a[j] + (b[j] - a[j]) * t);
     html += `<em>Expected: <strong>${labNumber(at(3))}</strong></em><i>50%: ${labNumber(at(2))}–${labNumber(at(4))} · 80%: ${labNumber(at(1))}–${labNumber(at(5))}</i>`;
@@ -9070,22 +9186,22 @@ function forecastTip(root, clientX) {
   tip.style.top = "30px";
 }
 
+function forecastFocusDept(dept) {
+  const option = $(`#community-enrollment-root .daily-dept-dd [data-dvalue="${CSS.escape(state.dailyDept === dept ? "all" : dept)}"]`);
+  if (option) option.click();
+}
+
 function bindLabForecast(root) {
   root.addEventListener("click", (event) => {
-    const sort = event.target.closest("[data-fc-sort]");
-    if (sort) {
-      labForecastSort = sort.dataset.fcSort;
-      labForecastLimit = 40;
-      renderLabForecast();
-      return;
+    const dept = event.target.closest("[data-fc-dept]");
+    if (dept) forecastFocusDept(dept.dataset.fcDept);
+  });
+  root.addEventListener("keydown", (event) => {
+    const dept = event.target.closest?.("[data-fc-dept]");
+    if (dept && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      forecastFocusDept(dept.dataset.fcDept);
     }
-    if (event.target.closest("[data-fc-more]")) {
-      labForecastLimit += 40;
-      renderLabForecast();
-      return;
-    }
-    const open = event.target.closest("[data-fc-open]");
-    if (open) openCourse(open.dataset.fcOpen, open.dataset.fcSection || "");
   });
   root.addEventListener("pointermove", (event) => {
     if (event.target.closest?.(".fc-svg")) forecastTip(root, event.clientX);
@@ -9106,8 +9222,8 @@ function bindLabForecast(root) {
       if (!width || Math.abs(width - last) < 8) return;
       const first = !last;
       last = width;
-      if (!first && forecastModel && $("#community-enrollment-root .dc-console")?.dataset.dcTab === "forecast") requestAnimationFrame(renderLabForecast);
-    }).observe(root.querySelector(".fc-main"));
+      if (!first && forecastModel && $("#community-enrollment-root .dc-console")?.dataset.dcTab === "fill") requestAnimationFrame(renderLabForecast);
+    }).observe(root);
   }
 }
 
@@ -9165,7 +9281,7 @@ function renderLabFillDetail(ctx = fillTermContext(), items = fillItems) {
   const panel = $("#community-enrollment-root .fill-detail");
   if (!panel || !ctx) return;
   const selected = labFillSelection ? labFillRows.get(labFillSelection) : null;
-  panel.innerHTML = `<div class="dc-detail-inner">${selected ? fillCourseHTML(selected, ctx) : fillOverviewHTML(ctx, items)}</div>`;
+  panel.innerHTML = `<div class="dc-detail-inner">${selected ? fillCourseHTML(selected, ctx) : fillOverviewHTML(ctx, items)}${selected ? forecastSectionHTML(selected.c) : forecastNextHTML()}</div>`;
 }
 
 function selectLabFillRow(key) {
@@ -9222,6 +9338,8 @@ function bindLabFill(root) {
       const item = labFillRows.get(labFillSelection);
       if (item) openCourse(item.c.code, item.c.section?.classId || "");
     }
+    const next = event.target.closest("[data-fc-open]");
+    if (next) openCourse(next.dataset.fcOpen, next.dataset.fcSection || "");
   });
 }
 
