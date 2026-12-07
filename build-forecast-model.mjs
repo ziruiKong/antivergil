@@ -416,25 +416,45 @@ const chanceFull = (r, q) => {
   const need = lg(r.c) - lg(r.e) - r.yhat;
   return q.filter((g) => g >= need).length / q.length;
 };
-const reliabilityBins = Array.from({ length: 10 }, () => ({ p: 0, o: 0, n: 0 }));
-let brier = 0, brierBase = 0, brierN = 0;
+// Raw chances from the residual spread run hot, so they are recalibrated with isotonic regression
+// (pool-adjacent-violators). Cross-fitted: the map fitted on one backtest term scores the other.
+const pairsBy = backtests.map(() => []);
 const fitSample = [];
 backtests.forEach((b, k) => {
   const other = backtests.length === 2 ? residualQuantiles(backtests[1 - k].results) : RESID;
-  const prior = b.results.filter((r) => r.T === b.test.dd && r.e < r.c);
-  const baseRate = prior.filter((r) => r.actual >= r.c).length / (prior.length || 1);
   for (const r of b.results) {
     if (r.T !== b.test.dd) continue;
-    if (r.e < r.c) {
-      const p = chanceFull(r, other[cellOf(r.t, r.T - r.t)]);
-      const o = r.actual >= r.c ? 1 : 0;
-      const bin = reliabilityBins[Math.min(9, Math.floor(p * 10))];
-      bin.p += p; bin.o += o; bin.n += 1;
-      brier += (p - o) ** 2; brierBase += (baseRate - o) ** 2; brierN += 1;
-    }
+    if (r.e < r.c) pairsBy[k].push([chanceFull(r, other[cellOf(r.t, r.T - r.t)]), r.actual >= r.c ? 1 : 0]);
     if (Math.abs(r.t - tStage) <= 7) fitSample.push([Math.round(r.model), r.actual, r.c]);
   }
 });
+function isotonic(pairs) {
+  const sorted = pairs.slice().sort((a, c) => a[0] - c[0]);
+  const blocks = [];
+  for (const [p, o] of sorted) {
+    blocks.push({ lo: p, hi: p, sum: o, n: 1 });
+    while (blocks.length > 1 && blocks.at(-2).sum / blocks.at(-2).n >= blocks.at(-1).sum / blocks.at(-1).n) {
+      const last = blocks.pop();
+      const prev = blocks.at(-1);
+      prev.hi = last.hi; prev.sum += last.sum; prev.n += last.n;
+    }
+  }
+  return blocks.map((b0) => [b0.hi, b0.sum / b0.n]);
+}
+const applyIso = (map, p) => (map.find(([hi]) => p <= hi) || map.at(-1))[1];
+const reliabilityBins = Array.from({ length: 10 }, () => ({ p: 0, o: 0, n: 0 }));
+const rawBins = Array.from({ length: 10 }, () => ({ p: 0, o: 0, n: 0 }));
+let brier = 0, brierRaw = 0, brierBase = 0, brierN = 0;
+pairsBy.forEach((pairs, k) => {
+  const map = isotonic(pairsBy.length === 2 ? pairsBy[1 - k] : pairs);
+  const baseRate = (pairsBy.length === 2 ? pairsBy[1 - k] : pairs).reduce((s0, x) => s0 + x[1], 0) / (pairs.length || 1);
+  for (const [raw, o] of pairs) {
+    const p = applyIso(map, raw);
+    for (const [bins, v] of [[reliabilityBins, p], [rawBins, raw]]) { const bin = bins[Math.min(9, Math.floor(v * 10))]; bin.p += v; bin.o += o; bin.n += 1; }
+    brier += (p - o) ** 2; brierRaw += (raw - o) ** 2; brierBase += (baseRate - o) ** 2; brierN += 1;
+  }
+});
+const ISO = isotonic(pairsBy.flat());
 const fitAll = fitSample.slice();
 const r2 = (() => {
   const ys = fitAll.map((f) => lg(f[1]));
@@ -446,6 +466,8 @@ const r2 = (() => {
 for (let i = fitSample.length - 1; i > 0; i -= 1) { const j = Math.floor(random() * (i + 1)); [fitSample[i], fitSample[j]] = [fitSample[j], fitSample[i]]; }
 const diagnostics = {
   reliability: reliabilityBins.filter((b0) => b0.n).map((b0) => [Math.round((b0.p / b0.n) * 1000) / 1000, Math.round((b0.o / b0.n) * 1000) / 1000, b0.n]),
+  reliabilityRaw: rawBins.filter((b0) => b0.n).map((b0) => [Math.round((b0.p / b0.n) * 1000) / 1000, Math.round((b0.o / b0.n) * 1000) / 1000, b0.n]),
+  brierRaw: brierN ? Math.round((brierRaw / brierN) * 10000) / 10000 : null,
   brier: brierN ? Math.round((brier / brierN) * 10000) / 10000 : null,
   brierBase: brierN ? Math.round((brierBase / brierN) * 10000) / 10000 : null,
   fit: { stage: tStage, r2: r2 == null ? null : Math.round(r2 * 1000) / 1000, n: fitAll.length, points: fitSample.slice(0, 900) },
@@ -540,7 +562,7 @@ for (const sec of current.sections.values()) {
   let pFull = e >= c ? 1 : 0;
   if (end[4]) {
     const need = lg(c) - lg(e) - end[3];
-    pFull = Math.max(pFull, end[4].filter((g) => g >= need).length / QS.length);
+    pFull = Math.max(pFull, applyIso(ISO, end[4].filter((g) => g >= need).length / QS.length));
   }
   sections[sec.id] = [sec.code, e, c, r3(cls[0]), r3(cls[1]), r3(cls[2]), r3(end[0]), r3(end[1]), r3(end[2]), Math.round(pFull * 100)];
 }
