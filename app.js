@@ -825,6 +825,7 @@ const NAV = [
   ["community", "Community"],
   ["plaza", "Plaza"],
   ["analysis", "Lab"],
+  ["plan", "Plan"],
   ["calendar", "Calendar"],
   ["map", "Map"],
 ];
@@ -841,6 +842,7 @@ const VIEW_PATHS = {
   rankings: "/rankings/",
   analysis: "/lab/",
   planner: "/planner/",
+  plan: "/plan/",
   calendar: "/calendar/",
   map: "/map/",
   history: "/history/",
@@ -891,6 +893,7 @@ const PATH_VIEWS = {
   enrollment: "community",
   analysis: "community",
   planner: "planner",
+  plan: "plan",
   calendar: "calendar",
   map: "map",
   history: "history",
@@ -1525,6 +1528,22 @@ function goView(delta) {
   switchView(entry.view, { noHistory: true });
 }
 
+/** Plan: a whiteboard of programmable blocks (plan-board.js), fed by this term's catalog. */
+function mountPlanBoard() {
+  const host = $("#plan-board-root");
+  if (!host || !window.PlanBoard) return;
+  window.PlanBoard.mount(host, {
+    courses: () => state.courses || [],
+    termLabel: () => termLabel(state.term),
+    openCourse: (code) => openCourse(code),
+    schedule: () => state.schedule || [],
+    addToSchedule: (course) => {
+      const chosen = (state.courses || []).find((c) => c.classId && c.classId === course.classId) || course;
+      return commitScheduleSection(chosen);
+    },
+  });
+}
+
 function switchView(id, opts = {}) {
   if (state.school === "miami" && !MIAMI_VIEWS.has(id)) id = "browse";
   const requestedNavId = id;
@@ -1559,6 +1578,7 @@ function switchView(id, opts = {}) {
     ? communityTag ? `#${communityTag} · Antivergil Plaza` : "Antivergil · Plaza"
     : id === "community" && communityMode === "enrollment" ? labTitle()
     : id === "recharge" ? "Antivergil · Add points"
+    : id === "plan" ? "Antivergil · Plan"
     : state.school === "miami" ? "Antivergil · Miami Oxford" : "Antivergil";
   if (id !== "browse") setFilterPanelOpen(false);
   if (document.body.dataset.view === "map" && id !== "map") window.CampusSocial?.stop();
@@ -1606,6 +1626,7 @@ function switchView(id, opts = {}) {
     }
   }
   if (id === "map") { window.CampusSocial?.setAccount(authUser, state.term); initMap(); refreshMapPins(); }
+  if (id === "plan") mountPlanBoard();
   if (id === "search") renderSearchResults();
   if (id === "instructor") renderInstructorProfile();
   if (id === "department") renderDepartmentProfile();
@@ -1638,6 +1659,7 @@ const NAV_ICONS = {
   history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>',
   recommend: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.7 1.9 1.9.7-1.9.7L19 20.2l-.7-1.9-1.9-.7 1.9-.7z"/></svg>',
   analysis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/><path d="M16 6h3v3"/></svg>',
+  plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h3a2 2 0 0 1 2 2v5"/></svg>',
   planner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M22 20H2"/></svg>',
   calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
   map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
