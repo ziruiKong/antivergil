@@ -153,7 +153,7 @@ const PHOTOS = [
 // column is shifted down half a card, so nothing overlaps.
 const RADIUS = 1000;
 const COLUMNS = 16;
-const GAP = 44;
+const GAP = 72;
 const CARD_WIDTH = 2 * Math.PI * RADIUS / COLUMNS - GAP;
 const CARD_HEIGHT = CARD_WIDTH / .75;
 const ROW_PITCH = CARD_HEIGHT + GAP;
@@ -445,4 +445,56 @@ requestAnimationFrame(render);
     setTimeout(step, delay);
   };
   setTimeout(step, 450);
+})();
+
+// Film: opens in a modal dialog that grows out of the button, plays with sound, pauses and shrinks back on close.
+(() => {
+  const open = document.querySelector('#film-open');
+  const dlg = document.querySelector('#film');
+  if (!open || !dlg) return;
+  const frame = dlg.querySelector('.av-film-frame');
+  const video = dlg.querySelector('video');
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const from = () => {
+    const a = open.getBoundingClientRect(), b = frame.getBoundingClientRect();
+    const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+    return `translate(${dx}px,${dy}px) scale(${Math.max(.06, a.width / b.width)})`;
+  };
+  let closing = false, fade = null;
+  // The corner loop: silent, starts once the page is idle, holds still for reduced motion and while the film is open.
+  const loop = open.querySelector('.av-film-loop');
+  const runLoop = () => { if (loop && !still() && !dlg.open && !document.hidden) { const q = loop.play(); if (q) q.catch(() => {}); } };
+  if (loop) { setTimeout(runLoop, 1200); document.addEventListener('visibilitychange', () => (document.hidden ? loop.pause() : runLoop())); }
+  open.addEventListener('click', () => {
+    if (dlg.open) return;
+    loop?.pause();
+    dlg.showModal();
+    video.focus({ preventScroll: true });
+    if (!still()) {
+      frame.animate([{ transform: from(), opacity: 0, borderRadius: '24px' }, { transform: 'none', opacity: 1, borderRadius: '14px' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)' });
+      dlg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out', pseudoElement: '::backdrop' });
+    }
+    const p = video.play();
+    if (p) p.catch(() => {});
+  });
+  const close = async () => {
+    if (!dlg.open || closing) return;
+    closing = true;
+    video.pause();
+    if (!still()) {
+      fade = dlg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in', pseudoElement: '::backdrop', fill: 'forwards' });
+      const shrink = frame.animate([{ transform: 'none', opacity: 1 }, { transform: from(), opacity: 0 }], { duration: 300, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+      await Promise.race([shrink.finished.catch(() => {}), new Promise(r => setTimeout(r, 420))]);
+    }
+    dlg.close();
+    frame.getAnimations().forEach(a => a.cancel());
+    if (fade) { fade.cancel(); fade = null; }
+    closing = false;
+    open.focus({ preventScroll: true });
+    runLoop();
+  };
+  dlg.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  dlg.addEventListener('click', event => { if (event.target === dlg) close(); });
+  dlg.querySelector('.av-film-close').addEventListener('click', close);
+  video.addEventListener('ended', () => { video.currentTime = 0; });
 })();
