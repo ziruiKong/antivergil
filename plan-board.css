@@ -642,3 +642,43 @@ body[data-view="plan"] .topbar-search, body[data-view="plan"] .data-as-of { disp
 .pb-inspector { background: var(--pb-panel); }
 .pb-field input, .pb-field select, .pb-field textarea, .pb-title input:focus { background: var(--pb-field); }
 .pb-tabs button[aria-selected="true"], .pb-learn-tabs button[aria-selected="true"], .pb-board.is-active > button:first-child { background: var(--pb-card); }
+
+/* Block colours: each card takes the tint of its kind (from the tile in its header), with a
+ * stronger header strip and a coloured top edge, so a board reads at a glance. */
+.pb-node:has(> .pb-node-head .pb-tile) { --pb-tint: #f6f6f5; --pb-tint-head: #eeeeec; --pb-tint-edge: #9aa1ad; --pb-tint-line: #dcdde1; }
+.pb-node:has(> .pb-node-head .tone-violet) { --pb-tint: #f6f3fd; --pb-tint-head: #ece6fb; --pb-tint-edge: #8b6cf0; --pb-tint-line: #ddd4f6; }
+.pb-node:has(> .pb-node-head .tone-blue) { --pb-tint: #f2f6fd; --pb-tint-head: #e3ecfb; --pb-tint-edge: #4a7fe8; --pb-tint-line: #d2def5; }
+.pb-node:has(> .pb-node-head .tone-amber) { --pb-tint: #fcf6ee; --pb-tint-head: #f8e9d6; --pb-tint-edge: #df8a32; --pb-tint-line: #efdcc4; }
+.pb-node:has(> .pb-node-head .tone-green) { --pb-tint: #f1f8f3; --pb-tint-head: #e0f0e5; --pb-tint-edge: #3a9c5c; --pb-tint-line: #cfe5d6; }
+.pb-node:has(> .pb-node-head .tone-slate) { --pb-tint: #f3f5f7; --pb-tint-head: #e6eaef; --pb-tint-edge: #6b7a8f; --pb-tint-line: #d6dce4; }
+.pb-node:has(> .pb-node-head .tone-ink) { --pb-tint: #f2f2f4; --pb-tint-head: #e4e4e8; --pb-tint-edge: #2a2a30; --pb-tint-line: #d4d4da; }
+.pb-node:has(> .pb-node-head .tone-paper) { --pb-tint: #faf6e9; --pb-tint-head: #f3ebd1; --pb-tint-edge: #b8922e; --pb-tint-line: #e7dcb9; }
+.pb-node:has(> .pb-node-head .pb-tile) { background: var(--pb-tint); border-color: var(--pb-tint-line); border-top: 3px solid var(--pb-tint-edge); }
+.pb-node:has(> .pb-node-head .pb-tile) .pb-node-head { background: var(--pb-tint-head); border-bottom-color: var(--pb-tint-line); border-radius: 8px 8px 0 0; }
+.pb-node:has(> .pb-node-head .pb-tile) .pb-node-foot { background: var(--pb-tint-head); border-top-color: var(--pb-tint-line); }
+.pb-node:has(> .pb-node-head .pb-tile) .pb-tile { background: rgba(255, 255, 255, .7); }
+.pb-node.is-selected:has(> .pb-node-head .pb-tile) { border-top-color: var(--pb-tint-edge); }
+
+/* Narrower side panels, leaving more of the board. */
+.pb-app { grid-template-columns: 176px minmax(0, 1fr) auto; }
+.pb-app.is-sidebar-closed { grid-template-columns: 0 minmax(0, 1fr) auto; }
+.pb-inspector.is-open { width: 268px; }
+.pb-inspector .pb-insp-body { padding: 12px; }
+@media (max-width: 760px) {
+  .pb-app, .pb-app.is-sidebar-closed { grid-template-columns: minmax(0, 1fr); }
+  .pb-inspector.is-open { width: auto; }
+}
+
+/* Flat buttons: no outlines or raised fills; a soft grey fill marks a button, darker on hover. */
+.pb-app .pb-btn, .pb-app .pb-icon-btn { border-color: transparent; box-shadow: none; background: #e4e5e8; }
+.pb-app .pb-btn:hover, .pb-app .pb-icon-btn:hover { background: #d9dade; }
+.pb-app .pb-seg-btn:hover { background: #e4e5e8; }
+.pb-app .pb-btn.ghost { background: #e4e5e8; }
+.pb-app .pb-btn.ghost:hover { background: #d9dade; }
+.pb-app .pb-learn-btn { background: #ebe6fb; color: #5b3fd6; }
+.pb-app .pb-learn-btn:hover { background: #e0d8f8; }
+.pb-app .pb-btn.dark { background: #1d1d20; border-color: transparent; }
+.pb-app .pb-btn.dark:hover { background: #333338; }
+.pb-app .pb-btn kbd { border: 0; background: rgba(0, 0, 0, .07); }
+.pb-app .pb-icon-btn.pb-side-toggle { background: transparent; color: var(--pb-muted); }
+.pb-app .pb-icon-btn.pb-side-toggle:hover { background: #e4e5e8; color: var(--pb-ink); }

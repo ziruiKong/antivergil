@@ -408,7 +408,7 @@
     const pad = 24;
     // Extra room below the model, so it does not run into the bottom edge and the campus switch.
     const padB = Math.round(Math.max(64, h * 0.12));
-    const fitAt = (deg) => {
+    const fitAt = (deg, W = w, H = h, below = padB) => {
       const angle = (deg * Math.PI) / 180;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
@@ -420,10 +420,13 @@
       const maxY = Math.max(...plate.map((p) => p[1]));
       let rise = 0;
       for (const b of shown) for (const q of b.ring) rise = Math.max(rise, b.height * ZK - (maxY - rot(q)[1]) * TILT);
-      const s = Math.min((w - pad * 2) / (maxX - minX), (h - pad - padB) / (rise + (maxY - minY) * TILT));
+      const s = Math.min((W - pad * 2) / (maxX - minX), (H - pad - below) / (rise + (maxY - minY) * TILT));
       return { rot, minX, maxX, minY, maxY, rise, s };
     };
-    const fit = [-80, -66, -52, -38, -24, -10].map((d) => fitAt(d + S.turn * 90)).sort((a, b) => b.s - a.s)[0];
+    // One viewing angle per campus whatever the window: chosen once for a desktop-sized frame, so the
+    // view never turns when the window or the side panel changes size.
+    const deg = [-80, -66, -52, -38, -24, -10].map((d) => ({ d: d + S.turn * 90, s: fitAt(d + S.turn * 90, 1104, 732, pad).s })).sort((a, b) => b.s - a.s)[0].d;
+    const fit = fitAt(deg);
     const left = (w - (fit.maxX - fit.minX) * fit.s) / 2;
     const modelH = Math.max(0, fit.rise * fit.s) + (fit.maxY - fit.minY) * TILT * fit.s;
     const top = (h - padB + pad - modelH) / 2 + Math.max(0, fit.rise * fit.s);
@@ -661,15 +664,9 @@
   }
 
   function pickArea() {
+    // Always open on Morningside, the view people know; Manhattanville is one click away.
     if (S.areaPicked && S.area) return;
-    const counts = {};
-    for (const t of S.targets) {
-      const entry = findBuilding(t.name, t.lat, t.lng);
-      const key = entry?.a.key || (Number.isFinite(t.lat) ? areaOfPoint(project(t.lat, t.lng)) : "");
-      if (key) counts[key] = (counts[key] || 0) + (t.codes?.length || 1);
-    }
-    const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-    S.area = best ? best[0] : S.area || "ms";
+    S.area = S.area || "ms";
   }
 
   function render() {

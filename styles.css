@@ -30531,3 +30531,13 @@ body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-plan-panel, .m
 @media (max-width: 640px) {
   .cm-seg button { padding: 6px 8px; font-size: 10.5px; }
 }
+
+/* Map rail, flat: no outlines or raised boxes; tinted fills carry the grouping instead. */
+#view-map .campus-model-rail-search { border: 0; border-radius: 6px; background: #deded8; box-shadow: none; }
+#view-map .campus-model-rail-search:focus-within { background: #d6d6cf; }
+#view-map .map-route { border: 0; border-radius: 6px; background: #efe3e2; box-shadow: none; }
+#view-map .map-route-days button { border: 0; background: #e2d3d3; color: #5c554a; box-shadow: none; }
+#view-map .map-route-days button:hover { background: #d8c5c6; }
+#view-map .map-route-days button[aria-pressed="true"] { background: #b5304f; color: #fff; }
+#view-map .map-course-row { border-bottom-color: #dcdad3; border-radius: 0; }
+#view-map button.map-course-row:is(:hover,:focus-visible,[aria-pressed="true"]) { background: #e5dcd9; }
