@@ -468,6 +468,7 @@ const server = http.createServer(async (req, res) => {
   else if (cleanPath === "/membership") urlPath = "/membership.html";
   else if (cleanPath === "/privacy") urlPath = "/privacy-policy.html";
   else if (cleanPath === "/guidelines") urlPath = "/guidelines.html";
+  else if (cleanPath === "/contact") urlPath = "/contact.html";
   else if (cleanPath === "/onboarding") urlPath = "/profile.html";
   else if (cleanPath === "/extension-link") urlPath = "/extension-link.html";
   else if (cleanPath === "/extension") urlPath = "/extension.html";
@@ -492,6 +493,8 @@ const server = http.createServer(async (req, res) => {
     "/points/add",
     "/me",
     "/community",
+    "/plaza",
+    "/plaza/tag",
     "/search",
     "/instructor",
     "/department",

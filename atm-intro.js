@@ -70,6 +70,7 @@
         <h2 class="bt-title"></h2>
         <p class="bt-body"></p>
         <div class="bt-controls">
+          <button type="button" class="bt-skip" data-bt-close>Skip tour</button>
           <button type="button" class="bt-prev" data-bt-prev aria-label="Previous"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13.5 8H3.5M8 3.5 3.5 8 8 12.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
           <button type="button" class="bt-next" data-bt-next>Next</button>
         </div>
@@ -77,8 +78,7 @@
           <button type="button" class="bt-replay" data-bt-replay>Replay</button>
           <button type="button" class="bt-start" data-bt-close>Got it</button>
         </div>
-      </div>
-      <button type="button" class="bt-skip" data-bt-close>Skip tour</button>`;
+      </div>`;
     return root;
   }
 
