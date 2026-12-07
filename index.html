@@ -50,7 +50,7 @@
       const legacyPaths = {
         browse: "/browse/",
         rankings: "/rankings/",
-        analysis: "/enrollment/",
+        analysis: "/lab/",
         planner: "/planner/",
         calendar: "/calendar/",
         map: "/map/",
@@ -82,7 +82,7 @@
   <link rel="preload" as="image" href="/assets/antivergil-connected-logo.png" />
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-<link rel="stylesheet" href="styles.css?v=side-tabs-4" />
+<link rel="stylesheet" href="styles.css?v=lab-routes-9" />
 <link rel="stylesheet" href="/browse-intro.css?v=17" />
 <link rel="stylesheet" href="/academy.css?v=19" />
 <link rel="stylesheet" href="/recharge-atm.css?v=atm-mobile-11" />
@@ -265,10 +265,12 @@
         </div>
         <input id="analysis-search" class="search analysis-search" type="search" placeholder="Search courses or instructors…" />
       </div>
-      <div class="analysis-table-head" aria-hidden="true">
-        <span>Course</span>
-        <span>Enrollment trend</span>
-        <span>Net movement</span>
+      <div class="analysis-table-head" role="row">
+        <span role="columnheader"><button type="button" class="dc-sort" data-lab-sort="course">Course<i aria-hidden="true"></i></button><em id="lab-row-count"></em></span>
+        <span role="columnheader">Trend</span>
+        <span class="num" role="columnheader"><button type="button" class="dc-sort" data-lab-sort="latest">Latest<i aria-hidden="true"></i></button></span>
+        <span class="num" role="columnheader"><button type="button" class="dc-sort" data-lab-sort="peak">Peak<i aria-hidden="true"></i></button></span>
+        <span class="num" role="columnheader"><button type="button" class="dc-sort" data-lab-sort="change">Change<i aria-hidden="true"></i></button></span>
       </div>
       <div id="analysis-list" class="analysis-list"></div>
     </section>
@@ -467,12 +469,12 @@
 <script src="plaza.js?v=categories-9"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
 <script src="campus-social.js?v=account-balance-2"></script>
-  <script src="app.js?v=nav-no-community-1"></script>
+  <script src="app.js?v=lab-routes-9"></script>
   <button class="browse-intro-open" id="browse-intro-open" type="button" title="Watch how Browse works"><span aria-hidden="true">▶</span> How Browse works</button>
   <script src="browse-intro.js?v=8" defer></script>
   <script src="course-intro.js?v=8" defer></script>
   <script src="atm-intro.js?v=6" defer></script>
   <script src="academy.js?v=13" defer></script>
-  <script src="ai-shell.js?v=browse-tour-1" defer></script>
+  <script src="ai-shell.js?v=lab-routes-9" defer></script>
 </body>
 </html>

@@ -474,6 +474,8 @@ const server = http.createServer(async (req, res) => {
   else if (cleanPath === "/browse-preview") urlPath = "/browse-preview.html";
   // Course permalinks (/course/coms-w3107/?term=…) are client routes, like on the live site.
   else if (/^\/course\/[^/.]+$/.test(cleanPath)) urlPath = "/index.html";
+  // The Lab and each of its tabs (/lab/, /lab/campus/, …).
+  else if (/^\/lab(\/[a-z-]+)?$/.test(cleanPath)) urlPath = "/index.html";
   else if (new Set([
     "/browse",
     "/rankings",
