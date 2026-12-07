@@ -243,3 +243,131 @@ body:has(.browse-tour) .browse-intro-open { display: none; }
 .atm-tour .bt-spot { border-radius: 14px; }
 body:has(.browse-tour) #antivergil-ai { visibility: hidden !important; }
 @media (max-width: 760px) { .atm-tour .bt-skip { top: 12px; bottom: auto; right: 12px; } }
+
+/* Apple-style caption card: white sheet, soft shadow, system type, pill controls. */
+.bt-tip {
+  padding: 20px 22px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .96);
+  -webkit-backdrop-filter: saturate(1.8) blur(20px);
+  backdrop-filter: saturate(1.8) blur(20px);
+  color: #1d1d1f;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .06), 0 12px 40px rgba(0, 0, 0, .12), 0 2px 6px rgba(0, 0, 0, .05);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.bt-tip::before { display: none; }
+.bt-tip-head { gap: 10px; margin-bottom: 10px; }
+.bt-count { color: #86868b; font: 600 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.bt-bar { height: 3px; border-radius: 3px; background: #e8e8ed; }
+.bt-bar i { border-radius: 3px; background: #1d1d1f; }
+.bt-title { font-size: 21px; font-weight: 600; line-height: 1.19; letter-spacing: -.01em; }
+.bt-body { margin-top: 6px; color: #6e6e73; font-size: 15px; line-height: 1.47; letter-spacing: -.005em; }
+.bt-controls, .bt-end { gap: 8px; margin-top: 18px; padding-top: 0; border-top: 0; }
+.bt-tip button {
+  height: 34px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 980px;
+  background: #e8e8ed;
+  color: #1d1d1f;
+  font: 500 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+  letter-spacing: -.01em;
+  transition: background .16s ease;
+}
+.bt-tip button + button { border-left: 0; }
+.bt-tip button:not(:disabled):hover { background: #dcdce1; }
+.bt-tip .bt-next, .bt-tip .bt-start { background: #0071e3; color: #fff; }
+.bt-tip .bt-next:hover, .bt-tip .bt-start:hover { background: #0077ed; }
+.bt-tip .bt-prev { width: 34px; padding: 0; }
+.bt-tip button:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.bt-skip {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 980px;
+  background: rgba(255, 255, 255, .92);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 4px 14px rgba(0, 0, 0, .1);
+  color: #1d1d1f;
+  font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+}
+.bt-skip:focus-visible { outline: 2px solid #0071e3; }
+.bt-spot { border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(245, 245, 247, .82), 0 0 0 1px rgba(0, 0, 0, .08); }
+/* Skip lives inside the card, as a quiet text button on the left of the controls. */
+.bt-tip .bt-skip {
+  position: static;
+  margin-right: auto;
+  padding: 0 4px;
+  background: transparent;
+  box-shadow: none;
+  color: #86868b;
+  font: 400 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+}
+.bt-tip .bt-skip:hover { background: transparent; color: #1d1d1f; }
+/* Step bodies as short points. */
+.bt-points { display: grid; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.bt-points li { position: relative; padding-left: 16px; color: #424245; font-size: 14px; line-height: 1.4; }
+.bt-points li::before { content: ""; position: absolute; left: 3px; top: .58em; width: 5px; height: 5px; border-radius: 50%; background: #c7c7cc; }
+/* Flat replay entry: no box, just a quiet text button with a round play mark. */
+.browse-intro-open,
+.topbar > .browse-intro-open {
+  gap: 7px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: #6e6e73;
+  font-size: 11px;
+  transition: color .16s ease;
+}
+.browse-intro-open span {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding-left: 1px;
+  border-radius: 50%;
+  background: #e8e8ed;
+  color: #1d1d1f;
+  font-size: 6px;
+  transition: background .16s ease, color .16s ease;
+}
+.browse-intro-open:hover { color: #1d1d1f; }
+.browse-intro-open:hover span { background: #1d1d1f; color: #fff; }
+.browse-intro-open:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; border-radius: 4px; }
+/* It floats under the sticky bar, so give it a soft pill to stay legible over scrolled tickets. */
+.topbar > .browse-intro-open {
+  padding: 4px 10px 4px 5px;
+  border-radius: 980px;
+  background: rgba(243, 243, 240, .92);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+/* Guide sits under the left end of the search bar. */
+.topbar > .browse-intro-open { left: 12px; right: auto; }
+
+/* Course popup Guide matches the Browse one: no box, grey text, round play mark. */
+.course-intro-open {
+  gap: 7px;
+  padding: 4px 10px 4px 5px;
+  border: 0;
+  border-radius: 980px;
+  background: transparent;
+  color: #6e6e73;
+  font-size: 11px;
+  transition: color .16s ease, background .16s ease;
+}
+.course-intro-open span {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding-left: 1px;
+  border-radius: 50%;
+  background: #e8e8ed;
+  color: #1d1d1f;
+  font-size: 6px;
+  transition: background .16s ease, color .16s ease;
+}
+.course-intro-open:hover { border-color: transparent; color: #1d1d1f; }
+.course-intro-open:hover span { background: #1d1d1f; color: #fff; }
+.course-intro-open:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }

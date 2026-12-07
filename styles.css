@@ -28734,6 +28734,499 @@ body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2 {
 body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head { padding: 14px 1px 14px 0 !important; }
 body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-plan-panel, .my-ratings-panel) .my-panel-head { padding: 14px 0 14px 1px !important; }
 
+/* Plaza sidebar, Apple-style: no row rules, rounded selection, quiet grey headings and counts. */
+@media (min-width: 781px) {
+  body[data-view="community"] #community-plaza-root .plaza-rail {
+    padding: 52px 10px 14px;
+    background: #efefeb;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #community-plaza-root .plaza-rail-tools { gap: 4px; margin-bottom: 10px; }
+  #community-plaza-root .plaza-search-row { grid-template-columns: minmax(0, 1fr) 30px; gap: 6px; align-items: center; }
+  #community-plaza-root .plaza-rail .plaza-search input {
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, .06);
+    box-shadow: none;
+    color: #1d1d1f;
+    font: 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+  }
+  #community-plaza-root .plaza-rail .plaza-search input::placeholder { color: #86868b; }
+  #community-plaza-root .plaza-rail .plaza-search input:focus { background: #fff; box-shadow: 0 0 0 3px rgba(0, 113, 227, .25); outline: none; }
+  #community-plaza-root .plaza-rail-tools .plaza-new-post {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #1d1d1f;
+  }
+  #community-plaza-root .plaza-rail-tools .plaza-new-post:hover { background: rgba(0, 0, 0, .06); }
+
+  #community-plaza-root .plaza-rail .plaza-updates-entry,
+  #community-plaza-root .plaza-topics button {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #1d1d1f;
+    font: 400 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+    letter-spacing: -.005em;
+    box-shadow: none;
+  }
+  #community-plaza-root .plaza-rail .plaza-updates-entry { gap: 8px; }
+  #community-plaza-root .plaza-rail .plaza-updates-entry b { font-family: inherit; font-size: 14px; font-weight: 400; letter-spacing: inherit; }
+  #community-plaza-root .plaza-topics { gap: 1px; }
+  #community-plaza-root .plaza-topics button.is-course > span { font: inherit; letter-spacing: inherit; }
+  #community-plaza-root .plaza-rail .plaza-updates-entry:hover,
+  #community-plaza-root .plaza-topics button:hover { background: rgba(0, 0, 0, .045); color: #1d1d1f; }
+  #community-plaza-root .plaza-topics button.is-active {
+    background: rgba(0, 0, 0, .085);
+    color: #1d1d1f;
+    font-weight: 600;
+    box-shadow: none;
+  }
+  #community-plaza-root .plaza-topics button em,
+  #community-plaza-root .plaza-topics button.is-active em {
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    color: #86868b;
+    font: 400 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+  #community-plaza-root .plaza-rail-heading {
+    margin: 16px 10px 4px;
+    padding: 0;
+    border: 0;
+    color: #86868b;
+    font: 600 11px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  #community-plaza-root .plaza-category-dot { width: 7px; height: 7px; }
+}
+
+/* Plaza sidebar collapse, macOS-style: a sidebar glyph inside the rail, and the rail slides shut
+   (the grid track animates to zero) instead of vanishing. */
+@media (min-width: 781px) {
+  body[data-view="community"] #view-community #community-plaza-root .plaza-layout {
+    transition: grid-template-columns .42s cubic-bezier(.32, .72, 0, 1);
+  }
+  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+  body[data-view="community"] #view-community #community-plaza-root .plaza-layout .plaza-rail,
+  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-rail {
+    display: flex;
+    width: auto;
+    min-width: 0;
+    overflow: hidden;
+    transition: opacity .24s ease, transform .42s cubic-bezier(.32, .72, 0, 1), border-color .3s ease;
+  }
+  /* Content keeps its width while the track narrows, so nothing reflows mid-slide. */
+  #community-plaza-root .plaza-rail > * { flex: none; width: calc(var(--plaza-rail-width) - 20px); }
+  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-rail {
+    padding-inline: 10px;
+    border-right-color: transparent;
+    opacity: 0;
+    transform: translateX(-16px);
+    pointer-events: none;
+  }
+
+  body[data-view="community"] #view-community #community-plaza-root .plaza-sidebar-toggle,
+  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-sidebar-toggle {
+    top: 12px;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    color: #6e6e73;
+    transform: none;
+    transition: left .42s cubic-bezier(.32, .72, 0, 1), background .16s ease, color .16s ease;
+  }
+  body[data-view="community"] #view-community #community-plaza-root .plaza-sidebar-toggle {
+    left: calc(var(--plaza-rail-width) - 40px);
+  }
+  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-sidebar-toggle {
+    left: 12px;
+  }
+  body[data-view="community"] #view-community #community-plaza-root .plaza-sidebar-toggle:hover,
+  body[data-view="community"] #view-community #community-plaza-root .plaza-sidebar-toggle:focus-visible {
+    background: rgba(0, 0, 0, .06);
+    color: #1d1d1f;
+    outline: none;
+  }
+  body[data-view="community"] #view-community #community-plaza-root .plaza-sidebar-toggle:focus-visible { box-shadow: 0 0 0 3px rgba(0, 113, 227, .3); }
+  #community-plaza-root .plaza-sidebar-toggle svg { width: 18px; height: 18px; stroke-width: 1.5; }
+  #community-plaza-root .plaza-sidebar-toggle .plaza-toggle-pane { transition: opacity .2s ease; }
+  #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-sidebar-toggle .plaza-toggle-pane { opacity: 0; }
+
+  /* Make room for the glyph when the rail is shut. */
+  #community-plaza-root .plaza-feed { transition: padding-left .42s cubic-bezier(.32, .72, 0, 1); }
+  #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-feed { padding-left: 54px; }
+}
+@media (min-width: 781px) and (prefers-reduced-motion: reduce) {
+  #community-plaza-root .plaza-layout, #community-plaza-root .plaza-rail, #community-plaza-root .plaza-sidebar-toggle, #community-plaza-root .plaza-feed { transition: none !important; }
+}
+
+/* Collapsed Plaza: equal gutters on both sides; only the sort row steps aside for the sidebar glyph. */
+@media (min-width: 781px) {
+  #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-feed { padding-left: 18px; }
+  #community-plaza-root .plaza-sortbar { transition: margin-left .42s cubic-bezier(.32, .72, 0, 1); }
+  #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-sortbar { margin-left: 42px; }
+}
+
+/* Messages / Plaza switch as a segmented control on the rail's own background. */
+@media (min-width: 781px) {
+  body[data-view="community"] .community-app > .community-mode-tabs {
+    align-items: center;
+    gap: 0;
+    padding: 0 10px;
+    border-bottom: 0;
+    background: #efefeb;
+    transition: opacity .24s ease, transform .42s cubic-bezier(.32, .72, 0, 1), visibility 0s linear 0s;
+  }
+  body[data-view="community"] .community-app:has(.plaza-layout.is-sidebar-collapsed, .community-layout.is-sidebar-collapsed) .community-mode-tabs {
+    transform: translateX(-16px);
+    transition: opacity .24s ease, transform .42s cubic-bezier(.32, .72, 0, 1), visibility 0s linear .42s;
+  }
+  body[data-view="community"] .community-app > .community-mode-tabs::before {
+    content: "";
+    position: absolute;
+    top: 9px;
+    left: 10px;
+    width: 158px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, .06);
+  }
+  body[data-view="community"] .community-app > .community-mode-tabs button {
+    position: relative;
+    z-index: 1;
+    width: 77px;
+    height: 24px;
+    margin: 2px 0 0 2px;
+    padding: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #6e6e73;
+    font: 500 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+    letter-spacing: -.005em;
+    transition: background .2s ease, color .2s ease, box-shadow .2s ease;
+  }
+  body[data-view="community"] .community-app > .community-mode-tabs button::after { display: none; }
+  body[data-view="community"] .community-app > .community-mode-tabs button:hover { color: #1d1d1f; }
+  body[data-view="community"] .community-app > .community-mode-tabs button.is-active {
+    background: #fff;
+    color: #1d1d1f;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .1), 0 0 0 .5px rgba(0, 0, 0, .05);
+  }
+  body[data-view="community"] .community-app > .community-mode-tabs button:focus-visible { outline: 2px solid #0071e3; outline-offset: 1px; }
+}
+
+/* The rail width is a % of the layout, so size rail content in container units of the layout
+   (a % inside the rail would resolve against the rail itself and come out short). */
+@media (min-width: 781px) {
+  #community-plaza-root .plaza-layout { container-type: inline-size; }
+  #community-plaza-root .plaza-rail > * { width: calc(clamp(220px, 22cqw, 260px) - 20px); }
+}
+
+/* Segmented control, take two: one centred track, a white thumb that slides between the two modes,
+   and the sidebar glyph on the same centre line. */
+@media (min-width: 781px) {
+  body[data-view="community"] .community-app > .community-mode-tabs { align-items: center; padding: 0 12px; }
+  body[data-view="community"] .community-app > .community-mode-tabs::before {
+    top: 50%;
+    left: 12px;
+    width: 152px;
+    height: 28px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, .055);
+    transform: translateY(-50%);
+  }
+  body[data-view="community"] .community-app > .community-mode-tabs::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    width: 74px;
+    height: 24px;
+    border-radius: 7px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .1), 0 0 0 .5px rgba(0, 0, 0, .04);
+    transform: translate(0, -50%);
+    transition: transform .32s cubic-bezier(.32, .72, 0, 1);
+  }
+  body[data-view="community"] .community-app > .community-mode-tabs:has([data-community-mode="plaza"].is-active)::after {
+    transform: translate(74px, -50%);
+  }
+  body[data-view="community"] .community-app > .community-mode-tabs button,
+  body[data-view="community"] .community-app > .community-mode-tabs button.is-active {
+    z-index: 1;
+    width: 74px;
+    height: 24px;
+    margin: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  body[data-view="community"] .community-app > .community-mode-tabs button:first-child { margin-left: 2px; }
+  body[data-view="community"] .community-app > .community-mode-tabs button.is-active { color: #1d1d1f; font-weight: 600; }
+
+  body[data-view="community"] #view-community #community-plaza-root .plaza-sidebar-toggle,
+  body[data-view="community"] #view-community #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-sidebar-toggle { top: 6px; }
+}
+
+/* Segmented control fills the header up to the sidebar glyph (glyph 30px + 10px inset + 8px gap). */
+@media (min-width: 781px) {
+  body[data-view="community"] .community-app > .community-mode-tabs::before { width: calc(100% - 60px); }
+  body[data-view="community"] .community-app > .community-mode-tabs::after { width: calc((100% - 64px) / 2); }
+  body[data-view="community"] .community-app > .community-mode-tabs:has([data-community-mode="plaza"].is-active)::after { transform: translate(100%, -50%); }
+  body[data-view="community"] .community-app > .community-mode-tabs button,
+  body[data-view="community"] .community-app > .community-mode-tabs button.is-active { flex: none; width: calc(50% - 20px); }
+}
+
+/* Plaza updates as a bell icon beside New post, with a small unread badge. */
+#community-plaza-root .plaza-search-row { grid-template-columns: minmax(0, 1fr) 30px 30px; gap: 4px; }
+#community-plaza-root .plaza-rail .plaza-search-row .plaza-updates-entry,
+#community-plaza-root .plaza-rail .plaza-search-row .plaza-updates-entry.has-unread {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #1d1d1f;
+  box-shadow: none;
+}
+#community-plaza-root .plaza-rail .plaza-search-row .plaza-updates-entry:hover { background: rgba(0, 0, 0, .06); }
+#community-plaza-root .plaza-search-row .plaza-updates-copy { display: none; }
+#community-plaza-root .plaza-search-row .plaza-updates-symbol { display: grid; place-items: center; width: 18px; height: 18px; margin: 0; background: none; }
+#community-plaza-root .plaza-search-row .plaza-updates-symbol svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+#community-plaza-root .plaza-search-row .plaza-updates-count {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #ff3b30;
+  color: #fff;
+  font: 600 9.5px/15px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+  text-align: center;
+}
+#community-plaza-root .plaza-search-row .plaza-updates-count[hidden] { display: none; }
+#community-plaza-root .plaza-rail .plaza-search-row .plaza-updates-entry { grid-column: auto; grid-template-columns: none; gap: 0; }
+
+/* Plaza updates as an Apple-style sheet. */
+.plaza-dialog.plaza-updates-dialog {
+  width: min(440px, calc(100% - 32px));
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .97);
+  color: #1d1d1f;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 24px 60px rgba(0, 0, 0, .18), 0 4px 14px rgba(0, 0, 0, .06);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.plaza-dialog.plaza-updates-dialog[open] { animation: plaza-sheet-in .32s cubic-bezier(.32, .72, 0, 1); }
+@keyframes plaza-sheet-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.plaza-dialog.plaza-updates-dialog::backdrop { background: rgba(0, 0, 0, .18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.plaza-updates-dialog .plaza-updates-center { padding: 0; }
+.plaza-updates-dialog .plaza-updates-center > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 20px 20px 14px;
+  border-bottom: 0;
+}
+.plaza-updates-dialog .plaza-updates-center > header > div { display: grid; gap: 3px; }
+.plaza-updates-dialog .plaza-updates-center > header h2 { margin: 0; color: #1d1d1f; font-family: inherit; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -.015em; }
+.plaza-updates-dialog .plaza-updates-center > header span {
+  display: block;
+  padding: 0;
+  color: #86868b;
+  font: 400 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.plaza-updates-dialog .plaza-updates-center > header > button {
+  position: static;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .06);
+  color: #6e6e73;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+.plaza-updates-dialog .plaza-updates-center > header > button:hover { background: rgba(0, 0, 0, .1); color: #1d1d1f; }
+.plaza-updates-dialog .plaza-updates-center > header > button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.plaza-updates-dialog .plaza-updates-center > .plaza-updates-list { min-height: 0; padding: 0 8px; }
+.plaza-updates-dialog .plaza-updates-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 26px 24px 30px;
+  color: #86868b;
+  text-align: center;
+}
+.plaza-updates-dialog .plaza-updates-empty svg { width: 34px; height: 34px; margin-bottom: 4px; fill: none; stroke: #c7c7cc; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
+.plaza-updates-dialog .plaza-updates-empty b { color: #1d1d1f; font: 600 15px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif; }
+.plaza-updates-dialog .plaza-updates-empty span { max-width: 260px; font: 400 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif; }
+.plaza-updates-dialog .community-plaza-notification { border-radius: 10px; }
+.plaza-updates-dialog .plaza-updates-center > footer {
+  justify-content: center;
+  padding: 10px 20px 14px;
+  border-top: .5px solid rgba(0, 0, 0, .1);
+}
+.plaza-updates-dialog .plaza-updates-center > footer button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: #0066cc;
+  font: 500 14px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+}
+.plaza-updates-dialog .plaza-updates-center > footer button:hover { background: rgba(0, 102, 204, .08); }
+@media (prefers-reduced-motion: reduce) { .plaza-dialog.plaza-updates-dialog[open] { animation: none; } }
+.plaza-updates-dialog .plaza-updates-center > header > button:focus { outline: none; box-shadow: none; }
+.plaza-updates-dialog .plaza-updates-center > header > button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 113, 227, .35); }
+
+/* Messages sidebar matches the Plaza rail: same width rule, background, glyph toggle,
+   sliding collapse, search field and rounded rows. */
+@media (min-width: 781px) {
+  body[data-view="community"] #view-community #community-chat-root .community-layout {
+    --chat-rail: clamp(220px, 22cqw, 260px);
+    container-type: inline-size;
+    grid-template-columns: var(--chat-rail) minmax(0, 1fr);
+    transition: grid-template-columns .42s cubic-bezier(.32, .72, 0, 1);
+  }
+  body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+  body[data-view="community"] .community-app > .community-mode-tabs { width: clamp(220px, 22%, 260px); }
+
+  body[data-view="community"] #view-community #community-chat-root .community-sidebar,
+  body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar {
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    min-width: 0;
+    padding: 52px 10px 14px;
+    overflow: hidden;
+    border-right: 1px solid #d8d8d1;
+    background: #efefeb;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: opacity .24s ease, transform .42s cubic-bezier(.32, .72, 0, 1), border-color .3s ease;
+  }
+  body[data-view="community"] #view-community #community-chat-root .community-sidebar > * { flex: none; width: calc(clamp(220px, 22cqw, 260px) - 20px); }
+  body[data-view="community"] #view-community #community-chat-root .community-sidebar > .community-conversations { flex: 1; min-height: 0; overflow-y: auto; }
+  body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar {
+    border-right-color: transparent;
+    opacity: 0;
+    transform: translateX(-16px);
+    pointer-events: none;
+  }
+
+  body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle,
+  body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle {
+    position: absolute;
+    z-index: 18;
+    top: 6px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    color: #6e6e73;
+    transform: none;
+    transition: left .42s cubic-bezier(.32, .72, 0, 1), background .16s ease, color .16s ease;
+  }
+  body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle { left: calc(clamp(220px, 22cqw, 260px) - 40px); }
+  body[data-view="community"] #view-community #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle { left: 12px; }
+  body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle:hover,
+  body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle:focus-visible { background: rgba(0, 0, 0, .06); color: #1d1d1f; outline: none; }
+  body[data-view="community"] #view-community #community-chat-root .community-sidebar-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #community-chat-root .community-sidebar-toggle .sidebar-toggle-pane { transition: opacity .2s ease; }
+  #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle .sidebar-toggle-pane { opacity: 0; }
+
+  body[data-view="community"] #view-community #community-chat-root .community-list-heading { margin: 0 0 10px; padding: 0; border: 0; }
+  body[data-view="community"] #view-community #community-chat-root .community-list-heading .community-search { margin: 0; padding: 0; border: 0; }
+  body[data-view="community"] #view-community #community-chat-root .community-friend-search input {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, .06);
+    box-shadow: none;
+    color: #1d1d1f;
+    font: 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+  }
+  body[data-view="community"] #view-community #community-chat-root .community-friend-search input::placeholder { color: #86868b; }
+  body[data-view="community"] #view-community #community-chat-root .community-friend-search input:focus { background: #fff; box-shadow: 0 0 0 3px rgba(0, 113, 227, .25); outline: none; }
+
+  body[data-view="community"] #view-community #community-chat-root .community-conversations { display: grid; align-content: start; gap: 1px; padding: 0; }
+  body[data-view="community"] #view-community #community-chat-root .community-conversations > * { margin: 0; border: 0; }
+  body[data-view="community"] #community-chat-root .community-conversations .community-announcement-entry,
+  body[data-view="community"] #community-chat-root .community-conversations .community-chat-row > button,
+  body[data-view="community"] #community-chat-root .community-conversations .community-chat-row > a {
+    min-height: 0;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    box-shadow: none;
+    color: #1d1d1f;
+  }
+  body[data-view="community"] #community-chat-root .community-conversations .community-announcement-entry:hover,
+  body[data-view="community"] #community-chat-root .community-conversations .community-chat-row > button:hover,
+  body[data-view="community"] #community-chat-root .community-conversations .community-chat-row > a:hover { background: rgba(0, 0, 0, .045); border: 0; color: #1d1d1f; }
+  body[data-view="community"] #community-chat-root .community-conversations .community-announcement-entry.is-active,
+  body[data-view="community"] #community-chat-root .community-conversations .community-chat-row > .is-active { background: rgba(0, 0, 0, .085); }
+  body[data-view="community"] #community-chat-root .community-announcement-entry:hover .community-announcement-copy b { color: #1d1d1f; }
+  body[data-view="community"] #community-chat-root .community-conversations .community-announcement-copy b { font: 600 14px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif; }
+}
+@media (min-width: 781px) and (prefers-reduced-motion: reduce) {
+  #community-chat-root .community-layout, #community-chat-root .community-sidebar, #community-chat-root .community-sidebar-toggle { transition: none !important; }
+}
+@media (min-width: 781px) {
+  body[data-view="community"] #view-community #community-chat-root .community-list-heading,
+  body[data-view="community"] #view-community #community-chat-root .community-list-heading .community-search { display: block; width: calc(clamp(220px, 22cqw, 260px) - 20px); max-width: none; }
+  body[data-view="community"] #view-community #community-chat-root .community-conversations,
+  body[data-view="community"] #view-community #community-chat-root .community-chat-row { background: transparent; box-shadow: none; }
+}
+
 /* ===== Lab as a database console: a sticky toolbar, a KPI strip, the course table on the left,
    a fixed-width detail panel on the right, and the development index below. Flat: white
    surfaces, hairline dividers, system type, monospaced numbers. ===== */

@@ -727,7 +727,7 @@
           <span><b>${esc(notification.actorName || "Student")} ${plazaNotificationVerb(notification)}</b><strong>${esc(notification.title || "Plaza discussion")}</strong>${notification.kind === "reply" && notification.replyPreview ? `<small>${esc(notification.replyPreview)}</small>` : ""}</span>
           <time datetime="${esc(notification.createdAt)}">${esc(relativeTime(notification.createdAt))}</time>
         </a>`).join("")
-      : '<p class="plaza-updates-empty">No Plaza updates yet.</p>';
+      : '<div class="plaza-updates-empty"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.25 8.2a4.75 4.75 0 0 1 9.5 0v2.5l1.25 2.2H4l1.25-2.2zM8.2 15a2 2 0 0 0 3.6 0"/></svg><b>No updates yet</b><span>Replies and votes on your discussions will show up here.</span></div>';
   }
 
   async function loadPlazaNotifications() {
@@ -864,11 +864,10 @@
     if (host.dataset.ready === "true") return;
     host.innerHTML = `<div class="plaza-shell">
       <div class="plaza-layout${plazaSidebarCollapsed ? " is-sidebar-collapsed" : ""}">
-        <button type="button" class="plaza-sidebar-toggle" data-plaza-sidebar-toggle aria-expanded="${!plazaSidebarCollapsed}" aria-label="${plazaSidebarCollapsed ? "Show topic sidebar" : "Hide topic sidebar"}" title="${plazaSidebarCollapsed ? "Show sidebar" : "Hide sidebar"}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${plazaSidebarCollapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5"}"/></svg></button>
+        <button type="button" class="plaza-sidebar-toggle" data-plaza-sidebar-toggle aria-expanded="${!plazaSidebarCollapsed}" aria-label="${plazaSidebarCollapsed ? "Show topic sidebar" : "Hide topic sidebar"}" title="${plazaSidebarCollapsed ? "Show sidebar" : "Hide sidebar"}"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="3"/><path d="M8 3.75v12.5"/><path class="plaza-toggle-pane" d="M4.6 6.6h1.6M4.6 9h1.6M4.6 11.4h1.6"/></svg></button>
         <aside class="plaza-rail">
           <div class="plaza-rail-tools">
-            <div class="plaza-search-row"><label class="plaza-search"><span class="plaza-sr-only">Search discussions</span><input type="search" data-plaza-search placeholder="Search discussions"></label><button type="button" class="plaza-new-post" data-plaza-create aria-label="New post" title="New post"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></div>
-            <button type="button" class="plaza-updates-entry" data-plaza-open-updates aria-label="Open Plaza updates"><span class="plaza-updates-symbol" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5.25 8.2a4.75 4.75 0 0 1 9.5 0v2.5l1.25 2.2H4l1.25-2.2zM8.2 15a2 2 0 0 0 3.6 0"/></svg></span><span class="plaza-updates-copy"><b>Plaza updates</b></span><span class="plaza-updates-count" data-plaza-updates-count hidden>0</span></button>
+            <div class="plaza-search-row"><label class="plaza-search"><span class="plaza-sr-only">Search discussions</span><input type="search" data-plaza-search placeholder="Search discussions"></label><button type="button" class="plaza-new-post" data-plaza-create aria-label="New post" title="New post"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button><button type="button" class="plaza-updates-entry" data-plaza-open-updates aria-label="Open Plaza updates" title="Plaza updates"><span class="plaza-updates-symbol" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5.25 8.2a4.75 4.75 0 0 1 9.5 0v2.5l1.25 2.2H4l1.25-2.2zM8.2 15a2 2 0 0 0 3.6 0"/></svg></span><span class="plaza-updates-copy"><b>Plaza updates</b></span><span class="plaza-updates-count" data-plaza-updates-count hidden>0</span></button></div>
           </div>
           <nav class="plaza-topics" aria-label="Plaza topics">${topicsMarkup()}</nav>
         </aside>
@@ -903,9 +902,9 @@
     </dialog>
     <dialog class="plaza-dialog plaza-updates-dialog" aria-label="Plaza updates">
       <section class="plaza-updates-center">
-        <header><span>Replies, new posts, and votes</span><button type="button" data-plaza-close aria-label="Close updates">×</button></header>
+        <header><div><h2>Updates</h2><span>Replies, new posts and votes</span></div><button type="button" data-plaza-close aria-label="Close updates"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></header>
         <div class="plaza-updates-list" data-plaza-updates-list></div>
-        <footer><button type="button" data-plaza-updates-read>Mark all as read</button></footer>
+        <footer><button type="button" data-plaza-updates-read>Mark All as Read</button></footer>
       </section>
     </dialog>
     <div class="plaza-toast" data-plaza-toast role="status" aria-live="polite" hidden></div>`;
@@ -927,8 +926,6 @@
     toggle.setAttribute("aria-expanded", String(!plazaSidebarCollapsed));
     toggle.setAttribute("aria-label", plazaSidebarCollapsed ? "Show topic sidebar" : "Hide topic sidebar");
     toggle.title = plazaSidebarCollapsed ? "Show sidebar" : "Hide sidebar";
-    const path = toggle.querySelector("path");
-    if (path) path.setAttribute("d", plazaSidebarCollapsed ? "m6 3 5 5-5 5" : "m10 3-5 5 5 5");
   }
 
   plazaNarrowLayout.addEventListener?.("change", (event) => {

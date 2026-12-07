@@ -15,38 +15,49 @@
     return on.length ? on.join(" & ") : "No set days";
   };
   // Each step: what to light up on the ticket, and what to say about it.
+  // One step per row of the ticket. A body is either one line or a list of short points.
+  const seatsLine = (c) => {
+    const tip = c.querySelector(".enroll-combo")?.dataset.tip || "";
+    const [enrolled, seats] = tip.split(" · ");
+    const n = parseInt(enrolled, 10), cap = parseInt(seats, 10);
+    if (n > cap) return `${n} / ${cap}: over capacity, expect a waitlist`;
+    if (n && cap) return `${n} / ${cap}: enrolled over seats`;
+    return "Enrolled over seats";
+  };
   const STEPS = [
-    { target: (c) => c, title: "One section, one ticket", body: () => "Everything you need to decide sits on this card. Here's how to read it." },
-    { target: (c) => c.querySelector(".cc-code-tags"), title: "Code & section", body: (c) => `${text(c.querySelector(".cc-code"))}, ${text(c.querySelector(".section-chip")).toLowerCase()}. Same course, different section? Different ticket.` },
-    { target: (c) => c.querySelector(".cc-title"), title: "Title", body: () => "Exactly as it appears in the official course directory." },
-    { target: (c) => c.querySelector(".instructor-pill"), title: "Who teaches it", body: (c) => c.querySelector(".instructor-pill.is-missing")
-      ? "Staff / TBA: no name posted yet. Check back closer to registration."
-      : `${text(c.querySelector(".instructor-pill"))}. Tap for ratings and every term they've taught.` },
-    { target: (c) => c.querySelector(".chip.term"), title: "Term", body: (c) => `Runs in ${text(c.querySelector(".chip.term"))}.` },
-    { target: (c) => c.querySelector(".cc-meta .chip:not(.term):not(.credits):not(.warn)"), title: "Format", body: (c) => `${text(c.querySelector(".cc-meta .chip:not(.term):not(.credits):not(.warn)"))}. Seminars, labs and studios are marked the same way.` },
-    { target: (c) => c.querySelector(".chip.credits"), title: "Credits", body: (c) => `${text(c.querySelector(".chip.credits")).replace(" cr", "")} points toward your term load.` },
-    { target: (c) => c.querySelector(".day-strip"), title: "When it meets", body: (c) => `Filled days are class days: ${days(c)}. Tap any day to filter the list.` },
-    { target: (c) => c.querySelector(".time-chip"), title: "Time", body: (c) => `${text(c.querySelector(".time-chip"))}. Tap it to drop the section into your schedule.` },
-    { target: (c) => c.querySelector(".enroll-bar, .enroll-bar-spacer"), title: "How full it is", body: (c) => {
-      const bar = c.querySelector(".enroll-bar");
-      return bar ? "The barcode inks in as seats are taken. More ink, fewer seats left." : "Seat counts show up once the registrar posts capacity.";
+    { target: (c) => c, title: "One section, one ticket", body: () => "Everything you need to decide is on this card. We'll go row by row." },
+    { target: (c) => [c.querySelector(".cc-title"), c.querySelector(".cc-code-row")], title: "Course & section", body: (c) => [
+      "Title: as in the official directory",
+      `${text(c.querySelector(".cc-code"))}: the course code`,
+      `${text(c.querySelector(".section-chip"))}: each section is its own ticket`,
+    ] },
+    { target: (c) => c.querySelector(".cc-meta"), title: "Who and what", body: (c) => [
+      c.querySelector(".instructor-pill.is-missing")
+        ? "Staff / TBA: instructor not posted yet"
+        : `${text(c.querySelector(".instructor-pill"))}: tap for ratings`,
+      `${text(c.querySelector(".chip.term"))}: the term`,
+      `${text(c.querySelector(".cc-meta .chip:not(.term):not(.credits):not(.warn)"))}: the format`,
+      `${text(c.querySelector(".chip.credits"))}: credits toward your load`,
+    ] },
+    { target: (c) => c.querySelector(".cc-days-row"), title: "When it meets", body: (c) => {
+      const time = text(c.querySelector(".time-chip"));
+      return [
+        `Filled days: ${days(c)}`,
+        "Tap a day to filter the list",
+        time && !/tba/i.test(time) ? `${time}: tap to add to your schedule` : "Time TBA: not scheduled yet",
+      ];
     } },
-    { target: (c) => c.querySelector(".enroll-combo"), title: "Enrolled / seats", body: (c) => {
-      const tip = c.querySelector(".enroll-combo")?.dataset.tip || "";
-      const [enrolled, seats] = tip.split(" · ");
-      const n = parseInt(enrolled, 10), cap = parseInt(seats, 10);
-      if (n > cap) return `${n} in ${cap} seats. Over capacity, so expect a waitlist.`;
-      if (n && cap) return `${n} of ${cap} seats taken.`;
-      return "Enrolled students against total seats.";
-    } },
-    { target: (c) => c.querySelector(".enroll-box.drop"), title: "Drop rate", body: (c) => {
+    { target: (c) => c.querySelector(".cc-bottom"), title: "Seats & saving", body: (c) => {
+      if (!c.querySelector(".enroll-bar")) return ["Seats show up once capacity is posted", "+ saves it to your schedule or a plan"];
       const pct = (c.querySelector(".enroll-box.drop")?.dataset.tip || "").match(/(\d+)%/)?.[1];
-      return pct
-        ? `Enrollment fell ${pct}% from its peak to the drop deadline. Low means students stay; high means they bail.`
-        : "Share of students who left before the drop deadline. Low means people stay.";
+      return [
+        "Barcode: inks in as seats fill",
+        seatsLine(c),
+        pct ? `↓ ${pct}%: dropped before the deadline` : "",
+        "+ saves it to your schedule or a plan",
+      ].filter(Boolean);
     } },
-    { target: (c) => c.querySelector(".card-add"), title: "Add", body: () => "Save it to your schedule, or to a plan to decide later." },
-    { target: (c) => c, title: "Or feed the validator", body: () => "Grab the ticket and drop it in the slot. Like this:", drag: true },
+    { target: (c) => c, title: "Or feed the validator", body: () => "Drag the ticket into the slot. Watch:", drag: true },
   ];
 
   let tour = null;
@@ -70,8 +81,9 @@
       <div class="bt-tip" role="dialog" aria-modal="true" aria-label="How Browse works">
         <div class="bt-tip-head"><small class="bt-count"></small><span class="bt-bar"><i></i></span></div>
         <h2 class="bt-title"></h2>
-        <p class="bt-body"></p>
+        <div class="bt-body"></div>
         <div class="bt-controls">
+          <button type="button" class="bt-skip" data-bt-close>Skip intro</button>
           <button type="button" class="bt-prev" data-bt-prev aria-label="Previous"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13.5 8H3.5M8 3.5 3.5 8 8 12.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
           <button type="button" class="bt-next" data-bt-next>Next</button>
         </div>
@@ -79,8 +91,7 @@
           <button type="button" class="bt-replay" data-bt-replay>Replay</button>
           <button type="button" class="bt-start" data-bt-close>Start browsing</button>
         </div>
-      </div>
-      <button type="button" class="bt-skip" data-bt-close>Skip intro</button>`;
+      </div>`;
     return root;
   }
 
@@ -88,13 +99,19 @@
     if (!tour) return;
     const { root, card } = tour;
     const step = STEPS[tour.index];
-    const target = tour.dragging ? null : (step && step.target(card)) || card;
+    let target = tour.dragging ? null : (step && step.target(card)) || card;
+    if (Array.isArray(target)) target = target.filter(Boolean);
+    if (Array.isArray(target) && !target.length) target = card;
     const spot = root.querySelector(".bt-spot");
     const tip = root.querySelector(".bt-tip");
     const vw = innerWidth;
     const vh = innerHeight;
     if (target) {
-      const r = target.getBoundingClientRect();
+      const r = Array.isArray(target) ? target.map((n) => n.getBoundingClientRect()).reduce((u, b) => {
+        const left = Math.min(u.left, b.left), top = Math.min(u.top, b.top);
+        const right = Math.max(u.right, b.right), bottom = Math.max(u.bottom, b.bottom);
+        return { left, top, right, bottom, width: right - left, height: bottom - top };
+      }) : target.getBoundingClientRect();
       const pad = target === card ? 10 : 5;
       spot.style.transform = `translate(${r.left - pad}px, ${r.top - pad}px)`;
       spot.style.width = `${r.width + pad * 2}px`;
@@ -129,7 +146,15 @@
     root.classList.remove("is-done", "is-dragging");
     root.querySelector(".bt-count").textContent = `${String(tour.index + 1).padStart(2, "0")} / ${STEPS.length}`;
     root.querySelector(".bt-title").textContent = step.title;
-    root.querySelector(".bt-body").textContent = step.body(card);
+    const body = step.body(card);
+    const bodyEl = root.querySelector(".bt-body");
+    bodyEl.replaceChildren();
+    if (Array.isArray(body)) {
+      const list = document.createElement("ul");
+      list.className = "bt-points";
+      body.forEach((line) => { const li = document.createElement("li"); li.textContent = line; list.append(li); });
+      bodyEl.append(list);
+    } else bodyEl.textContent = body;
     root.querySelector(".bt-prev").disabled = tour.index === 0;
     const bar = root.querySelector(".bt-bar i");
     bar.style.animation = "none";
