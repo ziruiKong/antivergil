@@ -30497,3 +30497,8 @@ body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-plan-panel, .m
 @media (min-width: 981px) {
   #community-enrollment-root .enrollment-content.dc-console .factor-lock { top: 71%; transform: translateY(-50%); }
 }
+
+/* Dragging: keep the floating ticket on its own layer so moving it never repaints the page. */
+.ticket-drag-portal > .course-card.ticket-grabbed {
+  will-change: translate, rotate;
+}
