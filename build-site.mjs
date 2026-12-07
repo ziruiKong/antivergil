@@ -51,6 +51,7 @@ const runtimeFiles = [
   "profile.css",
   "profile.js",
   "campus-model.js",
+  "campus-map.js",
   "plan-board.js",
   "plan-board.css",
   "campus-social.js",

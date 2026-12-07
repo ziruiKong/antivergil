@@ -30502,3 +30502,32 @@ body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-plan-panel, .m
 .ticket-drag-portal > .course-card.ticket-grabbed {
   will-change: translate, rotate;
 }
+
+/* Map: the Lab's campus model, coloured as a map (campus-map.js). */
+#view-map .campus-model-viewport { background: #e9e5dc; }
+#view-map #campus-model-svg { cursor: default; touch-action: auto; }
+.cm-controls {
+  position: absolute; z-index: 5; left: 10px; bottom: 10px;
+  display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none;
+}
+.cm-seg {
+  display: inline-flex; pointer-events: auto; overflow: hidden;
+  border: 1px solid #252623; border-radius: 7px; background: #faf9f5;
+  box-shadow: 2px 2px 0 rgba(36, 36, 34, .1);
+}
+.cm-seg button {
+  min-width: 30px; padding: 5px 10px; border: 0; border-left: 1px solid #d6d3cb; background: transparent;
+  color: #252623; font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer;
+}
+.cm-seg button:first-child { border-left: 0; }
+.cm-seg button:hover { background: #efede6; }
+.cm-seg button[aria-pressed="true"] { background: #252623; color: #faf9f5; }
+#cm-pins .cm-pin { cursor: pointer; }
+#cm-pins .cm-pin text { fill: #fff; font: 600 11px "DM Mono", ui-monospace, Consolas, monospace; letter-spacing: .02em; }
+#cm-pins .cm-pin:hover rect { fill: #b5304f; }
+#cm-pins .cm-stop text { fill: #fff; font: 700 9.5px Inter, "Segoe UI", system-ui, sans-serif; }
+#cm-hits .campus-building-hit { cursor: pointer; }
+#cm-hits .campus-building-hit:is(.hovered, :hover) .campus-hit-shape { fill: rgba(255, 250, 242, .18); stroke: #982c4a; stroke-width: 1.6; }
+@media (max-width: 640px) {
+  .cm-seg button { padding: 6px 8px; font-size: 10.5px; }
+}

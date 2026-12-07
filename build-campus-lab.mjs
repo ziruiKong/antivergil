@@ -164,6 +164,24 @@ const streets = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "campus-osm.json"
   .filter((e) => e.type === "way" && e.tags?.name && ROAD_KIND[e.tags.highway] && e.geometry?.length > 1)
   .map((e) => ({ name: e.tags.name.replace(/^West /, "W ").replace(/ Street$/, " St").replace(/ Avenue$/, " Ave"), kind: ROAD_KIND[e.tags.highway], line: e.geometry.map((g) => project([g.lat, g.lon])) }));
 
+// For the Map page: footpaths, steps and service lanes (the walking network), lawns and fields,
+// and the campus grounds, all from the same OSM extract.
+const osmWays = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "campus-osm.json"), "utf8")).elements
+  .filter((e) => e.type === "way" && e.geometry?.length > 1);
+const PATH_KIND = { footway: "f", path: "f", pedestrian: "f", steps: "s", service: "v" };
+const footpaths = osmWays
+  .filter((e) => PATH_KIND[e.tags?.highway] && !(e.tags.highway === "pedestrian" && e.tags.name))
+  .map((e) => ({ kind: PATH_KIND[e.tags.highway], line: e.geometry.map((g) => project([g.lat, g.lon])) }));
+const greenKind = (t = {}) => (t.leisure === "pitch" ? "p" : t.leisure === "park" || t.landuse === "recreation_ground" ? "k"
+  : t.landuse === "grass" || t.leisure === "garden" || t.natural === "grass" || t.landuse === "village_green" ? "g" : "");
+const greens = osmWays
+  .filter((e) => greenKind(e.tags) && e.geometry.length > 3)
+  .map((e) => ({ kind: greenKind(e.tags), ring: e.geometry.map((g) => project([g.lat, g.lon])) }));
+const grounds = osmWays
+  .filter((e) => ["university", "college", "school"].includes(e.tags?.amenity) && !e.tags.building && e.geometry.length > 3)
+  .map((e) => e.geometry.map((g) => project([g.lat, g.lon])));
+const flat = (line) => line.flatMap(([u, v]) => [Math.round(u * 2) / 2, Math.round(v * 2) / 2]);
+
 const areas = {};
 for (const [area, label] of Object.entries(AREAS)) {
   const pts = Object.values(places).filter((p) => p.area === area).flatMap((p) => p.ids.flatMap((id) => byId.get(id).ring));
@@ -183,8 +201,11 @@ for (const [area, label] of Object.entries(AREAS)) {
   const buildings = projected
     .filter((b) => inBox(b.c) && b.ring.length >= 3 && (teachingIds.has(b.id) || footprint(b.ring) >= 80))
     .map((b) => [b.id, b.name, b.height, b.ring.flatMap(([u, v]) => [Math.round(u * 2) / 2, Math.round(v * 2) / 2])]);
-  areas[area] = { label, box, buildings, roads };
-  console.log(`${label}: ${buildings.length} buildings, ${box[2] - box[0]} x ${box[3] - box[1]} m`);
+  const paths = footpaths.filter(({ line }) => line.some(inBox)).map(({ kind, line }) => [kind, flat(line)]);
+  const lawns = greens.filter(({ ring }) => ring.some(inBox)).map(({ kind, ring }) => [kind, flat(ring)]);
+  const campus = grounds.filter((ring) => ring.some(inBox)).map(flat);
+  areas[area] = { label, box, buildings, roads, paths, greens: lawns, grounds: campus };
+  console.log(`${label}: ${buildings.length} buildings, ${paths.length} paths, ${lawns.length} greens, ${campus.length} grounds, ${box[2] - box[0]} x ${box[3] - box[1]} m`);
 }
 
 fs.writeFileSync(OUTPUT, JSON.stringify({ version: 1, builtAt: new Date().toISOString(), areas, places, rules }));

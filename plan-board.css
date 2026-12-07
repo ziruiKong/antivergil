@@ -611,3 +611,34 @@ body[data-view="plan"] .topbar-search, body[data-view="plan"] .data-as-of { disp
 .pb-saved[data-sync="syncing"]::before { background: var(--pb-accent); animation: pb-sync-pulse 1s ease-in-out infinite; }
 .pb-saved[data-sync="offline"]::before { background: var(--pb-warn); }
 @keyframes pb-sync-pulse { 50% { opacity: .3; } }
+
+/* Softer greys: a mid-grey drafting table, paper-toned cards with a crisp edge, and grey chrome,
+ * so nothing on the board is pure white. */
+.pb-app {
+  --pb-bg: #e6e7ea; --pb-panel: #f2f2f3; --pb-line: #d9dade; --pb-line-soft: #e2e3e6;
+  --pb-card: #f8f8f7; --pb-card-head: #f1f1ef; --pb-field: #fafaf9;
+  background: var(--pb-panel); border-color: #d3d4d8;
+}
+.pb-side { background: #ececee; }
+.pb-top { background: var(--pb-panel); }
+.pb-canvas {
+  background-color: var(--pb-bg);
+  background-image: radial-gradient(circle, #c3c6cd 1.1px, transparent 1.3px);
+}
+.pb-node {
+  background: var(--pb-card); border-color: #d4d6db;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 1px 2px rgba(16, 24, 40, .06), 0 6px 16px -10px rgba(16, 24, 40, .22);
+}
+.pb-node:hover { border-color: #c4c7cd; }
+.pb-node .pb-node-head { border-radius: 10px 10px 0 0; background: var(--pb-card-head); border-bottom: 1px solid var(--pb-line-soft); }
+.pb-node .pb-node-body { padding-top: 9px; }
+.pb-node-foot { background: #f3f3f2; border-radius: 0 0 10px 10px; }
+.pb-node.type-note { background: #f7f2e2; border-color: #e2d6b1; }
+.pb-node.type-note .pb-node-head { background: #f1ead4; }
+.pb-edge-tag rect { fill: var(--pb-card); stroke: #cfd2d8; }
+.pb-port i { background: var(--pb-card); border-color: #b9bdc6; }
+.pb-icon-btn, .pb-btn:not(.dark), .pb-zoom, .pb-menu, .pb-pop, .pb-pop-item i, .pb-chips .pb-open, .pb-venn em,
+.pb-menu-sizes button:not(.is-on), .pb-bare > .pb-lock, .pb-palette-card { background: var(--pb-field); }
+.pb-inspector { background: var(--pb-panel); }
+.pb-field input, .pb-field select, .pb-field textarea, .pb-title input:focus { background: var(--pb-field); }
+.pb-tabs button[aria-selected="true"], .pb-learn-tabs button[aria-selected="true"], .pb-board.is-active > button:first-child { background: var(--pb-card); }

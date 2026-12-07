@@ -12933,7 +12933,7 @@ function focusBuilding3D(value) {
   if (!map3d) initMap();
   updateMapLinks(target);
   if (map3d?.mode === "atlas" && typeof window.focusCampusModel === "function") {
-    window.focusCampusModel(String(value || target.name));
+    window.focusCampusModel(String(value && typeof value === "object" ? value.name : value || target.name));
     map3d.target = target;
     return;
   }
