@@ -421,23 +421,21 @@ function build() {
   const plain = (t) => ({ text: t, red: new Set() });
   const inRed = (t) => ({ text: t, red: new Set([...t].keys()) });
 
-  // The inscription over the gate of Hell (Inferno III, Longfellow's 1867 translation, public domain),
-  // broken to fit the line, with a P.S. for a site called Antivergil.
+  // The way out of Hell (Inferno XXXIV, the closing lines, Longfellow's 1867 translation, public domain),
+  // broken to fit the line.
   const DANTE = [
     ...[
-      'Through me the way is', 'to the city dolent;', 'Through me the way is', 'to eternal dole;',
-      'Through me the way', 'among the people lost.', '',
-      'Justice incited my', 'sublime Creator;', 'Created me divine', 'Omnipotence,',
-      'The highest Wisdom', 'and the primal Love.', '',
-      'Before me there were', 'no created things,', 'Only eterne, and I', 'eternal last.', '',
+      'The Guide and I into', 'that hidden road', 'Now entered, to', 'return to the bright', 'world;',
+      'And without care of', 'having any rest', 'We mounted up,', 'he first and I', 'the second,',
+      'Till I beheld through', 'a round aperture', 'Some of the beauteous', 'things that Heaven',
+      'doth bear;',
     ].map(plain),
-    inRed('All hope abandon,'), inRed('ye who enter in!'), plain(''),
-    plain('   -- Dante, Inf. III'), plain(''),
-    plain('P.S. Your guide here'), plain('is not Virgil.'),
+    inRed('Thence we came forth'), inRed('to rebehold'), inRed('the stars.'), plain(''),
+    plain(' -- Dante, Inf. XXXIV'),
   ];
   const PIECES = [DANTE];
-  // Typing "virgil" or "dante" skips straight to the last lines.
-  const DANTE_EGG = DANTE.slice(DANTE.findIndex((l) => l.text.startsWith('All hope')));
+  // Typing "virgil" or "dante" skips straight to the last lines (out to the stars).
+  const DANTE_EGG = DANTE.slice(DANTE.findIndex((l) => l.text.startsWith('Thence we')));
 
   /* ---------- operations, run one at a time ---------- */
   const typeChar = (ch, done, red = false) => {
@@ -585,7 +583,7 @@ function build() {
   }
 
   /* ---------- render loop ---------- */
-  machine.rotation.y = -0.02;
+  machine.rotation.y = 0;
   const render = (now) => {
     for (const tw of tweens.slice()) {
       const p = Math.min(1, (now - tw.t0) / tw.dur);
