@@ -447,27 +447,39 @@ requestAnimationFrame(render);
   setTimeout(step, 450);
 })();
 
-// Film: opens in a modal dialog that grows out of the button, plays with sound, pauses and shrinks back on close.
+// Films: each corner tile plays a silent loop; clicking one grows it into a modal player with sound.
+// Esc, the backdrop or the close button pause it and shrink it back into its tile.
 (() => {
-  const open = document.querySelector('#film-open');
+  const tiles = [...document.querySelectorAll('.av-film[data-film]')];
   const dlg = document.querySelector('#film');
-  if (!open || !dlg) return;
+  if (!tiles.length || !dlg) return;
   const frame = dlg.querySelector('.av-film-frame');
   const video = dlg.querySelector('video');
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let current = null, closing = false, fade = null;
   const from = () => {
-    const a = open.getBoundingClientRect(), b = frame.getBoundingClientRect();
+    const a = current.getBoundingClientRect(), b = frame.getBoundingClientRect();
     const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
     return `translate(${dx}px,${dy}px) scale(${Math.max(.06, a.width / b.width)})`;
   };
-  let closing = false, fade = null;
-  // The corner loop: silent, starts once the page is idle, holds still for reduced motion and while the film is open.
-  const loop = open.querySelector('.av-film-loop');
-  const runLoop = () => { if (loop && !still() && !dlg.open && !document.hidden) { const q = loop.play(); if (q) q.catch(() => {}); } };
-  if (loop) { setTimeout(runLoop, 1200); document.addEventListener('visibilitychange', () => (document.hidden ? loop.pause() : runLoop())); }
-  open.addEventListener('click', () => {
+  const loops = tiles.map(t => t.querySelector('.av-film-loop')).filter(Boolean);
+  const runLoops = () => { if (still() || dlg.open || document.hidden) return; loops.forEach(l => { const q = l.play(); if (q) q.catch(() => {}); }); };
+  setTimeout(runLoops, 1200);
+  document.addEventListener('visibilitychange', () => (document.hidden ? loops.forEach(l => l.pause()) : runLoops()));
+  // Where each film was left, so reopening one picks up from there.
+  const resume = new Map();
+  tiles.forEach(tile => tile.addEventListener('click', () => {
     if (dlg.open) return;
-    loop?.pause();
+    current = tile;
+    loops.forEach(l => l.pause());
+    const src = tile.dataset.film;
+    if (video.dataset.src !== src) {
+      video.dataset.src = src;
+      video.poster = tile.dataset.poster || '';
+      const t = resume.get(src);
+      video.src = t ? `${src}#t=${t.toFixed(2)}` : src;
+    }
+    dlg.setAttribute('aria-label', tile.dataset.name || 'Antivergil film');
     dlg.showModal();
     video.focus({ preventScroll: true });
     if (!still()) {
@@ -476,11 +488,12 @@ requestAnimationFrame(render);
     }
     const p = video.play();
     if (p) p.catch(() => {});
-  });
+  }));
   const close = async () => {
     if (!dlg.open || closing) return;
     closing = true;
     video.pause();
+    if (video.dataset.src) resume.set(video.dataset.src, video.ended ? 0 : video.currentTime);
     if (!still()) {
       fade = dlg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in', pseudoElement: '::backdrop', fill: 'forwards' });
       const shrink = frame.animate([{ transform: 'none', opacity: 1 }, { transform: from(), opacity: 0 }], { duration: 300, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
@@ -490,8 +503,8 @@ requestAnimationFrame(render);
     frame.getAnimations().forEach(a => a.cancel());
     if (fade) { fade.cancel(); fade = null; }
     closing = false;
-    open.focus({ preventScroll: true });
-    runLoop();
+    current?.focus({ preventScroll: true });
+    runLoops();
   };
   dlg.addEventListener('cancel', event => { event.preventDefault(); close(); });
   dlg.addEventListener('click', event => { if (event.target === dlg) close(); });
