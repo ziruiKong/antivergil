@@ -57,9 +57,14 @@ a{color:inherit}
 
 
 /* Film: a silent 16:9 loop sits in the bottom-right corner; clicking it grows it into the full film with sound. */
-.av-film{position:fixed;right:20px;bottom:20px;z-index:5;display:block;width:clamp(240px,24vw,400px);aspect-ratio:16/9;padding:0;border:0;border-radius:10px;overflow:hidden;background:#141414 url(assets/film/gods-exit-interview-loop.jpg) center/cover;color:#f2f2f2;cursor:pointer;box-shadow:0 0 0 1px #ffffff1f,0 18px 50px #000a;animation:av-film-in .7s 2.4s cubic-bezier(.2,.8,.2,1) both;transition:box-shadow .2s,transform .25s cubic-bezier(.2,.8,.2,1)}
+/* The two films overlap like a small stack: No. 2 peeks out above, No. 1 sits in front below. */
+.av-films{--w:clamp(240px,22vw,360px);position:fixed;right:20px;bottom:20px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;animation:av-film-in .7s 2.4s cubic-bezier(.2,.8,.2,1) both}
+.av-film{position:relative;display:block;width:var(--w);aspect-ratio:16/9;padding:0;border:0;border-radius:10px;overflow:hidden;background:#141414;color:#f2f2f2;cursor:pointer;box-shadow:0 0 0 1px #ffffff1f,0 18px 50px #000a;transition:box-shadow .2s,transform .25s cubic-bezier(.2,.8,.2,1)}
 .av-film::after{content:"";position:absolute;inset:0;background:linear-gradient(#000a,#0000 38%,#0000 62%,#0008);pointer-events:none}
 .av-film:hover,.av-film:focus-visible{outline:none;transform:translateY(-3px);box-shadow:0 0 0 2px #ff5a1f,0 24px 60px #000c}
+.av-film:first-child{z-index:0;transform:scale(.92);transform-origin:50% 0}
+.av-film:first-child:hover,.av-film:first-child:focus-visible{z-index:2;transform:translateY(-8px)}
+.av-film + .av-film{z-index:1;margin-top:calc(var(--w) * -.5625 * .66)}
 .av-film-loop{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .av-film-title{position:absolute;z-index:1;top:12px;left:14px;display:flex;align-items:baseline;gap:8px;text-align:left;white-space:nowrap}
 .av-film-title b{font:900 15px/1 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em;text-transform:uppercase}
@@ -79,9 +84,10 @@ a{color:inherit}
 .av-film-close:hover,.av-film-close:focus-visible{background:#ff5a1f;transform:rotate(90deg);outline:none}
 .av-film-close svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 @media (max-width:650px){
-  .av-film{right:12px;bottom:12px;width:min(56vw,230px);border-radius:8px}
+  .av-films{--w:min(60vw,240px);right:12px;bottom:12px}
+  .av-film{border-radius:8px}
   .av-film-title{top:9px;left:10px;gap:6px}
-  .av-film-title b{font-size:12px}
+  .av-film-title b{font-size:11px}
   .av-film-title span{font-size:9.5px}
   .av-film-play{left:9px;bottom:9px;width:32px;height:32px}
   .av-film-play::before{border-width:6px 0 6px 10px}
@@ -90,4 +96,4 @@ a{color:inherit}
   .av-film-frame{border-radius:10px}
   .av-film-close{top:-52px;right:0}
 }
-@media (prefers-reduced-motion:reduce){.av-film{animation:none}.av-film-close,.av-film-play{transition:none}}
+@media (prefers-reduced-motion:reduce){.av-films{animation:none}.av-film-close,.av-film-play{transition:none}}
