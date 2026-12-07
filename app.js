@@ -1704,6 +1704,12 @@ function buildNav() {
       const open = toggle.getAttribute("aria-expanded") === "true";
       toggle.setAttribute("aria-expanded", String(!open));
     });
+    // The open menu is a floating card: a tap anywhere else closes it.
+    document.addEventListener("pointerdown", (event) => {
+      if (toggle.getAttribute("aria-expanded") !== "true") return;
+      if (event.target.closest?.("#nav, #mobile-nav-toggle")) return;
+      toggle.setAttribute("aria-expanded", "false");
+    });
     nav.parentElement.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || toggle.getAttribute("aria-expanded") !== "true") return;
       toggle.setAttribute("aria-expanded", "false");
