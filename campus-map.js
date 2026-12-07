@@ -774,17 +774,52 @@
       const [sx, sy] = toScreen(m.p, 0.3);
       out += `<g class="cm-stop" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"><circle r="8.5" fill="#b5304f" stroke="#fffaf2" stroke-width="2"/><text y="3.4" text-anchor="middle">${m.n}</text></g>`;
     }
-    for (const pin of S.pins) {
-      const [sx, sy] = toScreen(pin.b.c, LANDMARKS[pin.b.place]?.top || pin.b.height);
-      const codes = [...new Set(pin.codes)].slice(0, 3);
-      const more = pin.codes.length > 3 ? pin.codes.length - 3 : 0;
-      const lines = more ? [...codes, `+${more} more`] : codes;
-      const cw = Math.max(64, ...lines.map((l) => l.length * 7.2)) + 16;
-      const chH = lines.length * 15 + 8;
-      out += `<g class="cm-pin" data-campus-landmark="${esc(pin.name)}" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})">
-        <path d="M0 0C-4-7-10-11-10-18a10 10 0 1 1 20 0c0 7-6 11-10 18Z" fill="#b5304f" stroke="#fffaf2" stroke-width="1.6"/><circle cy="-18" r="3.6" fill="#fffaf2"/>
-        <g transform="translate(14 ${(-24 - chH / 2).toFixed(1)})"><rect width="${cw.toFixed(1)}" height="${chH}" rx="5" fill="#1f2a44"/>
-        ${lines.map((l, i) => `<text x="8" y="${17 + i * 15}">${esc(l)}</text>`).join("")}</g></g>`;
+    // Class callouts, as in the Lab's campus view: cards in two side columns, each level with its
+    // building where it can be and tied to the roof by an elbow leader, so no building is covered.
+    const W = S.fit.w;
+    const H = S.fit.h;
+    // Phones get one-line cards (the class code only); wider frames add the building name.
+    const narrow = W < 640;
+    const ch = narrow ? 22 : 34;
+    const gap = 6;
+    const minTop = 14;
+    const maxBottom = H - 52;
+    const labels = S.pins.map((pin) => {
+      const [x, y] = toScreen(pin.b.c, LANDMARKS[pin.b.place]?.top || pin.b.height);
+      const codes = [...new Set(pin.codes)];
+      const keepN = narrow ? 1 : 2;
+      const line1 = codes.length > keepN ? `${codes.slice(0, keepN).join(" · ")} +${codes.length - keepN}` : codes.join(" · ");
+      return { pin, x, y, line1, line2: pin.b.label || pin.name };
+    });
+    const midX = labels.length ? [...labels].sort((a, b) => a.x - b.x)[Math.floor(labels.length / 2)].x : W / 2;
+    const sides = { left: [], right: [] };
+    const split = labels.length > 1 ? midX : W / 2;
+    for (const l of labels) sides[l.x < split ? "left" : "right"].push(l);
+    const perSide = Math.max(2, Math.floor((maxBottom - minTop) / (ch + gap)));
+    const barH = ch - 14;
+    for (const [side, list] of Object.entries(sides)) {
+      const keep = list.slice(0, perSide).sort((a, b) => a.y - b.y);
+      if (!keep.length) continue;
+      const cw = narrow ? Math.max(...keep.map((l) => l.line1.length * 6.8)) + 24 : Math.min(230, Math.max(...keep.map((l) => Math.max(l.line1.length * 6.8, l.line2.length * 5.6))) + 24);
+      const maxChars = Math.floor((cw - 22) / 5.6);
+      let y = minTop;
+      for (const l of keep) { l.cy = Math.max(y, l.y - ch / 2); y = l.cy + ch + gap; }
+      let limit = maxBottom - ch;
+      for (let i = keep.length - 1; i >= 0; i -= 1) { keep[i].cy = Math.min(keep[i].cy, limit); limit = keep[i].cy - ch - gap; }
+      for (const l of keep) {
+        const x0 = side === "left" ? (narrow ? 8 : 12) : W - cw - (narrow ? 8 : 12);
+        const edge = side === "left" ? x0 + cw : x0;
+        const my = l.cy + ch / 2;
+        const elbow = side === "left" ? Math.min(l.x - 10, edge + 22) : Math.max(l.x + 10, edge - 22);
+        const name = l.line2.length > maxChars ? `${l.line2.slice(0, maxChars - 1).trimEnd()}…` : l.line2;
+        out += `<g class="cm-pin" data-campus-landmark="${esc(l.pin.name)}">
+          <polyline class="cm-lead" points="${edge.toFixed(1)},${my.toFixed(1)} ${elbow.toFixed(1)},${my.toFixed(1)} ${l.x.toFixed(1)},${l.y.toFixed(1)}"/>
+          <circle class="cm-dot" cx="${l.x.toFixed(1)}" cy="${l.y.toFixed(1)}" r="3.4"/>
+          <rect class="cm-card" x="${x0.toFixed(1)}" y="${l.cy.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch}" rx="7"/>
+          <rect class="cm-bar" x="${(x0 + 7).toFixed(1)}" y="${(l.cy + 7).toFixed(1)}" width="3" height="${barH}" rx="1.5"/>
+          <text x="${(x0 + 16).toFixed(1)}" y="${(l.cy + (narrow ? 14.8 : 14.5)).toFixed(1)}"><tspan class="c">${esc(l.line1)}</tspan>${narrow ? "" : `<tspan class="n" x="${(x0 + 16).toFixed(1)}" dy="13">${esc(name)}</tspan>`}<title>${esc(l.line2)}</title></text>
+        </g>`;
+      }
     }
     layer.innerHTML = out;
     drawLive();
