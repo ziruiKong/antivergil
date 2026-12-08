@@ -6579,6 +6579,95 @@ Do not mention that you are an AI model.`,
   input.addEventListener("keydown", () => {
     if (!state.open) openPanel();
   });
+
+  // Slash menu: typing "/" in the composer opens a pull-up list of the orb's commands.
+  (() => {
+    const form = input.closest("form");
+    if (!form) return;
+    const ORB_COMMANDS = [
+      ["push", "💥", "Ram the border and steal space", "撞墙抢地盘"],
+      ["party", "🎉", "Confetti and fireworks", "派对彩带烟花"],
+      ["dance", "💃", "Dance it out", "跳舞"],
+      ["snow", "❄️", "Let it snow", "下雪"],
+      ["rain", "🌧️", "Rain on the page", "下雨"],
+      ["love", "💗", "Float some hearts", "爱心"],
+      ["boom", "🎆", "Fireworks", "烟花"],
+      ["shake", "🫨", "Earthquake", "地震"],
+      ["cool", "😎", "Too cool for school", "酷"],
+      ["nerd", "🤓", "Read every syllabus", "学霸"],
+      ["starry", "🤩", "Starry eyes", "星星眼"],
+      ["smug", "😏", "Smug face", "得意"],
+      ["sus", "🤨", "Suspicious", "怀疑"],
+      ["kiss", "😘", "Blow a kiss", "飞吻"],
+      ["fight", "💪", "Ace this semester", "加油"],
+      ["cry", "😢", "Have a little cry", "哭"],
+      ["sleep", "😴", "Take a nap", "睡觉"],
+      ["help", "❔", "List the commands", "帮助"],
+    ];
+    const menu = document.createElement("div");
+    menu.className = "av-ai-slash";
+    menu.setAttribute("role", "listbox");
+    menu.hidden = true;
+    form.append(menu);
+    let items = [];
+    let active = 0;
+    const close = () => { menu.hidden = true; form.classList.remove("has-slash"); };
+    const run = (name) => {
+      close();
+      input.value = "";
+      if (window.AntivergilOrbCommand?.(`/${name}`)) updateSendState();
+      input.focus();
+    };
+    const paint = () => {
+      menu.querySelectorAll(".av-ai-slash-item").forEach((el, i) => {
+        el.classList.toggle("is-active", i === active);
+        if (i === active) el.scrollIntoView({ block: "nearest" });
+      });
+    };
+    const render = () => {
+      const raw = input.value;
+      const match = /^\/(\S*)$/.exec(raw);
+      if (!match || input.disabled) return close();
+      const q = match[1].toLowerCase();
+      items = ORB_COMMANDS.filter(([name, , desc, zh]) => !q || name.startsWith(q) || zh.includes(match[1]) || desc.toLowerCase().includes(q));
+      if (!items.length) return close();
+      active = Math.min(active, items.length - 1);
+      menu.innerHTML = `<div class="av-ai-slash-head">Orb commands</div>` + items.map(([name, icon, desc]) =>
+        `<button type="button" class="av-ai-slash-item" role="option" data-cmd="${name}"><span class="av-ai-slash-icon">${icon}</span><b>/${name}</b><span class="av-ai-slash-desc">${desc}</span></button>`).join("");
+      menu.hidden = false;
+      form.classList.add("has-slash");
+      paint();
+    };
+    input.addEventListener("input", () => { active = 0; render(); });
+    input.addEventListener("focus", render);
+    input.addEventListener("blur", () => setTimeout(close, 120));
+    input.addEventListener("keydown", (event) => {
+      if (menu.hidden) return;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        active = (active + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        paint();
+      } else if ((event.key === "Enter" && !event.isComposing) || event.key === "Tab") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (items[active]) run(items[active][0]);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+    }, true);
+    menu.addEventListener("pointerdown", (event) => event.preventDefault());
+    menu.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-cmd]");
+      if (btn) run(btn.dataset.cmd);
+    });
+    menu.addEventListener("pointermove", (event) => {
+      const btn = event.target.closest("[data-cmd]");
+      if (!btn) return;
+      const i = [...menu.querySelectorAll("[data-cmd]")].indexOf(btn);
+      if (i !== active) { active = i; paint(); }
+    });
+  })();
   host.querySelector("[data-ai-close]").addEventListener("click", closePanel);
   menuButton.addEventListener("click", () => {
     if (menuPopover.hidden) showAvatarMenu();
