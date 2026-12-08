@@ -3307,7 +3307,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       if (!say || !text || text === spoken) return;
       spoken = text;
       lastSpokeAt = performance.now();
-      if (say) { delete say.dataset.href; say.removeAttribute("title"); }
+      if (say) { delete say.dataset.href; delete say.dataset.ask; say.removeAttribute("title"); }
       recent.push(text);
       if (recent.length > 6) recent.shift();
       clearTimeout(typeTimer);
@@ -3789,6 +3789,660 @@ Story: ${story.title}. ${story.summary}`,
       wake();
       poke();
     });
+
+    // Play: a layer of little reactions on top of the moods. Particles (hearts, sparks, stars, notes, Zs, snow),
+    // a soft glow that takes the colour of the mood, and gestures the orb notices: stroking it, circling it,
+    // rushing at it, double-clicking, holding it down, selecting or copying text, typing certain words,
+    // sending a message, getting a reply, leaving the window, coming back to the tab, fast scrolling and idling.
+    (() => {
+      const fx = document.createElement("span");
+      fx.className = "av-orb-fx";
+      const aura = document.createElement("span");
+      aura.className = "av-orb-aura";
+      orb.prepend(aura);
+      orb.append(fx);
+      const SHAPES = {
+        heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3c.7-1.3 2.1-2.4 4.1-2.4C21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>',
+        star: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.6 6.3 6.9.6-5.2 4.5 1.6 6.7L12 17l-5.9 3.6 1.6-6.7L2.5 9.4l6.9-.6z" fill="currentColor"/></svg>',
+        spark: '<svg viewBox="0 0 24 24"><path d="M12 1c.6 6 4.9 10.4 11 11-6.1.6-10.4 5-11 11-.6-6-4.9-10.4-11-11 6.1-.6 10.4-5 11-11z" fill="currentColor"/></svg>',
+        note: '<svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2.5v13a3 3 0 1 1-2-2.8V6.3L9 8z" fill="currentColor"/></svg>',
+        snow: '<svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/></g></svg>',
+        z: "z",
+        dot: "",
+      };
+      const COLORS = { heart: ["#ff5f7e", "#ff8aa0", "#f2436a"], star: ["#ffc93d", "#ffd96b", "#ffb703"], spark: ["#fff3c4", "#ffd27a", "#ffffff"],
+        note: ["#7a6ff0", "#5aa2f5", "#f26b1d"], snow: ["#cfe6ff", "#ffffff", "#a8cdf5"], z: ["#8e8c84"], dot: ["#ffb27a", "#ffd2a8", "#f26b1d"] };
+      const rand = (a, b) => a + Math.random() * (b - a);
+      // A burst of particles from the orb's centre: spread is the fan angle, rise lifts them, fall drops them.
+      const burst = (kind, count = 8, { spread = 360, rise = 0, fall = 0, dist = [34, 70], size = [9, 15], life = [900, 1500] } = {}) => {
+        if (still || !orb.isConnected) return;
+        for (let i = 0; i < count; i += 1) {
+          const p = document.createElement("i");
+          p.className = `av-orb-p is-${kind}`;
+          p.innerHTML = SHAPES[kind] ?? "";
+          const angle = ((spread >= 360 ? rand(0, 360) : -90 + rand(-spread / 2, spread / 2)) * Math.PI) / 180;
+          const d = rand(dist[0], dist[1]);
+          p.style.setProperty("--tx", `${(Math.cos(angle) * d).toFixed(1)}px`);
+          p.style.setProperty("--ty", `${(Math.sin(angle) * d - rise + fall).toFixed(1)}px`);
+          p.style.setProperty("--r", `${rand(-160, 160).toFixed(0)}deg`);
+          p.style.setProperty("--s", rand(size[0], size[1]).toFixed(1) + "px");
+          p.style.setProperty("--t", `${rand(life[0], life[1]).toFixed(0)}ms`);
+          p.style.setProperty("--d", `${(i * rand(20, 55)).toFixed(0)}ms`);
+          p.style.color = pick(COLORS[kind] || COLORS.dot);
+          fx.append(p);
+          p.addEventListener("animationend", () => p.remove(), { once: true });
+          setTimeout(() => p.remove(), 3200);
+        }
+      };
+      // One-shot body motions on the orb element (separate from the body's own float, squash and drag).
+      const move = (name, ms = 800) => {
+        if (still) return;
+        orb.classList.remove(name);
+        void orb.offsetWidth;
+        orb.classList.add(name);
+        setTimeout(() => orb.classList.remove(name), ms);
+      };
+      const free = () => orb.isConnected && !panel.hidden && !document.hidden && !drag.on && !sulking && mood !== "angry" && mood !== "dizzy";
+      const quiet = (gap) => free() && !say?.classList.contains("is-typing") && !say?.classList.contains("is-thinking")
+        && !(document.activeElement === input && input.value) && performance.now() - lastSpokeAt > gap;
+      const last = {};
+      const ready = (key, ms) => { const t = performance.now(); if (t - (last[key] || -Infinity) < ms) return false; last[key] = t; return true; };
+      const center = () => { const box = (orb.querySelector(".av-ai-orb-body") || orb).getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2 }; };
+      const PLAY = {
+        purr: ["Purrr… right there.", "Mmm, more of that please.", "Okay, you can stay."],
+        circle: ["Stop circling me! I'm getting dizzy!", "Round and round… whoa.", "Are you trying to hypnotise me?"],
+        flinch: ["Eep!", "Whoa, easy there!", "Don't sneak up on me!"],
+        roll: ["Wheee!", "Barrel roll!", "Did you see that?"],
+        charge: ["Charging up…", "Hold it… hold it…"],
+        blast: ["Kapow!", "Full power!", "Ta-da!"],
+        select: (text) => `Want me to explain “${text}”? Tap me.`,
+        copy: ["Copied! Paste it here and I'll take a look.", "Got something good? Show me."],
+        thanks: ["Aww, anytime!", "Happy to help!", "You're welcome!"],
+        laugh: ["Hehe!", "Haha, good one.", "You're funny."],
+        sad: ["Hey, it's going to be okay.", "Want to talk it through? I'm here.", "Sending you a little warmth."],
+        hello: ["Hi there!", "Hey hey!", "Hello, friend!"],
+        sent: ["On it!", "Let me think…", "Got it."],
+        reply: ["Here you go!", "Hope that helps!", "Ta-da, all done."],
+        away: ["Where'd you go?", "Hello? Anyone there?"],
+        back: ["There you are!", "Oh, you're back!"],
+        welcome: ["Welcome back! I missed you.", "You're back! Ready when you are."],
+        scroll: ["Wheee, slow down!", "Zoom zoom!", "So many courses…"],
+        hum: ["Hmm hm hmm…", "La la la…", "Just humming to myself."],
+        yawn: ["*yawn* Long day?", "Getting sleepy over here…"],
+        snow: ["Look, it's snowing!", "Winter on campus, my favourite."],
+        look: ["Just looking around.", "Anything interesting over there?"],
+      };
+      const line = (key) => pick(PLAY[key]);
+
+      // Stroking: the pointer swings back and forth across the orb a few times.
+      let stroke = { dir: 0, x: 0, turns: [] };
+      orb.addEventListener("pointermove", (event) => {
+        if (drag.on || sulking || event.pointerType === "touch") return;
+        const dx = event.clientX - stroke.x;
+        stroke.x = event.clientX;
+        if (Math.abs(dx) < 2) return;
+        const dir = Math.sign(dx);
+        if (stroke.dir && dir !== stroke.dir) {
+          const t = performance.now();
+          stroke.turns = stroke.turns.filter((at) => t - at < 1400).concat(t);
+          if (stroke.turns.length >= 4 && ready("purr", 5000)) {
+            stroke.turns = [];
+            setMood("love", 2600);
+            move("is-purr", 900);
+            burst("heart", 6, { spread: 120, rise: 26, dist: [20, 46] });
+            speak(line("purr"));
+          }
+        }
+        stroke.dir = dir;
+      });
+
+      // Circling: the pointer orbits the orb two-plus times without stopping.
+      let orbit = { angle: null, total: 0, at: 0 };
+      // Rushing: the pointer flies straight at the orb.
+      let lastMove = { x: 0, y: 0, t: 0 };
+      const onPlayMove = (event) => {
+        if (!orb.isConnected) return detach();
+        if (panel.hidden || drag.on) return;
+        const c = center();
+        const dx = event.clientX - c.x;
+        const dy = event.clientY - c.y;
+        const dist = Math.hypot(dx, dy);
+        const t = performance.now();
+        if (dist > c.r * .9 && dist < 170) {
+          const a = Math.atan2(dy, dx);
+          if (orbit.angle != null && t - orbit.at < 500) {
+            let step = a - orbit.angle;
+            if (step > Math.PI) step -= Math.PI * 2;
+            if (step < -Math.PI) step += Math.PI * 2;
+            orbit.total += step;
+          } else orbit.total = 0;
+          orbit.angle = a;
+          orbit.at = t;
+          if (Math.abs(orbit.total) > Math.PI * 4.4 && !sulking && ready("circle", 8000)) {
+            orbit.total = 0;
+            setMood("dizzy", 2200);
+            move("is-roll", 900);
+            burst("star", 7, { dist: [30, 52], life: [1100, 1600] });
+            speak(line("circle"));
+          }
+        } else orbit.angle = null;
+        const dt = t - lastMove.t;
+        if (dt > 0 && dt < 60 && !hovering && dist < 120 && dist > c.r) {
+          const vx = (event.clientX - lastMove.x) / dt;
+          const vy = (event.clientY - lastMove.y) / dt;
+          const speed = Math.hypot(vx, vy);
+          const toward = -(vx * dx + vy * dy) / (speed * dist || 1);
+          if (speed > 2.2 && toward > .8 && free() && ready("flinch", 3500)) {
+            orb.style.setProperty("--dodge-x", `${(-dx / dist * 12).toFixed(1)}px`);
+            orb.style.setProperty("--dodge-y", `${(-dy / dist * 8).toFixed(1)}px`);
+            move("is-dodge", 700);
+            setMood("surprised", 900);
+            if (quiet(4000)) speak(line("flinch"));
+          }
+        }
+        lastMove = { x: event.clientX, y: event.clientY, t };
+      };
+      window.addEventListener("pointermove", onPlayMove, { passive: true });
+
+      // Double-click: a barrel roll with a trail of sparkles.
+      orb.addEventListener("dblclick", () => {
+        if (sulking || drag.suppress) return;
+        clicks = [];
+        setMood("excited", 1800);
+        move("is-roll", 900);
+        burst("spark", 10, { dist: [36, 64] });
+        speak(line("roll"));
+      });
+
+      // Hold it down without dragging: it charges up, and lets go with a burst.
+      let charge = { timer: 0, on: false };
+      orb.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || sulking) return;
+        clearTimeout(charge.timer);
+        charge.timer = setTimeout(() => {
+          if (!drag.on || drag.moved) return;
+          charge.on = true;
+          orb.classList.add("is-charging");
+          setMood("excited");
+          speak(line("charge"));
+        }, 650);
+      });
+      const release = () => {
+        clearTimeout(charge.timer);
+        if (!charge.on) return;
+        charge.on = false;
+        orb.classList.remove("is-charging");
+        drag.suppress = true;
+        setTimeout(() => { drag.suppress = false; }, 0);
+        move("is-blast", 700);
+        burst("spark", 14, { dist: [44, 86], size: [8, 16] });
+        burst("star", 5, { dist: [30, 60] });
+        setMood("laugh", 1800);
+        speak(line("blast"));
+      };
+      orb.addEventListener("pointerup", release);
+      orb.addEventListener("pointercancel", release);
+      orb.addEventListener("pointermove", () => { if (drag.moved && (charge.timer || charge.on)) { clearTimeout(charge.timer); if (charge.on) { charge.on = false; orb.classList.remove("is-charging"); } } });
+
+      // Selecting text on the page: offer to explain it; tapping the bubble puts the question in the box.
+      let selectTimer = 0;
+      const onSelect = () => {
+        clearTimeout(selectTimer);
+        selectTimer = setTimeout(() => {
+          const sel = window.getSelection?.();
+          const text = String(sel || "").replace(/\s+/g, " ").trim();
+          if (!text || text.length < 3 || text.length > 160) return;
+          const node = sel.anchorNode?.parentElement;
+          if (!node || node.closest("#antivergil-ai") || node.closest("input, textarea")) return;
+          if (!quiet(2500) || !ready(`select:${text}`, 60000)) return;
+          const short = text.length > 42 ? `${text.slice(0, 40)}…` : text;
+          speak(PLAY.select(short));
+          setMood("curious", 3000);
+          burst("dot", 4, { spread: 90, rise: 14, dist: [14, 26], size: [4, 6] });
+          if (say) { say.dataset.ask = text; say.title = "Ask about this"; }
+        }, 700);
+      };
+      document.addEventListener("selectionchange", onSelect);
+      say?.addEventListener("click", (event) => {
+        if (!say.dataset.ask || say.dataset.href) return;
+        event.stopImmediatePropagation();
+        const text = say.dataset.ask;
+        delete say.dataset.ask;
+        input.value = `Explain this: "${text}"`;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
+        setMood("happy", 1500);
+        move("is-hop", 600);
+      }, true);
+      const onCopy = () => {
+        if (document.activeElement?.closest?.("#antivergil-ai")) return;
+        if (quiet(3000) && ready("copy", 45000)) { speak(line("copy")); setMood("wink", 1800); }
+      };
+      document.addEventListener("copy", onCopy);
+
+      // Words typed in the box: thanks, laughter, a rough day, a greeting.
+      const WORDS = [
+        { key: "thanks", re: /\b(thanks|thank you|thx|ty)\b|谢谢|多谢|感谢/i, mood: "love", fx: () => burst("heart", 7, { spread: 140, rise: 30 }) },
+        { key: "laugh", re: /\b(haha+|lol|lmao|hehe)\b|哈哈|嘿嘿|😂/i, mood: "laugh", fx: () => burst("note", 4, { spread: 120, rise: 30 }) },
+        { key: "sad", re: /\b(sad|tired|stressed|exhausted|ugh)\b|难过|好累|焦虑|压力|崩溃/i, mood: "sad", fx: () => burst("heart", 3, { spread: 60, rise: 24, size: [7, 10] }) },
+        { key: "hello", re: /^\s*(hi|hello|hey|yo)\b|^\s*(你好|嗨|哈喽)/i, mood: "happy", fx: () => move("is-hop", 600) },
+      ];
+      let wordTimer = 0;
+      const onWords = () => {
+        clearTimeout(wordTimer);
+        wordTimer = setTimeout(() => {
+          const value = input.value;
+          const hit = WORDS.find((word) => word.re.test(value));
+          if (!hit || sulking || !ready(`word:${hit.key}`, 20000)) return;
+          setMood(hit.mood, 2400);
+          hit.fx();
+          speak(line(hit.key));
+        }, 450);
+      };
+      input.addEventListener("input", onWords);
+
+      // The conversation itself: a nod when a message goes out, a sparkle when the reply lands.
+      const chat = new MutationObserver((records) => {
+        if (!orb.isConnected) return detach();
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (!(node instanceof Element) || !node.classList.contains("av-ai-message") || node.classList.contains("is-welcome")) continue;
+            if (node.classList.contains("is-user")) { move("is-nod", 700); setMood("thinking", 2000); }
+            else if (!node.classList.contains("is-error") && !node.classList.contains("is-suggestion") && ready("reply", 4000)) {
+              setMood("happy", 2000);
+              move("is-hop", 600);
+              burst("spark", 6, { spread: 160, rise: 20, dist: [26, 46] });
+            }
+          }
+        }
+      });
+      if (typeof transcript !== "undefined" && transcript) chat.observe(transcript, { childList: true });
+
+      // Leaving the window and coming back; coming back to the tab after a while.
+      let awayTimer = 0;
+      let awayAt = 0;
+      const onLeave = (event) => {
+        if (event.relatedTarget || !free()) return;
+        awayAt = performance.now();
+        clearTimeout(awayTimer);
+        awayTimer = setTimeout(() => { if (awayAt && quiet(5000) && ready("away", 60000)) { setMood("sad", 2500); speak(line("away")); } }, 1600);
+      };
+      const onEnter = () => {
+        clearTimeout(awayTimer);
+        if (awayAt && performance.now() - awayAt > 3500 && quiet(1500) && ready("back", 30000)) {
+          setMood("happy", 2000);
+          move("is-hop", 600);
+          speak(line("back"));
+        }
+        awayAt = 0;
+      };
+      document.documentElement.addEventListener("mouseleave", onLeave);
+      document.documentElement.addEventListener("mouseenter", onEnter);
+      let hiddenAt = 0;
+      const onVisible = () => {
+        if (document.hidden) { hiddenAt = performance.now(); return; }
+        if (hiddenAt && performance.now() - hiddenAt > 90000 && orb.isConnected && !panel.hidden && !sulking) {
+          setTimeout(() => {
+            if (!free()) return;
+            setMood("excited", 2200);
+            move("is-hop", 600);
+            burst("spark", 8, { dist: [30, 58] });
+            speak(line("welcome"));
+          }, 500);
+        }
+        hiddenAt = 0;
+      };
+      document.addEventListener("visibilitychange", onVisible);
+
+      // Fast scrolling on the page: the orb enjoys the ride.
+      let wheel = { sum: 0, at: 0 };
+      const onWheel = (event) => {
+        if (event.target?.closest?.("#antivergil-ai")) return;
+        const t = performance.now();
+        wheel.sum = t - wheel.at < 400 ? wheel.sum + Math.abs(event.deltaY) : Math.abs(event.deltaY);
+        wheel.at = t;
+        target.x = 0;
+        target.y = Math.sign(event.deltaY) * .9;
+        if (wheel.sum > 2600 && quiet(6000) && ready("scroll", 25000)) {
+          wheel.sum = 0;
+          setMood("excited", 1800);
+          move("is-hop", 600);
+          speak(line("scroll"));
+        }
+      };
+      window.addEventListener("wheel", onWheel, { passive: true });
+
+      // Idle antics: while the user is around but busy elsewhere, the orb amuses itself now and then.
+      let lastActive = performance.now();
+      const markActive = () => { lastActive = performance.now(); };
+      window.addEventListener("pointermove", markActive, { passive: true });
+      window.addEventListener("keydown", markActive, { passive: true });
+      let anticGap = 30000 + Math.random() * 20000;
+      let lastAntic = performance.now();
+      const ANTICS = [
+        () => { setMood("happy", 3200); burst("note", 4, { spread: 100, rise: 34, life: [1400, 2000] }); if (Math.random() < .5) speak(line("hum")); },
+        () => {
+          const path = [[-.9, -.2], [.9, -.3], [0, .2]];
+          path.forEach(([x, y], i) => setTimeout(() => { target.x = x; target.y = y; }, i * 700));
+          setMood("curious", 2400);
+          if (Math.random() < .4) speak(line("look"));
+        },
+        () => { move("is-stretch", 1200); setMood("happy", 1400); },
+        () => {
+          const hour = new Date().getHours();
+          if (hour >= 22 || hour < 6) { setMood("sleepy", 2600); burst("z", 3, { spread: 50, rise: 36, size: [10, 14], life: [1600, 2200] }); speak(line("yawn")); }
+          else { move("is-hop", 600); burst("dot", 5, { spread: 120, rise: 16, size: [4, 7] }); }
+        },
+        () => {
+          if (new Date().getMonth() !== 11 && new Date().getMonth() > 1) return move("is-purr", 900);
+          burst("snow", 9, { spread: 360, fall: 50, rise: 40, dist: [10, 50], size: [8, 13], life: [2000, 2800] });
+          if (Math.random() < .5) speak(line("snow"));
+        },
+      ];
+      const anticTimer = setInterval(() => {
+        if (!orb.isConnected) return detach();
+        const t = performance.now();
+        if (hovering || mood === "sleepy" || t - lastActive > 25000 || t - lastAntic < anticGap || !quiet(12000)) return;
+        lastAntic = t;
+        anticGap = 30000 + Math.random() * 25000;
+        pick(ANTICS)();
+      }, 3000);
+
+      function detach() {
+        window.removeEventListener("pointermove", onPlayMove);
+        window.removeEventListener("pointermove", markActive);
+        window.removeEventListener("keydown", markActive);
+        window.removeEventListener("wheel", onWheel);
+        document.removeEventListener("selectionchange", onSelect);
+        document.removeEventListener("copy", onCopy);
+        document.removeEventListener("visibilitychange", onVisible);
+        document.documentElement.removeEventListener("mouseleave", onLeave);
+        document.documentElement.removeEventListener("mouseenter", onEnter);
+        input.removeEventListener("input", onWords);
+        chat.disconnect();
+        clearInterval(anticTimer);
+        cleanups.splice(0).forEach((fn) => fn());
+      }
+      // For trying the effects by hand: window.AntivergilOrbPlay("heart") etc.
+      window.AntivergilOrbPlay = (kind = "spark", count = 10) => { burst(kind, count); return Object.keys(SHAPES); };
+
+      // ── Page effects: the orb's mood spills onto the page on the left ──────────────────────────
+      const cleanups = [];
+      const listen = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); cleanups.push(() => target.removeEventListener(type, fn, opts)); };
+      const hat = document.createElement("span");
+      hat.className = "av-orb-hat";
+      orb.append(hat);
+      let layer = null;
+      const pageLayer = () => {
+        if (!layer || !layer.isConnected) {
+          layer = document.createElement("div");
+          layer.className = "av-page-fx";
+          layer.setAttribute("aria-hidden", "true");
+          document.body.append(layer);
+        }
+        return layer;
+      };
+      // The page area on the left (the main card), so effects stay over the page and not the panel.
+      const pageBox = () => {
+        const card = document.querySelector(".main-wrap")?.getBoundingClientRect();
+        return card && card.width ? card : { left: 0, top: 0, width: innerWidth, height: innerHeight, right: innerWidth, bottom: innerHeight };
+      };
+      const drop = (cls, vars, life) => {
+        const p = document.createElement("i");
+        p.className = cls;
+        for (const [k, v] of Object.entries(vars)) p.style.setProperty(k, v);
+        pageLayer().append(p);
+        setTimeout(() => p.remove(), life + 400);
+        return p;
+      };
+      const PALETTE = ["#f26b1d", "#ffc93d", "#7a6ff0", "#ff5f7e", "#3cc4a0", "#5aa2f5", "#ffffff"];
+      const pageFx = {
+        confetti(x, y, count = 70) {
+          if (still) return;
+          for (let i = 0; i < count; i += 1) {
+            const t = rand(1400, 2400);
+            const a = rand(-150, -30) * Math.PI / 180;
+            const v = rand(120, 300);
+            drop("is-confetti", {
+              "--x": `${x}px`, "--y": `${y}px`, "--tx": `${(Math.cos(a) * v).toFixed(0)}px`, "--peak": `${(Math.sin(a) * v).toFixed(0)}px`,
+              "--ty": `${rand(180, 420).toFixed(0)}px`, "--r": `${rand(-720, 720).toFixed(0)}deg`, "--c": pick(PALETTE),
+              "--w": `${rand(5, 9).toFixed(1)}px`, "--h": `${rand(8, 14).toFixed(1)}px`, "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, 120).toFixed(0)}ms`,
+            }, t + 120);
+          }
+        },
+        snow(ms = 6000) {
+          if (still) return;
+          const box = pageBox();
+          const n = Math.round(box.width / 9);
+          for (let i = 0; i < n; i += 1) {
+            const t = rand(4500, 7500);
+            drop("is-snow", { "--x": `${rand(box.left, box.right).toFixed(0)}px`, "--y": `${box.top - 10}px`, "--ty": `${box.height + 30}px`,
+              "--tx": `${rand(-50, 50).toFixed(0)}px`, "--w": `${rand(3, 7).toFixed(1)}px`, "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, ms - 2500).toFixed(0)}ms` }, t + ms);
+          }
+        },
+        rain(ms = 4000) {
+          if (still) return;
+          const box = pageBox();
+          const n = Math.round(box.width / 5);
+          for (let i = 0; i < n; i += 1) {
+            const t = rand(600, 1000);
+            drop("is-rain", { "--x": `${rand(box.left, box.right + 120).toFixed(0)}px`, "--y": `${box.top - 20}px`, "--ty": `${box.height + 40}px`,
+              "--tx": "-60px", "--h": `${rand(12, 22).toFixed(0)}px`, "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, ms).toFixed(0)}ms` }, t + ms);
+          }
+        },
+        hearts(count = 26) {
+          if (still) return;
+          const box = pageBox();
+          for (let i = 0; i < count; i += 1) {
+            const t = rand(2400, 3800);
+            const p = drop("is-heart", { "--x": `${rand(box.left + 20, box.right - 20).toFixed(0)}px`, "--y": `${box.bottom - 20}px`,
+              "--tx": `${rand(-60, 60).toFixed(0)}px`, "--ty": `${(-box.height * rand(.5, .9)).toFixed(0)}px`, "--r": `${rand(-40, 40).toFixed(0)}deg`,
+              "--w": `${rand(12, 24).toFixed(0)}px`, "--c": pick(["#ff5f7e", "#ff8aa0", "#f2436a", "#ffb3c4"]), "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, 1400).toFixed(0)}ms` }, t + 1400);
+            p.innerHTML = SHAPES.heart;
+          }
+        },
+        fireworks(bursts = 4) {
+          if (still) return;
+          const box = pageBox();
+          for (let b = 0; b < bursts; b += 1) {
+            const cx = rand(box.left + box.width * .2, box.right - box.width * .2);
+            const cy = rand(box.top + box.height * .15, box.top + box.height * .5);
+            const color = pick(PALETTE.slice(0, 6));
+            const delay = b * rand(280, 480);
+            for (let i = 0; i < 26; i += 1) {
+              const a = (i / 26) * Math.PI * 2;
+              const v = rand(60, 120);
+              drop("is-spark", { "--x": `${cx}px`, "--y": `${cy}px`, "--tx": `${(Math.cos(a) * v).toFixed(0)}px`, "--ty": `${(Math.sin(a) * v + 30).toFixed(0)}px`,
+                "--c": color, "--t": `${rand(900, 1300).toFixed(0)}ms`, "--d": `${delay.toFixed(0)}ms` }, 1300 + delay);
+            }
+          }
+        },
+        shake() {
+          if (still) return;
+          const card = document.querySelector(".main-wrap");
+          if (!card) return;
+          card.classList.remove("av-page-shake");
+          void card.offsetWidth;
+          card.classList.add("av-page-shake");
+          setTimeout(() => card.classList.remove("av-page-shake"), 600);
+        },
+      };
+      const dance = (ms = 3200) => {
+        if (still) return;
+        orb.classList.add("is-dancing");
+        clearTimeout(dance.timer);
+        dance.timer = setTimeout(() => orb.classList.remove("is-dancing"), ms);
+      };
+
+      // Mischief: the orb charges the left edge of its column and shoves it, so the
+      // assistant grows and Browse gets squeezed. It hands the space back after a while.
+      const ram = (hits = 3) => {
+        const root = document.documentElement;
+        if (!root.classList.contains("av-ai-side-open") || innerWidth < 1100 || ram.busy || !orb.isConnected) return false;
+        if (still) { setMood("smug", 2400); return true; }
+        ram.busy = true;
+        const base = parseFloat(getComputedStyle(root).getPropertyValue("--av-ai-side-w")) || 400;
+        ram.base = ram.base || base;
+        const cap = Math.max(base, Math.min(ram.base + 260, innerWidth - 830));
+        const edge = () => panel.getBoundingClientRect().left;
+        setMood("determined", 900 * hits + 1600);
+        target.x = -1; target.y = 0;
+        let width = base;
+        const hit = (i) => {
+          const c = center();
+          orb.style.setProperty("--ram-x", `${Math.round(edge() - c.x + c.r * .7)}px`);
+          move("is-ram", 760);
+          setTimeout(() => {
+            if (!orb.isConnected) return;
+            width = Math.min(cap, width + 90 + i * 20);
+            root.style.setProperty("--av-ai-side-w", `${Math.round(width)}px`);
+            root.classList.add("av-ai-rammed");
+            const box = pageBox();
+            pageFx.shake();
+            burst("spark", 8, { dist: [24, 56] });
+            for (let k = 0; k < 12; k += 1) {
+              const a = Math.PI * (.5 + k / 11);
+              const v = rand(30, 80);
+              drop("is-spark", { "--x": `${Math.round(box.right)}px`, "--y": `${Math.round(c.y)}px`, "--tx": `${(Math.cos(a) * v).toFixed(0)}px`, "--ty": `${(Math.sin(a) * v).toFixed(0)}px`, "--c": pick(PALETTE.slice(0, 3)), "--t": "700ms", "--d": "0ms" }, 800);
+            }
+            if (i === 0) speak(pick(["Move over, Browse!", "I need more room!", "Make way!"]));
+          }, 330);
+        };
+        for (let i = 0; i < hits; i++) setTimeout(() => hit(i), i * 900);
+        setTimeout(() => {
+          ram.busy = false;
+          setMood("smug", 3000);
+          speak(pick(["Ahh, much roomier.", "My column now.", "Hehe, all mine."]));
+          clearTimeout(ram.back);
+          ram.back = setTimeout(() => {
+            if (!root.classList.contains("av-ai-rammed")) return;
+            root.style.setProperty("--av-ai-side-w", `${ram.base}px`);
+            setTimeout(() => { root.style.removeProperty("--av-ai-side-w"); root.classList.remove("av-ai-rammed"); ram.base = 0; }, 400);
+            if (orb.isConnected && quiet(2000)) { setMood("shy", 2200); speak(pick(["Okay, okay, giving it back.", "Fine, you can have it."])); }
+          }, 9000);
+        }, hits * 900 + 200);
+        return true;
+      };
+      ANTICS.push(() => { if (Math.random() < .5 || !ram(2)) move("is-hop", 600); });
+
+      // Adding a course to the schedule: confetti from where you clicked, and a party hat.
+      listen(document, "click", (event) => {
+        const hit = event.target?.closest?.('[data-act="cal"], [data-addcal], .card-add-menu [data-act]');
+        if (!hit || hit.closest("#antivergil-ai") || !orb.isConnected) return;
+        if (!ready("added", 2500)) return;
+        pageFx.confetti(event.clientX, event.clientY, 46);
+        if (sulking) return;
+        setMood("party", 2600);
+        move("is-hop", 600);
+        burst("star", 5, { spread: 140, rise: 20 });
+        if (quiet(800)) speak(pick(["Nice pick! Added.", "Ooh, good choice!", "On the calendar it goes!", "Your week is shaping up!"]));
+      }, true);
+
+      // Hovering a course that's full: the orb gets worried for you.
+      listen(document, "pointerover", (event) => {
+        const card = event.target?.closest?.(".course-card[data-code]");
+        if (!card || card.matches(".ticket-source-placeholder") || !orb.isConnected) return;
+        const bar = card.querySelector(".enroll-bar[aria-valuenow]");
+        const full = Number(bar?.getAttribute("aria-valuenow") || 0);
+        if (full < 100) return;
+        const key = `full:${card.dataset.code}:${card.dataset.section || ""}`;
+        if (!quiet(5000) || !ready(key, 120000) || !ready("full", 15000)) return;
+        setTimeout(() => {
+          if (!card.matches(":hover") || !quiet(5000)) return;
+          setMood(Math.random() < .5 ? "crying" : "scared", 2600);
+          speak(pick([`${card.dataset.code} is full… want me to find a similar one?`, `Oh no, ${card.dataset.code} has no seats left.`, `Full house on ${card.dataset.code}. Try the waitlist?`]));
+        }, 900);
+      }, { passive: true });
+
+      // A secret: ↑ ↑ ↓ ↓ ← → ← → B A throws a party.
+      const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+      let konami = 0;
+      listen(window, "keydown", (event) => {
+        const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+        konami = key === KONAMI[konami] ? konami + 1 : key === KONAMI[0] ? 1 : 0;
+        if (konami < KONAMI.length) return;
+        konami = 0;
+        runCommand("party");
+        speak("Secret code accepted. PARTY!");
+      });
+
+      // Ten quick pokes blow its mind; a fireworks show, then it pulls itself together.
+      let pokes = [];
+      orb.addEventListener("click", () => {
+        if (drag.suppress || sulking) return;
+        const t = performance.now();
+        pokes = pokes.filter((at) => t - at < 3500).concat(t);
+        if (pokes.length < 10) return;
+        pokes = [];
+        setTimeout(() => {
+          setMood("mindblown", 2800);
+          move("is-blast", 700);
+          burst("star", 10, { dist: [40, 80] });
+          pageFx.fireworks(3);
+          speak("My mind… is… BLOWN.");
+        }, 120);
+      });
+
+      // Weather small talk also shows the weather over the page for a few seconds.
+      const sayObserver = new MutationObserver(() => {
+        if (!orb.isConnected) return detach();
+        const text = say?.textContent || "";
+        if (say?.classList.contains("is-typing")) return;
+        if (/snowing/i.test(text) && ready("fx:snow", 600000)) pageFx.snow(5000);
+        else if (/^Rainy out/i.test(text) && ready("fx:rain", 600000)) pageFx.rain(3500);
+      });
+      if (say) { sayObserver.observe(say, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class"] }); cleanups.push(() => sayObserver.disconnect()); }
+
+      // The tantrum shakes the page too.
+      listen(document, "antivergil-board-down", () => pageFx.shake());
+      const shakeOnTantrum = new MutationObserver(() => {
+        if (orb.dataset.mood === "angry" && orb.classList.contains("is-shaking") && ready("fx:shake", 4000) && document.body?.dataset.view === "browse") pageFx.shake();
+      });
+      shakeOnTantrum.observe(orb, { attributes: true, attributeFilter: ["class"] });
+      cleanups.push(() => shakeOnTantrum.disconnect());
+
+      // Chat commands: type /party, /dance, /snow, /rain, /love, /boom, /shake, /cool, /nerd, /sleep, /cry, /starry or /help.
+      const COMMANDS = {
+        party: () => { setMood("party", 5000); dance(4200); const box = pageBox(); pageFx.confetti(box.left + box.width / 2, box.top + box.height * .35, 110); pageFx.fireworks(3); burst("star", 8); return "Party time!"; },
+        dance: () => { setMood("laugh", 4000); dance(4000); burst("note", 8, { spread: 160, rise: 36, life: [1400, 2200] }); return "Dance with me!"; },
+        snow: () => { setMood("cold", 5000); pageFx.snow(6500); burst("snow", 8, { fall: 40, rise: 30 }); return "Let it snow!"; },
+        rain: () => { setMood("sad", 4000); pageFx.rain(4500); return "Pitter patter…"; },
+        love: () => { setMood("love", 4000); pageFx.hearts(30); burst("heart", 10, { spread: 160, rise: 30 }); return "Love you too!"; },
+        boom: () => { setMood("mindblown", 3000); move("is-blast", 700); pageFx.fireworks(5); burst("spark", 14, { dist: [40, 86] }); return "BOOM!"; },
+        shake: () => { setMood("scared", 2400); pageFx.shake(); move("is-purr", 900); return "Earthquake!"; },
+        cool: () => { setMood("cool", 5000); move("is-hop", 600); return "Too cool for school."; },
+        nerd: () => { setMood("nerd", 6000); return "Actually, I've read every syllabus."; },
+        sleep: () => { setMood("sleepy", 5000); burst("z", 4, { spread: 50, rise: 36, size: [10, 14], life: [1600, 2200] }); return "Zzz…"; },
+        cry: () => { setMood("crying", 4000); return "*sniff* I'm fine. Totally fine."; },
+        starry: () => { setMood("starry", 4000); burst("star", 10, { dist: [36, 70] }); return "Wow!!"; },
+        smug: () => { setMood("smug", 4000); return "I knew you'd come back."; },
+        sus: () => { setMood("suspicious", 4000); return "Hmm… suspicious."; },
+        kiss: () => { setMood("kiss", 3000); burst("heart", 4, { spread: 60, rise: 30 }); return "Mwah!"; },
+        fight: () => { setMood("determined", 4000); move("is-hop", 600); return "Let's ace this semester!"; },
+        push: () => (ram(3) ? "" : (setMood("smug", 2400), "Open me in the side panel first.")),
+        help: () => { setMood("happy", 3000); return "Try /push /party /dance /snow /rain /love /boom /shake /cool /nerd /starry /cry /smug /sus /kiss /fight /sleep"; },
+      };
+      const ALIASES = { confetti: "party", 派对: "party", 跳舞: "dance", 下雪: "snow", 下雨: "rain", 爱: "love", 烟花: "boom", fireworks: "boom", 地震: "shake", 酷: "cool", 学霸: "nerd", 睡觉: "sleep", 哭: "cry", 星星: "starry", 帮助: "help", 加油: "fight", 撞: "push", 捣乱: "push", ram: "push" };
+      const runCommand = (name) => {
+        const fn = COMMANDS[name];
+        if (!fn || !orb.isConnected) return "";
+        if (sulking && name !== "help") { speak(pick(LINES.sulk)); return "sulk"; }
+        wake();
+        const text = fn();
+        if (text) speak(text);
+        return text || "ok";
+      };
+      window.AntivergilOrbCommand = (raw) => {
+        const match = /^\/\s*([^\s/]+)\s*$/.exec(String(raw || "").trim());
+        if (!match || !orb.isConnected) return false;
+        const word = match[1].toLowerCase();
+        const name = COMMANDS[word] ? word : ALIASES[word] || ALIASES[match[1]];
+        if (!name) return false;
+        return Boolean(runCommand(name));
+      };
+      window.AntivergilPageFx = pageFx;
+    })();
+
     window.addEventListener("pointermove", onMove, { passive: true });
     input.addEventListener("focus", onFocus);
     input.addEventListener("blur", onBlur);
@@ -5759,6 +6413,12 @@ Do not mention that you are an AI model.`,
     const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 20000);
     const attachments = [...state.attachments];
     if (!clean && !attachments.length) return;
+    // "/party", "/snow" … are orb commands: they play right here and never reach the model.
+    if (!attachments.length && clean.startsWith("/") && window.AntivergilOrbCommand?.(clean)) {
+      input.value = "";
+      updateSendState();
+      return;
+    }
     if (!attachments.length && openGuideFor(clean)) return;
     const officialMode = state.settings.mode === "official";
     if (officialMode && (!sessionToken() || !state.official?.available

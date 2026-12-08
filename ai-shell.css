@@ -4275,3 +4275,221 @@ html.av-ai-side-open #modal > .modal:has(.m-folder) {
   width: min(900px, 82%) !important; max-width: min(900px, 82%) !important;
   height: min(700px, 86%) !important; max-height: min(700px, 86%) !important;
 }
+
+/* ── Orb play layer ─────────────────────────────────────────────────────────────────────────────── */
+/* Mood glow: a soft halo behind the ball that takes the colour of its mood and breathes slowly. */
+.av-ai-orb { --aura: rgba(255, 150, 80, .42); }
+.av-orb-aura {
+  position: absolute; left: -16px; top: -16px; width: 108px; height: 108px; border-radius: 50%;
+  background: radial-gradient(circle, var(--aura) 0, transparent 66%);
+  opacity: .55; pointer-events: none; z-index: -1;
+  transition: background .6s ease, opacity .4s ease;
+  animation: av-aura-breathe 4.2s ease-in-out infinite;
+}
+@keyframes av-aura-breathe { 0%, 100% { scale: .92; opacity: .45; } 50% { scale: 1.06; opacity: .7; } }
+.av-ai-orb[data-mood="love"], .av-ai-orb[data-mood="shy"] { --aura: rgba(255, 95, 140, .5); }
+.av-ai-orb[data-mood="angry"] { --aura: rgba(230, 40, 30, .55); }
+.av-ai-orb[data-mood="sad"], .av-ai-orb[data-mood="cold"] { --aura: rgba(90, 150, 240, .45); }
+.av-ai-orb[data-mood="thinking"], .av-ai-orb[data-mood="curious"] { --aura: rgba(130, 110, 240, .42); }
+.av-ai-orb[data-mood="excited"], .av-ai-orb[data-mood="laugh"], .av-ai-orb[data-mood="cool"] { --aura: rgba(255, 200, 60, .55); }
+.av-ai-orb[data-mood="sleepy"] { --aura: rgba(150, 150, 170, .3); }
+.av-ai-orb[data-mood="dizzy"] { --aura: rgba(120, 220, 160, .45); }
+.av-ai-orb[data-mood="hot"] { --aura: rgba(255, 90, 30, .6); }
+.av-ai-orb.is-charging .av-orb-aura { animation: av-aura-charge .5s ease-in-out infinite; opacity: .95; --aura: rgba(255, 210, 90, .75); }
+@keyframes av-aura-charge { 0%, 100% { scale: 1.05; } 50% { scale: 1.3; } }
+
+/* Particles fly out from the centre of the ball, spin, shrink and fade. */
+.av-orb-fx { position: absolute; left: 0; top: 0; width: 76px; height: 76px; pointer-events: none; z-index: 4; overflow: visible; }
+.av-orb-p {
+  position: absolute; left: 50%; top: 46%; width: var(--s, 12px); height: var(--s, 12px); margin: calc(var(--s, 12px) / -2) 0 0 calc(var(--s, 12px) / -2);
+  display: grid; place-items: center; font: 700 calc(var(--s, 12px) * 1.1)/1 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; font-style: normal;
+  opacity: 0; filter: drop-shadow(0 1px 1.5px rgba(80, 40, 10, .25));
+  animation: av-orb-p var(--t, 1200ms) cubic-bezier(.2, .7, .3, 1) var(--d, 0ms) forwards;
+}
+.av-orb-p svg { width: 100%; height: 100%; display: block; }
+.av-orb-p.is-dot { border-radius: 50%; background: currentColor; }
+.av-orb-p.is-spark { filter: drop-shadow(0 0 4px rgba(255, 210, 120, .9)); }
+.av-orb-p.is-z { color: #8e8c84; filter: none; }
+@keyframes av-orb-p {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3) rotate(0deg); }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1) rotate(var(--r)); }
+}
+.av-orb-p.is-snow { animation-timing-function: linear; }
+
+/* One-shot motions of the whole orb. */
+.av-ai-orb.is-roll { animation: av-orb-roll .85s cubic-bezier(.45, .05, .25, 1); }
+@keyframes av-orb-roll { 0% { rotate: 0deg; } 60% { rotate: 380deg; } 100% { rotate: 360deg; } }
+.av-ai-orb.is-hop { animation: av-orb-hop .6s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes av-orb-hop { 0%, 100% { translate: 0 0; } 40% { translate: 0 -12px; } 70% { translate: 0 2px; } }
+.av-ai-orb.is-nod { animation: av-orb-nod .7s ease-in-out; }
+@keyframes av-orb-nod { 0%, 100% { translate: 0 0; } 25%, 75% { translate: 0 4px; } 50% { translate: 0 -1px; } }
+.av-ai-orb.is-dodge { animation: av-orb-dodge .7s cubic-bezier(.2, .9, .3, 1); }
+@keyframes av-orb-dodge { 0%, 100% { translate: 0 0; } 25% { translate: var(--dodge-x, 10px) var(--dodge-y, 0px); } }
+.av-ai-orb.is-purr { animation: av-orb-purr .09s linear 10; }
+@keyframes av-orb-purr { 0%, 100% { translate: 0 0; } 50% { translate: .8px -.6px; } }
+.av-ai-orb.is-stretch { animation: av-orb-stretch 1.2s ease-in-out; }
+@keyframes av-orb-stretch { 0%, 100% { scale: 1; } 30% { scale: .92 1.12; } 55% { scale: 1.08 .92; } 75% { scale: .98 1.03; } }
+.av-ai-orb.is-charging { animation: av-orb-charge .12s linear infinite; }
+.av-ai-orb.is-charging .av-ai-orb-body { scale: 1.1; transition: scale .5s ease; filter: brightness(1.12) saturate(1.2); }
+@keyframes av-orb-charge { 0%, 100% { translate: 0 0; } 25% { translate: -.8px .4px; } 75% { translate: .8px -.4px; } }
+.av-ai-orb.is-blast { animation: av-orb-blast .7s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes av-orb-blast { 0% { scale: 1.16; } 35% { scale: .9; } 65% { scale: 1.04; } 100% { scale: 1; } }
+
+/* The bubble offering to explain selected text reads as a button. */
+.av-ai-say[data-ask] { cursor: pointer; box-shadow: 0 0 0 1px rgba(130, 110, 240, .35), 0 6px 18px -8px rgba(90, 70, 200, .35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .av-orb-aura { animation: none; }
+  .av-orb-fx { display: none; }
+}
+
+/* ── More faces ─────────────────────────────────────────────────────────────────────────────────── */
+/* Starry: big golden star eyes and an open grin. */
+.av-ai-orb[data-mood="starry"] .av-ai-orb-eyes i { position: relative; width: 16px; height: 16px; background: none; box-shadow: none; }
+.av-ai-orb[data-mood="starry"] .av-ai-orb-eyes i::before {
+  content: "★"; position: absolute; inset: 0; display: grid; place-items: center; color: #ffe27a;
+  font: 18px/1 "Segoe UI Symbol", -apple-system, sans-serif; text-shadow: 0 0 8px rgba(255, 230, 140, .95);
+  animation: av-orb-twinkle .9s ease-in-out infinite;
+}
+.av-ai-orb[data-mood="starry"] .av-ai-orb-mouth { opacity: 1; width: 14px; height: 8px; margin-left: -7px; background: #fff; border-radius: 2px 2px 9px 9px; }
+.av-ai-orb[data-mood="starry"] .av-ai-orb-body { filter: saturate(1.25) brightness(1.08); }
+.av-ai-orb[data-mood="starry"] { --aura: rgba(255, 220, 90, .65); }
+
+/* Crying: eyes squeezed shut and two streams of tears. */
+.av-ai-orb[data-mood="crying"] .av-ai-orb-eyes i { width: 11px; height: 6px; background: transparent; border: 2.5px solid #fff; border-top: 0; border-radius: 0 0 8px 8px; box-shadow: none; transform: translateY(2px); }
+.av-ai-orb[data-mood="crying"] .av-ai-orb-mouth { opacity: 1; top: 60%; width: 14px; height: 7px; margin-left: -7px; border-width: 2.5px 2.5px 0; border-radius: 10px 10px 0 0; animation: av-orb-wobble-mouth .25s ease-in-out infinite; }
+.av-ai-orb[data-mood="crying"] .av-ai-orb-face::before,
+.av-ai-orb[data-mood="crying"] .av-ai-orb-face::after {
+  content: ""; position: absolute; top: 34px; width: 4px; height: 26px; border-radius: 3px;
+  background: linear-gradient(#d8f0ff, rgba(216, 240, 255, .2)); box-shadow: 0 0 4px rgba(255, 255, 255, .7);
+  animation: av-orb-stream .5s linear infinite;
+}
+.av-ai-orb[data-mood="crying"] .av-ai-orb-face::before { left: 21px; }
+.av-ai-orb[data-mood="crying"] .av-ai-orb-face::after { right: 21px; }
+.av-ai-orb[data-mood="crying"] .av-ai-orb-body { filter: saturate(.75) brightness(.97); }
+.av-ai-orb[data-mood="crying"] { --aura: rgba(110, 170, 250, .5); }
+@keyframes av-orb-stream { 0% { clip-path: inset(0 0 100% 0); } 60% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { clip-path: inset(0 0 0 0); opacity: .3; } }
+@keyframes av-orb-wobble-mouth { 50% { transform: scaleX(.85); } }
+
+/* Scared: wide round eyes with tiny pupils, a small wavy "o", pale and trembling. */
+.av-ai-orb[data-mood="scared"] .av-ai-orb-eyes { gap: 9px; }
+.av-ai-orb[data-mood="scared"] .av-ai-orb-eyes i { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 50% 55%, #2a211c 0 2.2px, #fff 2.8px); }
+.av-ai-orb[data-mood="scared"] .av-ai-orb-mouth { opacity: 1; top: 62%; width: 7px; height: 8px; margin-left: -3.5px; border-width: 2px; border-radius: 50%; }
+.av-ai-orb[data-mood="scared"] .av-ai-orb-body { animation: av-orb-shiver .07s linear infinite; filter: saturate(.55) brightness(1.12); }
+.av-ai-orb[data-mood="scared"] { --aura: rgba(180, 190, 210, .45); }
+
+/* Smug: half-lidded eyes and a lopsided smirk. */
+.av-ai-orb[data-mood="smug"] .av-ai-orb-eyes i { height: 6px; border-radius: 1px 1px 6px 6px; transform: translateY(2px); }
+.av-ai-orb[data-mood="smug"] .av-ai-orb-mouth { opacity: 1; width: 11px; height: 4px; margin-left: -1px; border-width: 0 2.5px 2.5px 0; border-radius: 0 0 10px 0; transform: rotate(-8deg); }
+.av-ai-orb[data-mood="smug"] { --aura: rgba(240, 160, 60, .45); }
+
+/* Suspicious: one eye narrowed, the other raised, a flat line pushed to one side. */
+.av-ai-orb[data-mood="suspicious"] .av-ai-orb-eyes i:first-child { height: 3px; border-radius: 2px; transform: translateY(3px); }
+.av-ai-orb[data-mood="suspicious"] .av-ai-orb-eyes i:last-child { height: 11px; transform: translateY(-2px); }
+.av-ai-orb[data-mood="suspicious"] .av-ai-orb-mouth { opacity: 1; width: 8px; margin-left: 2px; height: 2px; border-width: 0 0 2.5px; border-radius: 2px; }
+.av-ai-orb[data-mood="suspicious"] .av-ai-orb-eyes { transform: translateX(4px); transition: transform .25s ease; }
+
+/* Nerd: round glasses with a little bridge, and a tidy smile. */
+.av-ai-orb[data-mood="nerd"] .av-ai-orb-eyes { gap: 4px; position: relative; }
+.av-ai-orb[data-mood="nerd"] .av-ai-orb-eyes i {
+  width: 16px; height: 16px; border-radius: 50%; border: 2px solid #2a211c; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .18);
+  background: radial-gradient(circle, #fff 0 2.6px, transparent 3.2px);
+}
+.av-ai-orb[data-mood="nerd"] .av-ai-orb-eyes::before { content: ""; position: absolute; left: 50%; top: 7px; width: 6px; height: 2px; margin-left: -3px; background: #2a211c; }
+.av-ai-orb[data-mood="nerd"] .av-ai-orb-mouth { opacity: 1; top: 64%; height: 4px; border-width: 0 2.5px 2.5px; }
+.av-ai-orb[data-mood="nerd"] { --aura: rgba(90, 160, 255, .42); }
+
+/* Mind blown: spiral eyes and a gaping mouth. */
+.av-ai-orb[data-mood="mindblown"] .av-ai-orb-eyes i { position: relative; width: 15px; height: 15px; background: none; box-shadow: none; }
+.av-ai-orb[data-mood="mindblown"] .av-ai-orb-eyes i::before {
+  content: "@"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff;
+  font: 700 16px/1 ui-monospace, monospace; animation: av-orb-spin-eye .6s linear infinite;
+}
+.av-ai-orb[data-mood="mindblown"] .av-ai-orb-mouth { opacity: 1; top: 60%; width: 10px; height: 10px; margin-left: -5px; background: #fff; border-radius: 50%; }
+@keyframes av-orb-spin-eye { to { transform: rotate(360deg); } }
+
+/* Kiss: happy closed eyes and a puckered mouth. */
+.av-ai-orb[data-mood="kiss"] .av-ai-orb-eyes i { width: 12px; height: 7px; background: transparent; border: 3px solid #fff; border-bottom: 0; border-radius: 9px 9px 0 0; box-shadow: none; }
+.av-ai-orb[data-mood="kiss"] .av-ai-orb-mouth { opacity: 1; top: 60%; width: 7px; height: 8px; margin-left: 2px; border: 2.5px solid #fff; border-left: 0; border-radius: 0 8px 8px 0; }
+.av-ai-orb[data-mood="kiss"] .av-ai-orb-cheeks { opacity: 1; }
+.av-ai-orb[data-mood="kiss"] { --aura: rgba(255, 110, 160, .55); }
+
+/* Determined: eyes angled in, a firm line, a hotter glow. */
+.av-ai-orb[data-mood="determined"] .av-ai-orb-eyes i { height: 11px; border-radius: 2px 2px 5px 5px; }
+.av-ai-orb[data-mood="determined"] .av-ai-orb-eyes i:first-child { transform: rotate(14deg); clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 100%); }
+.av-ai-orb[data-mood="determined"] .av-ai-orb-eyes i:last-child { transform: rotate(-14deg); clip-path: polygon(0 0, 100% 30%, 100% 100%, 0 100%); }
+.av-ai-orb[data-mood="determined"] .av-ai-orb-mouth { opacity: 1; width: 12px; margin-left: -6px; height: 2px; border-width: 0 0 3px; border-radius: 2px; }
+.av-ai-orb[data-mood="determined"] { --aura: rgba(255, 80, 20, .6); }
+
+/* Party: happy eyes, a wide grin and a striped party hat. */
+.av-ai-orb[data-mood="party"] .av-ai-orb-eyes i { width: 12px; height: 7px; background: transparent; border: 3px solid #fff; border-bottom: 0; border-radius: 9px 9px 0 0; box-shadow: none; }
+.av-ai-orb[data-mood="party"] .av-ai-orb-mouth { opacity: 1; width: 14px; height: 8px; margin-left: -7px; background: #fff; border-radius: 2px 2px 9px 9px; }
+.av-ai-orb[data-mood="party"] .av-ai-orb-cheeks { opacity: 1; }
+.av-ai-orb[data-mood="party"] { --aura: rgba(190, 110, 255, .55); }
+.av-orb-hat {
+  position: absolute; left: 30px; top: -20px; width: 22px; height: 28px; z-index: 5; pointer-events: none;
+  opacity: 0; transform: translateY(10px) rotate(14deg) scale(.6); transform-origin: 50% 100%;
+  transition: opacity .25s ease, transform .35s cubic-bezier(.3, 1.6, .5, 1);
+  background: repeating-linear-gradient(135deg, #7a6ff0 0 5px, #ffd24a 5px 10px, #ff5f7e 10px 15px);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(0 2px 1px rgba(60, 30, 10, .25));
+}
+.av-orb-hat::after { content: ""; position: absolute; left: 50%; top: -5px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff; }
+.av-ai-orb[data-mood="party"] .av-orb-hat { opacity: 1; transform: translateY(0) rotate(14deg) scale(1); }
+.av-ai-orb[data-mood="party"] .av-ai-orb-body { animation: av-orb-giggle .32s ease-in-out 6, av-orb-float 4.2s ease-in-out 2s infinite; }
+
+/* Dancing: sways side to side to the beat. */
+.av-ai-orb.is-dancing { animation: av-orb-dance .5s ease-in-out infinite; }
+@keyframes av-orb-dance { 0%, 100% { rotate: -10deg; translate: -3px 0; } 50% { rotate: 10deg; translate: 3px -4px; } }
+
+/* ── Page effects: confetti, snow, rain, hearts and fireworks over the page on the left ──────────── */
+.av-page-fx { position: fixed; inset: 0; z-index: 2147482000; pointer-events: none; overflow: hidden; }
+html.av-ai-side-open .av-page-fx {
+  clip-path: inset(var(--av-ai-gap) calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)) var(--av-ai-gap) var(--av-ai-gap) round 9px);
+}
+.av-page-fx > i { position: absolute; left: var(--x); top: var(--y); display: block; font-style: normal; will-change: transform, opacity; }
+.av-page-fx > i.is-confetti {
+  width: var(--w, 8px); height: var(--h, 12px); border-radius: 2px; background: var(--c);
+  animation: av-fx-confetti var(--t, 1800ms) cubic-bezier(.15, .6, .35, 1) var(--d, 0ms) forwards; opacity: 0;
+}
+@keyframes av-fx-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0) rotateY(0); }
+  35% { transform: translate(calc(var(--tx) * .7), var(--peak)) rotate(calc(var(--r) * .5)) rotateY(360deg); opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--r)) rotateY(900deg); }
+}
+.av-page-fx > i.is-snow {
+  width: var(--w, 6px); height: var(--w, 6px); border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(170, 200, 240, .9); opacity: 0;
+  animation: av-fx-fall var(--t, 6000ms) linear var(--d, 0ms) forwards;
+}
+.av-page-fx > i.is-rain {
+  width: 1.5px; height: var(--h, 16px); border-radius: 1px; background: linear-gradient(transparent, rgba(110, 150, 210, .75)); opacity: 0;
+  animation: av-fx-fall var(--t, 900ms) linear var(--d, 0ms) forwards;
+}
+.av-page-fx > i.is-heart { width: var(--w, 16px); height: var(--w, 16px); color: var(--c); opacity: 0; animation: av-fx-rise var(--t, 3000ms) ease-out var(--d, 0ms) forwards; }
+.av-page-fx > i.is-heart svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(200, 40, 80, .25)); }
+.av-page-fx > i.is-spark { width: 4px; height: 4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); opacity: 0; animation: av-fx-spark var(--t, 1100ms) cubic-bezier(.1, .7, .3, 1) var(--d, 0ms) forwards; }
+@keyframes av-fx-fall { 0% { opacity: 0; transform: translate(0, 0); } 8% { opacity: .95; } 90% { opacity: .95; } 100% { opacity: 0; transform: translate(var(--tx, 0px), var(--ty, 110vh)); } }
+@keyframes av-fx-rise { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 15% { opacity: 1; transform: translate(0, -20px) scale(1); } 100% { opacity: 0; transform: translate(var(--tx, 0px), var(--ty, -60vh)) scale(.8) rotate(var(--r, 0deg)); } }
+@keyframes av-fx-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(.3); } }
+/* A short screen shake on the page card (the orb's tantrum). */
+.main-wrap.av-page-shake { animation: av-page-shake .5s cubic-bezier(.36, .07, .19, .97); }
+@keyframes av-page-shake { 10%, 90% { translate: -1px 0; } 20%, 80% { translate: 3px 0; } 30%, 50%, 70% { translate: -5px 1px; } 40%, 60% { translate: 5px -1px; } }
+@media (prefers-reduced-motion: reduce) {
+  .av-page-fx { display: none; }
+  .main-wrap.av-page-shake, .av-ai-orb.is-dancing { animation: none; }
+}
+
+/* Mischief: the orb rams the seam and shoves the assistant column wider. */
+.av-ai-orb.is-ram { animation: av-orb-ram .76s cubic-bezier(.5, 0, .3, 1); }
+@keyframes av-orb-ram {
+  0% { translate: 0 0; scale: 1; }
+  22% { translate: 18px 0; scale: .92 1.06; }
+  43% { translate: var(--ram-x, -160px) 0; scale: 1.1 .9; }
+  50% { translate: calc(var(--ram-x, -160px) + 6px) 0; scale: .78 1.18; }
+  100% { translate: 0 0; scale: 1; }
+}
+html.av-ai-rammed #antivergil-ai .av-ai-panel.is-sidebar { transition: width 260ms cubic-bezier(.2, .8, .2, 1); }
+html.av-ai-rammed body { transition: margin-right 260ms cubic-bezier(.2, .8, .2, 1) !important; }
+@media (prefers-reduced-motion: reduce) { .av-ai-orb.is-ram { animation: none; } }
