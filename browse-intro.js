@@ -349,7 +349,8 @@
     const status = document.getElementById("data-as-of");
     const button = document.getElementById("browse-intro-open");
     if (status && status.parentElement !== bar) bar.prepend(status);
-    if (button && button.parentElement !== bar) bar.append(button);
+    // No Guide button: the AI assistant opens the guide when asked.
+    button?.remove();
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", dock);
   else dock();

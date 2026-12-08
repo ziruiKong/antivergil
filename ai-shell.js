@@ -2944,7 +2944,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     plaza: ["What's trending on Plaza today?", "Summarize the latest Columbia news", "Draft a post asking about a course waitlist",
       "What are people saying about my courses?", "Find a study group for one of my classes", "What's happening around campus this week?",
       "Help me write a course review", "Any new posts about registration?", "What's new in New York news today?"],
-    browse: ["Find 3-credit electives that meet Tue/Thu", "Which of my courses still have open seats?", "Compare sections of a course by instructor",
+    browse: ["Show me how Browse works", "Find 3-credit electives that meet Tue/Thu", "Which of my courses still have open seats?", "Compare sections of a course by instructor",
       "Find an easy-going class with good reviews", "What classes meet after 4pm on Fridays?", "Show seminars with fewer than 20 students",
       "Which intro CS classes still have space?", "Find a class that fills my writing requirement", "Who are the best-reviewed professors in Economics?"],
     calendar: ["What does my week look like?", "Add my final exams to the calendar", "Find a free 2-hour block this week",
@@ -3799,17 +3799,11 @@ Story: ${story.title}. ${story.summary}`,
       sulking = false;
       if (orb.isConnected) setMood(restingMood());
     });
-    const panelWatch = new MutationObserver(() => {
-      if (!orb.isConnected) return panelWatch.disconnect();
-      if (!sulking) return;
-      if (panel.hidden) window.AntivergilBoardRelease?.();
-      else window.AntivergilBoardHold?.();
-    });
-    panelWatch.observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+    // The board stays bare until the orb is soothed, with the AI panel open or closed.
     if (window.AntivergilBoardSulking?.()) {
       sulking = true;
       setMood("angry");
-      if (!panel.hidden) window.AntivergilBoardHold?.();
+      window.AntivergilBoardHold?.();
       setTimeout(() => { if (sulking && orb.isConnected) speak(pick(LINES.sulk)); }, 500);
     } else {
       greet();
@@ -5743,11 +5737,29 @@ Do not mention that you are an AI model.`,
     return error;
   }
 
+  // "Show me the guide" (or 教程 / 引导 …) plays the Browse guide right away, with no model call.
+  const GUIDE_ASK = /\b(guide|(a |the )tour|tutorial|walk ?through|onboarding|how (browse|this|it) works|how (does|do i use|to use) (browse|this( site| page)?|antivergil))\b|教程|引导|新手|怎么用|使用说明|演示/i;
+  function openGuideFor(text) {
+    const intro = window.AntivergilBrowseIntro;
+    if (!intro || text.length > 60 || !GUIDE_ASK.test(text)) return false;
+    openPanel();
+    transcript.querySelector(".av-ai-message.is-welcome")?.remove();
+    transcript.querySelector(".av-ai-message.is-suggestion")?.remove();
+    input.value = "";
+    addMessage("user", text);
+    const onBrowse = document.body.dataset.view === "browse";
+    if (!onBrowse) document.querySelector('nav button[data-view="browse"], button[data-view="browse"]')?.click();
+    addMessage("assistant", onBrowse ? "Starting the Browse guide on the left." : "Taking you to Browse and starting the guide.");
+    setTimeout(() => intro.open(), onBrowse ? 250 : 900);
+    return true;
+  }
+
   async function submitMessage(text) {
     if (state.busy) return;
     const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 20000);
     const attachments = [...state.attachments];
     if (!clean && !attachments.length) return;
+    if (!attachments.length && openGuideFor(clean)) return;
     const officialMode = state.settings.mode === "official";
     if (officialMode && (!sessionToken() || !state.official?.available
       || Number(state.official.points) < Number(state.official.costPoints || 1))) {

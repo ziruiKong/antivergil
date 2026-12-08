@@ -4263,3 +4263,8 @@ html.av-ai-side-open .ticket-drop-layer {
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro {
   padding-top: 22px; margin-bottom: 12px;
 }
+
+/* Welcome screen: orb and its line sit a little above centre. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:not(:has(.av-ai-message:not(.is-welcome))) .av-ai-intro > :is(.av-ai-orb, .av-ai-say) {
+  position: relative; top: -36px;
+}

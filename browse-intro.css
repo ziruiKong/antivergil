@@ -452,3 +452,27 @@ html.av-ai-side-open .main-footbar { bottom: var(--av-ai-gap, 0px); }
 .main-footbar > .browse-intro-open span::before { width: 6px; height: 7px; margin-left: 0; background: currentColor; }
 .main-footbar > .browse-intro-open span::before { background: #7a7973; }
 .main-footbar > .browse-intro-open:hover span::before { background: #3d3c37; }
+
+/* Sync status v2: no footer strip, just a small floating pill at the bottom left of the main card. */
+.main-wrap > .main-footbar {
+  height: 0 !important; min-height: 0 !important; max-height: 0 !important;
+  padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  overflow: visible; pointer-events: none;
+}
+.main-wrap > .main-footbar > .data-as-of {
+  position: absolute !important; left: 14px !important; bottom: 12px !important; top: auto !important; right: auto !important;
+  display: inline-flex !important; align-items: center !important; gap: 6px;
+  height: 24px !important; padding: 0 10px 0 9px !important; border-radius: 999px !important;
+  background: rgba(250, 249, 246, .9) !important; border: 1px solid rgba(60, 55, 45, .1) !important;
+  box-shadow: 0 4px 14px rgba(40, 35, 25, .1) !important;
+  -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important;
+  font-size: 11px !important; color: #7a7973; white-space: nowrap; pointer-events: auto;
+}
+.main-wrap > .main-footbar > .data-as-of > * { line-height: 22px; }
+/* Sync pill v3: flatter and see-through — no shadow, no blur, faint fill and hairline. */
+.main-wrap > .main-footbar > .data-as-of {
+  height: 22px !important; padding: 0 9px 0 8px !important;
+  background: rgba(243, 243, 240, .55) !important; border: 1px solid rgba(60, 55, 45, .08) !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #8f8e87;
+}

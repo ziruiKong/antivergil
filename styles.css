@@ -31824,3 +31824,7 @@ main:has(> #view-browse:not([hidden])) { padding-bottom: 8px; }
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Swaying tickets may lean past the list edge into the card's padding: clip sideways at the main card, not at the list. */
+#view-browse { overflow-x: visible !important; }
+.main-wrap { overflow-x: clip; }

@@ -3053,7 +3053,7 @@ function cardHTML(course, opts = {}) {
   const additionalInstructorCount = Math.max(0, instructorNameParts.length - 1) + Math.max(0, instructorEntries.length - 1);
   const instructorText = firstInstructor
     ? `${displayInstructorName(primaryInstructor)}${additionalInstructorCount ? ` +${additionalInstructorCount}` : ""}${firstInstructor.recent ? "†" : ""}`
-    : "Staff / TBA";
+    : "TBA";
   const instructorTitle = firstInstructor?.recent
     ? `${displayInstructorName(firstInstructor.name)} was the most recent assigned instructor. This section is currently listed as Staff/TBA.`
     : firstInstructor
@@ -3144,7 +3144,7 @@ function cardHTML(course, opts = {}) {
             : `<span class="info-pill instructor-pill is-missing" title="${esc(instructorTitle)}"><span>${esc(instructorText)}</span></span>`}
           ${course.culpa ? `<span class="chip warn">CULPA ${course.culpa}</span>` : ""}
           <span class="chip term">${esc(termShort(state.term))}</span>
-          ${one.type ? `<span class="chip">${esc(titleCaseLabel(one.type).replace(/\bLaboratory\b/g, "Lab"))}</span>` : ""}
+          ${one.type ? `<span class="chip" title="${esc(titleCaseLabel(one.type))}">${esc(courseTypeShort(one.type))}</span>` : ""}
           ${credits != null && String(credits).trim() ? `<span class="chip credits" title="${esc(credits)} credits">${esc(credits)} cr</span>` : ""}
         </div>
         <div class="cc-days-row">
@@ -3206,6 +3206,18 @@ function scheduleStampCardLayout() {
   });
 }
 
+// Short section-type codes for the ticket chip (full name stays in the tooltip).
+const COURSE_TYPE_SHORT = {
+  LECTURE: "LEC", SEMINAR: "SEM", INDEPENDENT: "IND", WORKSHOP: "WKS", DISCUSSION: "DIS", STUDIO: "STU",
+  COLLOQUIA: "COL", LANGUAGE: "LANG", INTERNSHIP: "INT", LABORATORY: "LAB", "RESEARCH SEM": "RSEM",
+  "TEACHING EXP": "TEACH", RECITATION: "REC", "STUDENT TEAC": "STEACH", "FIELD WORK": "FIELD",
+  "ORAL/AURAL P": "ORAL", CONVERSATION: "CONV", TUTORIAL: "TUT", PROSEMINAR: "PROSEM", REHEARSAL: "REH", PRACTICA: "PRAC",
+};
+function courseTypeShort(type) {
+  const key = String(type || "").trim().toUpperCase();
+  return COURSE_TYPE_SHORT[key] || key.split(/\s+/)[0].slice(0, 5);
+}
+
 // Browse pages: numbered pages with a page-size choice (kept on this device) instead of "Load more".
 const BROWSE_PAGE_SIZES = [24, 48, 96];
 function browsePageSize() {
@@ -3246,7 +3258,6 @@ function renderBrowsePager(total, size) {
     <span class="pager-spacer" aria-hidden="true"></span>
     ${pages}
     <span class="pager-size" role="group" aria-label="Courses per page">
-      <span>Per page</span>
       ${BROWSE_PAGE_SIZES.map((option) => `<button type="button" data-browse-size="${option}" class="${option === size ? "is-current" : ""}" aria-pressed="${option === size}">${option}</button>`).join("")}
     </span>`;
 }
@@ -14123,7 +14134,7 @@ function renderDataFreshness(status = latestDataStatus) {
     ? snapshotLabel
     : statusState === "syncing"
     ? "Checking now…"
-    : !matchesActiveTerm ? snapshotLabel : syncedAt ? `Synced ${formatSyncTime(syncedAt)}` : "Sync pending";
+    : !matchesActiveTerm ? snapshotLabel : syncedAt ? `Synced ${new Date(syncedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "Sync pending";
   host.classList.toggle("is-syncing", statusState === "syncing");
   host.classList.toggle("is-error", statusState === "error");
   host.classList.toggle("is-stale", statusState === "ready" && Boolean(status.lastError));
@@ -14133,6 +14144,7 @@ function renderDataFreshness(status = latestDataStatus) {
     ? `Last sync failed: ${status.lastError || "unknown error"}`
     : `Source: ${status.source || "Columbia course data"} · ${matchesActiveTerm ? "refreshed hourly" : "historical snapshot"}`;
   const hasNewData = matchesActiveTerm && Boolean(dataThrough && history.latestDate && dataThrough > history.latestDate);
+  if (syncedAt && !isOxford && matchesActiveTerm) host.title += ` · Synced ${formatSyncTime(syncedAt)}`;
   if (dataThrough) host.title += " · " + snapshotLabel;
   $("#data-as-of-refresh").hidden = isOxford || !hasNewData;
 }
@@ -18713,7 +18725,7 @@ if (responsiveSearchField) {
   const fullSearchPlaceholder = responsiveSearchField.getAttribute("placeholder") || "";
   const updateSearchPlaceholder = () => {
     responsiveSearchField.placeholder = window.innerWidth <= 560
-      ? "Search courses…"
+      ? ""
       : fullSearchPlaceholder;
   };
   updateSearchPlaceholder();
@@ -18811,7 +18823,7 @@ function saveBoardSulk(on) {
 // board: { layer, scale, flights: [{ card, ghost, dir }], phase: "falling" | "down" | "returning" }
 let board = null;
 // True while the orb is on screen and sulking: Browse then shows only bare pins.
-let boardHeld = false;
+let boardHeld = boardSulkSaved(); // a saved sulk keeps Browse bare from the first render, AI panel open or not
 let boardRestoreWanted = false;
 
 function boardList() { return document.getElementById("course-list"); }
