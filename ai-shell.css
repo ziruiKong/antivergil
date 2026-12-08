@@ -4258,3 +4258,8 @@ html.av-ai-side-open #modal > .modal { max-width: 100% !important; max-height: 1
 html.av-ai-side-open .ticket-drop-layer {
   clip-path: inset(var(--av-ai-gap) calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)) var(--av-ai-gap) var(--av-ai-gap) round 9px);
 }
+
+/* Compact chat header: headroom above the orb so its float, shake, squash and angry fume never hit the top bar. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro {
+  padding-top: 22px; margin-bottom: 12px;
+}
