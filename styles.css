@@ -30911,3 +30911,539 @@ body :is(#course-list, #search-results, #validator-tickets, .ticket-drag-portal)
 @media (prefers-reduced-motion: reduce) {
   #community-enrollment-root .enrollment-content.dc-console .fc-chart.is-entering .fc-grow { animation: none; }
 }
+
+/* Plaza news channels */
+#community-plaza-root, .plaza-topics { --news-columbia: #1f5fa8; --news-nyc: #c2410c; --news-world: #0f766e; --news-tech: #6d28d9; --news-science: #15803d; --news-business: #a16207; --news-chinese: #b91c1c; --news-politics: #1e3a8a; --news-health: #0e7490; --news-culture: #be185d; --news-sports: #4d7c0f; }
+.plaza-news-dot { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--news-columbia); }
+.plaza-news-dot.is-nyc { background: var(--news-nyc); }
+.plaza-news-dot.is-world { background: var(--news-world); }
+.plaza-news-dot.is-tech { background: var(--news-tech); }
+.plaza-news-dot.is-science { background: var(--news-science); }
+.plaza-news-dot.is-business { background: var(--news-business); }
+.plaza-news-dot.is-chinese { background: var(--news-chinese); }
+.plaza-news-dot.is-politics { background: var(--news-politics); }
+.plaza-news-dot.is-health { background: var(--news-health); }
+.plaza-news-dot.is-culture { background: var(--news-culture); }
+.plaza-news-dot.is-sports { background: var(--news-sports); }
+.plaza-sortbar[hidden] { display: none; }
+.plaza-news-refresh {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border: 1px solid #d6d6cf;
+  border-radius: 999px;
+  background: transparent;
+  color: #5c6058;
+  cursor: pointer;
+  align-self: center;
+}
+.plaza-news-refresh:hover { background: #ecece7; }
+.plaza-news-refresh:disabled { opacity: .45; cursor: progress; }
+.plaza-news-refresh svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.plaza-news-sources { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; margin-top: 8px; }
+.plaza-news-sources button {
+  padding: 5px 11px;
+  border: 1px solid #d6d6cf;
+  border-radius: 999px;
+  background: transparent;
+  color: #5c6058;
+  font: 600 11px/1.2 var(--font);
+  cursor: pointer;
+}
+.plaza-news-sources button:hover { background: #ecece7; }
+.plaza-news-sources button.is-active { border-color: #242622; background: #242622; color: #fff; }
+.plaza-news-card { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 12px; padding: 16px 18px; }
+.plaza-news-main { flex: 1; min-width: 0; }
+.plaza-news-card .plaza-post-top { display: flex; align-items: center; gap: 8px; }
+.plaza-news-card time { color: #8a8d84; font: 11px/1.2 var(--font); }
+.plaza-news-source {
+  --chip: var(--news-columbia);
+  color: var(--chip);
+  font: 700 10px/1.2 var(--font);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.plaza-news-source.is-nyc { --chip: var(--news-nyc); }
+.plaza-news-source.is-world { --chip: var(--news-world); }
+.plaza-news-source.is-tech { --chip: var(--news-tech); }
+.plaza-news-source.is-science { --chip: var(--news-science); }
+.plaza-news-source.is-business { --chip: var(--news-business); }
+.plaza-news-source.is-chinese { --chip: var(--news-chinese); }
+.plaza-news-source.is-politics { --chip: var(--news-politics); }
+.plaza-news-source.is-health { --chip: var(--news-health); }
+.plaza-news-source.is-culture { --chip: var(--news-culture); }
+.plaza-news-source.is-sports { --chip: var(--news-sports); }
+.plaza-news-card h2 { margin: 8px 0 0; font: 620 16px/1.3 var(--font); letter-spacing: -.01em; }
+.plaza-news-card h2 a { color: var(--sa-ink, #242622); text-decoration: none; }
+.plaza-news-card h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.plaza-news-summary {
+  display: -webkit-box;
+  margin: 6px 0 0;
+  overflow: hidden;
+  color: #5c6058;
+  font: 13px/1.5 var(--font);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.plaza-news-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; color: #8a8d84; font: 11px/1.3 var(--font); }
+.plaza-news-link { color: #5c6058; font-weight: 600; text-decoration: none; }
+.plaza-news-link:hover { text-decoration: underline; }
+.plaza-news-discuss {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 5px 10px;
+  border: 1px solid #d6d6cf;
+  border-radius: 999px;
+  background: transparent;
+  color: #3c3f39;
+  font: 600 11px/1.2 var(--font);
+  cursor: pointer;
+}
+.plaza-news-discuss:hover { background: #ecece7; }
+.plaza-news-discuss svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.plaza-news-thumb { flex: none; width: 148px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px; background: #ecece7; }
+.plaza-news-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 780px) {
+  .plaza-news-thumb { width: 104px; }
+  .plaza-news-card { padding: 14px; gap: 12px; }
+}
+
+/* Plaza quotes and citations ("> " blocks in posts and replies) */
+#community-plaza-root .plaza-quote {
+  margin: 8px 0;
+  padding: 6px 12px;
+  border-left: 3px solid #c9cbc2;
+  color: #52554e;
+  font: 13px/1.5 var(--font);
+}
+#community-plaza-root .plaza-cite {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 10px;
+  padding: 10px 14px 10px 13px;
+  border: 1px solid #e3e3dc;
+  border-left: 3px solid #1f5fa8;
+  border-radius: 6px;
+  background: #f7f7f3;
+}
+#community-plaza-root .plaza-cite-title { color: #1d1f1b; font: 620 14px/1.35 var(--font); text-decoration: none; }
+#community-plaza-root .plaza-cite-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+#community-plaza-root .plaza-cite-excerpt {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #5c6058;
+  font: 12.5px/1.5 var(--font);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+#community-plaza-root .plaza-cite-source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #8a8d84; font: 11px/1.3 var(--font); }
+#community-plaza-root .plaza-cite-source b { color: #5c6058; font-weight: 650; }
+#community-plaza-root .plaza-cite-source b + span::before { content: "·"; margin-right: 6px; }
+#community-plaza-root .plaza-news-card .plaza-post-top { justify-content: flex-start; gap: 6px; }
+#community-plaza-root .plaza-news-card .plaza-post-top time { margin-left: 0; }
+#community-plaza-root .plaza-news-card .plaza-post-top time::before { content: "·"; margin-right: 6px; color: #b4b6ae; }
+
+/* Plaza sidebar: the search row stays put and the topic list scrolls (news channels make it long). */
+#community-plaza-root .plaza-layout:not(.is-sidebar-collapsed) .plaza-rail { min-height: 0; overflow: hidden; }
+#community-plaza-root .plaza-layout:not(.is-sidebar-collapsed) .plaza-rail > .plaza-topics {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c9cac3 transparent;
+}
+@media (max-width: 780px) {
+  #community-plaza-root .plaza-layout:not(.is-sidebar-collapsed) .plaza-rail { overflow: auto; }
+  #community-plaza-root .plaza-layout:not(.is-sidebar-collapsed) .plaza-rail > .plaza-topics { overflow: visible; }
+}
+
+/* Plaza News: one sidebar entry, channel filters on the page */
+.plaza-news-icon { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.plaza-news-channels { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; margin-top: 10px; }
+.plaza-news-channels button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid #d6d6cf;
+  border-radius: 999px;
+  background: #fff;
+  color: #3c3f39;
+  font: 600 12px/1.2 var(--font);
+  cursor: pointer;
+}
+.plaza-news-channels button em { color: #9a9d94; font: 500 11px/1 var(--font); font-style: normal; }
+.plaza-news-channels button:hover { background: #ecece7; }
+.plaza-news-channels button.is-active { border-color: #242622; background: #242622; color: #fff; }
+.plaza-news-channels button.is-active em { color: #c9cbc3; }
+.plaza-news-channels + .plaza-news-sources { margin-top: 6px; }
+
+/* Plaza news card, v2: image on top, text below, compact footer */
+#community-plaza-root .plaza-news-card {
+  display: block;
+  margin: 0 0 14px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+}
+#community-plaza-root .plaza-news-card .plaza-news-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  border-radius: 0;
+  background: #ecece7;
+}
+#community-plaza-root .plaza-news-card .plaza-news-thumb img { transition: transform 240ms ease; }
+#community-plaza-root .plaza-news-card:hover .plaza-news-thumb img { transform: scale(1.02); }
+#community-plaza-root .plaza-news-card .plaza-news-main { padding: 14px 16px 12px; }
+#community-plaza-root .plaza-news-card .plaza-post-top { min-height: 0; }
+#community-plaza-root .plaza-news-card .plaza-news-source { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#community-plaza-root .plaza-news-card h2 { margin: 7px 0 0; font: 620 16px/1.32 var(--font); letter-spacing: -.01em; }
+#community-plaza-root .plaza-news-card .plaza-news-summary { margin-top: 6px; font-size: 12.5px; line-height: 1.5; }
+#community-plaza-root .plaza-news-card .plaza-news-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #efefea;
+}
+#community-plaza-root .plaza-news-card .plaza-news-author {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#community-plaza-root .plaza-news-card .plaza-news-discuss { flex: none; margin-left: 0; padding: 4px 10px; }
+#community-plaza-root .plaza-news-card .plaza-news-link { flex: none; }
+@media (max-width: 780px) {
+  #community-plaza-root .plaza-news-card .plaza-news-thumb { aspect-ratio: 16 / 9; }
+}
+
+/* Plaza news: three columns, fewer as the window narrows */
+body[data-view="community"] #view-community .community-app #community-plaza-root .plaza-layout .plaza-posts.is-news { column-count: 3; column-gap: 14px; }
+@media (max-width: 1100px) {
+  body[data-view="community"] #view-community .community-app #community-plaza-root .plaza-layout .plaza-posts.is-news { column-count: 2; }
+}
+@media (max-width: 780px) {
+  body[data-view="community"] #view-community .community-app #community-plaza-root .plaza-layout .plaza-posts.is-news { column-count: 1; }
+}
+body[data-view="community"] #view-community .community-app #community-plaza-root .plaza-posts.is-news .plaza-news-card { break-inside: avoid; }
+
+/* Plaza News header, flat: stats separated by dots, channels and sources as text tabs */
+#community-plaza-root .plaza-news-stats { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0; }
+#community-plaza-root .plaza-news-stats span + span::before { content: "·"; margin: 0 7px; color: #b4b6ae; }
+#community-plaza-root .plaza-news-channels {
+  gap: 2px 18px;
+  margin-top: 12px;
+  padding-bottom: 0;
+  border-bottom: 1px solid #e2e2dc;
+}
+#community-plaza-root .plaza-news-channels button {
+  gap: 6px;
+  margin-bottom: -1px;
+  padding: 7px 0 9px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #6b6e66;
+  font: 550 13px/1.2 var(--font);
+}
+#community-plaza-root .plaza-news-channels button:hover { background: transparent; color: #242622; }
+#community-plaza-root .plaza-news-channels button.is-active { border-bottom-color: #242622; background: transparent; color: #1d1f1b; font-weight: 680; }
+#community-plaza-root .plaza-news-channels button em,
+#community-plaza-root .plaza-news-channels button.is-active em { color: #a4a79e; font: 500 11px/1 var(--font); }
+#community-plaza-root .plaza-news-channels .plaza-news-dot { width: 6px; height: 6px; border-radius: 50%; }
+#community-plaza-root .plaza-news-sources { gap: 4px 14px; margin-top: 10px; }
+#community-plaza-root .plaza-news-sources button {
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #8a8d84;
+  font: 550 12px/1.3 var(--font);
+}
+#community-plaza-root .plaza-news-sources button:hover { background: transparent; color: #242622; }
+#community-plaza-root .plaza-news-sources button.is-active { background: transparent; color: #1d1f1b; font-weight: 680; }
+
+/* Plaza news card, v3: byline and actions folded into the top row */
+#community-plaza-root .plaza-news-card .plaza-post-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#community-plaza-root .plaza-news-card .plaza-news-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: #8a8d84; font: 11px/1.3 var(--font); }
+#community-plaza-root .plaza-news-card .plaza-news-meta > * { flex: none; }
+#community-plaza-root .plaza-news-card .plaza-news-meta time::before,
+#community-plaza-root .plaza-news-card .plaza-news-meta .plaza-news-author::before { content: "·"; margin-right: 6px; color: #b4b6ae; }
+#community-plaza-root .plaza-news-card .plaza-news-meta .plaza-news-source { flex: 0 1 auto; max-width: 55%; }
+#community-plaza-root .plaza-news-card .plaza-news-meta .plaza-news-author { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#community-plaza-root .plaza-news-card .plaza-news-tools { display: flex; flex: none; align-items: center; gap: 8px; font: 11px/1.3 var(--font); }
+#community-plaza-root .plaza-news-card .plaza-news-discuss {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -4px -6px -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #6b6e66;
+}
+#community-plaza-root .plaza-news-card .plaza-news-discuss:hover { background: #ecece7; color: #1d1f1b; }
+#community-plaza-root .plaza-news-card .plaza-news-discuss svg { width: 15px; height: 15px; }
+#community-plaza-root .plaza-news-card .plaza-news-main { padding: 12px 16px 14px; }
+#community-plaza-root .plaza-cite-open { margin-left: auto; color: #1f5fa8; font-weight: 600; text-decoration: none; }
+#community-plaza-root .plaza-cite-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+#community-plaza-root .plaza-cite.is-untitled .plaza-cite-excerpt { color: #42453f; }
+
+/* Columbia news posts in the Plaza feed: image banner, blue kicker, headline, short excerpt */
+#community-plaza-root .plaza-post.is-news-post { padding: 0; overflow: hidden; border-radius: 10px; }
+#community-plaza-root .plaza-post.is-news-post .plaza-post-main { padding: 14px 18px 12px; }
+#community-plaza-root .plaza-news-post-image { display: block; aspect-ratio: 16 / 7; overflow: hidden; background: #e4e8ef; }
+#community-plaza-root .plaza-news-post-image img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 260ms ease; }
+#community-plaza-root .plaza-post.is-news-post .plaza-post-top { gap: 6px; }
+#community-plaza-root .plaza-news-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #1f5fa8;
+  font: 750 10px/1.2 var(--font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+#community-plaza-root .plaza-news-kicker::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: #1f5fa8; }
+#community-plaza-root .plaza-news-post-source { color: #74776f; font: 550 11px/1.2 var(--font); }
+#community-plaza-root .plaza-news-post-source::before { content: "·"; margin-right: 6px; color: #b4b6ae; }
+#community-plaza-root .plaza-post.is-news-post .plaza-post-open h2 { margin-top: 6px; font-size: 18px; line-height: 1.28; }
+#community-plaza-root .plaza-news-post-excerpt {
+  display: -webkit-box;
+  margin: 6px 0 0;
+  overflow: hidden;
+  color: #5c6058;
+  font: 13px/1.55 var(--font);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+#community-plaza-root .plaza-post.is-news-post .plaza-post-actions { margin-top: 12px; padding-top: 10px; }
+
+/* Columbia news posts: the photo sits in the body, under the summary */
+#community-plaza-root .plaza-post.is-news-post { padding: 22px 18px 20px; overflow: visible; border-radius: 8px; }
+#community-plaza-root .plaza-post.is-news-post .plaza-post-main { padding: 0; }
+#community-plaza-root .plaza-post.is-news-post .plaza-news-post-image { margin: 10px 0 2px; aspect-ratio: 5 / 2; max-height: 180px; border-radius: 8px; }
+#community-plaza-root .plaza-post.is-news-post .plaza-news-post-image { position: relative; cursor: pointer; }
+/* Plaza composer: image links and file uploads */
+#community-plaza-root .plaza-compose-media { display: grid; gap: 8px; padding: 0 0 12px; }
+#community-plaza-root .plaza-compose-media-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#community-plaza-root .plaza-compose-media-tools > button,
+#community-plaza-root .plaza-compose-media-tools > label { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid #e3e2dc; border-radius: 999px; background: #fff; color: #555952; font: 560 12.5px/1 var(--font); cursor: pointer; transition: background 140ms ease, border-color 140ms ease, color 140ms ease; }
+#community-plaza-root .plaza-compose-media-tools > button:hover,
+#community-plaza-root .plaza-compose-media-tools > label:hover,
+#community-plaza-root .plaza-compose-media-tools > button[aria-expanded="true"] { border-color: #cfcec6; background: #f3f2ed; color: #242622; }
+#community-plaza-root .plaza-compose-media-tools svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#community-plaza-root .plaza-compose-upload-status { min-width: 0; overflow: hidden; color: #8a8c85; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+#community-plaza-root .plaza-compose-upload-status.is-busy { color: #5b6b86; }
+#community-plaza-root .plaza-compose-upload-status.is-busy::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: plaza-upload-spin 700ms linear infinite; }
+#community-plaza-root .plaza-compose-upload-status.is-done { color: #3f7a55; }
+#community-plaza-root .plaza-compose-upload-status.is-error { color: #b4473b; }
+@keyframes plaza-upload-spin { to { transform: rotate(360deg); } }
+#community-plaza-root .plaza-compose-link-row { display: flex; gap: 6px; }
+#community-plaza-root .plaza-compose-link-row[hidden] { display: none; }
+#community-plaza-root .plaza-compose-link-row input { flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 1px solid #e3e2dc; border-radius: 8px; background: #fff; color: #242622; font: 13px/1 var(--font); }
+#community-plaza-root .plaza-compose-link-row input:focus { outline: none; border-color: #b9b8b0; }
+#community-plaza-root .plaza-compose-link-row button { height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: #242622; color: #fff; font: 600 12.5px/1 var(--font); cursor: pointer; }
+/* Images and files inside posts */
+#community-plaza-root .plaza-post-figure { margin: 10px 0; }
+#community-plaza-root .plaza-post-figure a { display: inline-block; max-width: 100%; border-radius: 8px; overflow: hidden; background: #eeede8; line-height: 0; }
+#community-plaza-root .plaza-post-figure img { display: block; max-width: 100%; max-height: 360px; width: auto; height: auto; object-fit: contain; }
+#community-plaza-root .plaza-post-figure.is-broken { display: none; }
+#community-plaza-root .plaza-post-file { display: flex; align-items: center; gap: 10px; max-width: 360px; margin: 10px 0; padding: 9px 12px; border: 1px solid #e3e2dc; border-radius: 10px; background: #faf9f6; color: #242622; text-decoration: none; transition: border-color 140ms ease, background 140ms ease; }
+#community-plaza-root .plaza-post-file:hover { border-color: #cfcec6; background: #f3f2ed; }
+#community-plaza-root .plaza-post-file-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 7px; background: #b4473b; color: #fff; font: 700 9.5px/1 var(--font); letter-spacing: .04em; }
+#community-plaza-root .plaza-post-file-name { flex: 1; min-width: 0; overflow: hidden; font-size: 13.5px; font-weight: 560; text-overflow: ellipsis; white-space: nowrap; }
+#community-plaza-root .plaza-post-file-open { color: #8a8c85; font-size: 13px; }
+#community-plaza-root .plaza-inline-image { display: block; width: fit-content; max-width: 100%; margin: 8px 0; border-radius: 8px; overflow: hidden; line-height: 0; }
+#community-plaza-root .plaza-inline-image img { display: block; max-width: 100%; max-height: 360px; object-fit: contain; }
+/* News photo: an "Enter ↗" label follows the pointer while hovering (position set in plaza.js) */
+#community-plaza-root .plaza-post.is-news-post .plaza-news-post-image { cursor: none; }
+#community-plaza-root .plaza-news-post-hint { position: absolute; left: var(--hint-x, 50%); top: var(--hint-y, 50%); z-index: 2; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 12px; border-radius: 999px; background: #f26b1d; color: #fff; font: 650 12.5px/1 var(--font); white-space: nowrap; box-shadow: 0 6px 18px rgba(242, 107, 29, .35); opacity: 0; transform: translate(-50%, -50%) scale(.85); transition: opacity 140ms ease, transform 140ms ease; pointer-events: none; }
+#community-plaza-root .plaza-news-post-image:hover .plaza-news-post-hint { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+@media (hover: none) { #community-plaza-root .plaza-news-post-hint { display: none; } #community-plaza-root .plaza-post.is-news-post .plaza-news-post-image { cursor: pointer; } }
+/* Post headers: flat, Apple-style tags. A small filled symbol tile in the school's or
+   category's colour, then the name; no capsule, no caps. Shared by categories and news units. */
+#community-plaza-root .plaza-post-top .plaza-category-chip,
+#community-plaza-root .plaza-news-unit {
+  display: inline-flex; align-items: center; gap: 7px; height: 22px; padding: 0; border: 0; border-radius: 0;
+  background: none; color: color-mix(in srgb, var(--chip, var(--unit)) 82%, #000);
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font);
+  letter-spacing: -.01em; text-transform: none; white-space: nowrap;
+}
+#community-plaza-root .plaza-news-unit { --chip: var(--unit); }
+#community-plaza-root .plaza-post-top .plaza-category-chip:hover { background: none; opacity: .78; text-decoration: none; }
+#community-plaza-root .plaza-post-top .plaza-category-chip > i,
+#community-plaza-root .plaza-news-unit > i {
+  display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 6px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--chip) 78%, #fff), var(--chip));
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .08);
+}
+#community-plaza-root .plaza-post-top .plaza-category-chip > i svg,
+#community-plaza-root .plaza-news-unit > i svg {
+  width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+#community-plaza-root .plaza-news-unit b { font-weight: 600; }
+#community-plaza-root .plaza-news-field {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; color: #8e8e93;
+  font: 500 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font); white-space: nowrap;
+}
+#community-plaza-root .plaza-news-field::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #c7c7cc; }
+#community-plaza-root .plaza-post.is-news-post .plaza-avatar img { object-fit: cover; }
+/* News cards: the time sits on the photo, so the source and author get the whole row. */
+#community-plaza-root .plaza-news-card .plaza-news-thumb { position: relative; }
+#community-plaza-root .plaza-news-thumb-time { position: absolute; left: 8px; bottom: 8px; padding: 4px 8px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font: 600 11px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; }
+#community-plaza-root .plaza-news-card .plaza-news-meta { flex-wrap: wrap; row-gap: 2px; }
+#community-plaza-root .plaza-news-card .plaza-news-meta .plaza-news-source { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; }
+#community-plaza-root .plaza-news-card .plaza-news-meta .plaza-news-author { overflow: visible; text-overflow: clip; white-space: normal; }
+#community-plaza-root .plaza-news-card .plaza-news-meta .plaza-news-source + .plaza-news-author::before { content: "·"; margin-right: 6px; color: #b4b6ae; }
+/* Header tags: text only, no symbol tiles. */
+#community-plaza-root .plaza-post-top .plaza-category-chip > i,
+#community-plaza-root .plaza-news-unit > i { display: none; }
+#community-plaza-root .plaza-post-top .plaza-category-chip,
+#community-plaza-root .plaza-news-unit { gap: 0; }
+/* Columbia News post photo: centred in the card. */
+#community-plaza-root .plaza-post.is-news-post .plaza-news-post-image { margin: 10px auto 2px; }
+/* Attached courses: flat, borderless tiles (code in blue, title in grey). */
+#community-plaza-root .plaza-attached-courses { flex-wrap: wrap; gap: 6px; }
+#community-plaza-root .plaza-attached-course {
+  display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; height: 28px; padding: 0 10px;
+  border: 0; border-radius: 8px; background: #f2f2f4; box-shadow: none;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font);
+  transition: background 140ms ease;
+}
+#community-plaza-root .plaza-attached-course:hover,
+#community-plaza-root .plaza-attached-course:focus-visible { background: #e8e8ed; outline: none; }
+#community-plaza-root .plaza-attached-course b { color: #0a63c9; font: 600 12px/1 inherit; font-family: inherit; letter-spacing: -.01em; white-space: nowrap; }
+#community-plaza-root .plaza-attached-course em { color: #6e6e73; font: 500 12.5px/1.2 inherit; font-family: inherit; font-style: normal; }
+/* "Unanswered": plain orange text after a dot, like the other header labels. */
+#community-plaza-root .plaza-post-top .plaza-unanswered {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; margin-left: 6px; padding: 0; border: 0; border-radius: 0;
+  background: none; color: #c2620a;
+  font: 600 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font); letter-spacing: -.01em; text-transform: none;
+}
+#community-plaza-root .plaza-post-top .plaza-unanswered::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #c7c7cc; }
+/* Inline thread + reply box: light, flat, Apple-style. White field with a hairline border,
+   a small send button that turns blue once there is text. */
+#community-plaza-root .plaza-inline-thread { padding-top: 12px; padding-bottom: 14px; border-top: 1px solid #ececea; background: #fafaf9; }
+#community-plaza-root .plaza-inline-comments:has(> .plaza-inline-empty:only-child) { margin-left: 0; padding-left: 0; border-left: 0; }
+#community-plaza-root .plaza-inline-empty { padding: 2px 2px 0; color: #8e8e93; font: 500 12.5px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font); }
+#community-plaza-root .plaza-inline-reply {
+  gap: 6px; margin-top: 10px; padding: 3px 4px 3px 14px; border: 1px solid #e5e5ea; border-radius: 18px;
+  background: #fff; box-shadow: none; transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+#community-plaza-root .plaza-inline-reply:focus-within { border-color: #0a84ff; background: #fff; box-shadow: 0 0 0 3px rgba(10, 132, 255, .14); }
+#community-plaza-root .plaza-inline-reply textarea {
+  height: 30px; min-height: 30px; padding: 6px 4px 6px 0; color: #1d1d1f;
+  font: 13.5px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font);
+}
+#community-plaza-root .plaza-inline-reply textarea::placeholder { color: #a1a1a6; }
+#community-plaza-root .plaza-inline-reply button {
+  width: 28px; height: 28px; border: 0; background: #0a84ff; color: #fff; transition: background 140ms ease, transform 140ms ease;
+}
+#community-plaza-root .plaza-inline-reply button:hover { background: #0071e3; }
+#community-plaza-root .plaza-inline-reply button:active { transform: scale(.92); }
+#community-plaza-root .plaza-inline-reply textarea:placeholder-shown + button { background: #d1d1d6; cursor: default; }
+#community-plaza-root .plaza-inline-reply button svg { width: 14px; height: 14px; stroke-width: 2.2; }
+/* Byline badge (major, or NEWS for Columbia News): flat tinted tag instead of a solid pill. */
+#community-plaza-root .plaza-post-byline .plaza-major-chip,
+#community-plaza-root .plaza-major-chip {
+  padding: 3px 6px; border-radius: 5px; background: #eaf2fd; color: #0a63c9;
+  font: 600 10px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font); letter-spacing: .02em;
+}
+/* Columbia News posts earn no Plaza points, so they don't show the points "i". */
+#community-plaza-root .plaza-post.is-news-post .plaza-point-info { display: none; }
+/* Post stats: votes as one flat segmented capsule, replies as a matching capsule (Apple style). */
+#community-plaza-root .plaza-post-stats { gap: 8px; }
+#community-plaza-root .plaza-post-stats .plaza-votes {
+  display: inline-flex; align-items: center; gap: 0; height: 30px; padding: 0 2px; border: 0; border-radius: 15px; background: #f2f2f4;
+}
+#community-plaza-root .plaza-post-stats .plaza-votes button {
+  display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 13px;
+  background: transparent; color: #8e8e93; transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+}
+#community-plaza-root .plaza-post-stats .plaza-votes button:active { transform: scale(.9); }
+#community-plaza-root .plaza-post-stats .plaza-votes button svg { width: 14px; height: 14px; stroke-width: 2.2; }
+#community-plaza-root .plaza-post-stats .plaza-votes button:first-child:hover,
+#community-plaza-root .plaza-post-stats .plaza-votes button.is-active:first-child { background: rgba(255, 106, 0, .12); color: #f2610c; }
+#community-plaza-root .plaza-post-stats .plaza-votes button:last-child:hover,
+#community-plaza-root .plaza-post-stats .plaza-votes button.is-active:last-child { background: rgba(94, 92, 230, .12); color: #5e5ce6; }
+#community-plaza-root .plaza-post-stats .plaza-votes b {
+  min-width: 18px; padding: 0 2px; color: #1d1d1f; text-align: center;
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font); font-variant-numeric: tabular-nums;
+}
+#community-plaza-root .plaza-post-stats .plaza-votes:has(button.is-active:first-child) b { color: #f2610c; }
+#community-plaza-root .plaza-post-stats .plaza-votes:has(button.is-active:last-child) b { color: #5e5ce6; }
+#community-plaza-root .plaza-post-stats .plaza-action-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: 15px;
+  background: #f2f2f4; color: #1d1d1f; transition: background 140ms ease;
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font); font-variant-numeric: tabular-nums;
+}
+#community-plaza-root .plaza-post-stats .plaza-action-pill svg { width: 15px; height: 15px; color: #8e8e93; stroke-width: 1.8; }
+#community-plaza-root .plaza-post-stats .plaza-action-pill:hover { background: #e8e8ed; color: #1d1d1f; }
+#community-plaza-root .plaza-post-stats .plaza-action-pill[aria-expanded="true"] { background: rgba(10, 132, 255, .12); color: #0a63c9; }
+#community-plaza-root .plaza-post-stats .plaza-action-pill[aria-expanded="true"] svg { color: #0a84ff; }
+/* "Unanswered": an unread-style blue dot with grey text (like Mail), not a coloured word. */
+#community-plaza-root .plaza-post-top .plaza-unanswered { gap: 5px; margin-left: 10px; color: #8e8e93; font-weight: 500; }
+#community-plaza-root .plaza-post-top .plaza-unanswered::before { width: 7px; height: 7px; background: #0a84ff; }
+/* Post hashtags: plain blue text links (grey "#"), no pills. */
+#community-plaza-root .plaza-post-label-row .plaza-post-tags { flex-wrap: wrap; gap: 4px 12px; }
+#community-plaza-root .plaza-post-label-row .plaza-topic-chip {
+  height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: #0a63c9;
+  font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font); letter-spacing: -.01em;
+}
+#community-plaza-root .plaza-post-label-row .plaza-topic-chip::before { content: "#"; margin-right: 1px; color: #a1a1a6; }
+#community-plaza-root .plaza-post-label-row .plaza-topic-chip:hover { background: none; color: #0071e3; text-decoration: underline; text-underline-offset: 3px; }
+/* A hairline under each post's header row (category / outlet, time). */
+#community-plaza-root .plaza-post > .plaza-post-main > .plaza-post-top { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #ececef; }
+/* Tighter top: less card padding above the header, and the title starts right after the divider. */
+#community-plaza-root .plaza-posts .plaza-post:not(.plaza-news-card) { padding-top: 12px; }
+#community-plaza-root .plaza-posts .plaza-post.is-news-post { padding-top: 12px; }
+#community-plaza-root .plaza-post > .plaza-post-main > .plaza-post-top { min-height: 22px; padding-bottom: 8px; margin-bottom: 8px; }
+#community-plaza-root .plaza-post > .plaza-post-main > .plaza-post-open { margin-top: 0; padding-top: 0; }
+#community-plaza-root .plaza-post > .plaza-post-main > .plaza-post-open h2 { margin-top: 0; }
+/* Plaza sidebar, Lab style: white panel, hairline rules, DM Mono section labels, counts and
+   course codes; compact rows with a quiet grey selection. */
+@media (min-width: 781px) {
+  body[data-view="community"] #community-plaza-root .plaza-rail { background: #fff; border-right: 1px solid #e8e8e5; }
+  #community-plaza-root .plaza-rail .plaza-search input {
+    height: 30px; border: 1px solid #e5e5e1; border-radius: 6px; background: #fafaf9; font-size: 12.5px;
+  }
+  #community-plaza-root .plaza-rail .plaza-search input:focus { border-color: #1d1d1f; background: #fff; box-shadow: none; }
+  #community-plaza-root .plaza-rail-tools .plaza-new-post,
+  #community-plaza-root .plaza-rail .plaza-updates-entry { border-radius: 6px; }
+  #community-plaza-root .plaza-rail-tools .plaza-new-post:hover { background: #f2f2f0; }
+  #community-plaza-root .plaza-topics { gap: 0; }
+  #community-plaza-root .plaza-rail .plaza-updates-entry,
+  #community-plaza-root .plaza-topics button {
+    min-height: 30px; height: 30px; padding: 0 10px; border-radius: 6px; color: #2a2a28; font-size: 13.5px;
+  }
+  #community-plaza-root .plaza-topics button:hover { background: #f5f5f3; color: #111; }
+  #community-plaza-root .plaza-topics button.is-active { background: #f0f0ee; color: #111; font-weight: 600; }
+  #community-plaza-root .plaza-topics button em,
+  #community-plaza-root .plaza-topics button.is-active em {
+    color: #9a9a95; font: 400 11.5px/1 "DM Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; letter-spacing: 0;
+  }
+  #community-plaza-root .plaza-topics button.is-active em { color: #55554f; }
+  #community-plaza-root .plaza-topics button.is-course > span {
+    font: 400 12.5px/1 "DM Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; letter-spacing: 0; color: #2a2a28;
+  }
+  #community-plaza-root .plaza-rail-heading {
+    margin: 12px 0 4px; padding: 12px 10px 0; border-top: 1px solid #efefec; color: #9a9a95;
+    font: 500 10.5px/1 "DM Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; letter-spacing: .06em; text-transform: uppercase;
+  }
+  #community-plaza-root .plaza-category-dot { width: 6px; height: 6px; border-radius: 1.5px; }
+  #community-plaza-root .plaza-topics .plaza-news-icon { width: 15px; height: 15px; color: #55554f; }
+}

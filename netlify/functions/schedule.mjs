@@ -5,6 +5,7 @@ import { exchangeGoogleCode, googleCalendarAccessToken, removeGoogleCalendarAcce
 
 import { campusSocial, registerCampusPerson } from "./lib/campus-social.mjs";
 import { campusPlaza } from "./lib/campus-plaza.mjs";
+import { plazaFileUpload } from "./lib/plaza-files.mjs";
 
 import { courseAlerts, isMailDeliveryConfigured } from "./lib/course-alerts.mjs";
 
@@ -330,6 +331,7 @@ export default async function schedule(request) {
       const access = await googleCalendarAccessToken(sql, id);
       return send(access ? { connected: true, ...access } : { connected: false });
     }
+    if (plaza && params.has("upload")) return await plazaFileUpload(request, send, sql, id);
     if (plaza) return await campusPlaza(request, send, sql, id);
     if (social) return await campusSocial(request, send, sql, id);
     if (alerts) return await courseAlerts(request, send, sql, id);

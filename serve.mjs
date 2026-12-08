@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { fetchAllNews, newsPayload, pruneNewsItems } from "./netlify/functions/lib/plaza-news.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv[2]) || 8000;
@@ -458,6 +459,27 @@ async function handlePreviewApi(req, res, urlPath) {
   return send({ error: "This feature is not available in the local preview." }, 501);
 }
 
+// Local stand-in for netlify/functions/news.mjs: same sources and pruning, kept in memory.
+const localNews = { items: new Map(), refreshedAt: null, refreshing: null };
+async function localNewsStore() {
+  const stale = !localNews.refreshedAt || Date.now() - Date.parse(localNews.refreshedAt) > 30 * 60_000;
+  if (stale && !localNews.refreshing) {
+    localNews.refreshing = fetchAllNews().then(({ items }) => {
+      const now = new Date().toISOString();
+      for (const item of items) {
+        const known = localNews.items.get(item.id);
+        localNews.items.set(item.id, { ...item, firstSeenAt: known?.firstSeenAt || now, publishedAt: item.publishedAt || known?.publishedAt || null });
+      }
+      localNews.items = new Map(pruneNewsItems([...localNews.items.values()]).map((item) => [item.id, item]));
+      localNews.refreshedAt = now;
+    }).finally(() => { localNews.refreshing = null; });
+  }
+  if (!localNews.refreshedAt) await localNews.refreshing;
+  const items = [...localNews.items.values()].sort((a, b) =>
+    Date.parse(b.publishedAt || b.firstSeenAt) - Date.parse(a.publishedAt || a.firstSeenAt));
+  return newsPayload({ items, refreshedAt: localNews.refreshedAt });
+}
+
 const server = http.createServer(async (req, res) => {
   let urlPath = decodeURIComponent(req.url.split("?")[0]);
   if (urlPath === "/") urlPath = "/index.html";
@@ -509,6 +531,17 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
+  if (urlPath === "/api/news") {
+    try {
+      const payload = await localNewsStore();
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(payload));
+    } catch (error) {
+      res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: "News is unavailable right now." }));
+    }
+    return;
+  }
   if (urlPath === "/api/culpa-course") {
     const requestUrl = new URL(req.url, "http://localhost");
     const code = requestUrl.searchParams.get("code") || "";
@@ -556,6 +589,14 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
+    // Opt-in for browser checks: PREVIEW_LOCAL_USER=1 signs every page in as a local test
+    // account (the same kind a localhost email sign-in creates) before the page's own scripts run.
+    if (ext === ".html" && process.env.PREVIEW_LOCAL_USER === "1") {
+      const user = JSON.stringify({ name: "Preview Student", email: "preview.student@columbia.edu", picture: null, provider: "local" });
+      const profile = JSON.stringify({ version: 1, email: "preview.student@columbia.edu", stage: "undergraduate", school: "columbia-college", major: "Computer Science", interests: ["Computer Science"], workload: "exploratory", startYear: 2025, graduationYear: 2029, avatarUrl: "/assets/favicon.png", updatedAt: new Date().toISOString() });
+      const script = `<script>try{if(!localStorage.getItem("cu-auth-user"))localStorage.setItem("cu-auth-user",${JSON.stringify(user)});var k="antivergil-profile-v1:preview.student@columbia.edu";if(!localStorage.getItem(k))localStorage.setItem(k,${JSON.stringify(profile)})}catch(e){}</script>`;
+      data = Buffer.from(String(data).replace(/<head([^>]*)>/i, (tag) => tag + script));
+    }
     res.writeHead(200, {
       "Content-Type": MIME[ext] || "application/octet-stream",
       "Cache-Control": [".html", ".js", ".json"].includes(ext) ? "no-cache" : "public, max-age=3600",
