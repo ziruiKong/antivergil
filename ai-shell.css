@@ -4024,3 +4024,57 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
   #antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity :is(i, [data-ai-activity-copy]) { animation: none; }
 }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps li.is-active::before { animation: none; }
+/* Tables: cells wrap instead of stretching one column; every column keeps a readable minimum width. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body table { max-width: 100%; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body :is(th, td) {
+  min-width: 4.5em; vertical-align: top; overflow-wrap: break-word; word-break: normal;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body td:first-child { white-space: normal; min-width: 7em; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body th { white-space: normal; }
+
+/* Attachments: flat tiles with a file-type mark (or image thumbnail), name and type · size. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attachments { gap: 8px; padding: 0 2px 8px; background: none; border: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip {
+  display: inline-flex; align-items: center; gap: 9px; max-width: 220px; padding: 6px 6px 6px 6px;
+  border: 0; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgba(60, 55, 45, .1);
+  color: #1d1d1f; font: 500 12.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-icon {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; overflow: hidden; border-radius: 8px;
+  background: #8c8a83; color: #fff; font: 700 8.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .03em;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip[data-family="sheet"] .av-ai-file-icon { background: #2f8a57; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip[data-family="code"] .av-ai-file-icon { background: #4a6fdc; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip[data-family="doc"] .av-ai-file-icon { background: #f26b1d; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip[data-family="image"] .av-ai-file-icon { background: #e9e8e3; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-icon img { width: 100%; height: 100%; object-fit: cover; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-text { display: grid; min-width: 0; gap: 1px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-text b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-text small { color: rgba(29, 29, 31, .45); font-size: 11px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip button {
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-left: 2px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: rgba(29, 29, 31, .4); cursor: pointer;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip button:hover { background: #f0efeb; color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip button svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attachments { display: flex; flex-wrap: wrap; overflow: visible; max-height: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attachments {
+  padding: 16px 2px 8px; background: linear-gradient(rgba(243, 243, 240, 0), #f3f3f0 16px);
+}
+#antivergil-ai .av-ai-panel.is-sidebar:has(.av-ai-attachments:not([hidden])) .av-ai-transcript { padding-bottom: 170px; }
+/* File cards: one row, equal width whatever the name length (a lone file takes half the row). */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attachments { flex-wrap: nowrap !important; gap: 6px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip {
+  flex: 1 1 0; min-width: 0; max-width: calc(50% - 3px); gap: 7px; padding: 5px 4px 5px 5px; box-sizing: border-box;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-icon { width: 28px; height: 28px; border-radius: 7px; font-size: 8px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-text { flex: 1; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-text b { font-size: 12px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-text small { overflow: hidden; font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip button { width: 20px; height: 20px; margin-left: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar:has(.av-ai-attachments:not([hidden])) .av-ai-transcript { padding-bottom: 140px; }
+/* File-type icons: white page glyph on the family colour. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-icon svg {
+  width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-icon .av-file-page { fill: rgba(255, 255, 255, .16); }

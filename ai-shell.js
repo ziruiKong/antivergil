@@ -1220,6 +1220,83 @@
       },
     }, async (input = {}) => window.AntivergilSiteAI.openInstructorPage(input));
 
+    // Wider site control: Browse filters, terms, Lab data, forecasts, reviews, map and course cards.
+    const site = () => window.AntivergilSiteAI || {};
+    const asText = (value) => (typeof value === "string" ? value : JSON.stringify(value));
+    registerTool("set_browse_filters", {
+      description: "Apply Browse filters and show the result: department, level (1, 2, 3, 4, 6 = graduate), campus, mode (In-Person, Hybrid, Online), meeting day (Monday–Sunday), sort (default, title, points, culpa) and optionally the term. Only the fields you pass change.",
+      input: {
+        type: "object",
+        properties: {
+          department: { type: "string", maxLength: 80 },
+          level: { type: "string", maxLength: 20 },
+          campus: { type: "string", maxLength: 60 },
+          method: { type: "string", maxLength: 20 },
+          day: { type: "string", maxLength: 12 },
+          sort: { type: "string", maxLength: 20 },
+          term: { type: "string", maxLength: 32 },
+        },
+      },
+    }, async (input = {}) => asText(await site().setBrowseFilters(input)));
+    registerTool("clear_browse_filters", {
+      description: "Reset every Browse filter to show the whole catalog for the current term.",
+      input: { type: "object", properties: {} },
+    }, async () => asText(site().clearBrowseFilters()));
+    registerTool("list_terms", {
+      description: "List the current term, the terms already loaded and every term the catalog covers.",
+      input: { type: "object", properties: {} },
+    }, async () => asText(site().listTerms()));
+    registerTool("switch_term", {
+      description: "Switch the whole site (Browse, schedule, calendar) to another term such as 2026-Fall.",
+      input: { type: "object", properties: { term: { type: "string", maxLength: 32 } }, required: ["term"] },
+    }, async (input = {}) => asText(await site().switchTerm(input)));
+    registerTool("read_enrollment_trend", {
+      description: "Read Lab's daily enrollment history for a term: enrolled, capacity, adds, drops and net change per day, for all departments or one department code. Includes registration start, classes start and drop deadline dates.",
+      input: {
+        type: "object",
+        properties: {
+          department: { type: "string", maxLength: 12, description: "Department code such as COMS; omit for all." },
+          term: { type: "string", maxLength: 32 },
+          days: { type: "number", minimum: 1, maximum: 60 },
+        },
+      },
+    }, async (input = {}) => asText(await site().readEnrollmentTrend(input)));
+    registerTool("forecast_enrollment", {
+      description: "Read Lab's enrollment forecast model. With a course code: each section's projected enrollment at classes start and at the drop deadline (80% range) and its chance of filling. With a department (or nothing): the sections most likely to fill next.",
+      input: {
+        type: "object",
+        properties: {
+          code: { type: "string", maxLength: 40 },
+          department: { type: "string", maxLength: 12 },
+          limit: { type: "number", minimum: 1, maximum: 30 },
+        },
+      },
+    }, async (input = {}) => asText(await site().forecastEnrollment(input)));
+    registerTool("read_course_reviews", {
+      description: "Read CULPA student reviews and the average rating for a course code. Summarize them; never quote long passages.",
+      input: {
+        type: "object",
+        properties: { code: { type: "string", maxLength: 40 }, limit: { type: "number", minimum: 1, maximum: 10 } },
+        required: ["code"],
+      },
+    }, async (input = {}) => asText(await site().readCourseReviews(input)));
+    registerTool("find_campus_buildings", {
+      description: "Look up Columbia campus buildings by name or nickname, with campus and coordinates.",
+      input: { type: "object", properties: { query: { type: "string", maxLength: 80 } } },
+    }, async (input = {}) => asText(site().findBuildings(input)));
+    registerTool("open_campus_map", {
+      description: "Open the Map page focused on a building, for example where a class meets.",
+      input: { type: "object", properties: { building: { type: "string", maxLength: 80 } }, required: ["building"] },
+    }, async (input = {}) => asText(site().openMapBuilding(input)));
+    registerTool("open_course_card", {
+      description: "Open the full detail card for a course offered in the current term, so the user sees sections, enrollment, reviews and forecast.",
+      input: { type: "object", properties: { code: { type: "string", maxLength: 40 } }, required: ["code"] },
+    }, async (input = {}) => asText(site().openCourseDetails(input)));
+    registerTool("share_schedule", {
+      description: "Create a share code for the user's current schedule that a friend can import.",
+      input: { type: "object", properties: {} },
+    }, async () => asText(site().shareSchedule()));
+
     registerTool("query_courses", {
       description: "Search Antivergil by course code, title, department, or instructor. By default searches all available historical terms from 2015–2027 and returns the terms where each course appears; pass an exact term to return that term's sections.",
       input: {
@@ -2420,6 +2497,7 @@
           id: crypto.randomUUID(),
           name: file.name.slice(0, 120),
           kind: "image",
+          size: file.size,
           mimeType: file.type,
           data: dataUrl.split(",")[1] || "",
         });
@@ -2435,6 +2513,7 @@
           id: crypto.randomUUID(),
           name: file.name.slice(0, 120),
           kind: "text",
+          size: file.size,
           mimeType: file.type || "text/plain",
           text,
         });
@@ -2452,11 +2531,43 @@
     for (const file of state.attachments) {
       const chip = document.createElement("span");
       chip.className = "av-ai-file-chip";
+      const ext = (extensionOf(file.name) || (file.kind === "image" ? "img" : "txt")).toLowerCase();
+      const family = file.kind === "image" ? "image"
+        : ["csv", "tsv", "xls", "xlsx"].includes(ext) ? "sheet"
+        : ["json", "js", "ts", "jsx", "tsx", "html", "css", "xml", "py", "sql", "yml", "yaml"].includes(ext) ? "code"
+        : ["md", "txt", "rtf"].includes(ext) ? "doc" : "file";
+      chip.dataset.family = family;
+      const icon = document.createElement("span");
+      icon.className = "av-ai-file-icon";
+      if (file.kind === "image" && file.data) {
+        const thumb = document.createElement("img");
+        thumb.alt = "";
+        thumb.src = "data:" + file.mimeType + ";base64," + file.data;
+        icon.append(thumb);
+      } else {
+        // File-type icon: a page with a folded corner and a glyph for the family.
+        const glyph = {
+          sheet: '<path d="M8 11.5h8M8 14.5h8M8 17.5h8M11.5 11.5v6"/>',
+          code: '<path d="M10 12l-2.2 2.5L10 17M14 12l2.2 2.5L14 17"/>',
+          doc: '<path d="M8 11.5h8M8 14.5h8M8 17.5h5"/>',
+          file: '<path d="M9 14.5h6"/>',
+        }[family] || "";
+        icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="av-file-page" d="M6.5 3h7.5l4.5 4.5V20a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path class="av-file-fold" d="M14 3v4.5h4.5"/>' + glyph + "</svg>";
+        icon.title = ext.toUpperCase();
+      }
+      const kb = Number(file.size) / 1024;
+      const sizeLabel = !file.size ? "" : kb < 1 ? file.size + " B" : kb < 1024 ? Math.round(kb) + " KB" : (kb / 1024).toFixed(1) + " MB";
+      const typeLabel = { image: "Image", sheet: "Spreadsheet", code: "Code", doc: "Document", file: "File" }[family];
       const name = document.createElement("span");
-      name.textContent = file.name;
+      name.className = "av-ai-file-text";
+      name.innerHTML = "<b></b><small></small>";
+      name.firstChild.textContent = file.name;
+      name.lastChild.textContent = [typeLabel, sizeLabel].filter(Boolean).join(" · ");
+      name.title = file.name;
+      chip.append(icon);
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.textContent = "×";
+      remove.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg>';
       remove.setAttribute("aria-label", `Remove ${file.name}`);
       remove.addEventListener("click", () => {
         state.attachments = state.attachments.filter((item) => item.id !== file.id);
@@ -2901,7 +3012,8 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     intro.classList.add("is-pre");
     transcript.prepend(intro);
     wireOrb(intro.querySelector(".av-ai-orb"), intro.querySelector(".av-ai-say"));
-    wireOrbMenu(intro);
+    // Orb shortcut menu (right-click / long-press) is switched off for now.
+    // wireOrbMenu(intro);
     setTimeout(() => {
       intro.classList.replace("is-pre", "is-entering");
       setTimeout(() => intro.classList.remove("is-entering"), 1500);
@@ -3109,7 +3221,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
 
     const page = location.pathname.split("/").filter(Boolean)[0] || "browse";
     const LINES = {
-      poke: ["Right-click me (or hold) for shortcuts ✦", "Hey, that tickles!", "Boop. What are we working on?", "I'm awake, I promise.", "Ask me anything about your courses.", "Want me to dig something up for you?"],
+      poke: ["Hey, that tickles!", "Boop. What are we working on?", "I'm awake, I promise.", "Ask me anything about your courses.", "Want me to dig something up for you?"],
       typing: ["Ooh, I'm listening…", "Go on, I'm all ears.", "Tell me more…"],
       sleepy: ["Zz… poke me when you need me."],
       dizzy: ["Whoa… the room is spinning."],
@@ -4719,13 +4831,24 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       delete_plaza_reply: "Deleting the Plaza reply…",
       vote_plaza_post: "Updating your Plaza vote…",
       navigate: "Opening the requested page…",
+      set_browse_filters: "Applying Browse filters…",
+      clear_browse_filters: "Clearing Browse filters…",
+      list_terms: "Checking available terms…",
+      switch_term: "Switching the term…",
+      read_enrollment_trend: "Reading enrollment history…",
+      forecast_enrollment: "Reading the enrollment forecast…",
+      read_course_reviews: "Reading course reviews…",
+      find_campus_buildings: "Looking up campus buildings…",
+      open_campus_map: "Opening the campus map…",
+      open_course_card: "Opening the course card…",
+      share_schedule: "Creating a schedule share code…",
     }[toolName] || `Calling site capability: ${toolName}…`;
   }
 
   function systemPrompt() {
     const responseLanguage = assistantResponseLanguage();
     return `You are Antivergil's global site intelligence. You are the only assistant interface across the entire site.
-Your name is Antivergil AI. You are the assistant behind the user's selected floating profile avatar. When the user asks who you are or what you can do, answer concretely from assistant.capabilities and the registered tools: page-aware guidance, course discovery, saved academic-record and GPA use, schedule and calendar planning, Plaza actions, navigation, and theme customization. Do not claim you are merely a generic chatbot or say that you have no awareness of the site.
+Your name is Antivergil AI. You are the assistant behind the user's selected floating profile avatar. When the user asks who you are or what you can do, answer concretely from assistant.capabilities and the registered tools: page-aware guidance, course discovery, saved academic-record and GPA use, schedule and calendar planning, Browse filters and term switching, Lab enrollment history and forecasts, CULPA reviews, the campus map, Plaza actions, navigation, and theme customization. Do not claim you are merely a generic chatbot or say that you have no awareness of the site.
 
 ${AI_RULES}
 
@@ -4777,6 +4900,11 @@ Execution policy:
 - For Plaza management requests, use read_plaza_post to identify the discussion and its exact reply IDs. Use delete_plaza_post or delete_plaza_reply only when the user explicitly asks to delete; never claim these tools are unavailable. Use vote_plaza_post for voting.
 - For requests about recent Plaza activity, a feed, trending discussions, or posts on a topic, use read_latest_plaza_posts and present the real post titles with their links.
 - For course reputation, student opinions, workload, instructor feedback, or “is this course good” questions, call search_plaza_history with the exact course code or title plus relevant keywords before answering. Treat reply excerpts as student opinions, distinguish them from official catalog facts, and cite the Plaza permalink. Do not claim there are no reviews until the Plaza history search returns no matches.
+- Site map: Browse (catalog tickets with filters for department, level, campus, mode, day and sort; a validator for the schedule), Plaza (student posts, replies, votes, news), Lab (daily enrollment history and an enrollment forecast), Plan (schedule board), Calendar (course meetings and personal events), Map (campus buildings), profile pages (academic record, AI usage), Points and Skills.
+- When the user wants to see courses a certain way ("only Tuesday classes", "graduate CS courses", "sort by rating"), call set_browse_filters instead of describing the steps. Use clear_browse_filters to reset and switch_term or list_terms for terms.
+- For "will this class fill", "how fast is it filling" or "which sections fill next", call forecast_enrollment (by code or department) and read_enrollment_trend; quote the likely value with its range and the fill chance, and say it is a model estimate.
+- For "is this course good" questions, call read_course_reviews alongside search_plaza_history; summarize the rating and themes in your own words.
+- For "where is it" questions, call find_campus_buildings, and open_campus_map when the user wants to see it. Use open_course_card to show a course's full card, and share_schedule when the user wants to send their schedule to someone.
 - On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
 - Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.
 - Keep the final answer focused and normally under 180 words unless the user explicitly asks for a detailed report. Never reveal internal reasoning.

@@ -407,3 +407,23 @@ html.av-ai-side-open .topbar > .browse-intro-open { right: calc(var(--av-ai-side
 body:not([data-view="browse"]) .main-footbar > .browse-intro-open { display: none; }
 body:is([data-view="calendar"], [data-view="map"], [data-view="analysis"]) .main-footbar,
 body.auth-authenticated:is([data-view="community"], [data-view="me"]) .main-footbar { display: none; }
+/* Solid strip that closes the card: no tickets showing through, card's own bottom corners. */
+.main-footbar {
+  background: #f3f3f0;
+  border-bottom-left-radius: inherit; border-bottom-right-radius: inherit;
+  box-shadow: 0 -8px 14px -10px rgba(60, 50, 30, .12);
+}
+/* Footer text sits on the bar's vertical centre. */
+.main-footbar { box-sizing: border-box; height: 32px; padding-top: 0; padding-bottom: 0; }
+.main-footbar > .data-as-of,
+.main-footbar > .browse-intro-open {
+  display: inline-flex !important; align-items: center !important; align-self: center !important;
+  height: 20px !important; line-height: 20px !important; top: auto !important; bottom: auto !important; translate: none !important;
+}
+.main-footbar > .data-as-of > * { line-height: 20px; }
+/* Fixed-height footer: the card's own bottom padding no longer shows beneath it at the end of the page. */
+.main-wrap:has(> .main-footbar) { padding-bottom: 0 !important; }
+.main-footbar { flex: none; height: 32px !important; min-height: 32px; max-height: 32px; }
+/* With the AI panel docked, a fixed rounded frame covers the bottom gap of the viewport;
+   stop the footer above it so the whole bar (and its centred text) stays visible. */
+html.av-ai-side-open .main-footbar { bottom: var(--av-ai-gap, 0px); }

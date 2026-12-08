@@ -12610,6 +12610,182 @@ function aiOpenInstructorPage(input = {}) {
   });
 }
 
+// ---- More site capabilities for the AI assistant: filters, terms, Lab data, forecasts, reviews, map. ----
+const AI_DAY_NAMES = { mon: "1", monday: "1", tue: "2", tues: "2", tuesday: "2", wed: "3", wednesday: "3", thu: "4", thur: "4", thurs: "4", thursday: "4", fri: "5", friday: "5", sat: "6", saturday: "6", sun: "7", sunday: "7" };
+const aiOptionValue = (options, value) => {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  const hit = options.find(([key, label]) => key.toLowerCase() === raw.toLowerCase() || label.toLowerCase() === raw.toLowerCase());
+  return hit ? hit[0] : null;
+};
+
+async function aiSetBrowseFilters({ department, level, campus, method, day, sort, term } = {}) {
+  if (term) {
+    const resolved = await resolveAiCatalogTerm(term);
+    if (resolved && resolved !== state.term) await selectTerm(resolved);
+  }
+  const next = { ...state.filters };
+  const applied = [];
+  if (department != null && department !== "") {
+    if (String(department).toLowerCase() === "all") next.dept = "all";
+    else {
+      const result = await aiBrowseCatalogDepartment({ department, offset: 0, limit: 1, term: state.term });
+      next.dept = result.department.code;
+    }
+    next.scope = "all";
+    applied.push("department " + next.dept);
+  }
+  if (level != null && level !== "") {
+    const value = aiOptionValue(LEVEL_OPTIONS, level) || (/^[1-6]/.test(String(level)) ? String(level)[0] : null);
+    if (!value) throw new Error("Unknown level. Use 1, 2, 3, 4, 6 or all.");
+    next.level = value; applied.push("level " + value);
+  }
+  if (campus != null && campus !== "") { next.campus = String(campus).toLowerCase() === "all" ? "all" : String(campus); applied.push("campus " + next.campus); }
+  if (method != null && method !== "") {
+    const value = aiOptionValue(METHOD_OPTIONS, method);
+    if (!value) throw new Error("Unknown mode. Use In-Person, Hybrid, Online or all.");
+    next.method = value; applied.push("mode " + value);
+  }
+  if (day != null && day !== "") {
+    const raw = String(day).trim().toLowerCase();
+    const value = raw === "all" ? "all" : AI_DAY_NAMES[raw] || (/^[1-7]$/.test(raw) ? raw : null);
+    if (!value) throw new Error("Unknown day. Use Monday–Sunday or all.");
+    next.day = value; applied.push("day " + value);
+  }
+  if (sort != null && sort !== "") {
+    const value = aiOptionValue(SORT_OPTIONS, sort);
+    if (!value) throw new Error("Unknown sort. Use default, title, points or culpa.");
+    next.sort = value; applied.push("sort " + value);
+  }
+  state.filters = next;
+  state.browsePage = 0;
+  groupedCache = null;
+  buildFilters();
+  renderBrowse();
+  switchView("browse");
+  return "Browse filters set for " + state.term + (applied.length ? ": " + applied.join(", ") : " (no changes)") + ".";
+}
+
+function aiClearBrowseFilters() {
+  state.filters = { ...state.filters, scope: "all", dept: "all", level: "all", campus: "all", method: "all", day: "all", sort: "default" };
+  state.browsePage = 0;
+  groupedCache = null;
+  buildFilters();
+  renderBrowse();
+  switchView("browse");
+  return "Cleared every Browse filter.";
+}
+
+function aiListTerms() {
+  return {
+    current: state.term,
+    loaded: Object.keys(TERM_DATA).filter((term) => TERM_DATA[term]?.length),
+    all: (SEMESTERS || []).map((semester) => semester.term || semester.id || semester.key || semester).filter(Boolean).slice(0, 40),
+  };
+}
+
+async function aiSwitchTerm({ term = "" } = {}) {
+  const resolved = await resolveAiCatalogTerm(term);
+  if (!resolved) throw new Error("That term is not available.");
+  if (resolved !== state.term) await selectTerm(resolved);
+  return "Switched the site to " + resolved + ".";
+}
+
+async function aiReadEnrollmentTrend({ department = "", term = "", days = 21 } = {}) {
+  const resolved = (await resolveAiCatalogTerm(term)) || state.term;
+  const history = await loadEnrollHistory(resolved);
+  const historyDays = history?.days?.length ? history.days : history?.summary || [];
+  if (!historyDays.length) throw new Error("No daily enrollment history for " + resolved + ".");
+  const dept = String(department || "").trim().toUpperCase();
+  const count = Math.max(1, Math.min(60, Number(days) || 21));
+  const rows = historyDays.slice(-count).map((day) => {
+    if (!dept) return { date: day.date, enrolled: day.totalEnrolled, capacity: day.totalCapacity, added: day.added, dropped: day.dropped, net: day.netChange };
+    const d = day.depts?.[dept];
+    return d ? { date: day.date, enrolled: d.totalEnrolled, capacity: d.totalCapacity, added: d.added, dropped: d.dropped, net: d.netChange } : { date: day.date, missing: true };
+  });
+  return {
+    term: resolved, department: dept || "ALL", registrationStart: history.registrationStart, classesStart: history.classesStart,
+    dropDeadline: history.dropDeadline, latestDate: history.lastDataDate || history.latestDate, days: rows,
+  };
+}
+
+async function aiForecastEnrollment({ code = "", department = "", limit = 12 } = {}) {
+  const model = await loadForecastModel();
+  if (!model) throw new Error("The enrollment forecast is not available.");
+  const shape = (row) => ({
+    section: row.id, code: row.code, enrolledNow: row.enrolled, capacity: row.capacity,
+    atClassesStart: { low: row.cLow, likely: row.cMid, high: row.cHigh },
+    atDropDeadline: { low: row.low, likely: row.mid, high: row.high },
+    fillChancePercent: row.chance, fullNow: row.enrolled >= row.capacity,
+  });
+  const rows = Object.keys(model.sections).map(forecastSectionRow).filter(Boolean);
+  const head = { term: model.term, builtAt: model.builtAt, range: "80% interval", method: model.method };
+  if (code) {
+    const wanted = normCode(code);
+    const matches = rows.filter((row) => normCode(row.code) === wanted).map(shape);
+    if (!matches.length) throw new Error("No forecast for " + wanted + " in " + model.term + ".");
+    return { ...head, sections: matches };
+  }
+  const dept = String(department || "").trim().toUpperCase();
+  const pool = rows.filter((row) => !dept || row.code.split(/\s+/)[0].toUpperCase() === dept);
+  const likelyToFill = pool.filter((row) => row.enrolled < row.capacity).sort((a, b) => b.chance - a.chance)
+    .slice(0, Math.max(1, Math.min(30, Number(limit) || 12))).map(shape);
+  return { ...head, department: dept || "ALL", sectionCount: pool.length, likelyToFill };
+}
+
+async function aiReadCourseReviews({ code = "", limit = 5 } = {}) {
+  const normalized = normCode(code);
+  if (!normalized) throw new Error("Provide a course code.");
+  let data = culpaReviewCache.get(normalized);
+  if (!data) {
+    let response = await fetch("/api/culpa-course?code=" + encodeURIComponent(normalized), { cache: "no-store" }).catch(() => null);
+    if (response?.ok) data = await response.json();
+    else {
+      response = await fetch("data/culpa-reviews.json", { cache: "no-store" }).catch(() => null);
+      if (response?.ok) data = (await response.json()).courses?.[normalized];
+    }
+    if (data) culpaReviewCache.set(normalized, data);
+  }
+  if (!data || data.unavailable || !Array.isArray(data.reviews)) return { code: normalized, available: false };
+  const { reviews, ...meta } = data;
+  return {
+    ...meta, code: normalized, available: true, reviewCount: reviews.length,
+    reviews: reviews.slice(0, Math.max(1, Math.min(10, Number(limit) || 5))).map((review) => {
+      const out = {};
+      for (const [key, value] of Object.entries(review || {})) out[key] = typeof value === "string" ? value.slice(0, 600) : value;
+      return out;
+    }),
+  };
+}
+
+function aiFindBuildings({ query = "" } = {}) {
+  const q = String(query || "").trim().toLowerCase();
+  const matches = BUILDINGS.filter((b) => !q || b.name.toLowerCase().includes(q) || (b.keywords || []).some((k) => k.toLowerCase().includes(q) || q.includes(k.toLowerCase())))
+    .slice(0, 12).map((b) => ({ name: b.name, campus: b.campus, lat: b.lat, lng: b.lng }));
+  return { query: q, matches };
+}
+
+function aiOpenMapBuilding({ building = "" } = {}) {
+  switchView("map");
+  const target = resolveMapTarget(building);
+  setTimeout(() => focusBuilding3D(building || target), 60);
+  return "Opened the campus map at " + (target?.name || "Columbia") + ".";
+}
+
+function aiOpenCourseDetails({ code = "" } = {}) {
+  const normalized = normCode(code);
+  if (!normalized) throw new Error("Provide a course code.");
+  if (!state.courses.some((course) => normCode(course.code) === normalized)) throw new Error(normalized + " is not offered in " + state.term + ".");
+  openCourse(normalized);
+  return "Opened the detail card for " + normalized + ".";
+}
+
+function aiShareSchedule() {
+  const code = makeScheduleShareCode();
+  if (!code) throw new Error("The schedule is empty.");
+  return { term: state.term, courses: state.schedule.length, shareCode: code };
+}
+
 window.AntivergilSiteAI = {
   searchCatalog: aiSearchCatalog,
   listDepartments: aiListCatalogDepartments,
@@ -12621,6 +12797,17 @@ window.AntivergilSiteAI = {
   addCourse: aiAddCourse,
   removeCourse: aiRemoveCourse,
   openInstructorPage: aiOpenInstructorPage,
+  setBrowseFilters: aiSetBrowseFilters,
+  clearBrowseFilters: aiClearBrowseFilters,
+  listTerms: aiListTerms,
+  switchTerm: aiSwitchTerm,
+  readEnrollmentTrend: aiReadEnrollmentTrend,
+  forecastEnrollment: aiForecastEnrollment,
+  readCourseReviews: aiReadCourseReviews,
+  findBuildings: aiFindBuildings,
+  openMapBuilding: aiOpenMapBuilding,
+  openCourseDetails: aiOpenCourseDetails,
+  shareSchedule: aiShareSchedule,
 };
 
 const shareSeasons = { A: "Spring", B: "Summer", C: "Fall" };
