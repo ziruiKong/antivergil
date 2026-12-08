@@ -3794,7 +3794,26 @@ Story: ${story.title}. ${story.summary}`,
     input.addEventListener("blur", onBlur);
     input.addEventListener("input", onType);
     if (document.activeElement === input) setMood("curious");
-    greet();
+    document.addEventListener("antivergil-board-restored", () => {
+      if (!sulking) return;
+      sulking = false;
+      if (orb.isConnected) setMood(restingMood());
+    });
+    const panelWatch = new MutationObserver(() => {
+      if (!orb.isConnected) return panelWatch.disconnect();
+      if (!sulking) return;
+      if (panel.hidden) window.AntivergilBoardRelease?.();
+      else window.AntivergilBoardHold?.();
+    });
+    panelWatch.observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+    if (window.AntivergilBoardSulking?.()) {
+      sulking = true;
+      setMood("angry");
+      if (!panel.hidden) window.AntivergilBoardHold?.();
+      setTimeout(() => { if (sulking && orb.isConnected) speak(pick(LINES.sulk)); }, 500);
+    } else {
+      greet();
+    }
     blink();
     wake();
     tick();

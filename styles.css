@@ -31818,3 +31818,9 @@ main:has(> #view-browse:not([hidden])) { padding-bottom: 8px; }
 }
 #view-browse .pager-jump:hover { background: none; border-bottom-color: rgba(60, 55, 45, .45); }
 #view-browse .pager-jump:focus { background: none; box-shadow: none; border-bottom: 1px solid #242422; }
+
+/* A bare ticket keeps only its pin: fade every other part, including pieces that force themselves visible (the Drop cell). */
+:is(#course-list, #search-results) > .course-card.ticket-source-placeholder > :not(.course-pin) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

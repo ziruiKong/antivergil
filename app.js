@@ -3265,6 +3265,7 @@ function renderBrowse() {
   scheduleStampCardLayout();
   $("#load-more").hidden = true;
   renderBrowsePager(list.length, size);
+  holdBareBoard();
   if (!list.length) $("#course-list").innerHTML = `<div class="notice info" style="grid-column:1/-1">No matching courses. Try relaxing the filters.</div>`;
 }
 
@@ -18795,18 +18796,26 @@ function kickTicket(ticket, velocity) {
  * leaving only the pins; a moment later they drop back onto their tacks and sway to rest.
  * Purely visual: the real cards stay in place (as pin-only placeholders) and get their look back at the end.
  */
-let boardDropRunning = false;
-function dropBoardTickets() {
-  if (boardDropRunning || !ticketMotion.matches || document.body.dataset.view !== "browse") return false;
-  const list = document.getElementById("course-list");
-  if (!list || list.hidden) return false;
-  const viewH = window.innerHeight;
-  const cards = [...list.querySelectorAll(":scope > .course-card")]
-    .filter((card) => !card.matches(".ticket-grabbed, .ticket-returning, .ticket-source-placeholder") && card.getBoundingClientRect().width > 0);
-  const nearView = (box) => box.bottom > -viewH * .6 && box.top < viewH;
-  if (!cards.length) return false;
-  boardDropRunning = true;
-  const scale = Number.parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1;
+// The board state while the orb sulks. Saved on this device, so a reload keeps the board bare
+// until the orb is petted (it expires after 12 hours, so a page can never stay empty for good).
+const BOARD_SULK_KEY = "antivergil-board-sulk";
+function boardSulkSaved() {
+  try {
+    const at = Number(localStorage.getItem(BOARD_SULK_KEY)) || 0;
+    return at > 0 && Date.now() - at < 12 * 3600 * 1000;
+  } catch { return false; }
+}
+function saveBoardSulk(on) {
+  try { on ? localStorage.setItem(BOARD_SULK_KEY, String(Date.now())) : localStorage.removeItem(BOARD_SULK_KEY); } catch {}
+}
+// board: { layer, scale, flights: [{ card, ghost, dir }], phase: "falling" | "down" | "returning" }
+let board = null;
+// True while the orb is on screen and sulking: Browse then shows only bare pins.
+let boardHeld = false;
+let boardRestoreWanted = false;
+
+function boardList() { return document.getElementById("course-list"); }
+function makeBoardLayer() {
   const layer = document.createElement("div");
   layer.className = "course-list ticket-drag-portal ticket-drop-layer";
   layer.setAttribute("aria-hidden", "true");
@@ -18816,119 +18825,173 @@ function dropBoardTickets() {
     pointerEvents: "none", transform: "none", isolation: "auto",
   });
   layer.style.setProperty("--ticket-scale", "1");
+  document.body.append(layer);
+  return layer;
+}
+function newBoard() {
+  const list = boardList();
+  const scale = Number.parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1;
+  return { layer: makeBoardLayer(), scale, flights: [], phase: "down" };
+}
+// A floating copy of a ticket, scaled like the board and turning about its tack (top centre).
+function boardGhost(card, box, scale) {
+  const w = box.width / scale;
+  const h = box.height / scale;
+  const ox = w / 2;
+  const oy = 7;
+  const ghost = card.cloneNode(true);
+  ghost.querySelector(".course-pin")?.remove();
+  ghost.removeAttribute("id");
+  ghost.classList.remove("ticket-source-placeholder", "ticket-torn");
+  ghost.classList.add("ticket-grabbed", "ticket-dropping");
+  Object.assign(ghost.style, {
+    position: "fixed", left: `${box.left - ox * (1 - scale)}px`, top: `${box.top - oy * (1 - scale)}px`,
+    width: `${w}px`, height: `${h}px`, margin: "0", pointerEvents: "none", zoom: "1",
+    transform: `scale(${scale})`, transformOrigin: `${ox}px ${oy}px`, transition: "none",
+  });
+  return ghost;
+}
+const bareTicket = (card) => card.classList.add("ticket-source-placeholder", "ticket-torn");
+const usableTicket = (card) => !card.matches(".ticket-grabbed, .ticket-returning");
+
+/** Keep every ticket Browse has rendered as a bare pin (after a page change, a re-render or a reload). */
+function holdBareBoard() {
+  if (!boardHeld || document.body.dataset.view !== "browse") return;
+  const list = boardList();
+  if (!list || list.hidden) return;
+  if (!board) board = newBoard();
+  if (board.phase === "returning") return;
+  board.flights = board.flights.filter((flight) => flight.card.isConnected || (flight.ghost?.remove(), false));
+  const known = new Set(board.flights.map((flight) => flight.card));
+  list.querySelectorAll(":scope > .course-card").forEach((card) => {
+    if (known.has(card) || !usableTicket(card)) return;
+    bareTicket(card);
+    board.flights.push({ card, ghost: null, dir: Math.random() < .5 ? -1 : 1 });
+  });
+}
+
+/** Put the tickets back with no show: the panel closed, so no orb is there to be petted. The sulk stays saved. */
+function releaseBoard() {
+  boardHeld = false;
+  if (!board) return;
+  board.layer.remove();
+  board.flights.forEach(({ card }) => card.classList.remove("ticket-source-placeholder", "ticket-torn"));
+  board = null;
+}
+
+function finishBoard() {
+  if (board) {
+    board.layer.remove();
+    board.flights.forEach(({ card, dir }) => {
+      card.classList.remove("ticket-source-placeholder", "ticket-torn");
+      if (card.isConnected) kickTicket(card, dir * (10 + Math.random() * 8));
+    });
+  }
+  board = null;
+  boardHeld = false;
+  boardRestoreWanted = false;
+  saveBoardSulk(false);
+  document.dispatchEvent(new CustomEvent("antivergil-board-restored"));
+}
+
+/** The orb was calmed down: every ticket on screen drops back onto its tack from above. */
+function restoreBoard() {
+  if (!board) { finishBoard(); return; }
+  if (board.phase === "falling") { boardRestoreWanted = true; return; }
+  if (board.phase === "returning") return;
+  board.phase = "returning";
+  const { layer, scale } = board;
+  const viewH = window.innerHeight;
+  const landing = [];
+  board.flights.forEach((flight) => {
+    flight.card.classList.remove("ticket-torn");
+    const box = flight.card.getBoundingClientRect();
+    const visible = flight.card.isConnected && box.width > 0 && box.bottom > 0 && box.top < viewH;
+    flight.ghost?.remove();
+    flight.ghost = null;
+    if (!visible) { flight.card.classList.remove("ticket-source-placeholder"); return; }
+    flight.ghost = boardGhost(flight.card, box, scale);
+    layer.append(flight.ghost);
+    landing.push(flight);
+  });
+  if (!landing.length) { finishBoard(); return; }
+  const returns = landing.map(({ ghost, dir }, index) => ghost.animate([
+    { translate: `${-dir * 40}px ${-viewH - 120}px`, rotate: `${-dir * 25}deg`, opacity: 1 },
+    { translate: "0 6px", rotate: `${dir * 3}deg`, opacity: 1, offset: .78 },
+    { translate: "0 0", rotate: "0deg", opacity: 1 },
+  ], { duration: 760, delay: index * 35, easing: "cubic-bezier(.3, .9, .4, 1)", fill: "both" }));
+  Promise.all(returns.map((animation) => animation.finished)).then(finishBoard, finishBoard);
+}
+
+/**
+ * The orb's tantrum on Browse: every ticket on the page tears off its tack and falls out of the window,
+ * leaving only the pins, until the orb is petted. Only tickets near the screen get an animated copy.
+ * Purely visual: the real cards stay in place as pin-only placeholders.
+ */
+function dropBoardTickets() {
+  if (board || !ticketMotion.matches || document.body.dataset.view !== "browse") return false;
+  const list = boardList();
+  if (!list || list.hidden) return false;
+  const viewH = window.innerHeight;
+  const cards = [...list.querySelectorAll(":scope > .course-card")]
+    .filter((card) => usableTicket(card) && !card.matches(".ticket-source-placeholder") && card.getBoundingClientRect().width > 0);
+  if (!cards.length) return false;
+  board = newBoard();
+  board.phase = "falling";
+  boardHeld = true;
+  saveBoardSulk(true);
+  const { layer, scale } = board;
   let shown = 0;
-  const place = (ghost, box) => {
-    const ox = box.width / scale / 2;
-    const oy = 7;
-    ghost.style.left = `${box.left - ox * (1 - scale)}px`;
-    ghost.style.top = `${box.top - oy * (1 - scale)}px`;
-  };
-  const flights = cards.map((card) => {
+  const falls = [];
+  cards.forEach((card) => {
     const box = card.getBoundingClientRect();
     const dir = Math.random() < .5 ? -1 : 1;
-    if (!nearView(box)) {
-      card.classList.add("ticket-source-placeholder", "ticket-torn");
-      return { card, ghost: null, dir };
-    }
+    const flight = { card, ghost: null, dir };
+    board.flights.push(flight);
+    bareTicket(card);
+    if (!(box.bottom > -viewH * .6 && box.top < viewH)) return;
     const index = shown++;
-    const w = box.width / scale;
-    const h = box.height / scale;
-    // The paper turns about its tack (top centre), so offset the copy for scaling about that point.
-    const ox = w / 2;
-    const oy = 7;
-    const ghost = card.cloneNode(true);
-    ghost.querySelector(".course-pin")?.remove();
-    ghost.removeAttribute("id");
-    ghost.classList.add("ticket-grabbed", "ticket-dropping");
-    Object.assign(ghost.style, {
-      position: "fixed", left: `${box.left - ox * (1 - scale)}px`, top: `${box.top - oy * (1 - scale)}px`,
-      width: `${w}px`, height: `${h}px`, margin: "0", pointerEvents: "none", zoom: "1",
-      transform: `scale(${scale})`, transformOrigin: `${ox}px ${oy}px`, transition: "none",
-    });
-    layer.append(ghost);
-    card.classList.add("ticket-source-placeholder", "ticket-torn");
-    return { card, ghost, dir, delay: index * 45 + Math.random() * 260, fall: Math.max(0, viewH - box.top) + box.height + 160, drift: dir * (30 + Math.random() * 90) };
-  });
-  document.body.append(layer);
-  const animations = flights.filter((flight) => flight.ghost).map(({ ghost, dir, delay, fall, drift }) => ghost.animate([
-    { translate: "0 0", rotate: "0deg", opacity: 1 },
-    { translate: "0 0", rotate: `${dir * 7}deg`, opacity: 1, offset: .16 },
-    { translate: "0 0", rotate: `${dir * -4}deg`, opacity: 1, offset: .28 },
-    { translate: `${drift * .2}px 18px`, rotate: `${dir * 12}deg`, opacity: 1, offset: .38, easing: "cubic-bezier(.5, 0, .9, .5)" },
-    { translate: `${drift}px ${fall}px`, rotate: `${dir * (35 + Math.random() * 40)}deg`, opacity: .9 },
-  ], { duration: 1500, delay, easing: "linear", fill: "forwards" }));
-  // The board stays bare until something calls restore (the orb, once it has been calmed down).
-  // Leaving Browse, or two minutes passing, puts the tickets back without the show.
-  let phase = "falling";
-  let restoreWanted = false;
-  let safetyTimer = 0;
-  const finish = () => {
-    if (phase === "done") return;
-    phase = "done";
-    clearTimeout(safetyTimer);
-    viewWatch.disconnect();
-    layer.remove();
-    flights.forEach(({ card, dir }) => {
-      card.classList.remove("ticket-source-placeholder", "ticket-torn");
-      kickTicket(card, dir * (10 + Math.random() * 8));
-    });
-    boardDropRunning = false;
-    boardRestore = null;
-    document.dispatchEvent(new CustomEvent("antivergil-board-restored"));
-  };
-  const comeBack = () => {
-    if (phase !== "down") { restoreWanted = true; return; }
-    phase = "returning";
-    flights.forEach(({ card }) => card.classList.remove("ticket-torn"));
-    const landing = [];
-    flights.forEach((flight) => {
-      const box = flight.card.getBoundingClientRect();
-      const visible = box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
-      if (!visible) {
-        flight.ghost?.remove();
-        flight.ghost = null;
-        flight.card.classList.remove("ticket-source-placeholder");
-        return;
-      }
-      if (!flight.ghost) {
-        const ghost = flight.card.cloneNode(true);
-        ghost.querySelector(".course-pin")?.remove();
-        ghost.classList.add("ticket-grabbed", "ticket-dropping");
-        Object.assign(ghost.style, {
-          position: "fixed", width: `${box.width / scale}px`, height: `${box.height / scale}px`, margin: "0",
-          pointerEvents: "none", zoom: "1", transform: `scale(${scale})`, transformOrigin: `${box.width / scale / 2}px 7px`, transition: "none",
-        });
-        layer.append(ghost);
-        flight.ghost = ghost;
-      }
-      flight.ghost.getAnimations().forEach((animation) => animation.cancel());
-      place(flight.ghost, box);
-      landing.push(flight);
-    });
-    if (!landing.length) { finish(); return; }
-    const returns = landing.map(({ ghost, dir }, index) => ghost.animate([
-      { translate: `${-dir * 40}px ${-viewH - 120}px`, rotate: `${-dir * 25}deg`, opacity: 1 },
-      { translate: "0 6px", rotate: `${dir * 3}deg`, opacity: 1, offset: .78 },
+    flight.ghost = boardGhost(card, box, scale);
+    layer.append(flight.ghost);
+    const drift = dir * (30 + Math.random() * 90);
+    const fall = Math.max(0, viewH - box.top) + box.height + 160;
+    falls.push(flight.ghost.animate([
       { translate: "0 0", rotate: "0deg", opacity: 1 },
-    ], { duration: 760, delay: index * 35, easing: "cubic-bezier(.3, .9, .4, 1)", fill: "both" }));
-    Promise.all(returns.map((animation) => animation.finished)).then(finish, finish);
-  };
-  const viewWatch = new MutationObserver(() => { if (document.body.dataset.view !== "browse") finish(); });
-  viewWatch.observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
-  safetyTimer = setTimeout(comeBack, 120000);
-  boardRestore = comeBack;
-  Promise.all(animations.map((animation) => animation.finished)).then(() => {
-    if (phase !== "falling") return;
-    phase = "down";
+      { translate: "0 0", rotate: `${dir * 7}deg`, opacity: 1, offset: .16 },
+      { translate: "0 0", rotate: `${dir * -4}deg`, opacity: 1, offset: .28 },
+      { translate: `${drift * .2}px 18px`, rotate: `${dir * 12}deg`, opacity: 1, offset: .38, easing: "cubic-bezier(.5, 0, .9, .5)" },
+      { translate: `${drift}px ${fall}px`, rotate: `${dir * (35 + Math.random() * 40)}deg`, opacity: .9 },
+    ], { duration: 1500, delay: index * 45 + Math.random() * 260, easing: "linear", fill: "forwards" }));
+  });
+  const landed = () => {
+    if (!board || board.phase !== "falling") return;
+    board.phase = "down";
+    board.flights.forEach((flight) => { flight.ghost?.remove(); flight.ghost = null; });
     document.dispatchEvent(new CustomEvent("antivergil-board-down"));
-    if (restoreWanted) setTimeout(comeBack, 600);
-  }, finish);
+    if (boardRestoreWanted) { boardRestoreWanted = false; setTimeout(restoreBoard, 600); }
+  };
+  Promise.all(falls.map((animation) => animation.finished)).then(landed, landed);
   return true;
 }
-let boardRestore = null;
+// Leaving Browse mid-animation drops the flying copies at once; coming back re-applies the bare board.
+new MutationObserver(() => {
+  if (document.body.dataset.view !== "browse") {
+    if (board?.phase === "falling") board.flights.forEach((flight) => flight.ghost?.getAnimations().forEach((animation) => animation.finish()));
+    if (board?.phase === "returning") board.flights.forEach((flight) => flight.ghost?.getAnimations().forEach((animation) => animation.finish()));
+  } else {
+    holdBareBoard();
+  }
+}).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+
 window.AntivergilBoardDrop = dropBoardTickets;
-/** Put the fallen tickets back (no-op when nothing has fallen). */
-window.AntivergilBoardRestore = () => { boardRestore?.(); return Boolean(boardRestore); };
+/** Put the fallen tickets back and end the sulk. */
+window.AntivergilBoardRestore = () => { restoreBoard(); return true; };
+/** The orb is on screen and still sulking (e.g. after a reload): show Browse as bare pins. */
+window.AntivergilBoardHold = () => { boardHeld = true; holdBareBoard(); return true; };
+/** The orb went away (panel closed): show the tickets again, keeping the sulk for when it comes back. */
+window.AntivergilBoardRelease = releaseBoard;
+/** Whether the orb is still sulking from an earlier tantrum on this device. */
+window.AntivergilBoardSulking = boardSulkSaved;
 
 function enableTicketGrab(list) {
   list.addEventListener("pointermove", (event) => {
