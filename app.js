@@ -3218,12 +3218,10 @@ function courseTypeShort(type) {
   return COURSE_TYPE_SHORT[key] || key.split(/\s+/)[0].slice(0, 5);
 }
 
-// Browse pages: numbered pages with a page-size choice (kept on this device) instead of "Load more".
-const BROWSE_PAGE_SIZES = [24, 48, 96];
+// Browse pages: numbered pages, 24 courses each, instead of "Load more".
+const BROWSE_PAGE_SIZES = [24];
 function browsePageSize() {
-  let size = 0;
-  try { size = Number(localStorage.getItem("antivergil-browse-page-size")) || 0; } catch {}
-  return BROWSE_PAGE_SIZES.includes(size) ? size : 24;
+  return 24;
 }
 // Page numbers to show: first, last, and a window around the current page, with gaps as "…".
 function browsePageItems(current, count) {
@@ -3254,12 +3252,12 @@ function renderBrowsePager(total, size) {
         : `<button type="button" class="pager-num${page === current ? " is-current" : ""}" data-browse-page="${page}" ${page === current ? 'aria-current="page"' : ""}>${page + 1}</button>`).join("")}
       <button type="button" class="pager-step" data-browse-page="${current + 1}" aria-label="Next page" ${current >= count - 1 ? "disabled" : ""}>${arrow(1)}</button>
     </div>` : "";
+  // No page-size choice any more: just the page numbers, centred.
+  if (!pages) { pager.hidden = true; pager.innerHTML = ""; return; }
   pager.innerHTML = `
     <span class="pager-spacer" aria-hidden="true"></span>
     ${pages}
-    <span class="pager-size" role="group" aria-label="Courses per page">
-      ${BROWSE_PAGE_SIZES.map((option) => `<button type="button" data-browse-size="${option}" class="${option === size ? "is-current" : ""}" aria-pressed="${option === size}">${option}</button>`).join("")}
-    </span>`;
+    <span class="pager-spacer" aria-hidden="true"></span>`;
 }
 
 function renderBrowse() {
