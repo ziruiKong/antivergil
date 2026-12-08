@@ -371,3 +371,16 @@ body:has(.browse-tour) #antivergil-ai { visibility: hidden !important; }
 .course-intro-open:hover { border-color: transparent; color: #1d1d1f; }
 .course-intro-open:hover span { background: #1d1d1f; color: #fff; }
 .course-intro-open:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+
+/* Guide moves to the bottom-right as a flat chip, matching the "Synced" chip. */
+.browse-intro-open,
+.topbar > .browse-intro-open {
+  position: fixed; top: auto; left: auto; right: 92px; bottom: 16px; z-index: 70;
+  min-height: 24px; padding: 4px 10px 4px 5px; border: 0; border-radius: 999px;
+  background: rgba(233, 232, 227, .82); color: #7a7973; box-shadow: none;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  font: 400 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+.browse-intro-open span { background: rgba(255, 255, 255, .7); color: #7a7973; }
+html.av-ai-side-open .browse-intro-open,
+html.av-ai-side-open .topbar > .browse-intro-open { right: calc(var(--av-ai-side-w) + var(--av-ai-gap, 8px) * 2 + 16px); }

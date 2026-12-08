@@ -2471,3 +2471,1463 @@ html[data-av-ai-theme="on"] .search-suggest {
   /* The greeting bubble opens to the left of the tab instead of above it. */
   #antivergil-ai .av-ai-nudge { right: calc(100% + 10px); bottom: auto; top: 50%; transform: translateY(-50%); width: min(300px, calc(100vw - 70px)); }
 }
+
+/* ── Docked side panel (wide screens): a dedicated assistant column that pushes the page,
+      modelled on a browser side panel. ─────────────────────────────────────────── */
+:root { --av-ai-side-w: 400px; }
+.av-ai-side-head { display: none; }
+html.av-ai-side-open body { margin-right: var(--av-ai-side-w); transition: margin-right 220ms cubic-bezier(.2, .8, .2, 1); }
+html body { transition: margin-right 220ms cubic-bezier(.2, .8, .2, 1); }
+#antivergil-ai .av-ai-shell.has-sidebar .av-ai-launcher,
+#antivergil-ai .av-ai-shell.has-sidebar .av-ai-nudge { display: none !important; }
+
+#antivergil-ai .av-ai-panel.is-sidebar {
+  position: fixed; top: 0; right: 0; bottom: 0; left: auto;
+  width: var(--av-ai-side-w); max-height: none; gap: 0;
+  background: #fff; border-left: 1px solid #e5e5e2;
+  box-shadow: -10px 0 30px rgba(25, 25, 23, .05);
+  pointer-events: auto; overflow: hidden;
+  animation: av-ai-side-in 240ms cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes av-ai-side-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head {
+  order: 0; flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+  padding: 14px 12px 12px 16px; border-bottom: 1px solid #ececea;
+}
+.av-ai-side-mark { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; overflow: hidden; background: #f2f2f0; }
+.av-ai-side-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av-ai-side-mark img:not([src]) { visibility: hidden; }
+.av-ai-side-copy { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.av-ai-side-copy b { color: #1d1d1f; font: 600 14px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font, sans-serif); letter-spacing: -.01em; }
+.av-ai-side-copy small { color: #8e8e93; font: 500 11.5px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font, sans-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-ai-side-actions { display: flex; gap: 2px; }
+.av-ai-side-actions button {
+  width: 30px; height: 30px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 8px; background: transparent; color: #6e6e73; cursor: pointer;
+}
+.av-ai-side-actions button:hover { background: #f2f2f0; color: #1d1d1f; }
+.av-ai-side-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The old floating utility strip only shows for history/settings; flatten it inside the column. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-head {
+  align-self: stretch; margin: 10px 12px 0; border: 0; border-radius: 10px;
+  background: #f5f5f3; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript {
+  flex: 1 1 auto; max-height: none; min-height: 0; gap: 10px;
+  padding: 16px 16px 12px; overflow-y: auto;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message { max-width: 100%; font-size: 13px; line-height: 1.55; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body {
+  padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #1d1d1f;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-mark { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-user .av-ai-message-body {
+  border: 0; border-radius: 14px 14px 4px 14px; background: #f2f2f0; color: #1d1d1f; box-shadow: none; transform: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-error .av-ai-message-body { color: #b42318; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-suggestion .av-ai-message-body { padding: 8px 10px; border: 1px dashed #d9d9d6; border-radius: 10px; color: #4f4b42; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity { margin: 0 16px; align-self: flex-start; border: 0; background: #f5f5f3; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attachments { align-self: stretch; justify-content: flex-start; margin: 0 14px 6px; max-width: none; }
+
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer {
+  align-self: stretch; width: auto; margin: 0 12px 14px; min-height: 48px;
+  padding: 6px 6px 6px 8px; border: 1px solid #e0e0dd; border-radius: 14px;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within { border-color: #0a84ff; box-shadow: 0 0 0 3px rgba(10, 132, 255, .14); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer [data-ai-dismiss] { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach { border-color: #e5e5e2; }
+
+@media (prefers-reduced-motion: reduce) {
+  #antivergil-ai .av-ai-panel.is-sidebar { animation: none; }
+  html body, html.av-ai-side-open body { transition: none; }
+}
+#antivergil-ai .av-ai-panel.is-sidebar {
+  inset: 0 0 0 auto; height: 100dvh; max-height: none; padding-top: 0;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript { -webkit-mask-image: none; mask-image: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-head { position: static; }
+#antivergil-ai:has(.av-ai-panel.is-sidebar:not([hidden])) .av-ai-launcher { display: none; }
+
+/* Two rounded containers with a small gap, on a shared window backdrop:
+   the page on the left, the assistant on the right. */
+:root { --av-ai-gap: 8px; --av-ai-backdrop: #e9e8e4; }
+html.av-ai-side-open { background: var(--av-ai-backdrop); }
+html.av-ai-side-open body {
+  margin-right: calc(var(--av-ai-side-w) + var(--av-ai-gap) * 2);
+  margin-left: var(--av-ai-gap);
+  padding-top: var(--av-ai-gap);
+  padding-bottom: var(--av-ai-gap);
+}
+/* Rounded page frame drawn over the page edge (no layout or scrolling change). */
+html.av-ai-side-open::after {
+  content: ""; position: fixed; z-index: 2147483646; pointer-events: none;
+  top: var(--av-ai-gap); bottom: var(--av-ai-gap); left: var(--av-ai-gap);
+  right: calc(var(--av-ai-side-w) + var(--av-ai-gap) * 2);
+  border: 1px solid #d9d8d3; border-radius: 14px;
+  box-shadow: 0 0 0 40px var(--av-ai-backdrop);
+}
+#antivergil-ai .av-ai-panel.is-sidebar {
+  inset: var(--av-ai-gap) var(--av-ai-gap) var(--av-ai-gap) auto;
+  height: auto; border: 1px solid #d9d8d3; border-radius: 14px; box-shadow: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head { padding: 12px 10px 12px 16px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-copy b { font-size: 14.5px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-mark { width: 26px; height: 26px; flex-basis: 26px; }
+
+.av-ai-side-context { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-context {
+  order: 0; display: flex; align-items: center; gap: 10px;
+  margin: 12px 12px 0; padding: 9px 12px;
+  border: 1px solid #e5e5e2; border-radius: 11px; background: #fff;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-context svg { width: 18px; height: 18px; flex: 0 0 18px; fill: none; stroke: #6e6e73; stroke-width: 1.4; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-context span { display: grid; gap: 1px; min-width: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-context b { color: #1d1d1f; font: 500 13px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font, sans-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-context small { color: #8e8e93; font: 400 11.5px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font, sans-serif); }
+/* Hairline between the context card and the conversation, as in the reference. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript { margin-top: 12px; border-top: 1px solid #ececea; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer { border-radius: 12px; }
+/* Full-height views (Messages/Plaza) shrink by the top and bottom gaps so their bottom edge keeps its breathing room. */
+html.av-ai-side-open body.auth-authenticated[data-view="community"] .app-shell,
+html.av-ai-side-open body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) .app-shell {
+  height: calc(100dvh - var(--av-ai-gap) * 2);
+}
+/* Narrower seam between the page and the assistant than around the outside. */
+:root { --av-ai-mid-gap: 4px; }
+html.av-ai-side-open body { margin-right: calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)); }
+html.av-ai-side-open::after { right: calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)); }
+/* Panel paper matches the Browse page (#f3f3f0); cards and the composer stay white on it. */
+#antivergil-ai .av-ai-panel.is-sidebar { background: #f3f3f0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head { border-bottom-color: #e2e2dc; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript { border-top-color: #e2e2dc; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-context { border-color: #e2e2dc; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions button:hover { background: #e7e7e2; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-user .av-ai-message-body { background: #fff; box-shadow: 0 0 0 1px #e2e2dc; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-head { background: #e9e9e4; }
+
+/* Composer, Claude-style: the text field on its own line, a quiet tool row underneath,
+   a small round send button; no focus glow, just a slightly darker border. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:has([data-ai-menu-button]),
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:has([data-ai-dismiss]) {
+  display: grid; grid-template-columns: auto 1fr auto auto; grid-template-rows: auto auto;
+  grid-template-areas: "input input input input" "attach . menu send";
+  gap: 6px 4px; min-height: 0; margin: 0 12px 12px; padding: 12px 10px 8px 14px;
+  border: 1px solid #dddcd6; border-radius: 18px; background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 4px 14px rgba(0, 0, 0, .035);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within { border-color: #c9c8c1; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 18px rgba(0, 0, 0, .06); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input {
+  grid-area: input; width: 100%; min-height: 24px; padding: 0 2px; border: 0; outline: 0; background: transparent;
+  color: #1d1d1f; font: 400 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font, sans-serif);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input::placeholder { color: #a1a09a; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer [data-ai-menu-button] {
+  width: 30px; height: 30px; display: grid; place-items: center; padding: 0; margin: 0;
+  border: 0; border-radius: 8px; background: transparent; box-shadow: none;
+  color: #6e6e69; font: 400 18px/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; transform: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach { grid-area: attach; margin-left: -6px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer [data-ai-menu-button] { grid-area: menu; font-size: 15px; letter-spacing: 1px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach:hover,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer [data-ai-menu-button]:hover { background: #f0efea; color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send {
+  grid-area: send; width: 30px; height: 30px; min-width: 0; padding: 0; margin: 0;
+  display: grid; place-items: center; border: 0; border-radius: 9px;
+  background: #c96442; color: #fff; box-shadow: none; transform: none; cursor: pointer;
+  transition: background .15s ease, opacity .15s ease;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send span { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send::before {
+  content: ""; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13V3M3.5 7.5 8 3l4.5 4.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13V3M3.5 7.5 8 3l4.5 4.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send:hover { background: #b5573a; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send:disabled { background: #e3d3cc; cursor: default; }
+/* Header, minimal: no avatar or name, just the three actions; the page card sits right below it. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-mark,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-copy { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head {
+  justify-content: flex-end; gap: 0; padding: 8px 8px 0; border-bottom: 0;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions { gap: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions button { width: 28px; height: 28px; border-radius: 7px; color: #8a8a84; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions svg { width: 16px; height: 16px; stroke-width: 1.5; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-context { margin-top: 4px; border-radius: 12px; }
+/* Composer v2: flat frosted glass floating over the bottom of the conversation. No drop shadow,
+   a hairline edge with a faint top highlight, monochrome tools, a small dark round send button. */
+#antivergil-ai .av-ai-panel.is-sidebar { position: fixed; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript { padding-bottom: 120px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attachments { position: absolute; left: 12px; right: 12px; bottom: 104px; margin: 0; z-index: 3; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:has([data-ai-menu-button]),
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:has([data-ai-dismiss]),
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 4; margin: 0;
+  padding: 12px 8px 6px 14px; gap: 4px 2px; border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, .7);
+  background: rgba(255, 255, 255, .55);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 .5px rgba(0, 0, 0, .09);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within {
+  background: rgba(255, 255, 255, .72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 0 0 .5px rgba(0, 0, 0, .16);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input { font-size: 13.5px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input::placeholder { color: #9b9a94; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer [data-ai-menu-button] {
+  width: 28px; height: 28px; border-radius: 50%; color: #7c7b76; font-size: 17px; font-weight: 300;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach:hover,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer [data-ai-menu-button]:hover { background: rgba(0, 0, 0, .05); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send {
+  width: 28px; height: 28px; border-radius: 50%; background: #1d1d1f; color: #fff;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send:hover { background: #000; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send:disabled { background: rgba(0, 0, 0, .12); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send::before { width: 12px; height: 12px; }
+/* Empty input: the send button greys out like a disabled control. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input:placeholder-shown ~ .av-ai-send { background: rgba(0, 0, 0, .12); }
+/* Header actions: larger flat glyphs, hairline strokes, no chrome until hover. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head { padding: 8px 8px 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions { gap: 2px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions button { width: 34px; height: 34px; border-radius: 9px; color: #6e6e69; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions button:hover { background: rgba(0, 0, 0, .045); color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions svg { width: 20px; height: 20px; stroke-width: 1.35; }
+/* ⋯ menu in the top bar: same flat icon button as its neighbours, popover drops from it. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head { position: relative; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions [data-ai-menu-button] {
+  width: 34px; height: 34px; display: grid; place-items: center; padding: 0; margin: 0;
+  border: 0; border-radius: 9px; background: transparent; box-shadow: none; transform: none;
+  color: #6e6e69; font: 400 18px/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; letter-spacing: 1px; cursor: pointer;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions [data-ai-menu-button]:hover,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions [data-ai-menu-button][aria-expanded="true"] { background: rgba(0, 0, 0, .045); color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head > .av-ai-menu-popover {
+  position: absolute; top: calc(100% + 4px); right: 10px; left: auto; bottom: auto; z-index: 30;
+  display: grid; min-width: 180px; padding: 5px; gap: 1px;
+  border: 1px solid rgba(255, 255, 255, .7); border-radius: 12px;
+  background: rgba(255, 255, 255, .72);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 10px 30px rgba(0, 0, 0, .08);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head > .av-ai-menu-popover[hidden] { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head > .av-ai-menu-popover button {
+  padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left;
+  color: #1d1d1f; font: 400 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font, sans-serif); cursor: pointer;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head > .av-ai-menu-popover button:hover { background: rgba(0, 0, 0, .05); }
+/* Composer row without ⋯: just + on the left and send on the right. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:has([data-ai-dismiss]),
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within { grid-template-columns: auto 1fr auto; grid-template-areas: "input input input" "attach . send"; }
+/* In the docked panel the old floating strip is redundant (its controls moved to the top bar). */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-head { display: none !important; }
+/* Chat history, flat: fills the conversation area, no card chrome, system font. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history {
+  width: 100%; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; transform: none; filter: none;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font, sans-serif);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 10px; border: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-head strong { color: #1d1d1f; font-weight: 600; font-size: 15px; line-height: 1.2; font-family: inherit; letter-spacing: -.01em; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-head button {
+  padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: #6e6e69;
+  font-weight: 500; font-size: 12.5px; line-height: 1; font-family: inherit; text-transform: none; letter-spacing: 0; cursor: pointer;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-head button:hover { background: rgba(0, 0, 0, .05); color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-search { display: block; margin-bottom: 10px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-search input {
+  width: 100%; height: 34px; padding: 0 12px; border: 1px solid #e2e2dc; border-radius: 10px; background: #fff;
+  color: #1d1d1f; font-weight: 400; font-size: 13px; line-height: 1; font-family: inherit; box-shadow: none; outline: 0;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-search input:focus { border-color: #c9c8c1; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-list { max-height: none; gap: 2px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-list > p { margin: 18px 0 0; color: #8e8e93; font-size: 13px; text-align: center; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-item { padding: 8px 6px 8px 10px; border: 0; border-radius: 10px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-item:hover { background: rgba(0, 0, 0, .035); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-item.is-active { background: #fff; box-shadow: 0 0 0 1px #e2e2dc; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-open b { color: #1d1d1f; font-weight: 500; font-size: 13px; line-height: 1.3; font-family: inherit; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-open small { color: #8e8e93; font-weight: 400; font-size: 11.5px; line-height: 1.3; font-family: inherit; letter-spacing: 0; text-transform: none; }
+/* History has no composer, so the list needs no room reserved for it. */
+#antivergil-ai .av-ai-panel.is-sidebar.is-history-only .av-ai-transcript { padding-bottom: 16px; }
+#antivergil-ai .av-ai-panel.is-sidebar.is-history-only .av-ai-composer,
+#antivergil-ai .av-ai-panel.is-sidebar.is-settings-only .av-ai-composer { display: none; }
+/* Assistant replies keep the original orange bubble (and the user's theme colours) inside the panel. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):not(.is-suggestion) .av-ai-message-body {
+  padding: 9px 12px;
+  border: 1px solid var(--av-ai-bubble-line, #bd6548);
+  border-radius: 7px 18px 18px 18px;
+  background: var(--av-ai-bubble-bg, #d97757);
+  box-shadow: 2px 3px 0 rgba(74, 35, 22, 0.12), 0 9px 24px rgba(74, 35, 22, 0.12);
+  color: var(--av-ai-bubble-ink, #fff);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) { max-width: 92%; }
+/* Composer v3, more product-grade: crisp hairline glass card, SVG line icons, a squared send key. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:has([data-ai-dismiss]),
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within {
+  left: 12px; right: 12px; bottom: 12px; padding: 14px 10px 10px 16px; gap: 10px 4px; border-radius: 20px;
+  border: 1px solid rgba(0, 0, 0, .08);
+  background: rgba(255, 255, 255, .78);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .02), 0 8px 24px -12px rgba(0, 0, 0, .12);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within { border-color: rgba(0, 0, 0, .16); background: rgba(255, 255, 255, .9); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input { font-size: 14px; letter-spacing: -.005em; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input::placeholder { color: #a3a29c; }
+/* Attach: a paperclip line icon instead of the "+" glyph. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach {
+  width: 32px; height: 32px; margin-left: -8px; border-radius: 10px; font-size: 0; color: #74736d;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach::before {
+  content: ""; width: 18px; height: 18px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.4 11.1-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.4 11.1-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach:hover { background: rgba(0, 0, 0, .05); color: #1d1d1f; }
+/* Send: 32px squircle, solid ink with a bold arrow; muted when there is nothing to send. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send {
+  width: 32px; height: 32px; border-radius: 10px; background: #1d1d1f; color: #fff;
+  transition: background .15s ease, color .15s ease, transform .12s ease;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send:active { transform: scale(.94); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send::before {
+  width: 16px; height: 16px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5.5 11.5 12 5l6.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5.5 11.5 12 5l6.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input:placeholder-shown ~ .av-ai-send,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send:disabled { background: #ecebe7; color: #b3b2ac; }
+/* Header icons share the same line-icon weight. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions svg { stroke-width: 1.6; }
+/* No page card: the header actions sit directly above the conversation. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-context { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head { padding: 8px 8px 6px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript { margin-top: 0; }
+
+/* Motion: one spring-like curve (Apple sheet easing) shared by the page, its frame, the backdrop and the panel. */
+:root { --av-ai-ease: cubic-bezier(.32, .72, 0, 1); --av-ai-dur: 520ms; }
+html { transition: background-color var(--av-ai-dur) var(--av-ai-ease); }
+html body {
+  transition: margin var(--av-ai-dur) var(--av-ai-ease), padding var(--av-ai-dur) var(--av-ai-ease);
+}
+body.auth-authenticated[data-view="community"] .app-shell { transition: height var(--av-ai-dur) var(--av-ai-ease); }
+/* The page frame always exists and morphs between the full window and the rounded card. */
+html::after {
+  content: ""; position: fixed; z-index: 2147483646; pointer-events: none;
+  top: 0; right: 0; bottom: 0; left: 0;
+  border: 1px solid transparent; border-radius: 0;
+  box-shadow: 0 0 0 40px transparent; opacity: 0;
+  transition: top var(--av-ai-dur) var(--av-ai-ease), right var(--av-ai-dur) var(--av-ai-ease),
+    bottom var(--av-ai-dur) var(--av-ai-ease), left var(--av-ai-dur) var(--av-ai-ease),
+    border-radius var(--av-ai-dur) var(--av-ai-ease), border-color var(--av-ai-dur) var(--av-ai-ease),
+    box-shadow var(--av-ai-dur) var(--av-ai-ease), opacity 200ms ease;
+}
+html.av-ai-side-open::after { opacity: 1; }
+/* Panel slides in from the right edge with a light fade, and slides back out on close. */
+#antivergil-ai .av-ai-panel.is-sidebar { animation: av-ai-side-in var(--av-ai-dur) var(--av-ai-ease) both; will-change: transform; }
+#antivergil-ai .av-ai-panel.is-sidebar.is-leaving { animation: av-ai-side-out 360ms cubic-bezier(.5, 0, .75, 0) forwards; pointer-events: none; }
+@keyframes av-ai-side-in {
+  from { transform: translateX(calc(100% + 24px)); opacity: .4; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes av-ai-side-out {
+  from { transform: none; opacity: 1; }
+  to { transform: translateX(calc(100% + 24px)); opacity: .3; }
+}
+/* Contents settle in just after the panel arrives. */
+#antivergil-ai .av-ai-panel.is-sidebar:not(.is-leaving) .av-ai-transcript,
+#antivergil-ai .av-ai-panel.is-sidebar:not(.is-leaving) .av-ai-composer { animation: av-ai-side-content 420ms var(--av-ai-ease) 120ms both; }
+@keyframes av-ai-side-content { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* The avatar launcher shrinks away into the panel instead of blinking out, and pops back on close. */
+#antivergil-ai .av-ai-launcher { transition: transform 360ms var(--av-ai-ease), opacity 240ms ease, visibility 0s linear 0s; }
+#antivergil-ai .av-ai-shell.has-sidebar .av-ai-launcher,
+#antivergil-ai:has(.av-ai-panel.is-sidebar:not([hidden]):not(.is-leaving)) .av-ai-launcher {
+  display: block !important; visibility: visible; opacity: 0; transform: scale(.4); pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html, html body, html::after, body.auth-authenticated[data-view="community"] .app-shell, #antivergil-ai .av-ai-launcher { transition: none; }
+  #antivergil-ai .av-ai-panel.is-sidebar, #antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript, #antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer { animation: none; }
+}
+/* Composer v4: one compact row — attach on the left, the field in the middle, send on the right. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:has([data-ai-dismiss]),
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within {
+  grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto;
+  grid-template-areas: "attach input send";
+  align-items: center; gap: 4px; min-height: 0; height: 46px;
+  padding: 0 7px 0 8px; border-radius: 15px;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach { margin-left: 0; width: 30px; height: 30px; border-radius: 9px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach::before { width: 17px; height: 17px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input { min-height: 0; height: 30px; padding: 0 4px; font-size: 13.5px; text-overflow: ellipsis; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send { width: 30px; height: 30px; border-radius: 9px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send::before { width: 15px; height: 15px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript { padding-bottom: 76px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attachments { bottom: 64px; }
+/* Empty state (docked panel): a greeting and suggested prompts instead of the welcome bubble. */
+.av-ai-intro { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-welcome { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro {
+  display: grid; gap: 0; margin-top: auto; padding: 0 4px 8px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font, sans-serif);
+  animation: av-ai-side-content 480ms var(--av-ai-ease, ease) 160ms both;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro h2 {
+  margin: 0 0 6px; color: #1d1d1f; font-size: 24px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro p { margin: 0 0 18px; color: #8a8984; font-size: 13.5px; line-height: 1.45; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro-list { display: grid; border-top: 1px solid #e2e2dc; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro-list button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  padding: 12px 6px 12px 2px; border: 0; border-bottom: 1px solid #e2e2dc; border-radius: 0;
+  background: transparent; color: #3a3a37; text-align: left; cursor: pointer;
+  font: inherit; font-size: 13.5px; line-height: 1.35;
+  transition: color .15s ease, padding .2s var(--av-ai-ease, ease);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro-list button svg {
+  flex: 0 0 15px; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round; color: #b3b2ac; transition: transform .2s var(--av-ai-ease, ease), color .15s ease;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro-list button:hover { color: #1d1d1f; padding-left: 6px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro-list button:hover svg { color: #1d1d1f; transform: translateX(2px); }
+/* Deeper backdrop so the page and the assistant read as two separate cards. */
+:root { --av-ai-backdrop: #d9d8d2; }
+html.av-ai-side-open::after { border-color: #cfcec7; box-shadow: 0 0 0 40px var(--av-ai-backdrop); }
+#antivergil-ai .av-ai-panel.is-sidebar { border-color: #cfcec7; }
+/* Composer v5: a slim glass pill — thin + on the left, the field, a round send key on the right. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:has([data-ai-dismiss]),
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within {
+  height: 44px; padding: 0 6px; gap: 2px; border-radius: 22px;
+  border: 1px solid rgba(0, 0, 0, .09);
+  background: rgba(255, 255, 255, .82);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 28px -14px rgba(0, 0, 0, .18);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within {
+  border-color: rgba(0, 0, 0, .18); background: rgba(255, 255, 255, .95);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach { width: 32px; height: 32px; border-radius: 50%; color: #8a8984; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach::before {
+  width: 16px; height: 16px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach:hover { background: rgba(0, 0, 0, .05); color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input { height: 32px; padding: 0 6px; font-size: 13.5px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input::placeholder { color: #a5a49e; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send { width: 32px; height: 32px; border-radius: 50%; background: #1d1d1f; color: #fff; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send::before { width: 14px; height: 14px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input:placeholder-shown ~ .av-ai-send,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send:disabled { background: #d6d5cf; color: #fff; }
+/* A little more air between the suggestions and the composer. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript { padding-bottom: 80px; }
+/* Composer v6, modelled on the Claude app input: a dark rounded pill, plain + on the left,
+   muted placeholder, and a quiet arrow on the right that becomes a white key once you type. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:has([data-ai-dismiss]),
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within {
+  height: 48px; padding: 0 8px 0 6px; gap: 4px; border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(40, 40, 38, .94);
+  -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 12px 30px -14px rgba(0, 0, 0, .45);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within { border-color: rgba(255, 255, 255, .16); background: rgba(44, 44, 42, .97); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach { width: 36px; height: 36px; border-radius: 12px; color: #ecebe6; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach::before { width: 20px; height: 20px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input { height: 36px; padding: 0 6px; color: #f4f3ee; caret-color: #f26b1d; font-size: 14.5px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input::placeholder { color: #8d8c86; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send { width: 32px; height: 32px; border-radius: 50%; background: #f4f3ee; color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send:hover { background: #fff; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send::before { width: 15px; height: 15px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-input:placeholder-shown ~ .av-ai-send,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send:disabled { background: transparent; color: #8d8c86; }
+/* Centre the + icon: the hidden "+" text no longer takes a grid row. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-attach,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-send { display: inline-flex; align-items: center; justify-content: center; line-height: 0; align-self: center; }
+
+/* Composer v7: clear glass over the transcript. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:has([data-ai-dismiss]),
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within {
+  border: 1px solid rgba(255, 255, 255, .7);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .3));
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 0 0 .5px rgba(0, 0, 0, .1), 0 10px 28px -14px rgba(0, 0, 0, .28);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:focus-within {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 .5px rgba(0, 0, 0, .16), 0 12px 32px -14px rgba(0, 0, 0, .32);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer .av-ai-attach { color: #3a3a37; background: transparent; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer .av-ai-attach:hover { background: rgba(0, 0, 0, .05); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer .av-ai-input { color: #1d1d1f; caret-color: #f26b1d; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer .av-ai-input::placeholder { color: #8a8983; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer .av-ai-send { background: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer .av-ai-send::before { background: #fff; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer .av-ai-input:placeholder-shown ~ .av-ai-send { background: transparent; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer .av-ai-input:placeholder-shown ~ .av-ai-send::before { background: #9b9a94; }
+
+/* Thickness: both containers read as slabs with a lit top edge and a darker lip below. */
+html.av-ai-side-open::after {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 0 #c2c1b9, 0 3px 0 -1px #c9c8c0, 0 12px 26px -12px rgba(0, 0, 0, .28), 0 0 0 40px var(--av-ai-backdrop);
+}
+#antivergil-ai .av-ai-panel.is-sidebar {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 0 #c2c1b9, 0 3px 0 -1px #c9c8c0, 0 12px 26px -12px rgba(0, 0, 0, .28);
+}
+
+/* Deeper backdrop behind the two containers. */
+:root { --av-ai-backdrop: #c8c7bf; }
+html.av-ai-side-open { background-color: var(--av-ai-backdrop); }
+
+/* Lighter panel surface. */
+#antivergil-ai .av-ai-panel.is-sidebar { background: #f9f9f7; }
+
+/* Intro orb: an orange glass sphere with a face that follows the pointer. */
+.av-ai-orb { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-orb {
+  position: relative; display: block; width: 76px; height: 92px; margin: 0 0 14px -2px;
+  perspective: 300px; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
+}
+.av-ai-orb-body {
+  --look-x: 0; --look-y: 0;
+  position: absolute; left: 0; top: 0; width: 76px; height: 76px; border-radius: 50%; overflow: hidden;
+  background:
+    radial-gradient(circle at 70% 78%, rgba(255, 214, 170, .55), transparent 42%),
+    radial-gradient(circle at 30% 26%, #ffd9b8 0, #ffa463 24%, #f26b1d 56%, #c94a10 88%);
+  box-shadow:
+    inset -8px -12px 20px rgba(140, 40, 0, .35),
+    inset 8px 10px 16px rgba(255, 255, 255, .45),
+    0 0 0 1px rgba(255, 255, 255, .35),
+    0 16px 30px -10px rgba(242, 107, 29, .6),
+    0 0 40px -6px rgba(255, 150, 80, .45);
+  transform: rotateY(calc(var(--look-x) * 16deg)) rotateX(calc(var(--look-y) * -16deg));
+  animation: av-orb-float 4.2s ease-in-out infinite;
+  transition: filter .3s ease;
+}
+.av-ai-orb-body::after {
+  content: ""; position: absolute; inset: -20%; border-radius: 50%;
+  background: conic-gradient(from 120deg, transparent 0 55%, rgba(255, 236, 200, .45) 65%, transparent 78%);
+  filter: blur(6px); mix-blend-mode: screen; animation: av-orb-swirl 9s linear infinite;
+}
+.av-ai-orb-shine {
+  position: absolute; left: 14px; top: 9px; width: 26px; height: 13px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 70%);
+  transform: translate(calc(var(--look-x) * -5px), calc(var(--look-y) * -4px)) rotate(-24deg); z-index: 2;
+}
+.av-ai-orb-face {
+  position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+  transform: translate(calc(var(--look-x) * 10px), calc(var(--look-y) * 8px));
+}
+.av-ai-orb-eyes { display: flex; gap: 13px; margin-top: -4px; }
+.av-ai-orb-eyes i {
+  display: block; width: 8px; height: 17px; border-radius: 5px; background: #fff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, .7);
+  transition: height .18s ease, width .18s ease, border-radius .18s ease, transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.av-ai-orb-mouth {
+  position: absolute; left: 50%; top: 58%; width: 10px; height: 0; margin-left: -5px;
+  border-radius: 0 0 10px 10px; border: 0 solid #fff; opacity: 0;
+  transition: opacity .18s ease, height .18s ease, width .18s ease, margin .18s ease, border-radius .18s ease;
+}
+.av-ai-orb-cheeks { position: absolute; left: 50%; top: 52%; width: 46px; margin-left: -23px; display: flex; justify-content: space-between; opacity: 0; transition: opacity .25s ease; }
+.av-ai-orb-cheeks b { width: 9px; height: 5px; border-radius: 50%; background: rgba(255, 90, 60, .55); filter: blur(1px); }
+.av-ai-orb-floor {
+  position: absolute; left: 14px; bottom: 0; width: 48px; height: 8px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(160, 70, 20, .28), transparent 70%);
+  animation: av-orb-floor 4.2s ease-in-out infinite;
+}
+/* Blink. */
+.av-ai-orb.is-blinking .av-ai-orb-eyes i { height: 2px; }
+/* Happy: ^ ^ eyes, a smile and blush. */
+.av-ai-orb[data-mood="happy"] .av-ai-orb-eyes i { width: 12px; height: 7px; background: transparent; border: 3px solid #fff; border-bottom: 0; border-radius: 9px 9px 0 0; box-shadow: none; }
+.av-ai-orb[data-mood="happy"] .av-ai-orb-mouth { opacity: 1; height: 5px; border-width: 0 2.5px 2.5px; }
+.av-ai-orb[data-mood="happy"] .av-ai-orb-cheeks { opacity: 1; }
+.av-ai-orb[data-mood="happy"] .av-ai-orb-body { filter: saturate(1.15) brightness(1.04); }
+/* Surprised: round eyes and an O mouth. */
+.av-ai-orb[data-mood="surprised"] .av-ai-orb-eyes i { width: 11px; height: 11px; border-radius: 50%; }
+.av-ai-orb[data-mood="surprised"] .av-ai-orb-mouth { opacity: 1; width: 8px; height: 9px; margin-left: -4px; border-width: 2.5px; border-radius: 50%; }
+/* Curious: taller eyes, looking toward the input. */
+.av-ai-orb[data-mood="curious"] .av-ai-orb-eyes i { height: 19px; width: 9px; }
+.av-ai-orb[data-mood="curious"] .av-ai-orb-mouth { opacity: 1; width: 6px; margin-left: -3px; height: 2px; border-width: 0 0 2.5px; border-radius: 2px; }
+/* Sleepy: half-shut eyes and a slow breath. */
+.av-ai-orb[data-mood="sleepy"] .av-ai-orb-eyes i { height: 3px; width: 11px; border-radius: 3px; }
+.av-ai-orb[data-mood="sleepy"] .av-ai-orb-body { animation-duration: 6.5s; filter: saturate(.85); }
+.av-ai-orb[data-mood="sleepy"]::after {
+  content: "z"; position: absolute; left: 66px; top: -4px; color: #e0915f;
+  font: 600 13px/1 -apple-system, "Segoe UI", sans-serif; animation: av-orb-z 2.4s ease-in-out infinite;
+}
+/* Dizzy after a burst of clicks: > < eyes and a wobble. */
+.av-ai-orb[data-mood="dizzy"] .av-ai-orb-eyes i { width: 11px; height: 3px; border-radius: 2px; }
+.av-ai-orb[data-mood="dizzy"] .av-ai-orb-eyes i:first-child { transform: rotate(28deg) translateY(-2px); box-shadow: none; }
+.av-ai-orb[data-mood="dizzy"] .av-ai-orb-eyes i:last-child { transform: rotate(-28deg) translateY(-2px); box-shadow: none; }
+.av-ai-orb[data-mood="dizzy"] .av-ai-orb-body { animation: av-orb-wobble .5s ease-in-out 3; }
+/* Click squash. */
+.av-ai-orb.is-bouncing .av-ai-orb-body { animation: av-orb-squash .55s cubic-bezier(.3, 1.6, .5, 1), av-orb-float 4.2s ease-in-out .55s infinite; }
+@keyframes av-orb-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes av-orb-floor { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.8); opacity: .65; } }
+@keyframes av-orb-swirl { to { transform: rotate(360deg); } }
+@keyframes av-orb-squash { 0% { scale: 1; } 30% { scale: 1.14 .84; } 60% { scale: .92 1.1; } 100% { scale: 1; } }
+@keyframes av-orb-wobble { 0%, 100% { rotate: 0deg; } 25% { rotate: -10deg; } 75% { rotate: 10deg; } }
+@keyframes av-orb-z { 0% { opacity: 0; transform: translate(0, 6px) scale(.7); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -10px) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .av-ai-orb-body, .av-ai-orb-body::after, .av-ai-orb-floor, .av-ai-orb[data-mood="sleepy"]::after { animation: none !important; }
+}
+
+/* Orb sits centred in the empty space above the greeting. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro { display: flex; flex-direction: column; flex: 1 0 auto; margin-top: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-orb { flex: none; margin: auto; margin-bottom: auto; transform: translateY(-20px); }
+
+/* Lighter, whiter backdrop. */
+:root { --av-ai-backdrop: #ecebe7; }
+
+/* Neumorphic cards: both containers share the backdrop tone and are lifted by a pair of soft
+   light (top-left) and shade (bottom-right) shadows, with wider gaps so the shadows can breathe. */
+:root { --av-ai-gap: 14px; --av-ai-mid-gap: 14px; --av-ai-backdrop: #e9e8e3; }
+html.av-ai-side-open::after {
+  border-color: rgba(255, 255, 255, .55);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, .7),
+    -7px -7px 16px rgba(255, 255, 255, .95),
+    9px 9px 22px rgba(166, 160, 146, .5),
+    0 0 0 40px var(--av-ai-backdrop);
+}
+#antivergil-ai .av-ai-panel.is-sidebar {
+  border-color: rgba(255, 255, 255, .6);
+  background: #f4f3ef;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, .85),
+    -6px -6px 14px rgba(255, 255, 255, .9),
+    8px 8px 20px rgba(166, 160, 146, .5);
+}
+
+/* No visible rim on the neumorphic cards: transparent border, no inset edge highlight. */
+html.av-ai-side-open::after {
+  border-color: transparent;
+  box-shadow: -7px -7px 16px rgba(255, 255, 255, .95), 9px 9px 22px rgba(166, 160, 146, .5), 0 0 0 40px var(--av-ai-backdrop);
+}
+#antivergil-ai .av-ai-panel.is-sidebar {
+  border-color: transparent;
+  box-shadow: -6px -6px 14px rgba(255, 255, 255, .9), 8px 8px 20px rgba(166, 160, 146, .5);
+}
+
+/* Crisper card edges: a faint dark hairline plus a deeper shade, still no white rim. */
+html.av-ai-side-open::after {
+  box-shadow: 0 0 0 1px rgba(60, 55, 45, .08), -8px -8px 18px rgba(255, 255, 255, .95), 10px 10px 24px rgba(150, 143, 128, .6), 0 0 0 40px var(--av-ai-backdrop);
+}
+#antivergil-ai .av-ai-panel.is-sidebar {
+  box-shadow: 0 0 0 1px rgba(60, 55, 45, .08), -7px -7px 16px rgba(255, 255, 255, .9), 9px 9px 22px rgba(150, 143, 128, .6);
+}
+
+/* Tighter corners on both cards. */
+html.av-ai-side-open::after,
+#antivergil-ai .av-ai-panel.is-sidebar { border-radius: 9px; }
+
+/* Greeting sits right under the orb; the pair is centred in the empty space, suggestions stay at the bottom. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-orb { margin: auto auto 14px; transform: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro h2 { text-align: center; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro > p { margin-bottom: auto; padding: 0 12px 24px; text-align: center; }
+
+/* Flat cards: no drop shadows, only a faint hairline; no divider under the panel header. */
+html.av-ai-side-open::after {
+  box-shadow: 0 0 0 1px rgba(60, 55, 45, .07), 0 0 0 40px var(--av-ai-backdrop);
+}
+#antivergil-ai .av-ai-panel.is-sidebar { box-shadow: 0 0 0 1px rgba(60, 55, 45, .07); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head { border-top: 0; border-bottom: 0; }
+
+/* No subtitle under the greeting; the heading now closes the centred group. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro > p { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro h2 { margin-bottom: auto; padding-bottom: 24px; }
+
+/* Tighter outer margins and a slightly darker backdrop. */
+:root { --av-ai-gap: 8px; --av-ai-mid-gap: 8px; --av-ai-backdrop: #dfded8; }
+
+/* The orb talks: its line sits in a speech bubble with a tail pointing up at it, typed out with a caret. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro h2.av-ai-say {
+  position: relative; align-self: center; max-width: 290px; min-height: 22px;
+  margin: 4px auto auto; padding: 11px 16px; border-radius: 16px;
+  background: #fff; box-shadow: 0 0 0 1px rgba(60, 55, 45, .07);
+  color: #1d1d1f; font-size: 16px; font-weight: 500; line-height: 1.4; letter-spacing: -.005em;
+  text-align: center; text-wrap: balance; cursor: pointer; user-select: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro h2.av-ai-say::before {
+  content: ""; position: absolute; left: 50%; top: -5px; width: 10px; height: 10px; margin-left: -5px;
+  background: #fff; transform: rotate(45deg); border-radius: 2px 0 0 0;
+  box-shadow: -1px -1px 0 rgba(60, 55, 45, .07);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro { padding-bottom: 8px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro-list { margin-top: 24px; }
+.av-ai-say.is-typing::after {
+  content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -.15em;
+  background: #f26b1d; border-radius: 1px; animation: av-say-caret .9s steps(1) infinite;
+}
+.av-ai-say.is-thinking::after {
+  content: "• • •"; color: #b9b8b1; font-size: 13px; letter-spacing: 1px; animation: av-say-dots 1.1s ease-in-out infinite;
+}
+.av-ai-orb.is-talking .av-ai-orb-mouth {
+  opacity: 1; width: 8px; margin-left: -4px; border-width: 2.5px; border-radius: 50%;
+  animation: av-orb-talk .2s ease-in-out infinite alternate;
+}
+@keyframes av-say-caret { 50% { opacity: 0; } }
+@keyframes av-say-dots { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes av-orb-talk { from { height: 2px; } to { height: 8px; } }
+
+/* Fine film-grain noise on the assistant panel. */
+#antivergil-ai .av-ai-panel.is-sidebar {
+  background-color: #f4f3ef;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .27 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* Flat speech bubble: solid fill, no outline or shadow, lighter type. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro h2.av-ai-say {
+  max-width: 270px; padding: 9px 14px; border-radius: 14px;
+  background: #fff; box-shadow: none;
+  font-size: 14.5px; font-weight: 400; line-height: 1.45; color: #2a2a28;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro h2.av-ai-say::before { box-shadow: none; border-radius: 0; top: -4px; width: 8px; height: 8px; margin-left: -4px; }
+
+/* Same film grain on the page itself; fixed attachment keeps the grain seamless across layers. */
+:root {
+  --av-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .27 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body, body .main-wrap, body .topbar {
+  background-image: var(--av-noise);
+  background-size: 160px 160px;
+  background-attachment: fixed;
+}
+
+/* One surface colour for both cards: the panel matches the page (#f3f3f0) with the same grain. */
+#antivergil-ai .av-ai-panel.is-sidebar {
+  background-color: #f3f3f0;
+  background-image: var(--av-noise);
+  background-size: 160px 160px;
+  background-attachment: fixed;
+}
+
+/* Flat suggestion tiles: no divider lines, a soft solid fill instead. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro-list { gap: 6px; border-top: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro-list button {
+  padding: 10px 12px; border: 0; border-radius: 10px;
+  background: rgba(40, 36, 28, .045); color: #3a3a37;
+  transition: background .16s ease, color .16s ease;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro-list button:hover { padding-left: 12px; background: rgba(40, 36, 28, .08); color: #1d1d1f; }
+
+/* Orb without the pale outer rim: drop the white ring and soften the inner edge light. */
+.av-ai-orb-body {
+  box-shadow:
+    inset -8px -12px 20px rgba(140, 40, 0, .35),
+    inset 6px 8px 14px rgba(255, 220, 190, .28),
+    0 16px 30px -10px rgba(242, 107, 29, .55),
+    0 0 36px -8px rgba(255, 150, 80, .4);
+}
+
+/* Drag to stretch: the body is pulled toward the pointer and squeezed sideways, then springs back. */
+.av-ai-orb-body {
+  /* drag vars are inherited from .av-ai-orb */
+  transform: translate(var(--dx), var(--dy)) rotate(var(--da)) scale(var(--ds), var(--dp)) rotate(calc(var(--da) * -1))
+    rotateY(calc(var(--look-x) * 16deg)) rotateX(calc(var(--look-y) * -16deg));
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-orb { touch-action: none; cursor: grab; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-orb.is-dragging { cursor: grabbing; z-index: 2; }
+.av-ai-orb.is-dragging .av-ai-orb-body { animation: none; }
+/* Angry: slanted brows-for-eyes, a frown, a hotter red-orange and a little steam mark. */
+.av-ai-orb[data-mood="angry"] .av-ai-orb-body { filter: saturate(1.35) hue-rotate(-14deg) brightness(.95); }
+.av-ai-orb[data-mood="angry"] .av-ai-orb-eyes { gap: 10px; }
+.av-ai-orb[data-mood="angry"] .av-ai-orb-eyes i { width: 11px; height: 6px; border-radius: 2px 2px 6px 6px; box-shadow: none; }
+.av-ai-orb[data-mood="angry"] .av-ai-orb-eyes i:first-child { transform: rotate(18deg); }
+.av-ai-orb[data-mood="angry"] .av-ai-orb-eyes i:last-child { transform: rotate(-18deg); }
+.av-ai-orb[data-mood="angry"] .av-ai-orb-mouth { opacity: 1; width: 12px; height: 5px; margin-left: -6px; border-width: 2.5px 2.5px 0; border-radius: 10px 10px 0 0; }
+.av-ai-orb[data-mood="angry"]::after {
+  content: "#"; position: absolute; left: 62px; top: -6px; color: #e2481c;
+  font: 800 15px/1 -apple-system, "Segoe UI", sans-serif; transform: rotate(14deg);
+  animation: av-orb-fume .6s ease-in-out infinite alternate;
+}
+.av-ai-orb.is-shaking .av-ai-orb-body { animation: av-orb-shake .45s ease-in-out 2, av-orb-float 4.2s ease-in-out .9s infinite; }
+@keyframes av-orb-shake { 0%, 100% { rotate: 0deg; } 20% { rotate: -7deg; } 40% { rotate: 6deg; } 60% { rotate: -4deg; } 80% { rotate: 3deg; } }
+@keyframes av-orb-fume { from { scale: .85; opacity: .7; } to { scale: 1.15; opacity: 1; } }
+
+/* API settings, flattened for the side panel: no card, no inset shadows, system type, quiet fills. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup {
+  gap: 18px; padding: 6px 4px 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup * { font-family: inherit; letter-spacing: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup-kicker { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup-kicker > span:first-child,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-config-heading span,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-field-label {
+  color: #8a8983; font-size: 11.5px; font-weight: 500; text-transform: none; letter-spacing: 0;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-connection-state {
+  padding: 3px 9px; border: 0; border-radius: 999px; background: rgba(40, 36, 28, .06); box-shadow: none;
+  color: #7a7973; font-size: 11.5px; font-weight: 500;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-connection-state.is-connected { background: rgba(242, 107, 29, .12); color: #c2551a; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup h2 { margin: 0 0 6px; font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup-title p { margin: 0 0 8px; color: #7a7973; font-size: 13px; line-height: 1.45; max-width: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-docs-link { color: #c2551a; font-size: 12.5px; font-weight: 500; text-decoration: none; border: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-docs-link:hover { text-decoration: underline; }
+/* Segmented mode switch. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-mode-switch {
+  gap: 2px; padding: 3px; border: 0; border-radius: 11px; background: rgba(40, 36, 28, .06); box-shadow: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-mode-switch button {
+  padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; box-shadow: none; transform: none; text-align: left;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-mode-switch button.is-active { background: #fff; box-shadow: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-mode-switch b { font-size: 13px; font-weight: 600; color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-mode-switch small { font-size: 11.5px; color: #8a8983; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-mode-switch button:not(.is-active) b { color: #6e6d68; }
+/* Fields. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-config-heading { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-field-grid { gap: 12px 10px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-field { gap: 5px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-field-label small { color: #a3a29c; font-size: 11px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup select,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup input:not([type="file"]) {
+  height: 38px; padding: 0 12px; border: 0; border-radius: 9px; background-color: rgba(40, 36, 28, .055);
+  box-shadow: none; color: #1d1d1f; font-size: 13.5px; transition: background-color .15s ease, box-shadow .15s ease;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup select:focus,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup input:focus {
+  outline: 0; background-color: #fff; box-shadow: 0 0 0 1.5px rgba(242, 107, 29, .55);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup input::placeholder { color: #a3a29c; }
+/* Footer. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup-actions { gap: 12px; padding-top: 2px; border: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup-note { color: #8a8983; font-size: 12px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-status-dot { width: 6px; height: 6px; box-shadow: none; background: #c4c3bc; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-status-dot.is-ready { background: #f26b1d; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-primary {
+  height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: #1d1d1f; box-shadow: none; transform: none;
+  color: #fff; font-size: 13px; font-weight: 600;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-primary:hover { background: #000; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-primary:disabled { background: rgba(40, 36, 28, .12); color: #9b9a94; }
+/* Official panel. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-panel { border: 0; border-radius: 12px; background: rgba(40, 36, 28, .045); box-shadow: none; }
+
+/* Activity heatmap inside the side panel: flat, compact, scrolled to the latest weeks. */
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity {
+  width: auto; margin: 0; padding: 14px 14px 12px; border: 0; border-radius: 12px;
+  background: rgba(40, 36, 28, .045); box-shadow: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity-head { align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity-kicker { margin-bottom: 4px; color: #8a8983; font-family: inherit; font-weight: 500; font-size: 11px; line-height: 1.2; letter-spacing: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity h2 { font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity-stats { gap: 12px; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity-stats > div { min-width: 0; gap: 3px; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity-stats span,
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity-foot { color: #8a8983; font-family: inherit; font-weight: 400; font-size: 11px; line-height: 1.35; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity-stats b { font-size: 14px; font-weight: 600; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-heatmap-shell { grid-template-columns: 24px minmax(0, 1fr); gap: 6px; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-weekdays { grid-template-rows: repeat(7, 9px); padding-top: 18px; font-family: inherit; font-weight: 400; font-size: 9px; line-height: 9px; color: #a3a29c; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-months,
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-grid { width: max-content; grid-template-columns: repeat(var(--weeks), 9px); }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-grid { grid-template-rows: repeat(7, 9px); }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-months { font-family: inherit; font-weight: 400; font-size: 9px; line-height: 1; color: #a3a29c; height: 16px; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-cell { width: 9px; height: 9px; min-width: 0; border: 0; border-radius: 2px; background: rgba(40, 36, 28, .07); }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-legend i { width: 9px; height: 9px; border: 0; border-radius: 2px; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-cell[data-level="1"], #antivergil-ai .av-ai-panel.is-sidebar .profile-ai-legend i[data-level="1"] { background: #fbd3b6; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-cell[data-level="2"], #antivergil-ai .av-ai-panel.is-sidebar .profile-ai-legend i[data-level="2"] { background: #f7a66d; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-cell[data-level="3"], #antivergil-ai .av-ai-panel.is-sidebar .profile-ai-legend i[data-level="3"] { background: #f26b1d; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-cell[data-level="4"], #antivergil-ai .av-ai-panel.is-sidebar .profile-ai-legend i[data-level="4"] { background: #b9470d; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-legend i[data-level="0"] { background: rgba(40, 36, 28, .07); }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-selection { margin-top: 8px; font-size: 11.5px; color: #6e6d68; }
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; margin-top: 10px; }
+
+/* Keep the day readout in view while the heatmap is scrolled to the latest weeks. */
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-selection {
+  position: sticky; left: 0; box-sizing: border-box; width: 100%; min-height: 28px; margin-top: 8px; padding: 6px 9px;
+  border-radius: 8px; background: rgba(255, 255, 255, .7);
+  font-family: inherit; font-weight: 400; font-size: 11.5px; line-height: 1.35; color: #6e6d68;
+}
+
+/* Default-open on load: skip the slide-in so the page doesn't animate on every visit. */
+html.av-ai-instant, html.av-ai-instant body, html.av-ai-instant::after,
+html.av-ai-instant #antivergil-ai .av-ai-panel, html.av-ai-instant .app-shell { transition: none !important; animation: none !important; }
+
+/* Redesigned activity card (side panel). */
+#antivergil-ai .av-ai-panel.is-sidebar .profile-ai-activity.is-compact { padding: 14px; border-radius: 12px; background: rgba(40, 36, 28, .045); }
+.av-usage { display: grid; gap: 14px; }
+.av-usage-head { display: flex; align-items: baseline; justify-content: space-between; }
+.av-usage-kicker { color: #1d1d1f; font-size: 13.5px; font-weight: 600; }
+.av-usage-scope { color: #8a8983; font-size: 11.5px; }
+.av-usage-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.av-usage-stats > div { display: grid; gap: 2px; padding: 8px 10px; border-radius: 9px; background: rgba(255, 255, 255, .65); }
+.av-usage-stats b { color: #1d1d1f; font-size: 16px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.av-usage-stats span { color: #8a8983; font-size: 10.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av-usage-map { display: grid; gap: 5px; }
+.av-usage-months, .av-usage-grid { display: grid; grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); column-gap: 3px; }
+.av-usage-months { height: 12px; color: #a3a29c; font-size: 10px; line-height: 12px; }
+.av-usage-months span { white-space: nowrap; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage-grid { width: auto; grid-template-rows: repeat(7, auto); row-gap: 3px; grid-auto-flow: row; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage .profile-ai-cell {
+  width: auto; height: auto; aspect-ratio: 1; min-width: 0; border: 0; border-radius: 3px;
+  background: rgba(40, 36, 28, .075); box-shadow: none; transform: none; transition: background .12s ease;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage .profile-ai-cell:hover,
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage .profile-ai-cell.is-active { outline: 1.5px solid #1d1d1f; outline-offset: 1px; box-shadow: none; transform: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage .profile-ai-cell[data-level="1"], .av-usage-legend i[data-level="1"] { background: #fbd3b6; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage .profile-ai-cell[data-level="2"], .av-usage-legend i[data-level="2"] { background: #f7a66d; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage .profile-ai-cell[data-level="3"], .av-usage-legend i[data-level="3"] { background: #f26b1d; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage .profile-ai-cell[data-level="4"], .av-usage-legend i[data-level="4"] { background: #b9470d; }
+.av-usage-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 18px; }
+.av-usage-readout { display: flex; flex-wrap: wrap; gap: 0 8px; min-width: 0; color: #8a8983; font-size: 11.5px; line-height: 1.4; }
+.av-usage-readout b { color: #1d1d1f; font-weight: 600; }
+.av-usage-legend { display: flex; flex: none; gap: 3px; }
+.av-usage-legend i { width: 9px; height: 9px; border-radius: 2px; background: rgba(40, 36, 28, .075); }
+.av-usage-note { margin: -4px 0 0; color: #a3a29c; font-size: 11px; line-height: 1.4; }
+
+/* Settings: actions pinned to the bottom of the panel. */
+#antivergil-ai .av-ai-panel.is-sidebar.is-settings-only .av-ai-transcript { padding-bottom: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup { min-height: 100%; grid-template-rows: auto; align-content: start; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup-actions {
+  position: sticky; bottom: 0; z-index: 2; align-self: end; margin: 6px -4px 0; padding: 14px 4px 14px;
+  background: linear-gradient(180deg, rgba(243, 243, 240, 0), #f3f3f0 30%);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage-months,
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage-grid { width: auto; grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); column-gap: 3px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-usage-months { height: 12px; font-size: 10px; line-height: 12px; color: #a3a29c; }
+
+/* One grain layer over the whole page instead of per-element textures, so the top bar and the
+   content below read as the same surface. It sits under the page frame and the assistant. */
+body, body .main-wrap, body .topbar { background-image: none; }
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 2147483645; pointer-events: none;
+  background-image: var(--av-noise); background-size: 160px 160px; opacity: .85;
+}
+@media print { body::after { display: none; } }
+
+/* Smooth scrolling: no fixed-attachment backgrounds (they repaint every frame); the single grain
+   overlay gets its own compositor layer and no opacity blending. */
+#antivergil-ai .av-ai-panel.is-sidebar { background-attachment: scroll; }
+body::after { opacity: 1; transform: translateZ(0); will-change: transform; contain: strict; }
+
+/* Performance: drop the full-screen grain overlay (it is blended over every scrolled frame) and put
+   the grain on the page surfaces themselves; keep the orb's sheen as a plain transform animation. */
+body::after { content: none; display: none; }
+body, body .app-shell, body .main-wrap, body .topbar, body #view-browse {
+  background-image: var(--av-noise); background-size: 160px 160px; background-attachment: scroll;
+}
+.av-ai-orb-body::after { filter: none; mix-blend-mode: normal; opacity: .55; will-change: transform; }
+.av-ai-orb-body { will-change: transform; }
+
+/* Custom provider/model pickers in API settings: flat, matching the panel. */
+#antivergil-ai .av-ai-field.has-pick { position: relative; }
+#antivergil-ai .av-ai-field.has-pick > select { display: none; }
+#antivergil-ai .av-pick-trigger {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px 6px 7px;
+  border: 0; border-radius: 10px; background: rgba(40, 36, 28, .055); color: #1d1d1f; text-align: left; cursor: pointer;
+  font-family: inherit; transition: background-color .15s ease, box-shadow .15s ease;
+}
+#antivergil-ai .av-pick-trigger:hover { background: rgba(40, 36, 28, .085); }
+#antivergil-ai .av-pick-trigger[aria-expanded="true"], #antivergil-ai .av-pick-trigger:focus-visible {
+  outline: none; background: #fff; box-shadow: 0 0 0 1.5px rgba(232, 108, 38, .55);
+}
+#antivergil-ai .av-pick-trigger > span, #antivergil-ai .av-pick-menu button > span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+#antivergil-ai .av-pick-trigger b, #antivergil-ai .av-pick-menu b {
+  font-weight: 560; font-size: 13.5px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#antivergil-ai .av-pick-trigger small, #antivergil-ai .av-pick-menu small {
+  font-size: 11.5px; line-height: 1.3; color: rgba(29, 29, 31, .52); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#antivergil-ai .av-pick-trigger svg, #antivergil-ai .av-pick-caret::before { flex: none; }
+#antivergil-ai .av-pick-trigger svg { width: 16px; height: 16px; fill: none; stroke: rgba(29, 29, 31, .5); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .18s ease; }
+#antivergil-ai .av-pick-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+#antivergil-ai .av-pick-mark {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px;
+  background: #fff; color: #1d1d1f; font-style: normal; font-weight: 650; font-size: 11px; letter-spacing: .02em;
+  box-shadow: inset 0 0 0 1px rgba(60, 55, 45, .1);
+}
+#antivergil-ai .av-pick-mark[data-provider="openai"] { background: #1d1d1f; color: #fff; box-shadow: none; }
+#antivergil-ai .av-pick-mark[data-provider="anthropic"] { background: #d97757; color: #fff; box-shadow: none; }
+#antivergil-ai .av-pick-mark[data-provider="google"] { background: #e8f0fe; color: #1a5fd0; box-shadow: none; }
+#antivergil-ai .av-pick-mark[data-provider="deepseek"] { background: #e7ecff; color: #4d6bfe; box-shadow: none; }
+#antivergil-ai .av-pick-mark[data-provider="openrouter"] { background: #eef0f3; color: #4a5361; box-shadow: none; }
+#antivergil-ai .av-pick-mark[data-provider="groq"] { background: #fde9e3; color: #e0532f; box-shadow: none; }
+#antivergil-ai .av-pick-mark[data-provider="mistral"] { background: #fff1dc; color: #e0700f; box-shadow: none; }
+#antivergil-ai .av-pick-mark[data-provider="xai"] { background: #2a2a2c; color: #fff; box-shadow: none; }
+#antivergil-ai .av-pick-mark[data-provider="together"] { background: #e6f4ee; color: #1f8a5b; box-shadow: none; }
+
+#antivergil-ai .av-pick-menu {
+  position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px);
+  max-height: 290px; overflow-y: auto; overscroll-behavior: contain; padding: 5px;
+  background: #fff; border-radius: 12px; box-shadow: 0 0 0 1px rgba(60, 55, 45, .09), 0 12px 32px -12px rgba(40, 36, 28, .28);
+  animation: av-pick-in .14s ease-out;
+}
+#antivergil-ai .av-ai-field.is-model .av-pick-menu { min-width: 230px; }
+#antivergil-ai .av-pick-menu[hidden] { display: none; }
+@keyframes av-pick-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+#antivergil-ai .av-pick-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px;
+  background: transparent; color: #1d1d1f; text-align: left; cursor: pointer; font-family: inherit;
+}
+#antivergil-ai .av-pick-menu button:hover { background: rgba(40, 36, 28, .055); }
+#antivergil-ai .av-pick-menu button[aria-selected="true"] { background: rgba(232, 108, 38, .09); }
+#antivergil-ai .av-pick-menu button[aria-selected="true"]::after {
+  content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #e86c26;
+}
+#antivergil-ai .av-pick-menu .av-pick-mark { width: 26px; height: 26px; border-radius: 7px; font-size: 10px; }
+#antivergil-ai .av-pick-menu b.is-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 500; font-size: 12.5px; }
+#antivergil-ai .av-pick-menu em {
+  flex: none; padding: 2px 7px; border-radius: 999px; background: rgba(40, 36, 28, .06);
+  color: rgba(29, 29, 31, .62); font-style: normal; font-size: 10.5px; font-weight: 550;
+}
+#antivergil-ai .av-pick-tip { margin: 4px 8px 3px; padding-top: 6px; border-top: 1px solid rgba(60, 55, 45, .08); font-size: 11px; color: rgba(29, 29, 31, .48); }
+
+#antivergil-ai .av-pick-combo { position: relative; display: flex; align-items: center; }
+#antivergil-ai .av-pick-combo > input { flex: 1; min-width: 0; padding-right: 54px !important; }
+#antivergil-ai .av-ai-field.is-model .av-pick-combo > input { min-height: 44px; padding-right: 36px !important; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+#antivergil-ai .av-pick-caret {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px;
+  border: 0; border-radius: 7px; background: transparent; cursor: pointer;
+}
+#antivergil-ai .av-pick-caret::before {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 7px; height: 7px;
+  border-right: 1.8px solid rgba(29, 29, 31, .5); border-bottom: 1.8px solid rgba(29, 29, 31, .5);
+  transform: translateY(-2px) rotate(45deg); transition: transform .18s ease;
+}
+#antivergil-ai .av-pick-caret[aria-expanded="true"]::before { transform: translateY(2px) rotate(-135deg); }
+#antivergil-ai .av-pick-caret:hover, #antivergil-ai .av-pick-eye:hover { background: rgba(40, 36, 28, .07); }
+#antivergil-ai .av-pick-eye {
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%); padding: 4px 8px; border: 0; border-radius: 6px;
+  background: transparent; color: rgba(29, 29, 31, .6); font-family: inherit; font-size: 11.5px; font-weight: 550; cursor: pointer;
+}
+#antivergil-ai .av-pick-keylink {
+  align-self: flex-start; margin-top: 6px; font-size: 12px; font-weight: 520; letter-spacing: 0; text-transform: none; color: #c4561c; text-decoration: none;
+}
+#antivergil-ai .av-pick-keylink:hover { text-decoration: underline; }
+#antivergil-ai .av-pick-keylink[hidden] { display: none; }
+
+/* Flatter pickers: one-line trigger, plain list, hairline instead of a floating shadow. */
+#antivergil-ai .av-pick-mark,
+#antivergil-ai .av-pick-trigger small { display: none; }
+#antivergil-ai .av-pick-trigger { min-height: 38px; padding: 0 10px 0 12px; gap: 8px; border-radius: 8px; }
+#antivergil-ai .av-pick-trigger b { font-weight: 500; font-size: 13px; }
+#antivergil-ai .av-ai-field.is-model .av-pick-combo > input { min-height: 38px; border-radius: 8px; }
+#antivergil-ai .av-pick-trigger[aria-expanded="true"],
+#antivergil-ai .av-pick-trigger:focus-visible { background: rgba(40, 36, 28, .085); box-shadow: none; }
+#antivergil-ai .av-pick-menu {
+  top: calc(100% + 4px); padding: 4px; border-radius: 8px;
+  background: #fbfbf9; box-shadow: 0 0 0 1px rgba(60, 55, 45, .12); animation: none;
+}
+#antivergil-ai .av-pick-menu button { padding: 7px 8px; border-radius: 5px; gap: 8px; }
+#antivergil-ai .av-pick-menu button > span { flex-direction: row; align-items: baseline; gap: 8px; }
+#antivergil-ai .av-pick-menu b { font-weight: 500; font-size: 13px; flex: none; }
+#antivergil-ai .av-pick-menu small { font-size: 11.5px; flex: 1; min-width: 0; }
+#antivergil-ai .av-pick-menu button:hover { background: rgba(40, 36, 28, .05); }
+#antivergil-ai .av-pick-menu button[aria-selected="true"] { background: transparent; }
+#antivergil-ai .av-pick-menu button[aria-selected="true"] b { color: #c4561c; }
+#antivergil-ai .av-pick-menu button[aria-selected="true"]::after {
+  width: auto; height: auto; border-radius: 0; background: none; content: "✓"; color: #c4561c; font-size: 12px;
+}
+#antivergil-ai .av-pick-menu em { padding: 0; background: none; color: rgba(29, 29, 31, .45); font-weight: 450; font-size: 11px; }
+#antivergil-ai .av-pick-tip { margin: 3px 8px 2px; padding-top: 5px; border-top-color: rgba(60, 55, 45, .07); }
+
+/* Scroll performance on Browse. */
+/* Nothing pinned over the scrolling list re-blurs it every frame. */
+.browse-intro-open, .topbar > .browse-intro-open, .data-as-of {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.browse-intro-open, .topbar > .browse-intro-open { background: rgba(233, 232, 227, .97) !important; }
+/* Fixed-attachment backgrounds repaint the whole viewport on scroll. */
+body, body .app-shell, body .main-wrap, body .topbar, body #view-browse,
+#antivergil-ai .av-ai-panel.is-sidebar { background-attachment: scroll !important; }
+/* Tickets at rest use a cheap shadow; the large blurred, lifted one is only for the ticket under the pointer. */
+:is(#course-list, #search-results, #validator-tickets) > .course-card { contain: layout style; }
+@media (prefers-reduced-motion: no-preference) {
+  body :is(#course-list, #search-results, #validator-tickets) > .course-card:not(:hover):not([style*="--ticket-lift"]) > .stamp-shape {
+    filter: drop-shadow(0 0 .9px rgba(36, 36, 34, .5)) drop-shadow(0 2px 2px rgba(36, 36, 34, .1));
+  }
+  body :is(#course-list, #search-results, #validator-tickets) > .course-card:not(:hover):not([style*="--ticket-lift"]) { transform: none; }
+}
+#antivergil-ai .av-ai-field.has-pick:not(.is-model) .av-pick-menu { right: auto; width: max(100%, 300px); }
+#antivergil-ai .av-ai-field.is-model .av-pick-menu { left: auto; right: 0; width: max(100%, 250px); }
+/* Menus: flat tinted block, no hairline, no visible scrollbar. */
+#antivergil-ai .av-pick-menu {
+  background: #ebeae5; box-shadow: none; border-radius: 8px;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+#antivergil-ai .av-pick-menu::-webkit-scrollbar { display: none; width: 0; height: 0; }
+#antivergil-ai .av-pick-menu button:hover { background: rgba(40, 36, 28, .06); }
+#antivergil-ai .av-pick-tip { border-top-color: rgba(60, 55, 45, .1); }
+/* Each ticket is drawn once into its own layer (mask, shadow and paper included), so scrolling only moves layers. */
+:is(#course-list, #search-results) > .course-card { will-change: transform; backface-visibility: hidden; }
+
+/* Official AI card, flat and stacked for the side panel (matches the activity card). */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-panel {
+  display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 0; border-radius: 10px;
+  background: rgba(40, 36, 28, .045); box-shadow: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-copy { display: flex; flex-direction: column; gap: 4px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-copy > span {
+  font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(29, 29, 31, .5);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-copy > b { font-size: 14px; font-weight: 600; line-height: 1.3; color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-copy > p { margin: 0; font-size: 12px; line-height: 1.5; color: rgba(29, 29, 31, .6); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-balance {
+  display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 6px;
+  padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-balance > div {
+  display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .55);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-balance > div > span {
+  order: 2; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: rgba(29, 29, 31, .5);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-balance > div > b { order: 1; font-size: 18px; font-weight: 600; line-height: 1.1; color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-balance > div > small { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-balance > a {
+  align-self: center; padding: 4px 2px; border: 0; background: none; font-size: 12px; font-weight: 520;
+  color: #c4561c; text-decoration: none; white-space: nowrap;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-balance > a::after { content: " ↗"; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-balance > a:hover { text-decoration: underline; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-warning {
+  display: flex; align-items: center; gap: 7px; margin: 0; padding: 0; border: 0; background: none;
+  font-size: 12px; color: rgba(29, 29, 31, .62);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-warning::before {
+  content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #d9822b;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-warning[hidden] { display: none; }
+
+/* Settings footer: same grain as the panel, fading in at the top, so it reads as part of the surface. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup-actions {
+  background: none; isolation: isolate; padding: 12px 4px 14px;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup-actions::before {
+  content: ""; position: absolute; z-index: -1; inset: -20px -24px 0;
+  background-color: #f3f3f0; background-image: var(--av-noise); background-size: 160px 160px;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22px);
+  mask-image: linear-gradient(180deg, transparent, #000 22px);
+  pointer-events: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-primary { height: 34px; padding: 0 14px; border-radius: 8px; font-weight: 550; }
+/* When nothing can be submitted, one quiet full-width line instead of a status plus a dead button. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-setup-actions:has(.av-ai-primary:disabled) .av-ai-setup-note { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-primary:disabled {
+  flex: 1; height: 34px; background: rgba(40, 36, 28, .06); color: #8f8e88; font-weight: 450; cursor: default;
+}
+
+/* Official AI card, v2: balance first, one line of detail, one status line. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-panel { gap: 6px; padding: 14px 14px 12px; }
+#antivergil-ai .av-off-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#antivergil-ai .av-off-balance { display: flex; align-items: baseline; gap: 6px; }
+#antivergil-ai .av-off-balance b { font-size: 26px; font-weight: 600; line-height: 1; letter-spacing: -.02em; color: #1d1d1f; font-variant-numeric: tabular-nums; }
+#antivergil-ai .av-off-balance span { font-size: 13px; color: rgba(29, 29, 31, .55); }
+#antivergil-ai .av-off-link { font-size: 12px; font-weight: 520; color: #c4561c; text-decoration: none; white-space: nowrap; }
+#antivergil-ai .av-off-link:hover { text-decoration: underline; }
+#antivergil-ai .av-off-meta { margin: 0; font-size: 12px; color: rgba(29, 29, 31, .5); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-warning { margin-top: 6px; padding-top: 10px; border-top: 1px solid rgba(60, 55, 45, .08); }
+
+/* Settings header: no gateway sentence, no docs link; no Official points card. */
+#antivergil-ai .av-ai-panel.is-sidebar [data-ai-gateway-copy],
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-docs-link,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-official-panel { display: none !important; }
+
+/* Intro entrance: the orb drops in with a soft squash and settles, its shadow grows under it,
+   then the speech bubble pops and the suggestions rise in one after another. */
+#antivergil-ai .av-ai-intro.is-pre .av-ai-orb,
+#antivergil-ai .av-ai-intro.is-pre .av-ai-say,
+#antivergil-ai .av-ai-intro.is-pre .av-ai-intro-list > button { opacity: 0; }
+#antivergil-ai .av-ai-intro.is-entering .av-ai-orb { animation: av-orb-enter 1s cubic-bezier(.2, .8, .25, 1) both; }
+#antivergil-ai .av-ai-intro.is-entering .av-ai-orb-floor { animation: av-orb-floor-enter .9s cubic-bezier(.2, .8, .25, 1) both; }
+#antivergil-ai .av-ai-intro.is-entering .av-ai-say { animation: av-say-enter .5s cubic-bezier(.3, 1.4, .5, 1) .5s both; }
+#antivergil-ai .av-ai-intro.is-entering .av-ai-intro-list > button { animation: av-tile-enter .55s cubic-bezier(.2, .8, .25, 1) both; }
+#antivergil-ai .av-ai-intro.is-entering .av-ai-intro-list > button:nth-child(1) { animation-delay: .66s; }
+#antivergil-ai .av-ai-intro.is-entering .av-ai-intro-list > button:nth-child(2) { animation-delay: .74s; }
+#antivergil-ai .av-ai-intro.is-entering .av-ai-intro-list > button:nth-child(3) { animation-delay: .82s; }
+#antivergil-ai .av-ai-intro.is-entering .av-ai-intro-list > button:nth-child(4) { animation-delay: .9s; }
+@keyframes av-orb-enter {
+  0% { opacity: 0; transform: translateY(-46px) scale(.55); filter: blur(6px); }
+  45% { opacity: 1; transform: translateY(0) scale(1.08, .9); filter: blur(0); }
+  62% { transform: translateY(-9px) scale(.96, 1.05); }
+  80% { transform: translateY(0) scale(1.02, .98); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes av-orb-floor-enter { 0% { opacity: 0; transform: scaleX(.3); } 50% { opacity: 1; transform: scaleX(1.12); } 100% { opacity: 1; transform: none; } }
+@keyframes av-say-enter { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 100% { opacity: 1; transform: none; } }
+@keyframes av-tile-enter { 0% { opacity: 0; transform: translateY(12px); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #antivergil-ai .av-ai-intro.is-entering * { animation: none !important; }
+  #antivergil-ai .av-ai-intro.is-pre * { opacity: 1 !important; }
+}
+
+/* Orb quick-action menu: four chips fan out on an arc above the orb. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro { position: relative; }
+#antivergil-ai .av-orb-menu { position: absolute; z-index: 5; width: 0; height: 0; }
+#antivergil-ai .av-orb-menu[hidden] { display: none; }
+#antivergil-ai .av-orb-menu button {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px;
+  padding: 6px 11px 6px 9px; border: 0; border-radius: 999px; white-space: nowrap; cursor: pointer;
+  background: #fff; color: #1d1d1f; box-shadow: 0 0 0 1px rgba(60, 55, 45, .1);
+  font: 500 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  opacity: 0; transform: translate(-50%, -50%) scale(.4);
+  transition: transform .34s cubic-bezier(.3, 1.45, .5, 1), opacity .2s ease, background-color .15s ease;
+  transition-delay: calc(var(--i) * 35ms);
+}
+#antivergil-ai .av-orb-menu.is-open button {
+  opacity: 1; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1);
+}
+#antivergil-ai .av-orb-menu button:hover,
+#antivergil-ai .av-orb-menu button:focus-visible { outline: none; background: #1d1d1f; color: #fff; }
+#antivergil-ai .av-orb-menu svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#antivergil-ai .av-ai-orb.is-menu .av-ai-orb-body { transform: scale(.9); transition: transform .3s cubic-bezier(.3, 1.45, .5, 1); }
+
+/* Wide screens: the launcher is a flat tab on the right edge (no avatar). */
+@media (min-width: 1000px) {
+  #antivergil-ai .av-ai-shell:not(.is-docked) { right: 0 !important; left: auto !important; top: auto !important; bottom: calc(50% - 52px) !important; }
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    width: 28px; height: 104px; padding: 0; margin: 0;
+    border: 0; border-radius: 10px 0 0 10px; overflow: hidden;
+    background-color: #f3f3f0; background-image: var(--av-noise); background-size: 160px 160px;
+    box-shadow: 0 0 0 1px rgba(60, 55, 45, .12); color: #4a4944;
+    transform: none; opacity: 1;
+    transition: width .2s ease, background-color .2s ease, transform .36s var(--av-ai-ease), opacity .24s ease;
+  }
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher:hover,
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher:focus-visible { width: 34px; background-color: #fff; outline: none; color: #1d1d1f; }
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher img,
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher > span,
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher-nib { display: none !important; }
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::before {
+    content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffb27a, #f26b1d 70%); box-shadow: 0 0 0 3px rgba(242, 107, 29, .14);
+  }
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::after {
+    content: "Ask AI"; writing-mode: vertical-rl; transform: rotate(180deg);
+    font: 550 11.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .04em;
+  }
+  /* While the side panel is open the tab tucks away off the edge. */
+  #antivergil-ai .av-ai-shell.has-sidebar:not(.is-docked) .av-ai-launcher,
+  #antivergil-ai:has(.av-ai-panel.is-sidebar:not([hidden]):not(.is-leaving)) .av-ai-shell:not(.is-docked) .av-ai-launcher {
+    display: flex !important; opacity: 0; transform: translateX(100%); pointer-events: none;
+  }
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-nudge { right: calc(100% + 10px); bottom: auto; top: 50%; transform: translateY(-50%); }
+}
+
+/* Scrolling inside the side panel never scrolls the page behind it. */
+#antivergil-ai .av-ai-panel.is-sidebar,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript,
+#antivergil-ai .av-ai-panel.is-sidebar .av-pick-menu { overscroll-behavior: contain; }
+
+/* Drag vars live on the orb, so the angry "#" moves with the stretched body instead of staying put. */
+.av-ai-orb { --dx: 0px; --dy: 0px; --da: 0rad; --ds: 1; --dp: 1; }
+.av-ai-orb[data-mood="angry"]::after {
+  transform: translate(calc(var(--dx) * 1.8), calc(var(--dy) * 1.8)) rotate(14deg);
+  will-change: transform;
+}
+
+/* The edge tab sits flush on the window's right edge, vertically centred. */
+@media (min-width: 1000px) {
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher {
+    position: fixed; right: 0; left: auto; top: 50%; bottom: auto; margin-top: -52px; z-index: 2147483000;
+  }
+}
+
+/* With the side panel open, every page sits on the same surface as the top bar and the panel. */
+html.av-ai-side-open body,
+html.av-ai-side-open body .app-shell,
+html.av-ai-side-open body .main-wrap,
+html.av-ai-side-open body .main-wrap > main { background-color: #f3f3f0 !important; }
+
+/* Profile footer in the narrower column: icons stay on one row, Sign out never gets cut off. */
+html.av-ai-side-open body.auth-authenticated #my-page > .my-footer-actions { flex-wrap: nowrap; gap: 16px; }
+html.av-ai-side-open body.auth-authenticated #my-page .profile-tech-stack { flex-wrap: nowrap; overflow: hidden; min-width: 0; }
+html.av-ai-side-open body.auth-authenticated #my-page .profile-tech-group { gap: 11px; padding: 0 12px; flex: none; }
+html.av-ai-side-open body.auth-authenticated #my-page .profile-tech-group-label { display: none; }
+html.av-ai-side-open body.auth-authenticated #my-page .my-footer-actions [data-my-signout] { flex: none; margin-left: auto; }
+
+/* Easter egg: typing 林克 dresses the orb as a little adventurer until the page reloads. */
+.av-ai-orb-gear { display: none; }
+/* Adventurer orb: a skin-toned ball with a green floppy cap, a small sword and a round shield. */
+.av-ai-orb.is-costume .av-ai-orb-body {
+  overflow: visible;
+  background:
+    radial-gradient(circle at 70% 78%, rgba(255, 228, 210, .5), transparent 42%),
+    radial-gradient(circle at 30% 26%, #fff3e8 0, #ffdcc2 24%, #f3b994 58%, #d9906b 90%);
+  box-shadow:
+    inset -8px -12px 20px rgba(150, 80, 45, .28),
+    inset 8px 10px 16px rgba(255, 255, 255, .5),
+    0 16px 30px -12px rgba(200, 120, 80, .45),
+    0 0 36px -8px rgba(240, 170, 130, .4);
+}
+/* The light swirl stays inside the round body now that the body no longer clips. */
+.av-ai-orb.is-costume .av-ai-orb-body::after { clip-path: circle(33.4% at 50% 50%); }
+.av-ai-orb.is-costume .av-ai-orb-gear {
+  position: absolute; left: -30px; top: -30px; width: 136px; height: 136px; z-index: 4;
+  overflow: visible; pointer-events: none;
+}
+.av-ai-orb.is-costume .av-gear-sword { transform-box: view-box; transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); }
+/* Dark eyes with a catch-light read better on skin than white ones. */
+.av-ai-orb.is-costume .av-ai-orb-eyes i { background: radial-gradient(circle at 40% 28%, #fff 0 1.5px, #3a2a22 2.1px); box-shadow: none; }
+.av-ai-orb.is-costume .av-ai-orb-mouth { border-color: #3a2a22; }
+.av-ai-orb.is-costume[data-mood="happy"] .av-ai-orb-eyes i { border-color: #3a2a22; background: transparent; }
+.av-ai-orb.is-costume .av-ai-orb-cheeks b { background: rgba(240, 110, 100, .6); }
+/* Happy: the sword is raised a little higher. Angry: it points forward. */
+.av-ai-orb.is-costume[data-mood="happy"] .av-gear-sword { transform: translate(84px, 54px) rotate(8deg); }
+.av-ai-orb.is-costume[data-mood="angry"] .av-gear-sword { transform: translate(84px, 62px) rotate(58deg); }
+.av-ai-orb.is-costume[data-mood="angry"] .av-ai-orb-body { filter: saturate(1.25) hue-rotate(-8deg) brightness(.96); }
+.av-ai-orb.is-costume .av-ai-orb-floor { background: radial-gradient(ellipse, rgba(120, 80, 50, .26), transparent 70%); }
+/* Sword pivots on its grip. */
+.av-ai-orb.is-costume .av-gear-sword { transform-box: fill-box; transform-origin: 50% 80.5%; transform: rotate(24deg); }
+.av-ai-orb.is-costume[data-mood="happy"] .av-gear-sword { transform: rotate(4deg); }
+.av-ai-orb.is-costume[data-mood="angry"] .av-gear-sword { transform: rotate(64deg); }
+.av-ai-orb.is-costume[data-mood="surprised"] .av-gear-sword { transform: rotate(-6deg); }
+.av-ai-orb.is-costume[data-mood="sleepy"] .av-gear-sword { transform: rotate(80deg); }
+
+/* Sign out uses the assistant's orange. */
+body.auth-authenticated #my-page .my-footer-actions [data-my-signout],
+body #my-page .my-footer-actions [data-my-signout] {
+  background: #f26b1d !important; border-color: #f26b1d !important; color: #fff !important; box-shadow: none !important;
+}
+body.auth-authenticated #my-page .my-footer-actions [data-my-signout]:hover,
+body #my-page .my-footer-actions [data-my-signout]:hover { background: #dd5a10 !important; border-color: #dd5a10 !important; }
+
+/* The top bar matches the page on every view while the side panel is open. */
+html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
+.av-ai-orb.is-costume .av-ai-orb-gear { display: block; }
+
+/* Close sits at the left of the panel header; new chat, history and ⋯ stay on the right. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions { flex: 1; min-width: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions [data-ai-side-close] { order: -1; margin-right: auto; }
+
+/* Chat, flat: assistant replies are plain text on the panel with a small orb marker;
+   user messages are quiet white bubbles; errors are a soft alert card. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) { max-width: 100%; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):not(.is-suggestion) .av-ai-message-body {
+  position: relative; padding: 0 2px 0 26px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  color: #2a2a28; font-size: 14px; line-height: 1.62;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):not(.is-suggestion) .av-ai-message-body::before {
+  content: ""; position: absolute; left: 2px; top: 4px; width: 15px; height: 15px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ffd9b8 0, #ffa463 30%, #f26b1d 65%, #c94a10 100%);
+  box-shadow: 0 2px 5px -1px rgba(242, 107, 29, .45);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-message-body > :first-child { margin-top: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-message-body > :last-child { margin-bottom: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body p { margin: 0 0 8px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body strong { color: #1d1d1f; font-weight: 600; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body :is(h2, h3, h4, h5) {
+  margin: 14px 0 4px; color: #1d1d1f; font-size: 13.5px; font-weight: 650; letter-spacing: -.005em;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body :is(ul, ol) { margin: 2px 0 8px; padding-left: 18px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body li { margin: 3px 0; padding-left: 2px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body li::marker { color: #f26b1d; font-weight: 600; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body table {
+  width: 100%; margin: 8px 0 10px; border: 0; border-collapse: separate; border-spacing: 0; overflow: hidden;
+  border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(60, 55, 45, .1);
+  font-size: 12.5px; font-variant-numeric: tabular-nums;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body :is(th, td) {
+  padding: 7px 10px; border: 0; text-align: left; background: none; color: #2a2a28;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body th {
+  background: rgba(40, 36, 28, .04); color: rgba(29, 29, 31, .55); font-size: 11.5px; font-weight: 600;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body td { border-top: 1px solid rgba(60, 55, 45, .08); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-message-body code {
+  padding: 1px 5px; border: 0; border-radius: 5px; background: rgba(40, 36, 28, .07); color: #1d1d1f;
+  font: 500 12px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-message-body pre {
+  margin: 8px 0 10px; padding: 10px 12px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(60, 55, 45, .1); overflow-x: auto;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-message-body pre code { padding: 0; background: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-message-body a {
+  color: #c4561c; font-weight: 500; text-decoration: underline; text-decoration-color: rgba(196, 86, 28, .35); text-underline-offset: 2px;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-message-body a:hover { text-decoration-color: currentColor; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body blockquote {
+  margin: 8px 0 10px; padding: 8px 12px; border: 0; border-left: 3px solid #f26b1d; border-radius: 0 8px 8px 0;
+  background: rgba(242, 107, 29, .07); color: #4a4944;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body blockquote p { margin: 0; }
+/* Tool steps: a small chip under the reply. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-action-note {
+  display: inline-flex; align-items: center; gap: 6px; width: auto; margin: 10px 0 0; padding: 3px 10px 3px 8px;
+  border: 0; border-radius: 999px; background: rgba(40, 36, 28, .055); color: rgba(29, 29, 31, .58);
+  font: 500 11.5px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0; text-transform: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-action-note::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: #f26b1d;
+}
+/* User messages. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-user .av-ai-message-body {
+  padding: 8px 13px; border: 0; border-radius: 16px 16px 5px 16px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(60, 55, 45, .08); color: #1d1d1f; font-size: 14px; line-height: 1.5;
+}
+/* Errors: soft alert card with an icon. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-error { max-width: 100%; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-error .av-ai-message-body {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 0; border-radius: 10px;
+  background: #fbeeea; box-shadow: inset 0 0 0 1px rgba(196, 70, 40, .14); color: #8f2d17; font-size: 13px; line-height: 1.5;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-error .av-ai-message-body::before {
+  content: "!"; flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%;
+  background: #d9512c; color: #fff; font: 700 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-error .av-ai-message-body p { margin: 0; color: inherit; }
+
+/* Top bar tucks its nav row away on scroll down; the search row stays pinned. */
+.app-shell .topbar { transition: top .28s cubic-bezier(.2, .8, .25, 1); }
+.app-shell .topbar.is-tucked { top: calc(-1 * var(--topbar-lift, 0px)) !important; }
+@media (prefers-reduced-motion: reduce) { .app-shell .topbar { transition: none; } }
+
+/* Replies carry no orb marker; the orb lives in a compact header above the chat. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):not(.is-suggestion) .av-ai-message-body { padding-left: 2px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):not(.is-suggestion) .av-ai-message-body::before { content: none; }
+
+/* Compact orb header once the chat has messages. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro {
+  position: sticky; top: 0; z-index: 3; display: flex; flex: none; align-items: center; justify-content: center;
+  margin: 0 0 4px; padding: 2px 0 10px;
+  background: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro :is(.av-ai-say, h2, p, .av-ai-intro-list) { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro .av-ai-orb { zoom: .42; margin: 0; }
+
+/* Errors: one short line in a quiet pill. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-error { max-width: 100%; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-error .av-ai-message-body {
+  display: inline-flex; align-items: center; gap: 7px; width: fit-content; max-width: 100%;
+  padding: 5px 12px 5px 8px; border-radius: 999px; box-shadow: none; background: rgba(217, 81, 44, .09);
+  color: #a63a1c; font-size: 12.5px; line-height: 1.4;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-error .av-ai-message-body::before {
+  width: 15px; height: 15px; margin: 0; font-size: 10px;
+}
+
+/* Tables: full-width card, header row as a quiet label strip, last column right-aligned. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body table {
+  display: table; width: 100%; table-layout: auto; border-radius: 12px;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body th {
+  padding: 8px 12px 7px; background: #f4f3ef; color: rgba(29, 29, 31, .5);
+  font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body td { padding: 9px 12px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body td:first-child { color: #1d1d1f; font-weight: 600; white-space: nowrap; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body :is(th, td):last-child:not(:first-child) { text-align: right; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body tbody tr:hover td { background: rgba(242, 107, 29, .04); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):has(table),
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):has(table) .av-ai-message-body { width: 100%; box-sizing: border-box; }

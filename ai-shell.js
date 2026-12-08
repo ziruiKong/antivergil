@@ -31,7 +31,7 @@
       label: "Anthropic",
       endpoint: "https://api.anthropic.com/v1/messages",
       kind: "anthropic",
-      models: ["claude-sonnet-4-5", "claude-opus-4-1", "claude-haiku-4-5"],
+      models: ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"],
     },
     google: {
       label: "Google Gemini",
@@ -441,15 +441,102 @@
     renderUsageActivity();
   }
 
+  // Signed-out usage is still tracked on this device, so the activity heatmap always has something to show.
+  const LOCAL_USAGE_KEY = () => `antivergil-ai-usage-local:${userScope || "guest"}`;
+  function readLocalUsage() {
+    const saved = readJson(LOCAL_USAGE_KEY(), null);
+    return saved && typeof saved === "object" && saved.days ? saved : { days: {}, requests: 0, tokens: 0 };
+  }
+  function recordLocalUsage(tokens) {
+    try {
+      const saved = readLocalUsage();
+      const day = new Date().toISOString().slice(0, 10);
+      const entry = saved.days[day] || { requests: 0, tokens: 0 };
+      entry.requests += 1;
+      entry.tokens += Math.max(0, Math.round(tokens) || 0);
+      saved.days[day] = entry;
+      saved.requests = (Number(saved.requests) || 0) + 1;
+      saved.tokens = (Number(saved.tokens) || 0) + (Math.max(0, Math.round(tokens) || 0));
+      const cutoff = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
+      for (const key of Object.keys(saved.days)) if (key < cutoff) delete saved.days[key];
+      localStorage.setItem(LOCAL_USAGE_KEY(), JSON.stringify(saved));
+      if (document.querySelector("[data-ai-usage-activity]:not([hidden])")) renderUsageActivity();
+    } catch {}
+  }
+
+  // Compact activity card for the side panel: three stats and the last 18 weeks, sized to fill the width.
+  function compactUsageMarkup(daily, usage, isLocal) {
+    const byDate = new Map(daily.map((entry) => [String(entry.date || ""), entry]));
+    const end = new Date();
+    end.setUTCHours(0, 0, 0, 0);
+    const start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - 17 * 7);
+    while (start.getUTCDay() !== 0) start.setUTCDate(start.getUTCDate() - 1);
+    const cells = [];
+    const months = [];
+    const cursor = new Date(start);
+    let column = 0;
+    let lastMonth = -1;
+    let index = 0;
+    let today = 0;
+    let week = 0;
+    const weekCutoff = new Date(end);
+    weekCutoff.setUTCDate(weekCutoff.getUTCDate() - 6);
+    while (cursor <= end) {
+      const key = cursor.toISOString().slice(0, 10);
+      const entry = byDate.get(key);
+      const requests = Number(entry?.requests) || 0;
+      const tokens = Number(entry?.tokens) || 0;
+      if (cursor.getTime() === end.getTime()) today = requests;
+      if (cursor >= weekCutoff) week += requests;
+      const score = requests + Math.min(12, tokens / 10000);
+      const level = score === 0 ? 0 : score <= 1 ? 1 : score <= 3 ? 2 : score <= 8 ? 3 : 4;
+      if (cursor.getUTCMonth() !== lastMonth && cursor.getUTCDate() <= 7) {
+        months.push(`<span style="grid-column:${column + 1} / span 4">${cursor.toLocaleString("en-US", { month: "short", timeZone: "UTC" })}</span>`);
+      }
+      lastMonth = cursor.getUTCMonth();
+      const date = cursor.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+      cells.push(`<span class="profile-ai-cell" data-level="${level}" data-date="${escapeHtml(date)}" data-requests="${requests}" data-tokens="${tokens}" style="grid-row:${cursor.getUTCDay() + 1};grid-column:${column + 1}" tabindex="-1" role="button" aria-label="${escapeHtml(date)}: ${requests} requests, ${tokens.toLocaleString()} tokens"></span>`);
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+      index += 1;
+      if (cursor.getUTCDay() === 0) column += 1;
+    }
+    if (cells.length) cells[cells.length - 1] = cells[cells.length - 1].replace('tabindex="-1"', 'tabindex="0"');
+    const weeks = column + (cursor.getUTCDay() === 0 ? 0 : 1);
+    const compact = (value) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(Number(value) || 0);
+    return `
+      <div class="av-usage">
+        <header class="av-usage-head">
+          <span class="av-usage-kicker">AI activity</span>
+          <span class="av-usage-scope">${isLocal ? "This device" : "Your account"}</span>
+        </header>
+        <div class="av-usage-stats">
+          <div><b>${compact(today)}</b><span>Today</span></div>
+          <div><b>${compact(week)}</b><span>Last 7 days</span></div>
+          <div><b>${compact(usage.requests)}</b><span>All time</span></div>
+          <div><b>${compact(usage.totalTokens)}</b><span>Tokens</span></div>
+        </div>
+        <div class="av-usage-map">
+          <div class="av-usage-months" style="--weeks:${weeks}">${months.join("")}</div>
+          <div class="profile-ai-grid av-usage-grid" style="--weeks:${weeks}" role="group" aria-label="Daily AI requests over the last 18 weeks">${cells.join("")}</div>
+        </div>
+        <footer class="av-usage-foot">
+          <span class="av-usage-readout" data-ai-heatmap-selection aria-live="polite">Hover a day to see its usage.</span>
+          <span class="av-usage-legend" aria-hidden="true">${[0, 1, 2, 3, 4].map((level) => `<i data-level="${level}"></i>`).join("")}</span>
+        </footer>
+        ${isLocal ? '<p class="av-usage-note">Counted on this device. Sign in to sync usage across devices.</p>' : ""}
+      </div>`;
+  }
+
   function renderUsageActivity() {
     const hosts = [...document.querySelectorAll("[data-ai-usage-activity]")];
     if (!hosts.length) return;
-    if (!user?.sub || !sessionToken()) {
-      hosts.forEach((host) => { host.hidden = true; });
-      return;
-    }
-    const usage = state.usage || {};
-    const daily = Array.isArray(state.dailyUsage) ? state.dailyUsage : [];
+    const isLocal = !user?.sub || !sessionToken();
+    const localUsage = isLocal ? readLocalUsage() : null;
+    const usage = isLocal ? { requests: localUsage.requests, totalTokens: localUsage.tokens } : (state.usage || {});
+    const daily = isLocal
+      ? Object.entries(localUsage.days).map(([date, entry]) => ({ date, requests: entry.requests, tokens: entry.tokens }))
+      : Array.isArray(state.dailyUsage) ? state.dailyUsage : [];
     const byDate = new Map(daily.map((entry) => [String(entry.date || ""), entry]));
     const end = new Date();
     end.setUTCHours(0, 0, 0, 0);
@@ -490,7 +577,7 @@
     const markup = `
       <header class="profile-ai-activity-head">
         <div>
-          <span class="profile-ai-activity-kicker">AI ACTIVITY</span>
+          <span class="profile-ai-activity-kicker">${isLocal ? "AI ACTIVITY · THIS DEVICE" : "AI ACTIVITY"}</span>
           <h2>${allTimeRequests.toLocaleString()} API requests all time</h2>
         </div>
         <div class="profile-ai-activity-stats">
@@ -509,15 +596,19 @@
         </div>
       </div>
       <footer class="profile-ai-activity-foot">
-        <span>${yearRequests === 0 && allTimeRequests > 0
+        <span>${isLocal ? "Tracked on this device. Sign in to sync usage across devices." : yearRequests === 0 && allTimeRequests > 0
           ? "Daily history starts with this update; earlier requests remain in the all-time totals."
           : `${yearRequests.toLocaleString()} requests and ${yearTokens.toLocaleString()} tokens tracked in the last year.`}</span>
         <span class="profile-ai-legend">Less ${[0, 1, 2, 3, 4].map((level) => `<i data-level="${level}"></i>`).join("")} More</span>
       </footer>`;
     hosts.forEach((host) => {
       host.hidden = false;
-      host.innerHTML = markup;
+      const inPanel = Boolean(host.closest("#av-ai-panel"));
+      host.classList.toggle("is-compact", inPanel);
+      host.innerHTML = inPanel ? compactUsageMarkup(daily, usage, isLocal) : markup;
       bindUsageHeatmap(host);
+      const scroller = host.querySelector(".profile-ai-heatmap-scroll");
+      if (scroller) requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
     });
   }
 
@@ -537,6 +628,7 @@
       const requests = Number(cell.dataset.requests) || 0;
       const tokens = Number(cell.dataset.tokens) || 0;
       selection.innerHTML = `<b>${escapeHtml(cell.dataset.date || "")}</b><span>${requests} ${requests === 1 ? "request" : "requests"}</span><span>${tokens.toLocaleString()} tokens</span>`;
+      selection.classList.add("has-day");
       activeIndex = index;
       if (focus) cell.focus({ preventScroll: true });
     };
@@ -1619,7 +1711,7 @@
   function renderInlineMarkdown(text) {
     const fragment = document.createDocumentFragment();
     const source = String(text || "");
-    const pattern = /(`[^`\n]+`|\*\*[\s\S]*?\*\*|__[\s\S]*?__|\[[^\]]+\]\(https:\/\/[^\s)]+\)|\*[^*\n]+\*)/g;
+    const pattern = /(`[^`\n]+`|\*\*[\s\S]*?\*\*|__[\s\S]*?__|\[[^\]]+\]\((?:https:\/\/|\/(?!\/))[^\s)]*\)|\*[^*\n]+\*)/g;
     let cursor = 0;
     for (const match of source.matchAll(pattern)) {
       if (match.index > cursor) fragment.append(document.createTextNode(source.slice(cursor, match.index)));
@@ -1633,12 +1725,14 @@
         strong.append(renderInlineMarkdown(token.slice(2, -2)));
         fragment.append(strong);
       } else if (token.startsWith("[")) {
-        const linkMatch = token.match(/^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/);
+        const linkMatch = token.match(/^\[([^\]]+)\]\(((?:https:\/\/|\/(?!\/))[^\s)]*)\)$/);
         if (linkMatch) {
           const anchor = document.createElement("a");
           anchor.href = linkMatch[2];
-          anchor.target = "_blank";
-          anchor.rel = "noopener noreferrer";
+          if (linkMatch[2].startsWith("https://")) {
+            anchor.target = "_blank";
+            anchor.rel = "noopener noreferrer";
+          }
           anchor.append(renderInlineMarkdown(linkMatch[1]));
           fragment.append(anchor);
         } else {
@@ -1967,13 +2061,24 @@
         <button class="av-ai-nudge-close" type="button" data-ai-nudge-close aria-label="${initialAssistantText.dismiss}">×</button>
       </aside>
       <section class="av-ai-panel" data-ai-panel hidden role="dialog" aria-modal="false" aria-label="${initialAssistantText.panelLabel}">
+        <header class="av-ai-side-head">
+          <span class="av-ai-side-mark" aria-hidden="true"><img data-ai-side-avatar alt=""></span>
+          <span class="av-ai-side-copy"><b>Antivergil Assistant</b></span>
+          <span class="av-ai-side-actions">
+            <button type="button" data-ai-side-new aria-label="New chat" title="New chat"><svg viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
+            <button type="button" data-ai-side-history aria-label="Chat history" title="Chat history"><svg viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 4.5v3.2h3.2M10 7v3.4l2.3 1.4"/></svg></button>
+            <button type="button" data-ai-side-close aria-label="Close assistant" title="Close assistant"><svg viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button>
+          </span>
+        </header>
+        <div class="av-ai-side-context">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2 2.2 2.9 4.5 2.9 7s-.9 4.8-2.9 7c-2-2.2-2.9-4.5-2.9-7S8 5.2 10 3z"/></svg>
+          <span><b data-ai-side-where></b><small>${location.host}</small></span>
+        </div>
         <header class="av-ai-head">
           <div class="av-ai-head-actions"><button type="button" class="av-ai-menu-button" data-ai-dismiss aria-label="Close chat" title="Close chat">×</button>
             <button class="av-ai-menu-button" type="button" data-ai-menu-button aria-label="${initialAssistantText.menu}" aria-expanded="false" aria-controls="av-ai-menu-popover">⋯</button>
           </div>
           <div class="av-ai-menu-popover" id="av-ai-menu-popover" data-ai-menu-popover hidden>
-            <button type="button" data-ai-new-chat>${initialAssistantText.newChat}</button>
-            <button type="button" data-ai-history>${initialAssistantText.history}</button>
             <button type="button" data-ai-skills>${initialAssistantText.skills}</button>
             <button type="button" data-ai-menu-settings>${initialAssistantText.apiSettings}</button>
             <button type="button" data-ai-close>${initialAssistantText.close}</button>
@@ -2018,6 +2123,23 @@
     transcript.style.setProperty("--transcript-fade", fade + "px");
   }
   transcript.addEventListener("scroll", updateTranscriptEdge, { passive: true });
+  // In the docked panel, a wheel that the panel's own scrollers can't use is dropped instead of
+  // scrolling the page behind (overscroll-behavior does not cover boxes with nothing to scroll).
+  panel.addEventListener("wheel", (event) => {
+    if (!panel.classList.contains("is-sidebar") || event.ctrlKey) return;
+    let node = event.target instanceof Element ? event.target : null;
+    while (node && node !== panel.parentElement) {
+      const style = getComputedStyle(node);
+      if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1) {
+        const down = event.deltaY > 0;
+        const atEdge = down ? node.scrollTop + node.clientHeight >= node.scrollHeight - 1 : node.scrollTop <= 0;
+        if (!atEdge) return;
+      }
+      if (node === panel) break;
+      node = node.parentElement;
+    }
+    event.preventDefault();
+  }, { passive: false });
   updateTranscriptEdge();
   const attachmentsHost = host.querySelector("[data-ai-attachments]");
   const form = host.querySelector("[data-ai-form]");
@@ -2029,6 +2151,16 @@
   const menuHome = menuButton.parentElement;
   const dismissButton = menuHome.querySelector("[data-ai-dismiss]");
   function positionMenuControls() {
+    // Docked side panel: the ⋯ menu lives in the top bar, before Close.
+    if (panel.classList.contains("is-sidebar")) {
+      const sideActions = host.querySelector(".av-ai-side-actions");
+      const sideClose = sideActions?.querySelector("[data-ai-side-close]");
+      if (sideActions && menuButton.parentElement !== sideActions) {
+        sideActions.insertBefore(menuButton, sideClose);
+        sideActions.closest(".av-ai-side-head").append(menuPopover);
+      }
+      return;
+    }
     const inHeader = panel.matches(".is-history-only,.is-settings-only,.is-hover-only");
     const parent = inHeader ? menuHome : form;
     if (menuButton.parentElement === parent) return;
@@ -2158,6 +2290,8 @@
   function updateLocation() {
     const path = location.pathname.replace(/^\/|\/$/g, "") || "home";
     head.title = `${path} · profile-aware · one interface`;
+    const where = host.querySelector("[data-ai-side-where]");
+    if (where) setTimeout(() => { where.textContent = document.title || path; }, 60);
   }
 
   function updateSendState() {
@@ -2383,6 +2517,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     message.append(body);
     if (role === "user") message.append(userAvatarElement());
     transcript.append(message);
+    if (!welcome && !transcript.querySelector(".av-ai-intro")) renderIntro();
     scrollTranscript(role === "assistant" ? message : null);
     if (state.open) requestAnimationFrame(positionPanel);
     return message;
@@ -2638,15 +2773,465 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     return storedKey;
   }
 
+  // Suggested prompts for the docked panel's empty state, tuned to the page you're on.
+  const INTRO_SUGGESTIONS = {
+    plaza: ["What's trending on Plaza today?", "Summarize the latest Columbia news", "Draft a post asking about a course waitlist"],
+    browse: ["Find 3-credit electives that meet Tue/Thu", "Which of my courses still have open seats?", "Compare sections of a course by instructor"],
+    calendar: ["What does my week look like?", "Add my final exams to the calendar", "Find a free 2-hour block this week"],
+    plan: ["Plan a conflict-free schedule for Spring 2027", "How many credits am I taking?", "Suggest courses for my major"],
+    lab: ["Which of my courses fill up fastest?", "Explain the enrollment forecast", "When should I register for my waitlisted class?"],
+    map: ["Where is my next class?", "How long is the walk between my classes?", "Find a quiet study spot near my next class"],
+  };
+  function introGreeting() {
+    const hour = new Date().getHours();
+    return hour < 5 ? "Working late?" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  }
+  function renderIntro() {
+    transcript.querySelector(".av-ai-intro")?.remove();
+    const page = location.pathname.split("/").filter(Boolean)[0] || "browse";
+    const prompts = INTRO_SUGGESTIONS[page] || INTRO_SUGGESTIONS[page === "search" ? "browse" : "plaza"];
+    const intro = document.createElement("section");
+    intro.className = "av-ai-intro";
+    intro.innerHTML = `
+      <div class="av-ai-orb" data-mood="idle" aria-hidden="true">
+        <div class="av-ai-orb-body">
+          <span class="av-ai-orb-face"><span class="av-ai-orb-eyes"><i></i><i></i></span><span class="av-ai-orb-mouth"></span><span class="av-ai-orb-cheeks"><b></b><b></b></span></span>
+          <span class="av-ai-orb-shine"></span>
+          <svg class="av-ai-orb-gear" viewBox="-30 -30 136 136" aria-hidden="true">
+            <defs>
+              <linearGradient id="av-gear-cap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc24f"/><stop offset=".55" stop-color="#4c9a35"/><stop offset="1" stop-color="#2f6f25"/></linearGradient>
+              <linearGradient id="av-gear-blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f7fa"/><stop offset=".5" stop-color="#d5dde5"/><stop offset="1" stop-color="#a9b5c1"/></linearGradient>
+              <radialGradient id="av-gear-shield" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#6f9fe0"/><stop offset=".6" stop-color="#3d6fb5"/><stop offset="1" stop-color="#2b5290"/></radialGradient>
+            </defs>
+            <!-- Sword, held up on the right. -->
+            <g transform="translate(86 60)"><g class="av-gear-sword">
+              <path d="M-2.6 -6 V-40 L0 -47 L2.6 -40 V-6 Z" fill="url(#av-gear-blade)" stroke="#8a97a4" stroke-width=".8"/>
+              <path d="M0 -44 V-8" stroke="#fff" stroke-width=".7" opacity=".7"/>
+              <rect x="-9" y="-7" width="18" height="4.2" rx="2.1" fill="#b98a3e" stroke="#7a5a26" stroke-width=".7"/>
+              <rect x="-2.1" y="-3" width="4.2" height="10" rx="1.4" fill="#6b4a2a"/>
+              <circle cy="8.6" r="2.8" fill="#e0b54a" stroke="#9c7a28" stroke-width=".7"/>
+            </g></g>
+            <!-- Little round-topped shield on the left. -->
+            <g class="av-gear-shield">
+              <path d="M-22 40 Q-8 33 6 40 Q7 60 -8 72 Q-23 60 -22 40 Z" fill="url(#av-gear-shield)" stroke="#d9dfe5" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M-15 47 L-8 56 L-1 47" fill="none" stroke="#f1d27a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M-19 42 Q-10 37 -2 40" fill="none" stroke="#fff" stroke-width="1.4" opacity=".45" stroke-linecap="round"/>
+            </g>
+            <!-- Fringe peeking out under the cap. -->
+            <path d="M6 27 Q9 36 15 29 Q19 37 25 28 Q30 35 34 27 Q38 33 42 26 Q47 33 52 26 Q57 32 62 26 L62 22 L6 22 Z" fill="#f1c35a"/>
+            <!-- Floppy green cap with its tip flopping back to the right. -->
+            <path class="av-gear-cap" d="M2 30 Q4 2 38 -2 Q62 -3 74 16 Q86 28 104 46 Q86 40 72 33 Q40 18 2 30 Z" fill="url(#av-gear-cap)"/>
+            <path d="M2 30 Q38 16 72 33" fill="none" stroke="#2c6322" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M14 10 Q30 0 48 2" fill="none" stroke="#fff" stroke-width="2" opacity=".28" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="av-ai-orb-floor"></span>
+      </div>
+      <h2 class="av-ai-say" aria-live="polite"></h2>
+      <p>Ask about courses, your schedule, Plaza or anything on the web.</p>
+      <div class="av-ai-intro-list" role="list"></div>`;
+    const list = intro.querySelector(".av-ai-intro-list");
+    for (const prompt of prompts) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("role", "listitem");
+      button.innerHTML = `<span>${escapeHtml(prompt)}</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M11 6l4 4-4 4"/></svg>`;
+      button.addEventListener("click", () => {
+        input.value = prompt;
+        updateSendState?.();
+        form.requestSubmit();
+      });
+      list.append(button);
+    }
+    intro.classList.add("is-pre");
+    transcript.prepend(intro);
+    wireOrb(intro.querySelector(".av-ai-orb"), intro.querySelector(".av-ai-say"));
+    wireOrbMenu(intro);
+    setTimeout(() => {
+      intro.classList.replace("is-pre", "is-entering");
+      setTimeout(() => intro.classList.remove("is-entering"), 1500);
+    }, 140);
+  }
+
+  // Right-click or press and hold the orb: quick actions fan out around it.
+  function wireOrbMenu(intro) {
+    const orb = intro.querySelector(".av-ai-orb");
+    if (!orb) return;
+    const items = [
+      { label: "New chat", icon: '<path d="M10 4v12M4 10h12"/>', run: () => startNewChat() },
+      { label: "History", icon: '<path d="M4 10a6 6 0 1 0 2-4.5M4 4v3h3M10 7v3l2 2"/>', run: () => showChatHistory() },
+      { label: "Skills", icon: '<path d="M10 3l1.8 4.2L16 9l-4.2 1.8L10 15l-1.8-4.2L4 9l4.2-1.8z"/>', run: () => host.querySelector("[data-ai-skills]")?.click() },
+      { label: "Settings", icon: '<circle cx="10" cy="10" r="2.5"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6 15 15M5 15l1.4-1.4M13.6 6.4 15 5"/>', run: () => showSettings() },
+    ];
+    const menu = document.createElement("div");
+    menu.className = "av-orb-menu";
+    menu.setAttribute("role", "menu");
+    menu.hidden = true;
+    // Fan along an arc above the orb, from left to right.
+    const angles = [-162, -114, -66, -18];
+    menu.innerHTML = items.map((item, i) => {
+      const a = angles[i] * Math.PI / 180;
+      return `<button type="button" role="menuitem" style="--x:${(Math.cos(a) * 92).toFixed(1)}px;--y:${(Math.sin(a) * 78).toFixed(1)}px;--i:${i}"><svg viewBox="0 0 20 20" aria-hidden="true">${item.icon}</svg><span>${item.label}</span></button>`;
+    }).join("");
+    intro.append(menu);
+    const close = () => {
+      if (menu.hidden) return;
+      menu.classList.remove("is-open");
+      orb.classList.remove("is-menu");
+      setTimeout(() => { if (!menu.classList.contains("is-open")) menu.hidden = true; }, 180);
+    };
+    const open = () => {
+      const o = orb.getBoundingClientRect();
+      const box = intro.getBoundingClientRect();
+      menu.style.left = (o.left - box.left + o.width / 2) + "px";
+      menu.style.top = (o.top - box.top + o.height / 2) + "px";
+      menu.hidden = false;
+      orb.classList.add("is-menu");
+      requestAnimationFrame(() => menu.classList.add("is-open"));
+      menu.querySelector("button")?.focus({ preventScroll: true });
+    };
+    orb.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      if (menu.hidden) open(); else close();
+    });
+    let hold = 0;
+    let start = null;
+    orb.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || !menu.hidden) return;
+      start = { x: event.clientX, y: event.clientY };
+      hold = setTimeout(() => { hold = 0; if (!orb.classList.contains("is-dragging")) open(); }, 550);
+    });
+    orb.addEventListener("pointermove", (event) => {
+      if (hold && start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) { clearTimeout(hold); hold = 0; }
+    });
+    const cancel = () => { clearTimeout(hold); hold = 0; };
+    orb.addEventListener("pointerup", cancel);
+    orb.addEventListener("pointercancel", cancel);
+    menu.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      const item = items[[...menu.children].indexOf(button)];
+      close();
+      item?.run();
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (!menu.hidden && !menu.contains(event.target) && !orb.contains(event.target)) close();
+    }, true);
+    orb.title = "Right-click or press and hold for shortcuts";
+    // First visit: fan the menu out once after the entrance so people know it is there.
+    let seen = true;
+    try { seen = localStorage.getItem("antivergil-orb-menu-seen") === "1"; localStorage.setItem("antivergil-orb-menu-seen", "1"); } catch {}
+    if (!seen) {
+      setTimeout(() => {
+        if (!orb.isConnected || !menu.hidden) return;
+        open();
+        menu.querySelector("button")?.blur();
+        setTimeout(close, 1600);
+      }, 1700);
+    }
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { event.stopPropagation(); close(); orb.focus?.(); }
+    });
+  }
+
+  // The intro orb: eyes follow the pointer, it blinks, and its mood reacts to hover, clicks, typing and idling.
+  let orbCostume = false;
+  function wireOrb(orb, say) {
+    if (!orb) return;
+    if (orbCostume) orb.classList.add("is-costume");
+    // Easter egg: typing 林克 puts the adventurer outfit on (kept until the page reloads).
+    input.addEventListener("input", () => {
+      if (orbCostume || !orb.isConnected || !input.value.includes("林克")) return;
+      orbCostume = true;
+      orb.classList.add("is-costume");
+      orb.classList.remove("is-bouncing");
+      void orb.offsetWidth;
+      orb.classList.add("is-bouncing");
+      setMood("happy", 2400);
+      speak("Hyah! Adventure time!");
+    });
+    const body = orb.querySelector(".av-ai-orb-body");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const target = { x: 0, y: 0 };
+    const now = { x: 0, y: 0 };
+    let mood = "idle";
+    let moodTimer = 0;
+    let sleepTimer = 0;
+    let blinkTimer = 0;
+    let frame = 0;
+    let clicks = [];
+    let hovering = false;
+    const drag = { on: false, id: 0, startX: 0, startY: 0, x: 0, y: 0, vx: 0, vy: 0, moved: false, yelled: false, suppress: false };
+    const applyDrag = () => {
+      const len = Math.hypot(drag.x, drag.y);
+      const pull = Math.min(len, 170);
+      const unitX = len ? drag.x / len : 0;
+      const unitY = len ? drag.y / len : 0;
+      const stretch = (pull / 170) * .6;
+      orb.style.setProperty("--dx", (unitX * pull * .32).toFixed(2) + "px");
+      orb.style.setProperty("--dy", (unitY * pull * .32).toFixed(2) + "px");
+      orb.style.setProperty("--da", Math.atan2(unitY, unitX || 1e-6).toFixed(4) + "rad");
+      orb.style.setProperty("--ds", (1 + stretch).toFixed(4));
+      orb.style.setProperty("--dp", (1 - stretch * .38).toFixed(4));
+    };
+
+    const setMood = (next, ms) => {
+      clearTimeout(moodTimer);
+      mood = next;
+      orb.dataset.mood = next;
+      if (ms) moodTimer = setTimeout(() => setMood(restingMood()), ms);
+    };
+    const restingMood = () => (hovering ? "happy" : document.activeElement === input ? "curious" : "idle");
+    const wake = () => {
+      clearTimeout(sleepTimer);
+      if (mood === "sleepy") { setMood(restingMood()); speak(hello); }
+      sleepTimer = setTimeout(() => { if (!hovering) { setMood("sleepy"); speak(LINES.sleepy[0]); } }, 14000);
+    };
+    const blink = () => {
+      blinkTimer = setTimeout(() => {
+        if (!orb.isConnected) return;
+        if (mood === "idle" || mood === "curious") {
+          orb.classList.add("is-blinking");
+          setTimeout(() => orb.classList.remove("is-blinking"), 140);
+        }
+        blink();
+      }, 2200 + Math.random() * 3600);
+    };
+    const tick = () => {
+      if (!orb.isConnected) return stop();
+      if (document.hidden || panel.hidden) { frame = setTimeout(() => requestAnimationFrame(tick), 400); return; }
+      // Only touch styles when the gaze actually moves, so an idle orb costs nothing per frame.
+      const dx = target.x - now.x;
+      const dy = target.y - now.y;
+      if (Math.abs(dx) > .002 || Math.abs(dy) > .002) {
+        now.x += dx * (still ? 1 : .14);
+        now.y += dy * (still ? 1 : .14);
+        body.style.setProperty("--look-x", now.x.toFixed(3));
+        body.style.setProperty("--look-y", now.y.toFixed(3));
+      }
+      if (!drag.on && (drag.x || drag.y || drag.vx || drag.vy)) {
+        // Damped spring: overshoots a little, so it wobbles back like jelly.
+        drag.vx = (drag.vx - drag.x * .17) * .8;
+        drag.vy = (drag.vy - drag.y * .17) * .8;
+        drag.x += drag.vx;
+        drag.y += drag.vy;
+        if (Math.hypot(drag.x, drag.y) < .2 && Math.hypot(drag.vx, drag.vy) < .2) drag.x = drag.y = drag.vx = drag.vy = 0;
+        applyDrag();
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const onMove = (event) => {
+      const box = orb.getBoundingClientRect();
+      if (!box.width) return;
+      const dx = event.clientX - (box.left + box.width / 2);
+      const dy = event.clientY - (box.top + box.height / 2);
+      const reach = Math.max(1, Math.hypot(dx, dy));
+      const pull = Math.min(1, reach / 220);
+      target.x = (dx / reach) * pull;
+      target.y = (dy / reach) * pull;
+      wake();
+    };
+    const onFocus = () => { if (!hovering && mood !== "dizzy" && mood !== "angry") setMood("curious"); target.x = 0; target.y = 1; };
+    const onBlur = () => { if (mood === "curious") setMood(restingMood()); };
+    const onType = () => {
+      wake();
+      if (mood === "dizzy" || mood === "angry") return;
+      setMood(input.value ? "curious" : restingMood());
+      if (input.value.length === 1) speak(pick(LINES.typing));
+      else if (!input.value) speak(hello);
+      target.x = Math.min(1, input.value.length / 40) * 1.6 - .8;
+      target.y = 1;
+    };
+    function stop() {
+      cancelAnimationFrame(frame);
+      clearTimeout(frame);
+      clearTimeout(blinkTimer); clearTimeout(moodTimer); clearTimeout(sleepTimer); clearTimeout(typeTimer);
+      window.removeEventListener("pointermove", onMove);
+      input.removeEventListener("focus", onFocus);
+      input.removeEventListener("blur", onBlur);
+      input.removeEventListener("input", onType);
+    }
+
+    const page = location.pathname.split("/").filter(Boolean)[0] || "browse";
+    const LINES = {
+      poke: ["Right-click me (or hold) for shortcuts ✦", "Hey, that tickles!", "Boop. What are we working on?", "I'm awake, I promise.", "Ask me anything about your courses.", "Want me to dig something up for you?"],
+      typing: ["Ooh, I'm listening…", "Go on, I'm all ears.", "Tell me more…"],
+      sleepy: ["Zz… poke me when you need me."],
+      dizzy: ["Whoa… the room is spinning."],
+      drag: ["Hey! Put me down!", "Stop pulling me!", "I'm not taffy!"],
+      yank: ["Ow ow ow! Let go!", "That's TOO far!"],
+      release: ["Hmph. Don't do that again.", "Rude. I'm still mad.", "I'm telling the admin."],
+    };
+    const recent = [];
+    let hello = introGreeting();
+    let spoken = "";
+    let typeTimer = 0;
+    let talkToken = 0;
+    let lastAiPoke = 0;
+    const pick = (list) => {
+      const fresh = list.filter((line) => line !== spoken);
+      return fresh[Math.floor(Math.random() * fresh.length)] || list[0];
+    };
+    const speak = (text) => {
+      if (!say || !text || text === spoken) return;
+      spoken = text;
+      recent.push(text);
+      if (recent.length > 6) recent.shift();
+      clearTimeout(typeTimer);
+      const token = ++talkToken;
+      say.classList.remove("is-thinking");
+      if (still) { say.textContent = text; return; }
+      say.textContent = "";
+      say.classList.add("is-typing");
+      orb.classList.add("is-talking");
+      let shown = 0;
+      const step = () => {
+        if (token !== talkToken || !say.isConnected) return;
+        shown += 1;
+        say.textContent = text.slice(0, shown);
+        if (shown < text.length) typeTimer = setTimeout(step, 18 + Math.random() * 30);
+        else { say.classList.remove("is-typing"); orb.classList.remove("is-talking"); }
+      };
+      step();
+    };
+    const thinking = () => {
+      if (!say) return;
+      clearTimeout(typeTimer);
+      talkToken += 1;
+      spoken = "";
+      say.textContent = "";
+      say.classList.remove("is-typing");
+      say.classList.add("is-thinking");
+      orb.classList.remove("is-talking");
+    };
+    const aiReady = () => state.settings.mode !== "official" && Boolean(state.apiKey || state.hasServerKey || sessionToken());
+    async function aiLine(kind) {
+      if (!aiReady()) return "";
+      const context = contextSnapshot({ includeText: false });
+      const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const text = await requestChat(
+        `${AI_RULES}
+You are the small orange orb mascot of the Antivergil assistant, speaking in a speech bubble in the side panel.
+Write ONE short, warm, playful line in English, at most 12 words, that invites the user to start a conversation.
+${kind === "poke" ? "The user just poked you. React to the poke, then offer help." : `Local time is ${time}.`}
+Tie it to the current page when you can. No emoji, no quotation marks, no hashtags, do not mention being an AI.
+Do not repeat any of these: ${recent.join(" | ") || "none"}`,
+        [{ role: "user", content: JSON.stringify(context) }],
+        60,
+        "suggest",
+        context,
+      );
+      return String(text || "").replace(/^["“'\s]+|["”'\s]+$/g, "").replace(/\s+/g, " ").slice(0, 90);
+    }
+    const poke = async () => {
+      if (mood === "dizzy") return speak(pick(LINES.dizzy));
+      if (!aiReady() || performance.now() - lastAiPoke < 4000) return speak(pick(LINES.poke));
+      lastAiPoke = performance.now();
+      thinking();
+      let line = "";
+      try { line = await aiLine("poke"); } catch {}
+      if (orb.isConnected) speak(line || pick(LINES.poke));
+    };
+    const greet = async () => {
+      speak(hello);
+      const cacheKey = `antivergil-ai-orb-hello:${userScope}:${page}:${new Date().getHours()}`;
+      let line = "";
+      try { line = sessionStorage.getItem(cacheKey) || ""; } catch {}
+      if (!line) {
+        try { line = await aiLine("hello"); } catch {}
+        if (line) try { sessionStorage.setItem(cacheKey, line); } catch {}
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 900));
+      }
+      if (line && orb.isConnected && spoken === hello) { hello = line; speak(line); }
+    };
+    say?.addEventListener("click", () => orb.click());
+
+    orb.addEventListener("pointerenter", () => { hovering = true; if (mood !== "dizzy" && mood !== "angry") setMood("happy"); wake(); });
+    orb.addEventListener("pointerleave", () => { hovering = false; if (mood === "happy") setMood(restingMood()); });
+    orb.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || orb.classList.contains("is-menu")) return;
+      drag.on = true;
+      drag.id = event.pointerId;
+      drag.startX = event.clientX - drag.x;
+      drag.startY = event.clientY - drag.y;
+      drag.vx = drag.vy = 0;
+      drag.moved = false;
+      drag.yelled = false;
+      try { orb.setPointerCapture(event.pointerId); } catch {}
+    });
+    orb.addEventListener("pointermove", (event) => {
+      if (!drag.on || event.pointerId !== drag.id) return;
+      drag.x = event.clientX - drag.startX;
+      drag.y = event.clientY - drag.startY;
+      const len = Math.hypot(drag.x, drag.y);
+      if (!drag.moved && len > 6) {
+        drag.moved = true;
+        orb.classList.add("is-dragging");
+        clearTimeout(moodTimer);
+        setMood("angry");
+        speak(pick(LINES.drag));
+      }
+      if (drag.moved && !drag.yelled && len > 130) {
+        drag.yelled = true;
+        speak(pick(LINES.yank));
+      }
+      applyDrag();
+      wake();
+    });
+    const endDrag = (event) => {
+      if (!drag.on || (event && event.pointerId !== drag.id)) return;
+      drag.on = false;
+      try { orb.releasePointerCapture(drag.id); } catch {}
+      if (!drag.moved) return;
+      drag.suppress = true;
+      setTimeout(() => { drag.suppress = false; }, 0);
+      orb.classList.remove("is-dragging");
+      orb.classList.remove("is-shaking");
+      void orb.offsetWidth;
+      orb.classList.add("is-shaking");
+      setMood("angry", 2600);
+      speak(pick(LINES.release));
+    };
+    orb.addEventListener("pointerup", endDrag);
+    orb.addEventListener("pointercancel", endDrag);
+    orb.addEventListener("lostpointercapture", endDrag);
+
+    orb.addEventListener("click", () => {
+      if (drag.suppress || orb.classList.contains("is-menu")) return;
+      const t = performance.now();
+      clicks = clicks.filter((at) => t - at < 1400).concat(t);
+      orb.classList.remove("is-bouncing");
+      void orb.offsetWidth;
+      orb.classList.add("is-bouncing");
+      if (clicks.length >= 4) { clicks = []; setMood("dizzy", 1800); }
+      else setMood("surprised", 650);
+      wake();
+      poke();
+    });
+    window.addEventListener("pointermove", onMove, { passive: true });
+    input.addEventListener("focus", onFocus);
+    input.addEventListener("blur", onBlur);
+    input.addEventListener("input", onType);
+    if (document.activeElement === input) setMood("curious");
+    greet();
+    blink();
+    wake();
+    tick();
+  }
+
   function addWelcome() {
     addMessage(
       "assistant",
       assistantText().welcome,
       { welcome: true },
     );
+    renderIntro();
   }
 
   function openPanel({ focus = false, pin = false } = {}) {
+    clearTimeout(sideLeaveTimer);
+    panel.classList.remove("is-leaving");
     refreshAvatar();
     clearTimeout(idleNudgeTimer);
     hideNudge();
@@ -2665,11 +3250,15 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     panel.hidden = false;
     panel.classList.remove("is-hover-only", "is-settings-only", "is-history-only");
     state.open = true;
-    if (pin) state.pinned = true;
+    if (pin) {
+      state.pinned = true;
+      try { localStorage.removeItem("antivergil-ai-side-closed"); } catch {}
+    }
     launcher.setAttribute("aria-expanded", "true");
     updateLocation();
     positionPanel();
     scrollToLatestMessage();
+    syncSidebar();
     if (focus) input.focus();
   }
 
@@ -2683,6 +3272,25 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     launcher.setAttribute("aria-expanded", "false");
     updateLocation();
     positionPanel();
+  }
+
+  // Wide screens: a pinned chat opens as a docked side panel that pushes the page left,
+  // like a browser side panel. Narrow screens keep the floating stage.
+  const sideQuery = window.matchMedia("(min-width: 1000px)");
+  function sideMode() { return sideQuery.matches; }
+  let sideLeaveTimer = 0;
+  function syncSidebar() {
+    const on = state.open && state.pinned && sideMode();
+    panel.classList.toggle("is-sidebar", on || panel.classList.contains("is-leaving"));
+    shell.classList.toggle("has-sidebar", on);
+    document.documentElement.classList.toggle("av-ai-side-open", on);
+    input.placeholder = on ? "Ask Antivergil anything…" : assistantText().placeholder;
+    if (on) {
+      const where = host.querySelector("[data-ai-side-where]");
+      if (where) where.textContent = document.title || location.pathname;
+      const sideAvatar = host.querySelector("[data-ai-side-avatar]");
+      if (sideAvatar && avatarImage?.src) sideAvatar.src = avatarImage.src;
+    }
   }
 
   function positionPanel() {
@@ -3010,12 +3618,29 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     clearTimeout(hoverOpenTimer);
     clearTimeout(hoverCloseTimer);
     hoverBlockedUntil = performance.now() + 650;
-    panel.hidden = true;
+    // The docked panel slides out while the page eases back to full width; hide it afterwards.
+    if (panel.classList.contains("is-sidebar") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      panel.classList.add("is-leaving");
+      clearTimeout(sideLeaveTimer);
+      sideLeaveTimer = setTimeout(() => {
+        panel.classList.remove("is-leaving");
+        if (!state.open) {
+          panel.hidden = true;
+          panel.classList.remove("is-sidebar");
+        }
+      }, 380);
+    } else {
+      panel.hidden = true;
+    }
+    if (state.pinned && sideMode()) {
+      try { localStorage.setItem("antivergil-ai-side-closed", "1"); } catch {}
+    }
     state.open = false;
     state.pinned = false;
     launcher.setAttribute("aria-expanded", "false");
     hideMenu();
     undockLauncher();
+    syncSidebar();
     input.blur();
     scheduleIdleNudge(18000);
   }
@@ -3032,6 +3657,181 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     menuPopover.hidden = false;
     menuButton?.setAttribute("aria-expanded", "true");
   }
+
+  // Richer copy for the provider and model pickers in API settings.
+  const PROVIDER_INFO = {
+    openai: { hint: "GPT and o-series models", key: "sk-…", url: "https://platform.openai.com/api-keys" },
+    anthropic: { hint: "Claude models", key: "sk-ant-…", url: "https://console.anthropic.com/settings/keys" },
+    google: { hint: "Gemini models", key: "AIza…", url: "https://aistudio.google.com/apikey" },
+    deepseek: { hint: "Chat and reasoning models", key: "sk-…", url: "https://platform.deepseek.com/api_keys" },
+    openrouter: { hint: "Hundreds of models with one key", key: "sk-or-…", url: "https://openrouter.ai/keys" },
+    groq: { hint: "Very fast open models", key: "gsk_…", url: "https://console.groq.com/keys" },
+    mistral: { hint: "Mistral Large and Small", key: "Mistral API key", url: "https://console.mistral.ai/api-keys" },
+    xai: { hint: "Grok models", key: "xai-…", url: "https://console.x.ai" },
+    together: { hint: "Hosted open-source models", key: "Together API key", url: "https://api.together.ai/settings/api-keys" },
+    custom: { hint: "Any OpenAI-compatible endpoint", key: "Key for your endpoint", url: "" },
+  };
+  const MODEL_TAGS = {
+    "gpt-4.1-mini": "Fast", "gpt-4.1": "Balanced", "o4-mini": "Reasoning", "o3": "Deep reasoning",
+    "claude-haiku-5-5": "Fast", "claude-sonnet-5-5": "Balanced", "claude-opus-5-5": "Most capable",
+    "gemini-2.5-flash": "Fast", "gemini-2.5-pro": "Most capable",
+    "mistral-small-latest": "Fast", "mistral-large-latest": "Most capable",
+    "grok-3-mini": "Fast", "grok-4": "Most capable",
+  };
+  const providerMark = (id) => (PROVIDERS[id]?.label || "?").replace(/[^A-Za-z]/g, "").slice(0, 2);
+
+  // Replaces the native provider select and model datalist with flat custom menus that drive them.
+  function enhanceSetupPickers(form) {
+    if (!form || form.dataset.pickers) return;
+    form.dataset.pickers = "1";
+    const select = form.querySelector("select[name=provider]");
+    const modelInput = form.querySelector("input[name=model]");
+    const keyInput = form.querySelector("input[name=apiKey]");
+    if (!select || !modelInput) return;
+    let openMenu = null;
+    const closeMenu = () => {
+      if (!openMenu) return;
+      openMenu.menu.hidden = true;
+      openMenu.trigger.setAttribute("aria-expanded", "false");
+      openMenu = null;
+    };
+    const makeMenu = (field, trigger) => {
+      const menu = document.createElement("div");
+      menu.className = "av-pick-menu";
+      menu.setAttribute("role", "listbox");
+      menu.hidden = true;
+      field.append(menu);
+      trigger.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (openMenu?.menu === menu) return closeMenu();
+        closeMenu();
+        fill[menu.dataset.kind]?.();
+        menu.hidden = false;
+        // Span the form's field grid, so the menu never runs past the panel edge.
+        const grid = field.closest(".av-ai-field-grid") || field;
+        const g = grid.getBoundingClientRect();
+        const f = field.getBoundingClientRect();
+        menu.style.left = Math.round(g.left - f.left) + "px";
+        menu.style.right = Math.round(f.right - g.right) + "px";
+        menu.style.width = "auto";
+        trigger.setAttribute("aria-expanded", "true");
+        openMenu = { menu, trigger };
+        menu.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+      });
+      return menu;
+    };
+
+    // Provider picker.
+    const providerField = select.closest(".av-ai-field");
+    providerField.classList.add("has-pick");
+    const providerButton = document.createElement("button");
+    providerButton.type = "button";
+    providerButton.className = "av-pick-trigger";
+    providerButton.setAttribute("aria-haspopup", "listbox");
+    providerButton.setAttribute("aria-expanded", "false");
+    select.after(providerButton);
+    const providerMenu = makeMenu(providerField, providerButton);
+    providerMenu.dataset.kind = "provider";
+
+    // Model picker: the input stays editable for custom IDs, with a button that lists presets.
+    const modelField = modelInput.closest(".av-ai-field");
+    modelField.classList.add("has-pick", "is-model");
+    modelInput.removeAttribute("list");
+    const modelWrap = document.createElement("div");
+    modelWrap.className = "av-pick-combo";
+    modelInput.before(modelWrap);
+    modelWrap.append(modelInput);
+    const modelButton = document.createElement("button");
+    modelButton.type = "button";
+    modelButton.className = "av-pick-caret";
+    modelButton.setAttribute("aria-label", "Show suggested models");
+    modelButton.setAttribute("aria-haspopup", "listbox");
+    modelButton.setAttribute("aria-expanded", "false");
+    modelWrap.append(modelButton);
+    const modelMenu = makeMenu(modelField, modelButton);
+    modelMenu.dataset.kind = "model";
+
+    // API key: show/hide toggle and a "Get a key" link for the chosen provider.
+    let keyLink = null;
+    if (keyInput) {
+      const keyWrap = document.createElement("div");
+      keyWrap.className = "av-pick-combo";
+      keyInput.before(keyWrap);
+      keyWrap.append(keyInput);
+      const eye = document.createElement("button");
+      eye.type = "button";
+      eye.className = "av-pick-eye";
+      eye.textContent = "Show";
+      eye.addEventListener("click", () => {
+        const show = keyInput.type === "password";
+        keyInput.type = show ? "text" : "password";
+        eye.textContent = show ? "Hide" : "Show";
+      });
+      keyWrap.append(eye);
+      keyLink = document.createElement("a");
+      keyLink.className = "av-pick-keylink";
+      keyLink.target = "_blank";
+      keyLink.rel = "noopener";
+      keyWrap.closest(".av-ai-field").append(keyLink);
+    }
+
+    const sync = () => {
+      const id = select.value;
+      const info = PROVIDER_INFO[id] || {};
+      providerButton.innerHTML = `<i class="av-pick-mark" data-provider="${escapeHtml(id)}">${escapeHtml(providerMark(id))}</i><span><b>${escapeHtml(PROVIDERS[id]?.label || id)}</b><small>${escapeHtml(info.hint || "")}</small></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>`;
+      if (keyInput && !keyInput.value && !(state.apiKey || state.hasServerKey)) keyInput.placeholder = `Paste your key (${info.key || "API key"})`;
+      if (keyLink) {
+        keyLink.hidden = !info.url;
+        if (info.url) { keyLink.href = info.url; keyLink.textContent = `Get a key from ${PROVIDERS[id]?.label || "your provider"} ↗`; }
+      }
+    };
+    const fill = {
+      provider() {
+        providerMenu.innerHTML = Object.entries(PROVIDERS).map(([id, provider]) => `
+          <button type="button" role="option" data-value="${escapeHtml(id)}" aria-selected="${id === select.value}">
+            <i class="av-pick-mark" data-provider="${escapeHtml(id)}">${escapeHtml(providerMark(id))}</i>
+            <span><b>${escapeHtml(provider.label)}</b><small>${escapeHtml(PROVIDER_INFO[id]?.hint || "")}</small></span>
+          </button>`).join("");
+      },
+      model() {
+        const models = PROVIDERS[select.value]?.models || [];
+        const current = modelInput.value.trim();
+        const rows = models.map((model) => `
+          <button type="button" role="option" data-value="${escapeHtml(model)}" aria-selected="${model === current}">
+            <span><b class="is-mono">${escapeHtml(model)}</b></span>${MODEL_TAGS[model] ? `<em>${escapeHtml(MODEL_TAGS[model])}</em>` : ""}
+          </button>`);
+        if (current && !models.includes(current)) rows.unshift(`
+          <button type="button" role="option" data-value="${escapeHtml(current)}" aria-selected="true">
+            <span><b class="is-mono">${escapeHtml(current)}</b></span><em>Custom</em>
+          </button>`);
+        modelMenu.innerHTML = rows.join("") + `<p class="av-pick-tip">Or type any model ID your provider supports.</p>`;
+      },
+    };
+    providerMenu.addEventListener("click", (event) => {
+      const option = event.target.closest("[data-value]");
+      if (!option) return;
+      select.value = option.dataset.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      sync();
+      closeMenu();
+    });
+    modelMenu.addEventListener("click", (event) => {
+      const option = event.target.closest("[data-value]");
+      if (!option) return;
+      modelInput.value = option.dataset.value;
+      modelInput.dispatchEvent(new Event("input", { bubbles: true }));
+      closeMenu();
+      modelInput.focus();
+    });
+    select.addEventListener("change", sync);
+    document.addEventListener("pointerdown", (event) => {
+      if (openMenu && !openMenu.menu.contains(event.target) && !openMenu.trigger.contains(event.target)) closeMenu();
+    }, { capture: true });
+    form.addEventListener("keydown", (event) => { if (event.key === "Escape" && openMenu) { event.stopPropagation(); closeMenu(); } });
+    sync();
+  }
+
+
 
   function providerOptions(selected) {
     return Object.entries(PROVIDERS).map(([id, provider]) =>
@@ -3092,22 +3892,17 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       </div>
       <section class="profile-ai-activity is-settings-card" data-ai-usage-activity aria-label="API usage activity" hidden></section>
       <section class="av-ai-official-panel" data-ai-official-panel${isOfficial ? "" : " hidden"}>
-        <div class="av-ai-official-copy">
-          <span>ANTIVERGIL OFFICIAL</span>
-          <b>Managed access through your Antivergil points</b>
-          <p>No API key is stored in your browser. Each user message uses one point, including any internal site-tool steps needed to finish that request.</p>
+        <div class="av-off-row">
+          <div class="av-off-balance"><b>${Number(official.points).toLocaleString()}</b><span>points</span></div>
+          <a class="av-off-link" href="/points/add/?history=1">History ↗</a>
         </div>
-        <div class="av-ai-official-balance">
-          <div><span>Available</span><b>${Number(official.points).toLocaleString()}</b><small>points</small></div>
-          <div><span>Per message</span><b>${Number(official.costPoints)}</b><small>point</small></div>
-          <a href="/points/add/?history=1">Points history</a>
-        </div>
+        <p class="av-off-meta">${Number(official.costPoints)} point per message · no API key needed</p>
         ${!sessionToken()
           ? '<p class="av-ai-official-warning">Sign in to use Official AI.</p>'
           : !official.available
             ? '<p class="av-ai-official-warning">Official AI is not configured yet.</p>'
             : Number(official.points) < Number(official.costPoints)
-              ? '<p class="av-ai-official-warning">You do not have enough points for another message.</p>'
+              ? '<p class="av-ai-official-warning">Not enough points for another message.</p>'
               : ""}
       </section>
       <div data-ai-personal-panel${isOfficial ? " hidden" : ""}>
@@ -3295,6 +4090,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       if (list) list.innerHTML = modelOptions(provider);
       if (endpoint) endpoint.hidden = provider !== "custom";
     });
+    enhanceSetupPickers(transcript.querySelector(".av-ai-setup"));
     transcript.querySelector("[data-ai-forget]")?.addEventListener("click", async () => {
       state.apiKey = "";
       clearSessionApiKey();
@@ -4153,6 +4949,16 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     return /(抖音|小红书|微博|哔哩哔哩|b站|博主|up主|网红|账号|新闻|官网|网址|查询|搜索|联网|演出|演唱会|行程)/i.test(recentUserText);
   }
 
+  {
+    const requestChatCore = requestChat;
+    requestChat = async function (...args) {
+      const reply = await requestChatCore.apply(this, args);
+      const sent = JSON.stringify(args[1] || "").length + String(args[0] || "").length;
+      if (!user?.sub || !sessionToken()) recordLocalUsage((sent + String(reply || "").length) / 4);
+      return reply;
+    };
+  }
+
   async function generateSearchOverview({ query = "", results = null } = {}) {
     const cleanQuery = String(query || "").replace(/\s+/g, " ").trim().slice(0, 220);
     if (!cleanQuery || !results) return null;
@@ -4334,7 +5140,7 @@ Do not mention that you are an AI model.`,
         ? "Sign in to use Official AI."
         : !state.official?.available
           ? "Official AI is not configured yet."
-          : "Not enough points for another Official AI message.");
+          : "Not enough points.");
       return;
     }
     const officialRequestId = officialMode
@@ -4366,7 +5172,7 @@ Do not mention that you are an AI model.`,
         addMessage("assistant",
           error?.code === "ATTACHMENT_BLOCKED"
             ? `Attachment blocked: ${error.message}`
-            : "I could not verify this attachment, so it was not sent.",
+            : "Attachment not sent.",
           { error: true });
         state.busy = false;
         updateSendState();
@@ -4450,13 +5256,13 @@ Do not mention that you are an AI model.`,
         return;
       }
       const message = Number(error?.status) === 401
-        ? "Your API key was rejected by the selected provider."
+        ? "API key rejected."
         : Number(error?.status) === 402 && error?.payload?.code === "OFFICIAL_AI_INSUFFICIENT_POINTS"
-          ? "Not enough points for another Official AI message."
+          ? "Not enough points."
         : error?.name === "TimeoutError"
-          ? "The model or live lookup did not finish in time. Please retry once; your message is still in this chat."
+          ? "Timed out. Try again."
           : error instanceof TypeError && /fetch/i.test(error.message)
-            ? "The browser blocked the direct request. Try OpenRouter or a custom HTTPS OpenAI-compatible endpoint."
+            ? "Request blocked. Try OpenRouter."
             : error?.message || errorFallback();
       addMessage("assistant", message, { error: true });
     } finally {
@@ -4495,8 +5301,8 @@ Do not mention that you are an AI model.`,
     if (state.setup) leaveSettings();
     else showSettings();
   });
-  host.querySelector("[data-ai-new-chat]").addEventListener("click", startNewChat);
-  host.querySelector("[data-ai-history]").addEventListener("click", showChatHistory);
+  host.querySelector("[data-ai-new-chat]")?.addEventListener("click", startNewChat);
+  host.querySelector("[data-ai-history]")?.addEventListener("click", showChatHistory);
   host.querySelector("[data-ai-skills]").addEventListener("click", () => {
     hideMenu();
     location.assign("/skills/");
@@ -4509,9 +5315,13 @@ Do not mention that you are an AI model.`,
   document.addEventListener("click", (event) => {
     if (!event.target.closest?.("#antivergil-ai")) {
       hideMenu();
-      if (state.open) closePanel();
+      if (state.open && !panel.classList.contains("is-sidebar")) closePanel();
     }
   });
+  host.querySelector("[data-ai-side-new]").addEventListener("click", startNewChat);
+  host.querySelector("[data-ai-side-history]").addEventListener("click", showChatHistory);
+  host.querySelector("[data-ai-side-close]").addEventListener("click", closePanel);
+  sideQuery.addEventListener("change", syncSidebar);
   host.querySelector("[data-ai-nudge-close]").addEventListener("click", dismissNudge);
   nudgeCopy.addEventListener("click", () => {
     const text = nudgeCopy.textContent;
@@ -4607,7 +5417,7 @@ Do not mention that you are an AI model.`,
     if (launcher.contains(event.relatedTarget) || performance.now() < hoverBlockedUntil) return;
     clearTimeout(hoverOpenTimer);
     hoverOpenTimer = setTimeout(() => {
-      if (!state.open && !dragState && launcher.matches(":hover")) openPanel();
+      if (!state.open && !dragState && !sideMode() && launcher.matches(":hover")) openPanel();
     }, 320);
   });
   document.addEventListener("pointerout", event => {
@@ -4741,6 +5551,24 @@ ${userText}` }],
     );
     return { text, official, points: official ? Number(state.official?.points) || 0 : null };
   }
+
+  // Wide screens open with the assistant docked, unless the user closed it last time.
+  {
+    const openByDefault = () => {
+      let closedByUser = false;
+      try { closedByUser = localStorage.getItem("antivergil-ai-side-closed") === "1"; } catch {}
+      if (closedByUser || !sideMode() || state.open) return;
+      const root = document.documentElement;
+      root.classList.add("av-ai-instant");
+      openPanel({ pin: true });
+      if (!transcript.querySelector(".av-ai-message")) addWelcome();
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("av-ai-instant")));
+    };
+    // Wait for the rest of start-up (chat restore, profile load) so the intro is not cleared afterwards.
+    if (document.readyState === "complete") setTimeout(openByDefault, 0);
+    else window.addEventListener("load", () => setTimeout(openByDefault, 0), { once: true });
+  }
+
 
   window.AntivergilAI = {
     version: VERSION,

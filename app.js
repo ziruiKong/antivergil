@@ -18724,3 +18724,33 @@ function enableTicketGrab(list) {
 }
 
 document.querySelectorAll("#course-list, #search-results").forEach(enableTicketGrab);
+
+// Scrolling down tucks the nav row away and keeps the search row pinned; scrolling up brings it back.
+(() => {
+  const bar = document.querySelector(".app-shell .topbar");
+  if (!bar) return;
+  let last = 0;
+  let queued = false;
+  const measure = () => {
+    const search = bar.querySelector(".topbar-search");
+    const visible = search && search.offsetParent && getComputedStyle(search).display !== "none";
+    const lift = visible ? search.getBoundingClientRect().top - bar.getBoundingClientRect().top - 6 : 0;
+    bar.style.setProperty("--topbar-lift", `${Math.max(0, Math.round(lift))}px`);
+    return lift > 0;
+  };
+  document.addEventListener("scroll", (event) => {
+    const scroller = event.target === document ? document.scrollingElement : event.target;
+    if (!scroller || (scroller !== document.scrollingElement && !scroller.contains?.(bar))) return;
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const y = scroller.scrollTop;
+      const delta = y - last;
+      if (y < 90) bar.classList.remove("is-tucked");
+      else if (delta > 6 && !bar.classList.contains("is-tucked")) { if (measure()) bar.classList.add("is-tucked"); }
+      else if (delta < -6) bar.classList.remove("is-tucked");
+      last = y;
+    });
+  }, { capture: true, passive: true });
+})();

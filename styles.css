@@ -31447,3 +31447,110 @@ body[data-view="community"] #view-community .community-app #community-plaza-root
   #community-plaza-root .plaza-category-dot { width: 6px; height: 6px; border-radius: 1.5px; }
   #community-plaza-root .plaza-topics .plaza-news-icon { width: 15px; height: 15px; color: #55554f; }
 }
+/* Sidebar, livelier: tinted count pills (category colour, blue for News, dark when selected),
+   round colour dots, coloured department tags on courses, softer section headings. */
+@media (min-width: 781px) {
+  #community-plaza-root .plaza-rail-heading {
+    color: #8e8e93; font: 600 11.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font);
+    letter-spacing: 0; text-transform: none;
+  }
+  #community-plaza-root .plaza-category-dot { width: 8px; height: 8px; border-radius: 50%; }
+  #community-plaza-root .plaza-topics button.is-cat.is-course { --tint: var(--cat-course); }
+  #community-plaza-root .plaza-topics button.is-cat.is-registration { --tint: var(--cat-registration); }
+  #community-plaza-root .plaza-topics button.is-cat.is-resources { --tint: var(--cat-resources); }
+  #community-plaza-root .plaza-topics button.is-cat.is-life { --tint: var(--cat-life); }
+  #community-plaza-root .plaza-topics button.is-cat.is-site { --tint: var(--cat-site); }
+  #community-plaza-root .plaza-topics button em,
+  #community-plaza-root .plaza-topics button.is-active em {
+    min-width: 20px; height: 18px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 9px;
+    background: color-mix(in srgb, var(--tint, #8e8e93) 13%, #fff); color: color-mix(in srgb, var(--tint, #636366) 88%, #000);
+    font: 600 11px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font); font-variant-numeric: tabular-nums;
+  }
+  #community-plaza-root .plaza-topics button.is-active em { background: var(--tint, #1d1d1f); color: #fff; }
+  #community-plaza-root .plaza-topics button.is-active:not([style]):not(.is-cat) em { background: #1d1d1f; }
+  #community-plaza-root .plaza-topics button.is-zero > span { color: #6e6e73; }
+  #community-plaza-root .plaza-topics button.is-active.is-zero > span { color: #111; }
+  #community-plaza-root .plaza-topics button.is-course > span { gap: 7px; font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font); }
+  #community-plaza-root .plaza-course-dept {
+    display: inline-grid; place-items: center; min-width: 38px; height: 18px; padding: 0 5px; border-radius: 5px;
+    background: color-mix(in srgb, var(--tint) 14%, #fff); color: color-mix(in srgb, var(--tint) 85%, #000);
+    font: 600 10px/1 "DM Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; font-style: normal; letter-spacing: .02em;
+  }
+  #community-plaza-root .plaza-topics button.is-course b { font: 500 12.5px/1 "DM Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; color: inherit; }
+  #community-plaza-root .plaza-topics .is-news .plaza-news-icon { color: #0a84ff; }
+}
+/* No capsules: counts are plain tinted numbers, department codes plain coloured text. */
+@media (min-width: 781px) {
+  #community-plaza-root .plaza-topics button em,
+  #community-plaza-root .plaza-topics button.is-active em,
+  #community-plaza-root .plaza-topics button.is-active:not([style]):not(.is-cat) em {
+    min-width: 0; height: auto; padding: 0; display: inline; border-radius: 0; background: none;
+    color: color-mix(in srgb, var(--tint, #8e8e93) 80%, #000);
+    font: 500 12px/1 "DM Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; font-variant-numeric: tabular-nums;
+  }
+  #community-plaza-root .plaza-topics button:not(.is-cat):not([style]) em { color: #8e8e93; }
+  #community-plaza-root .plaza-topics button.is-active em { font-weight: 600; }
+  #community-plaza-root .plaza-course-dept {
+    display: inline; min-width: 0; height: auto; padding: 0; border-radius: 0; background: none;
+    color: color-mix(in srgb, var(--tint) 85%, #000); font-weight: 600; font-size: 11px;
+  }
+  #community-plaza-root .plaza-topics button.is-course > span { gap: 6px; }
+  #community-plaza-root .plaza-topics button.is-course b { color: #3a3a3c; }
+}
+/* No offset "second card" shadow behind the Messages/Plaza frame. */
+body[data-view="community"] #view-community .community-app { box-shadow: none; }
+/* Feed top bar: same 42px height and #efefeb background as the rail's Messages/Plaza header,
+   pinned to the top of the feed while it scrolls. */
+@media (min-width: 781px) {
+  #community-plaza-root .plaza-feed { --feed-pad-l: 18px; --feed-pad-r: 18px; padding-top: 0; padding-left: var(--feed-pad-l); padding-right: var(--feed-pad-r); }
+  #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-feed { --feed-pad-l: 54px; }
+  #community-plaza-root .plaza-feed > .plaza-sortbar,
+  #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-feed > .plaza-sortbar {
+    position: sticky; top: 0; z-index: 6;
+    box-sizing: border-box; height: 42px; align-items: center;
+    margin: 0 calc(-1 * var(--feed-pad-r)) 14px calc(-1 * var(--feed-pad-l));
+    padding: 0 var(--feed-pad-r) 0 var(--feed-pad-l);
+    background: #efefeb;
+    transition: padding-left .42s cubic-bezier(.32, .72, 0, 1), margin-left .42s cubic-bezier(.32, .72, 0, 1);
+  }
+  #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-feed > .plaza-sortbar { padding-left: calc(var(--feed-pad-l) - 4px); }
+  #community-plaza-root .plaza-feed > .plaza-topic-summary:not([hidden]) { margin-top: 14px; }
+  #community-plaza-root .plaza-sortbar button { height: 26px; }
+}
+/* Hairline under the feed top bar. */
+@media (min-width: 781px) {
+  #community-plaza-root .plaza-feed > .plaza-sortbar,
+  #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-feed > .plaza-sortbar { border-bottom: 1px solid #e2e2dd; }
+}
+/* Compact controls: smaller vote/reply capsules and sort tabs. */
+#community-plaza-root .plaza-post-stats { gap: 6px; }
+#community-plaza-root .plaza-post-stats .plaza-votes { height: 26px; padding: 0 2px; border-radius: 13px; }
+#community-plaza-root .plaza-post-stats .plaza-votes button { width: 22px; height: 22px; border-radius: 11px; }
+#community-plaza-root .plaza-post-stats .plaza-votes button svg { width: 12px; height: 12px; }
+#community-plaza-root .plaza-post-stats .plaza-votes b { min-width: 16px; font-size: 12px; }
+#community-plaza-root .plaza-post-stats .plaza-action-pill { height: 26px; gap: 5px; padding: 0 10px 0 8px; border-radius: 13px; font-size: 12px; }
+#community-plaza-root .plaza-post-stats .plaza-action-pill svg { width: 13px; height: 13px; }
+@media (min-width: 781px) {
+  #community-plaza-root .plaza-sortbar { gap: 3px; }
+  #community-plaza-root .plaza-sortbar button { height: 24px; padding: 0 10px; font-size: 11.5px; line-height: 1; }
+}
+/* Sync status: the healthy state uses the brand orange instead of green. */
+.data-as-of:not(.is-error):not(.is-stale):not(.is-syncing) .data-as-of-dot { background: #f26b1d; box-shadow: 0 0 0 3px rgba(242, 107, 29, .16); }
+/* Sync status, flat: borderless soft pill, small solid dot, no halo or shadow. */
+.data-as-of {
+  gap: 6px; min-height: 24px; padding: 4px 10px 4px 9px;
+  border: 0; border-radius: 999px; box-shadow: none;
+  background: rgba(233, 232, 227, .82);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  color: #7a7973;
+}
+.data-as-of .data-as-of-dot,
+.data-as-of:not(.is-error):not(.is-stale):not(.is-syncing) .data-as-of-dot { width: 6px; height: 6px; flex-basis: 6px; box-shadow: none; }
+.data-as-of:not(.is-error):not(.is-stale):not(.is-syncing) .data-as-of-dot { background: #f26b1d; }
+.data-as-of .data-as-of-time { color: #7a7973; }
+
+/* Smaller account avatar in the top bar. */
+.topbar #topbar-account { flex: 0 0 30px; width: 30px; height: 30px; min-width: 30px; min-height: 30px; }
+
+/* Account avatar: grey ring instead of the dark ink border. */
+.topbar-icon.is-user, .topbar #topbar-account.is-user { border-color: #c9c8c1; }

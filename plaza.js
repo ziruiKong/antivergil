@@ -534,21 +534,34 @@
   function topicsMarkup() {
     const counts = new Map();
     for (const post of posts) counts.set(postCategory(post), (counts.get(postCategory(post)) || 0) + 1);
-    const item = (scope, label, count, extra = "") =>
-      `<button type="button" data-plaza-scope="${esc(scope)}" class="${extra}${activeTopic === "all" && activeScope === scope ? " is-active" : ""}"><span>${label}</span><em>${count}</em></button>`;
+    // Counts are small tinted pills (hidden at zero); big counts are shortened ("500+").
+    const countLabel = (count) => (Number(count) > 999 ? "999+" : Number(count) >= 500 ? "500+" : count);
+    const item = (scope, label, count, extra = "", tint = "") =>
+      `<button type="button" data-plaza-scope="${esc(scope)}" class="${extra}${Number(count) === 0 ? " is-zero" : ""}${activeTopic === "all" && activeScope === scope ? " is-active" : ""}"${tint ? ` style="--tint:${tint}"` : ""}><span>${label}</span>${count === "" || Number(count) === 0 ? "" : `<em>${countLabel(count)}</em>`}</button>`;
+    // Each course gets a coloured department tag, so the list reads at a glance.
+    const deptTint = (code) => {
+      const dept = String(code).split(/\s+/)[0] || "";
+      let hash = 0;
+      for (const character of dept) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+      return ["#0a84ff", "#30b0c7", "#34c759", "#ff9f0a", "#ff375f", "#af52de", "#5e5ce6", "#a2845e"][hash % 8];
+    };
+    const courseLabel = (code) => {
+      const [dept, ...rest] = String(code).split(/\s+/);
+      return `<i class="plaza-course-dept" aria-hidden="true">${esc(dept)}</i><b aria-hidden="true">${esc(rest.join(" "))}</b><span class="plaza-sr-only">${esc(code)}</span>`;
+    };
     const courses = myCourses();
     const courseCount = (code) => posts.filter((post) => postCourses(post).some((course) => courseKey(course.code) === code)).length;
     return `${item("all", "All posts", posts.length - (counts.get(SITE_CATEGORY) || 0))}
       ${newsRailMarkup(item)}
       <p class="plaza-rail-heading">Categories</p>
       ${PLAZA_CATEGORIES.filter((category) => category.key !== SITE_CATEGORY).map((category) =>
-        item(`cat:${category.key}`, `<i class="plaza-category-dot is-${category.slug}" aria-hidden="true"></i>${esc(category.label)}`, counts.get(category.key) || 0)).join("")}
+        item(`cat:${category.key}`, `<i class="plaza-category-dot is-${category.slug}" aria-hidden="true"></i>${esc(category.label)}`, counts.get(category.key) || 0, `is-cat is-${category.slug}`)).join("")}
       <p class="plaza-rail-heading">My courses</p>
       ${courses.length
-        ? courses.map((code) => item(`course:${code}`, esc(code), courseCount(code), "is-course")).join("")
+        ? courses.map((code) => item(`course:${code}`, courseLabel(code), courseCount(code), "is-course", deptTint(code))).join("")
         : '<p class="plaza-rail-empty">Add courses to a plan to follow their discussions here.</p>'}
       <p class="plaza-rail-heading">Site</p>
-      ${item(`cat:${SITE_CATEGORY}`, `<i class="plaza-category-dot is-site" aria-hidden="true"></i>Site &amp; feedback`, counts.get(SITE_CATEGORY) || 0)}`;
+      ${item(`cat:${SITE_CATEGORY}`, `<i class="plaza-category-dot is-site" aria-hidden="true"></i>Site &amp; feedback`, counts.get(SITE_CATEGORY) || 0, "is-cat is-site")}`;
   }
 
   function courseCatalog() {
@@ -994,7 +1007,7 @@
 
   function newsRailMarkup(item) {
     const icon = '<svg class="plaza-news-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="11" height="12" rx="1.5"/><path d="M14 7h2.2a.8.8 0 0 1 .8.8v6.7a1.5 1.5 0 0 1-3 0M6 7.5h5M6 10.5h5M6 13.5h3"/></svg>';
-    return item("news", `${icon}News`, newsData ? newsItems().length : "", "is-news");
+    return item("news", `${icon}News`, newsData ? newsItems().length : "", "is-news", "#0a84ff");
   }
 
   function newsCardMarkup(item) {
