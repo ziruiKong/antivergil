@@ -31843,3 +31843,16 @@ main:has(> #view-browse:not([hidden])) { padding-bottom: 8px; }
 }
 #view-browse .pager-jump:hover { border-bottom-color: rgba(60, 55, 45, .2); }
 #view-browse .pager-jump:focus { border-bottom-color: rgba(36, 36, 34, .6); }
+
+/* Lab table head: the row-count pill stays on one line; if the column is too narrow it is cut with an ellipsis. */
+#community-enrollment-root .enrollment-content.dc-console .analysis-table-head em#lab-row-count {
+  display: inline-block; flex: 0 1 auto; min-width: 0; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#community-enrollment-root .enrollment-content.dc-console .analysis-table-head > span:first-child { overflow: hidden; }
+#community-enrollment-root .enrollment-content.dc-console .analysis-table-head .dc-sort { flex: none; white-space: nowrap; }
+/* Too narrow for "Course" plus the pill: drop the pill rather than squeezing it. */
+#community-enrollment-root .enrollment-content.dc-console .dc-main { container-type: inline-size; container-name: dc-main; }
+@container dc-main (max-width: 620px) {
+  #community-enrollment-root .enrollment-content.dc-console .analysis-table-head em#lab-row-count { display: none; }
+}

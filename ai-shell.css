@@ -4268,3 +4268,10 @@ html.av-ai-side-open .ticket-drop-layer {
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:not(:has(.av-ai-message:not(.is-welcome))) .av-ai-intro > :is(.av-ai-orb, .av-ai-say) {
   position: relative; top: -36px;
 }
+
+/* Course popup with the assistant docked: same proportions as full screen — a centred dialog with room around it,
+   not one stretched edge to edge across the left card. */
+html.av-ai-side-open #modal > .modal:has(.m-folder) {
+  width: min(900px, 82%) !important; max-width: min(900px, 82%) !important;
+  height: min(700px, 86%) !important; max-height: min(700px, 86%) !important;
+}
