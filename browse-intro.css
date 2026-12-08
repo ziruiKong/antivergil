@@ -384,3 +384,26 @@ body:has(.browse-tour) #antivergil-ai { visibility: hidden !important; }
 .browse-intro-open span { background: rgba(255, 255, 255, .7); color: #7a7973; }
 html.av-ai-side-open .browse-intro-open,
 html.av-ai-side-open .topbar > .browse-intro-open { right: calc(var(--av-ai-side-w) + var(--av-ai-gap, 8px) * 2 + 16px); }
+
+/* Thin footer bar at the bottom of the main card: sync status on the left, Guide on the right. */
+.main-footbar {
+  position: sticky; bottom: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: 30px; margin-top: auto; padding: 0 16px;
+  border-top: 1px solid rgba(60, 55, 45, .08);
+  background: rgba(243, 243, 240, .96);
+}
+.main-footbar > .data-as-of,
+.main-footbar > .browse-intro-open,
+.topbar > .browse-intro-open {
+  position: static !important; inset: auto !important; margin: 0 !important; transform: none !important;
+  min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  font-size: 11px !important;
+}
+.main-footbar > .browse-intro-open { color: #7a7973; }
+.main-footbar > .browse-intro-open span { width: 14px; height: 14px; font-size: 5.5px; }
+body:not([data-view="browse"]) .main-footbar > .browse-intro-open { display: none; }
+body:is([data-view="calendar"], [data-view="map"], [data-view="analysis"]) .main-footbar,
+body.auth-authenticated:is([data-view="community"], [data-view="me"]) .main-footbar { display: none; }

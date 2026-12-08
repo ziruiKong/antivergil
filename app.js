@@ -18433,7 +18433,10 @@ function stepTicketSwing(now) {
   ticketSwingFrame = ticketSwing.size ? requestAnimationFrame(stepTicketSwing) : 0;
   if (!ticketSwingFrame) ticketSwingLast = 0;
 }
+// The pendulum sway is switched off: tickets stay still on hover and when they land, which keeps scrolling smooth.
+const TICKET_SWAY = false;
 function wakeTicketSwing() {
+  if (!TICKET_SWAY) { ticketSwing.clear(); return; }
   if (!ticketSwingFrame) ticketSwingFrame = requestAnimationFrame(stepTicketSwing);
 }
 /** Set a resting ticket swinging, e.g. when it lands back on its tack. */

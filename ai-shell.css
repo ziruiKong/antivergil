@@ -3931,3 +3931,96 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body tbody tr:hover td { background: rgba(242, 107, 29, .04); }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):has(table),
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):has(table) .av-ai-message-body { width: 100%; box-sizing: border-box; }
+
+/* Thinking trace (live): a quiet header with a timer and the step list; the current step shimmers. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity {
+  display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 4px 8px; align-self: stretch;
+  margin: 4px 2px 6px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  color: rgba(29, 29, 31, .55); font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity[hidden] { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity i {
+  width: 14px; height: 14px; flex: none; border-radius: 50%; background: none; animation: av-think-spin .9s linear infinite;
+  border: 2px solid rgba(242, 107, 29, .22); border-top-color: #f26b1d;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity [data-ai-activity-copy] {
+  font-weight: 600; color: transparent;
+  background: linear-gradient(90deg, rgba(29, 29, 31, .5) 0 35%, #1d1d1f 50%, rgba(29, 29, 31, .5) 65% 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; animation: av-think-shimmer 1.8s linear infinite;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-time { font-style: normal; font-size: 12px; color: rgba(29, 29, 31, .4); font-variant-numeric: tabular-nums; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps,
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace ol {
+  grid-column: 1 / -1; display: grid; gap: 6px; margin: 4px 0 0 6px; padding: 2px 0 2px 14px; list-style: none;
+  border-left: 1.5px solid rgba(40, 36, 28, .1);
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps:empty { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar :is(.av-ai-think-steps, .av-ai-trace ol) li {
+  position: relative; color: rgba(29, 29, 31, .55); font-size: 12.5px; line-height: 1.45;
+  animation: av-think-step .3s cubic-bezier(.2, .8, .25, 1) both;
+}
+#antivergil-ai .av-ai-panel.is-sidebar :is(.av-ai-think-steps, .av-ai-trace ol) li::before {
+  content: ""; position: absolute; left: -18.5px; top: 6px; width: 7px; height: 7px; border-radius: 50%;
+  background: #d8d6cf; box-shadow: 0 0 0 2px #f3f3f0;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps li.is-active { color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps li.is-active::before { background: #f26b1d; animation: av-ai-activity-pulse 1s ease-in-out infinite; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps li.is-done::after { content: " ✓"; color: #5f8d63; }
+@keyframes av-think-spin { to { transform: rotate(360deg); } }
+@keyframes av-think-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes av-think-step { from { opacity: 0; transform: translateY(-3px); } }
+
+/* Thinking trace (done): a collapsed "Thought for 4s" disclosure above the reply. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-trace { margin: 0 2px 8px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:has(.av-ai-trace) { flex-direction: column; align-items: stretch; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary {
+  display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; user-select: none;
+  color: rgba(29, 29, 31, .5); font: 500 12.5px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary::-webkit-details-marker { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary small { color: rgba(29, 29, 31, .35); font-size: 12px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary small::before { content: "· "; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary svg {
+  width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary:hover { color: #1d1d1f; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace[open] summary svg { transform: rotate(90deg); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace ol { margin-top: 8px; }
+
+/* Confirmation card: flat white card, readable type, orange primary action. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation {
+  margin: 4px 2px 12px; border: 0; border-radius: 14px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(60, 55, 45, .1), 0 6px 18px -10px rgba(60, 50, 30, .25);
+  animation: av-think-step .3s cubic-bezier(.2, .8, .25, 1) both;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-copy { gap: 4px; padding: 14px 16px 10px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-copy small {
+  display: inline-flex; align-items: center; gap: 6px; color: #c4561c; font: 600 10.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .06em;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-copy small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #f26b1d; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-copy b { color: #1d1d1f; font-size: 15px; font-weight: 650; text-transform: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-copy p { color: rgba(29, 29, 31, .55); font-size: 12.5px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-details { gap: 8px; padding: 0 16px 12px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-block > span { color: rgba(29, 29, 31, .45); font: 600 10.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .04em; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-block pre {
+  padding: 9px 11px; border: 0; border-radius: 9px; background: #f5f4f0; color: #1d1d1f; font: 500 13px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-actions { gap: 8px; padding: 10px 12px 12px; border-top: 0; background: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-actions button {
+  flex: 1; min-height: 34px; border: 0; border-radius: 9px; background: #f0efeb; color: #1d1d1f;
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; transition: background .15s ease;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-actions button:hover { background: #e6e5e0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-actions button[data-ai-confirm-approve] { background: #f26b1d; color: #fff; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-actions button[data-ai-confirm-approve]:hover { background: #dd5a10; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-result {
+  padding: 0 16px 14px; border: 0; color: rgba(29, 29, 31, .45); font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0; text-align: left; text-transform: none;
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-result.is-approved { color: #4f7658; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-result.is-approved::before { content: "✓ "; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation.is-approved { border: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation.is-cancelled { opacity: .6; }
+@media (prefers-reduced-motion: reduce) {
+  #antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity :is(i, [data-ai-activity-copy]) { animation: none; }
+}
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps li.is-active::before { animation: none; }

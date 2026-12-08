@@ -336,11 +336,20 @@
     open();
   }
 
-  // Park the entry button under the search bar's right end; the top bar is sticky, so it rides along.
+  // A thin footer bar at the bottom of the main card holds the sync status and the Guide button.
   const dock = () => {
+    const wrap = document.querySelector(".main-wrap");
+    if (!wrap) return;
+    let bar = wrap.querySelector(":scope > .main-footbar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "main-footbar";
+      wrap.append(bar);
+    }
+    const status = document.getElementById("data-as-of");
     const button = document.getElementById("browse-intro-open");
-    const bar = document.querySelector(".topbar");
-    if (button && bar && button.parentElement !== bar) bar.append(button);
+    if (status && status.parentElement !== bar) bar.prepend(status);
+    if (button && button.parentElement !== bar) bar.append(button);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", dock);
   else dock();

@@ -2088,6 +2088,8 @@
           <div class="av-ai-activity" data-ai-activity hidden>
             <i aria-hidden="true"></i>
             <span data-ai-activity-copy></span>
+            <em class="av-ai-think-time" data-ai-activity-time></em>
+            <ol class="av-ai-think-steps" data-ai-activity-steps></ol>
           </div>
         </div>
         <div class="av-ai-attachments" data-ai-attachments hidden></div>
@@ -2299,8 +2301,57 @@
     input.disabled = state.busy;
   }
 
+  // Thinking trace: every activity step of one request, shown live and then folded above the reply.
+  const trace = { steps: [], start: 0, timer: 0 };
+  const traceStep = (text) => String(text || "").replace(/[….]+$/, "").trim();
+  function resetTrace() {
+    clearInterval(trace.timer);
+    trace.steps = [];
+    trace.start = 0;
+    trace.timer = 0;
+  }
+  function takeTrace() {
+    const result = trace.steps.length ? { steps: [...trace.steps], ms: Date.now() - trace.start } : null;
+    resetTrace();
+    return result;
+  }
+  const formatThinkTime = (ms) => {
+    const seconds = Math.max(1, Math.round(ms / 1000));
+    return seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m " + (seconds % 60) + "s";
+  };
+  function renderTraceLive() {
+    const list = activity.querySelector("[data-ai-activity-steps]");
+    const time = activity.querySelector("[data-ai-activity-time]");
+    if (time) time.textContent = trace.start ? formatThinkTime(Date.now() - trace.start) : "";
+    if (!list) return;
+    // Only touch the list when a step is added, so existing rows never re-animate.
+    if (list.children.length > trace.steps.length) list.textContent = "";
+    for (let index = list.children.length; index < trace.steps.length; index += 1) {
+      const item = document.createElement("li");
+      item.textContent = trace.steps[index];
+      list.append(item);
+    }
+    [...list.children].forEach((item, index) => {
+      item.className = index === trace.steps.length - 1 ? "is-active" : "is-done";
+    });
+  }
+  function traceMarkup(result, note) {
+    const extra = String(note || "").split(" · ").map((item) => item.trim()).filter(Boolean);
+    const steps = [...result.steps, ...extra];
+    return '<details class="av-ai-trace"><summary><span>Thought for ' + formatThinkTime(result.ms) + "</span><small>" +
+      steps.length + (steps.length === 1 ? " step" : " steps") + '</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 6l4 4-4 4"/></svg></summary><ol>' +
+      steps.map((step) => "<li>" + escapeHtml(step) + "</li>").join("") + "</ol></details>";
+  }
+
   function showActivity(message) {
-    activityCopy.textContent = message;
+    const step = traceStep(message);
+    if (!trace.start) {
+      trace.start = Date.now();
+      trace.timer = setInterval(renderTraceLive, 1000);
+    }
+    if (step && trace.steps[trace.steps.length - 1] !== step) trace.steps.push(step);
+    renderTraceLive();
+    activityCopy.textContent = "Thinking";
     transcript.append(activity);
     activity.hidden = false;
     scrollTranscript(activity);
@@ -2496,13 +2547,17 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     });
   }
 
-  function addMessage(role, content, { error = false, actionNote = "", welcome = false, typewriter = false } = {}) {
+  function addMessage(role, content, { error = false, actionNote = "", welcome = false, typewriter = false, trace: thought = null } = {}) {
     const displayContent = parseDsmlCalls(String(content || "")).message.trim();
     if (!displayContent && !actionNote) return null;
     const message = document.createElement("div");
     message.className = `av-ai-message ${role === "user" ? "is-user" : "is-assistant"}${error ? " is-error" : ""}${welcome ? " is-welcome" : ""}`;
     const body = document.createElement("div");
     body.className = "av-ai-message-body";
+    if (thought && role === "assistant" && !error) {
+      message.insertAdjacentHTML("afterbegin", traceMarkup(thought, actionNote));
+      actionNote = "";
+    }
     const note = actionNote ? document.createElement("span") : null;
     if (note) {
       note.className = "av-ai-action-note";
@@ -5056,10 +5111,10 @@ Do not mention that you are an AI model.`,
     let lastReply = { message: "", actions: [] };
     for (let step = 0; step < 4; step += 1) {
       showActivity(step === 0 && useWebSearch
-        ? "Searching the live web and verifying sources…"
+        ? "Searching the web"
         : step === 0
-          ? "Understanding the request and selecting site capabilities…"
-          : "Reviewing verified site results…");
+          ? "Reading your request"
+          : "Reviewing the results");
       let raw;
       let attempt = 0;
       while (raw == null) {
@@ -5239,12 +5294,14 @@ Do not mention that you are an AI model.`,
     state.busy = true;
     updateSendState();
     try {
+      resetTrace();
       const reply = await runAgent(officialRequestId);
-      addMessage("assistant", reply.message, { actionNote: reply.actionNote, typewriter: true });
+      addMessage("assistant", reply.message, { actionNote: reply.actionNote, typewriter: true, trace: takeTrace() });
       state.messages.push({ role: "assistant", content: reply.message });
       persistConversation();
     } catch (error) {
       hideActivity();
+      resetTrace();
       if (error?.payload?.points != null) {
         state.official = {
           ...(state.official || {}),
