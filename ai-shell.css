@@ -4109,3 +4109,14 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
 /* Orb header v4: a clean edge, no half-faded text under the orb. */
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro::after { content: none; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro { margin-bottom: 10px; padding-bottom: 6px; }
+/* The orb is not text: no caret or selection on it anywhere. */
+#antivergil-ai .av-ai-intro, #antivergil-ai .av-ai-orb, #antivergil-ai .av-ai-orb * {
+  -webkit-user-select: none; user-select: none; caret-color: transparent; outline: none;
+}
+/* Compact orb: a quieter top, without the milky highlight and swirl. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-orb-body::after { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-orb-shine { opacity: .35; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-orb-body {
+  background: radial-gradient(circle at 32% 28%, #ffb47a 0, #f88a45 30%, #f26b1d 60%, #c94a10 92%);
+  box-shadow: inset -8px -12px 20px rgba(140, 40, 0, .32), 0 14px 26px -12px rgba(242, 107, 29, .5);
+}
