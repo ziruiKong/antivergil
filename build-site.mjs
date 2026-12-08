@@ -57,7 +57,6 @@ const runtimeFiles = [
   "campus-social.js",
   "ai-shell.css",
   "ai-shell.js",
-  "notes.js",
   "browse-intro.css",
   "browse-intro.js",
   "course-intro.js",
@@ -99,7 +98,6 @@ const appRoutes = [
 ];
 
 function withRootBase(html) {
-  html = html.replace("</body>", '<script src="/notes.js?v=ai-create-note-1" defer></script></body>');
   if (/<base\s+href=["']\/["']/i.test(html)) return html;
   return html.replace(/<head(\s[^>]*)?>/i, (match) => `${match}\n  <base href="/" />`);
 }

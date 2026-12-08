@@ -4106,3 +4106,6 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
   content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; pointer-events: none;
   background: linear-gradient(#f3f3f0, rgba(243, 243, 240, 0));
 }
+/* Orb header v4: a clean edge, no half-faded text under the orb. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro::after { content: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro { margin-bottom: 10px; padding-bottom: 6px; }
