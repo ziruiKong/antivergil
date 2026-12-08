@@ -2941,13 +2941,31 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
 
   // Suggested prompts for the docked panel's empty state, tuned to the page you're on.
   const INTRO_SUGGESTIONS = {
-    plaza: ["What's trending on Plaza today?", "Summarize the latest Columbia news", "Draft a post asking about a course waitlist"],
-    browse: ["Find 3-credit electives that meet Tue/Thu", "Which of my courses still have open seats?", "Compare sections of a course by instructor"],
-    calendar: ["What does my week look like?", "Add my final exams to the calendar", "Find a free 2-hour block this week"],
-    plan: ["Plan a conflict-free schedule for Spring 2027", "How many credits am I taking?", "Suggest courses for my major"],
-    lab: ["Which of my courses fill up fastest?", "Explain the enrollment forecast", "When should I register for my waitlisted class?"],
-    map: ["Where is my next class?", "How long is the walk between my classes?", "Find a quiet study spot near my next class"],
+    plaza: ["What's trending on Plaza today?", "Summarize the latest Columbia news", "Draft a post asking about a course waitlist",
+      "What are people saying about my courses?", "Find a study group for one of my classes", "What's happening around campus this week?",
+      "Help me write a course review", "Any new posts about registration?", "What's new in New York news today?"],
+    browse: ["Find 3-credit electives that meet Tue/Thu", "Which of my courses still have open seats?", "Compare sections of a course by instructor",
+      "Find an easy-going class with good reviews", "What classes meet after 4pm on Fridays?", "Show seminars with fewer than 20 students",
+      "Which intro CS classes still have space?", "Find a class that fills my writing requirement", "Who are the best-reviewed professors in Economics?"],
+    calendar: ["What does my week look like?", "Add my final exams to the calendar", "Find a free 2-hour block this week",
+      "Which day is my busiest?", "Do any of my classes overlap?", "When is my earliest class?", "How much free time do I have on Wednesday?"],
+    plan: ["Plan a conflict-free schedule for Spring 2027", "How many credits am I taking?", "Suggest courses for my major",
+      "Keep my Fridays free next term", "Build a schedule with no class before 10am", "What should I take to finish my major on time?",
+      "Swap a class for one with better reviews"],
+    lab: ["Which of my courses fill up fastest?", "Explain the enrollment forecast", "When should I register for my waitlisted class?",
+      "Which classes are likely to open seats?", "How full will my courses get by the first week?", "What does the fill speed chart mean?",
+      "Which department's classes fill first?"],
+    map: ["Where is my next class?", "How long is the walk between my classes?", "Find a quiet study spot near my next class",
+      "Which building is Mudd?", "Where can I grab coffee near my next class?", "Show me the fastest route across campus"],
   };
+  // Which prompt pool fits the page on the left right now.
+  const VIEW_POOL = { search: "browse", browse: "browse", history: "browse", rankings: "browse", recommend: "browse",
+    calendar: "calendar", plan: "plan", planner: "plan", analysis: "lab", map: "map", plaza: "plaza", community: "plaza" };
+  function introPool() {
+    const view = document.body?.dataset.view || "";
+    const page = location.pathname.split("/").filter(Boolean)[0] || "browse";
+    return INTRO_SUGGESTIONS[VIEW_POOL[view] || VIEW_POOL[page] || page] || INTRO_SUGGESTIONS.plaza;
+  }
   function introGreeting() {
     const hour = new Date().getHours();
     return hour < 5 ? "Working late?" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -2955,7 +2973,6 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   function renderIntro() {
     transcript.querySelector(".av-ai-intro")?.remove();
     const page = location.pathname.split("/").filter(Boolean)[0] || "browse";
-    const prompts = INTRO_SUGGESTIONS[page] || INTRO_SUGGESTIONS[page === "search" ? "browse" : "plaza"];
     const intro = document.createElement("section");
     intro.className = "av-ai-intro";
     intro.innerHTML = `
@@ -2997,18 +3014,56 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       <p>Ask about courses, your schedule, Plaza or anything on the web.</p>
       <div class="av-ai-intro-list" role="list"></div>`;
     const list = intro.querySelector(".av-ai-intro-list");
-    for (const prompt of prompts) {
+    const shuffled = (pool) => [...pool].sort(() => Math.random() - .5);
+    let deck = shuffled(introPool());
+    const nextPrompt = (taken) => {
+      if (!deck.length) deck = shuffled(introPool());
+      const index = deck.findIndex((prompt) => !taken.includes(prompt));
+      return index < 0 ? deck.shift() : deck.splice(index, 1)[0];
+    };
+    const buttons = [];
+    for (let slot = 0; slot < 3; slot += 1) {
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("role", "listitem");
-      button.innerHTML = `<span>${escapeHtml(prompt)}</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M11 6l4 4-4 4"/></svg>`;
+      button.dataset.prompt = nextPrompt(buttons.map((item) => item.dataset.prompt));
+      button.innerHTML = `<span>${escapeHtml(button.dataset.prompt)}</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M11 6l4 4-4 4"/></svg>`;
       button.addEventListener("click", () => {
-        input.value = prompt;
+        input.value = button.dataset.prompt;
         updateSendState?.();
         form.requestSubmit();
       });
+      buttons.push(button);
       list.append(button);
     }
+    // Every few seconds one suggestion fades out and a new one fades in, cycling through the slots.
+    // It pauses while the pointer or focus is on the list, while the list is hidden, or in a background tab;
+    // a page change on the left swaps in that page's prompts.
+    let slot = 0;
+    let poolKey = introPool();
+    const swapPrompt = (button, prompt) => {
+      const label = button.querySelector("span");
+      button.classList.add("is-swapping");
+      setTimeout(() => {
+        button.dataset.prompt = prompt;
+        if (label) label.textContent = prompt;
+        button.classList.remove("is-swapping");
+      }, 260);
+    };
+    const rotate = setInterval(() => {
+      if (!intro.isConnected) return clearInterval(rotate);
+      if (document.hidden || panel.hidden || !list.offsetParent || list.matches(":hover, :focus-within")) return;
+      const pool = introPool();
+      if (pool !== poolKey) {
+        poolKey = pool;
+        deck = shuffled(pool);
+        buttons.forEach((button, index) => setTimeout(() => swapPrompt(button, nextPrompt(buttons.map((item) => item.dataset.prompt))), index * 90));
+        return;
+      }
+      const button = buttons[slot];
+      slot = (slot + 1) % buttons.length;
+      swapPrompt(button, nextPrompt(buttons.map((item) => item.dataset.prompt)));
+    }, 6000);
     intro.classList.add("is-pre");
     transcript.prepend(intro);
     wireOrb(intro.querySelector(".av-ai-orb"), intro.querySelector(".av-ai-say"));
@@ -3128,6 +3183,9 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     let frame = 0;
     let clicks = [];
     let hovering = false;
+    // After knocking the board over, the orb sulks (stays angry) until someone pets it.
+    let sulking = false;
+    let soothe = { timer: 0, hint: 0 };
     const drag = { on: false, id: 0, startX: 0, startY: 0, x: 0, y: 0, vx: 0, vy: 0, moved: false, yelled: false, suppress: false };
     const applyDrag = () => {
       const len = Math.hypot(drag.x, drag.y);
@@ -3148,7 +3206,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       orb.dataset.mood = next;
       if (ms) moodTimer = setTimeout(() => setMood(restingMood()), ms);
     };
-    const restingMood = () => (hovering ? "happy" : document.activeElement === input ? "curious" : "idle");
+    const restingMood = () => (sulking ? "angry" : hovering ? "happy" : document.activeElement === input ? "curious" : "idle");
     const wake = () => {
       clearTimeout(sleepTimer);
       if (mood === "sleepy") { setMood(restingMood()); speak(hello); }
@@ -3228,6 +3286,10 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       drag: ["Hey! Put me down!", "Stop pulling me!", "I'm not taffy!"],
       yank: ["Ow ow ow! Let go!", "That's TOO far!"],
       release: ["Hmph. Don't do that again.", "Rude. I'm still mad.", "I'm telling the admin."],
+      tantrum: ["That's it! Everything off the board!", "Hmph! See how YOU like it!", "Grr! Down they go!"],
+      sorry: ["Fine… I put them back.", "Okay, okay. All pinned again.", "Sorry. They're back on their pins."],
+      sulk: ["Hmph. Pet me and maybe I'll put them back.", "Not until you say sorry. Gently.", "I'm still mad. Try petting me."],
+      petting: ["Mmm… keep going…", "Okay… that's nice…", "Hmph… a little more…"],
     };
     const recent = [];
     let hello = introGreeting();
@@ -3235,6 +3297,8 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     let typeTimer = 0;
     let talkToken = 0;
     let lastAiPoke = 0;
+    let lastSpokeAt = 0;
+    let lastTantrum = -Infinity;
     const pick = (list) => {
       const fresh = list.filter((line) => line !== spoken);
       return fresh[Math.floor(Math.random() * fresh.length)] || list[0];
@@ -3242,6 +3306,8 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     const speak = (text) => {
       if (!say || !text || text === spoken) return;
       spoken = text;
+      lastSpokeAt = performance.now();
+      if (say) { delete say.dataset.href; say.removeAttribute("title"); }
       recent.push(text);
       if (recent.length > 6) recent.shift();
       clearTimeout(typeTimer);
@@ -3263,6 +3329,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     };
     const thinking = () => {
       if (!say) return;
+      if (mood !== "angry" && mood !== "dizzy") setMood("thinking", 6000);
       clearTimeout(typeTimer);
       talkToken += 1;
       spoken = "";
@@ -3291,6 +3358,7 @@ Do not repeat any of these: ${recent.join(" | ") || "none"}`,
       return String(text || "").replace(/^["“'\s]+|["”'\s]+$/g, "").replace(/\s+/g, " ").slice(0, 90);
     }
     const poke = async () => {
+      if (sulking) return speak(pick(LINES.sulk));
       if (mood === "dizzy") return speak(pick(LINES.dizzy));
       if (!aiReady() || performance.now() - lastAiPoke < 4000) return speak(pick(LINES.poke));
       lastAiPoke = performance.now();
@@ -3299,6 +3367,12 @@ Do not repeat any of these: ${recent.join(" | ") || "none"}`,
       try { line = await aiLine("poke"); } catch {}
       if (orb.isConnected) speak(line || pick(LINES.poke));
     };
+    const POKE_MOODS = ["wink", "laugh", "shy", "love", "happy"];
+    orb.addEventListener("click", () => {
+      setTimeout(() => {
+        if (orb.isConnected && !sulking && mood !== "dizzy" && mood !== "angry" && mood !== "thinking") setMood(pick(POKE_MOODS), 1800);
+      }, 660);
+    });
     const greet = async () => {
       speak(hello);
       const cacheKey = `antivergil-ai-orb-hello:${userScope}:${page}:${new Date().getHours()}`;
@@ -3314,8 +3388,330 @@ Do not repeat any of these: ${recent.join(" | ") || "none"}`,
     };
     say?.addEventListener("click", () => orb.click());
 
-    orb.addEventListener("pointerenter", () => { hovering = true; if (mood !== "dizzy" && mood !== "angry") setMood("happy"); wake(); });
-    orb.addEventListener("pointerleave", () => { hovering = false; if (mood === "happy") setMood(restingMood()); });
+    // Page-aware chatter: the orb watches the page on the left (view changes and what the pointer rests on)
+    // and decides whether to say anything at all, and whether a template line will do or the moment is worth an AI line.
+    (() => {
+      const VIEW_LINES = {
+        browse: ["Browsing? Tell me what you need and I'll narrow it down.", "Hover a course and I'll tell you what I know."],
+        search: ["Want me to compare these sections for you?", "I can rank these by instructor or schedule fit."],
+        calendar: ["Want a quick look at your busiest day?", "I can find you a free block this week."],
+        plan: ["Need a conflict-free plan? I can draft one.", "Tell me your must-take courses and I'll fit the rest."],
+        planner: ["I can map out your next few terms.", "Ask me what's left for your major."],
+        analysis: ["Curious which classes fill up fastest? Ask me.", "I can explain any of these charts."],
+        map: ["Need the walk time between two classes?", "I can find a quiet spot near your next class."],
+        plaza: ["Want a summary of what's new on Plaza?", "I can help you write a post."],
+        history: ["Want to see how a course changed over the years?"],
+        rankings: ["I can tell you what's behind these rankings."],
+      };
+      const CHIP_LINES = {
+        time: ["Click the time to drop it on your calendar."],
+        drop: ["That arrow shows how fast seats are moving."],
+        seats: ["That's how full the class is right now."],
+        days: ["Click a day to filter by it."],
+        search: ["Type a course, a professor, or just what you need."],
+        points: ["Those are your Antivergil points."],
+      };
+      const clean = (text, max = 260) => String(text || "").replace(/\s+/g, " ").trim().slice(0, max);
+      const said = new Map();
+      let aiCalls = 0;
+      let lastAiAt = 0;
+      let dwellTimer = 0;
+      let dwellKey = "";
+
+      // What is under the pointer, in terms the orb can talk about.
+      const classify = (node) => {
+        if (!(node instanceof Element) || node.closest("#antivergil-ai")) return null;
+        const navButton = node.closest("#nav button[data-view]");
+        if (navButton) {
+          const view = navButton.dataset.view;
+          const label = clean(navButton.getAttribute("aria-label") || navButton.textContent, 40);
+          return { key: `nav:${view}`, lines: [`That's ${label}. ${(VIEW_LINES[view] || ["Want a tour?"])[0]}`] };
+        }
+        if (node.closest(".topbar-search")) return { key: "chip:search", lines: CHIP_LINES.search };
+        if (node.closest("[data-profile-points]")) return { key: "chip:points", lines: CHIP_LINES.points };
+        const card = node.closest(".course-card[data-code]");
+        if (!card) return null;
+        const code = card.dataset.code;
+        if (node.closest(".time-chip")) return { key: "chip:time", lines: CHIP_LINES.time };
+        if (node.closest(".enroll-box.drop")) return { key: "chip:drop", lines: CHIP_LINES.drop };
+        if (node.closest(".enroll-bar, .enroll-combo")) return { key: "chip:seats", lines: CHIP_LINES.seats };
+        if (node.closest(".day-box")) return { key: "chip:days", lines: CHIP_LINES.days };
+        const title = card.querySelector(".cc-title")?.dataset.fullTitle || "";
+        return {
+          key: `course:${code}:${card.dataset.section || ""}`,
+          rich: true,
+          text: clean(`${code} ${title}. ${card.textContent}`),
+          lines: [`Eyeing ${code}? Ask me how it's graded.`, `Want the reviews on ${code}?`, `I can check if ${code} fits your week.`],
+        };
+      };
+
+      // Whether the orb may speak now: never over the user, never mid-sentence, never right after its last line.
+      const canSpeak = (gap) => orb.isConnected && !panel.hidden && !document.hidden && !drag.on
+        && mood !== "angry" && mood !== "dizzy"
+        && !(document.activeElement === input && input.value)
+        && !say?.classList.contains("is-typing") && !say?.classList.contains("is-thinking")
+        && performance.now() - lastSpokeAt > gap;
+      const fresh = (key, again = 180000) => performance.now() - (said.get(key) || -Infinity) > again;
+      const aiAllowed = () => aiReady() && aiCalls < 6 && performance.now() - lastAiAt > 25000;
+
+      async function aiRemark(signal) {
+        const cacheKey = `antivergil-ai-orb-note:${userScope}:${signal.key}`;
+        try { const hit = sessionStorage.getItem(cacheKey); if (hit) return hit; } catch {}
+        aiCalls += 1;
+        lastAiAt = performance.now();
+        const context = contextSnapshot({ includeText: false });
+        const text = await requestChat(
+          `${AI_RULES}
+You are the small orange orb mascot of the Antivergil assistant, speaking in a speech bubble in the side panel.
+The user has been resting the pointer on this item on the page for a few seconds: ${signal.text}
+Write ONE short, specific, helpful line in English, at most 14 words, about that item, ending with an offer to help.
+Use only facts in the item text or the context. No emoji, no quotation marks, do not mention being an AI.
+Do not repeat any of these: ${recent.join(" | ") || "none"}`,
+          [{ role: "user", content: JSON.stringify(context) }],
+          60,
+          "suggest",
+          context,
+        );
+        const line = clean(String(text || "").replace(/^["“'\s]+|["”'\s]+$/g, ""), 110);
+        if (line) try { sessionStorage.setItem(cacheKey, line); } catch {}
+        return line;
+      }
+
+      const sayTemplate = (signal) => {
+        said.set(signal.key, performance.now());
+        speak(pick(signal.lines));
+        setMood(signal.mood || (signal.rich ? "curious" : "happy"), 2200);
+      };
+      const sayAi = async (signal) => {
+        said.set(signal.key, performance.now());
+        thinking();
+        let line = "";
+        try { line = await aiRemark(signal); } catch {}
+        if (orb.isConnected) speak(line || pick(signal.lines));
+      };
+
+      // Pointer rests: short dwell earns a template line; a longer one on a course card earns an AI line.
+      const onOver = (event) => {
+        if (!orb.isConnected) return detach();
+        const signal = classify(event.target);
+        const key = signal?.key || "";
+        if (key === dwellKey) return;
+        clearTimeout(dwellTimer);
+        dwellKey = key;
+        if (!signal || !fresh(key)) return;
+        const useAi = signal.rich && aiAllowed();
+        dwellTimer = setTimeout(() => {
+          if (dwellKey !== key || !canSpeak(7000)) return;
+          if (useAi && aiAllowed()) sayAi(signal);
+          else sayTemplate(signal);
+        }, useAi ? 2600 : signal.rich ? 1600 : 1200);
+      };
+
+      // Page changes: one template line for the new view, at most once every few minutes per view.
+      let lastView = document.body?.dataset.view || "";
+      let viewTimer = 0;
+      const onView = () => {
+        if (!orb.isConnected) return detach();
+        const view = document.body?.dataset.view || "";
+        if (!view || view === lastView) return;
+        lastView = view;
+        clearTimeout(viewTimer);
+        viewTimer = setTimeout(() => {
+          const key = `view:${view}`;
+          const lines = VIEW_LINES[view];
+          if (!lines || !fresh(key) || !canSpeak(3000)) return;
+          const query = view === "search" ? clean(document.querySelector(".topbar-search input")?.value, 40) : "";
+          said.set(key, performance.now());
+          speak(query ? `Looking for ${query}? I can compare the sections for you.` : pick(lines));
+        }, 700);
+      };
+      // Small talk: while the user is around and the orb has been quiet a while, it mentions the campus
+      // weather (once per half hour) or a "did you know" from the Plaza news feed; a story line links to it.
+      const CAMPUS = { lat: 40.8075, lon: -73.9626 };
+      const TIPS = [
+        "Did you know? Clicking a course's time drops it on your calendar.",
+        "Did you know? The Lab tab forecasts how fast each class fills up.",
+        "Did you know? Plaza has a news feed from around campus.",
+        "Did you know? You can drag me around. Please don't, though.",
+      ];
+      const readJson = (key) => { try { return JSON.parse(sessionStorage.getItem(key) || "null"); } catch { return null; } };
+      const writeJson = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch {} };
+      // Preview switch: ?orb-weather=storm|snow|rain|fog|cold|hot|sunny|cloudy fakes the weather and says it right away.
+      const WEATHER_PREVIEW = {
+        storm: { temp: 68, code: 95 }, snow: { temp: 28, code: 73 }, rain: { temp: 52, code: 61 }, fog: { temp: 48, code: 45 },
+        cold: { temp: 22, code: 3 }, hot: { temp: 93, code: 1 }, sunny: { temp: 72, code: 0 }, cloudy: { temp: 60, code: 3 },
+      };
+      const weatherPreview = (() => {
+        let name = new URLSearchParams(location.search).get("orb-weather") || "";
+        try { name = name || sessionStorage.getItem("antivergil-orb-weather-preview") || ""; } catch {}
+        return WEATHER_PREVIEW[name.toLowerCase()] || null;
+      })();
+      async function campusWeather() {
+        if (weatherPreview) return { at: Date.now(), ...weatherPreview };
+        const key = "antivergil-ai-orb-weather";
+        const hit = readJson(key);
+        if (hit && Date.now() - hit.at < 30 * 60000) return hit;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${CAMPUS.lat}&longitude=${CAMPUS.lon}&current=temperature_2m,weather_code&temperature_unit=fahrenheit&timezone=America%2FNew_York`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("weather");
+        const current = (await response.json())?.current || {};
+        const out = { at: Date.now(), temp: Math.round(Number(current.temperature_2m)), code: Number(current.weather_code) };
+        if (!Number.isFinite(out.temp)) throw new Error("weather");
+        writeJson(key, out);
+        return out;
+      }
+      const weatherLine = ({ temp, code }) => {
+        if (code >= 95) return { mood: "surprised", text: `Thunderstorms over campus, ${temp}°F. A good day to study inside.` };
+        if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { mood: "cold", text: `It's snowing at Columbia, ${temp}°F. Bundle up!` };
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { mood: "sad", text: `Rainy out, ${temp}°F. Don't forget an umbrella.` };
+        if (code === 45 || code === 48) return { mood: "thinking", text: `Foggy on campus, ${temp}°F. Watch your step on College Walk.` };
+        if (temp <= 35) return { mood: "cold", text: `Brr, ${temp}°F outside. Wear a warm coat to class.` };
+        if (temp >= 86) return { mood: "hot", text: `${temp}°F out there! Stay hydrated between classes.` };
+        if (code <= 1) return { mood: "cool", text: `Sunny and ${temp}°F. Nice day for a walk across campus.` };
+        return { mood: "happy", text: `${temp}°F and cloudy on campus today.` };
+      };
+      const newsEndpoint = () => {
+        if (["localhost", "127.0.0.1"].includes(location.hostname)) return "/api/news";
+        const base = window.COLUMBIA_AUTH?.scheduleApi;
+        return base ? new URL("/api/news", base).href : "";
+      };
+      async function newsStory() {
+        const key = "antivergil-ai-orb-news";
+        let pool = readJson(key);
+        if (!pool || Date.now() - pool.at > 15 * 60000) {
+          const endpoint = newsEndpoint();
+          if (!endpoint) return null;
+          const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+          if (!response.ok) return null;
+          const items = (await response.json())?.items || [];
+          const rank = { columbia: 0, nyc: 1, science: 2, tech: 2, health: 3, culture: 3 };
+          pool = {
+            at: Date.now(),
+            items: items
+              .filter((item) => item?.title && item?.url && item.channel !== "chinese" && item.channel !== "politics")
+              .sort((a, b) => (rank[a.channel] ?? 9) - (rank[b.channel] ?? 9))
+              .slice(0, 40)
+              .map((item) => ({ title: clean(item.title, 140), url: item.url, summary: clean(item.summary, 220), channel: item.channel })),
+          };
+          writeJson(key, pool);
+        }
+        const seen = new Set(readJson("antivergil-ai-orb-news-seen") || []);
+        const story = pool.items.find((item) => !seen.has(item.url));
+        if (!story) return null;
+        seen.add(story.url);
+        writeJson("antivergil-ai-orb-news-seen", [...seen].slice(-80));
+        return story;
+      }
+      async function storyLine(story) {
+        const fallback = `Did you know? ${story.title}`;
+        if (!aiAllowed() || Math.random() < .5) return fallback;
+        aiCalls += 1;
+        lastAiAt = performance.now();
+        const text = await requestChat(
+          `${AI_RULES}
+You are the small orange orb mascot of the Antivergil assistant, making small talk in a speech bubble.
+Retell this news story as ONE casual line in English that starts with "Did you know", at most 20 words.
+Use only facts from the story. No emoji, no quotation marks, do not mention being an AI.
+Story: ${story.title}. ${story.summary}`,
+          [{ role: "user", content: story.title }],
+          70,
+          "suggest",
+          null,
+        ).catch(() => "");
+        const line = clean(String(text || "").replace(/^["“'\s]+|["”'\s]+$/g, ""), 150);
+        return /^did you know/i.test(line) ? line : fallback;
+      }
+      let lastActiveAt = performance.now();
+      let talkGap = 20000;
+      let chatting = false;
+      const markActive = () => { lastActiveAt = performance.now(); };
+      async function smallTalk() {
+        chatting = true;
+        try {
+          const weatherDone = readJson("antivergil-ai-orb-weather-said");
+          if (weatherPreview || !weatherDone || Date.now() - weatherDone > 30 * 60000) {
+            const report = await campusWeather().catch(() => null);
+            if (report && canSpeak(0)) {
+              writeJson("antivergil-ai-orb-weather-said", Date.now());
+              const { text, mood: face } = weatherLine(report);
+              speak(text);
+              setMood(face, weatherPreview ? 12000 : 4000);
+              return;
+            }
+          }
+          const story = Math.random() < .75 ? await newsStory().catch(() => null) : null;
+          if (story) {
+            const line = await storyLine(story);
+            if (!canSpeak(0)) return;
+            speak(line);
+            setMood("excited", 3000);
+            if (say) { say.dataset.href = story.url; say.title = "Open the story"; }
+            return;
+          }
+          if (canSpeak(0)) { speak(pick(TIPS)); setMood("wink", 1800); }
+        } finally {
+          chatting = false;
+          talkGap = 55000 + Math.random() * 40000;
+        }
+      }
+      const chatTimer = setInterval(() => {
+        if (!orb.isConnected) return detach();
+        if (chatting || mood === "sleepy" || performance.now() - lastActiveAt > 20000) return;
+        if (canSpeak(talkGap)) smallTalk();
+      }, 4000);
+      window.addEventListener("pointermove", markActive, { passive: true });
+      window.addEventListener("keydown", markActive, { passive: true });
+      // In preview, keep trying for a few seconds until the greeting has finished typing.
+      if (weatherPreview) {
+        let tries = 0;
+        const tryPreview = () => {
+          if (!orb.isConnected || tries++ > 12) return;
+          if (!chatting && canSpeak(1500)) smallTalk();
+          else setTimeout(tryPreview, 1000);
+        };
+        setTimeout(tryPreview, 1800);
+      }
+      // A story in the bubble opens on click instead of poking the orb.
+      say?.addEventListener("click", (event) => {
+        if (!say.dataset.href) return;
+        event.stopImmediatePropagation();
+        window.open(say.dataset.href, "_blank", "noopener");
+      }, true);
+      const viewObserver = new MutationObserver(onView);
+      if (document.body) viewObserver.observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+      document.addEventListener("pointerover", onOver, { passive: true });
+      function detach() {
+        clearTimeout(dwellTimer);
+        clearTimeout(viewTimer);
+        viewObserver.disconnect();
+        clearInterval(chatTimer);
+        window.removeEventListener("pointermove", markActive);
+        window.removeEventListener("keydown", markActive);
+        document.removeEventListener("pointerover", onOver);
+      }
+    })();
+
+    orb.addEventListener("pointerenter", () => {
+      hovering = true;
+      if (mood !== "dizzy" && mood !== "angry") setMood("happy");
+      wake();
+      if (!sulking) return;
+      clearTimeout(soothe.timer); clearTimeout(soothe.hint);
+      soothe.hint = setTimeout(() => { if (sulking && hovering && !drag.on) { setMood("shy"); speak(pick(LINES.petting)); } }, 700);
+      soothe.timer = setTimeout(() => {
+        if (!sulking || !hovering || drag.on) return;
+        sulking = false;
+        setMood("love", 2400);
+        speak(pick(LINES.sorry));
+        window.AntivergilBoardRestore?.();
+      }, 2200);
+    });
+    orb.addEventListener("pointerleave", () => {
+      hovering = false;
+      clearTimeout(soothe.timer); clearTimeout(soothe.hint);
+      if (sulking) { setMood("angry"); return; }
+      if (mood === "happy") setMood(restingMood());
+    });
     orb.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || orb.classList.contains("is-menu")) return;
       drag.on = true;
@@ -3358,6 +3754,23 @@ Do not repeat any of these: ${recent.join(" | ") || "none"}`,
       void orb.offsetWidth;
       orb.classList.add("is-shaking");
       setMood("angry", 2600);
+      if (document.body?.dataset.view === "browse" && performance.now() - lastTantrum > 20000
+        && window.AntivergilBoardDrop?.()) {
+        lastTantrum = performance.now();
+        sulking = true;
+        setMood("angry");
+        speak(pick(LINES.tantrum));
+        document.addEventListener("antivergil-board-down", () => {
+          if (orb.isConnected && sulking) setTimeout(() => sulking && speak(pick(LINES.sulk)), 900);
+        }, { once: true });
+        // However the board comes back (petting, leaving Browse, the safety timeout), the sulk ends.
+        document.addEventListener("antivergil-board-restored", () => {
+          if (!sulking) return;
+          sulking = false;
+          if (orb.isConnected) setMood(restingMood());
+        }, { once: true });
+        return;
+      }
       speak(pick(LINES.release));
     };
     orb.addEventListener("pointerup", endDrag);

@@ -1,4 +1,10 @@
 "use strict";
+// Orb weather preview (?orb-weather=rain …, ?orb-weather=off to stop): saved before routing rewrites the URL.
+try {
+  const orbWeather = new URLSearchParams(location.search).get("orb-weather");
+  if (orbWeather === "off") sessionStorage.removeItem("antivergil-orb-weather-preview");
+  else if (orbWeather) sessionStorage.setItem("antivergil-orb-weather-preview", orbWeather.toLowerCase());
+} catch {}
 
 /* ============================================================
  * Columbia Course Planner — 前端逻辑（零依赖）
@@ -2700,6 +2706,59 @@ async function historicalCourseNumberMatches(number) {
   }
 }
 
+// Past-catalog matches for a bare course number: one flat row per course, with its offered terms as chips.
+function historicalMatchesHTML(matches) {
+  const termLabel = (term) => {
+    const [year, season] = String(term).split("-");
+    return season && year ? `${season} ${year}` : String(term);
+  };
+  const current = state.term;
+  const currentLabel = termLabel(current);
+  const rows = matches.map((match) => {
+    const terms = [...new Set(match.terms || [])];
+    const listedNow = terms.includes(current);
+    const past = terms.filter((term) => term !== current);
+    const last = past[past.length - 1];
+    const status = listedNow ? `In the ${currentLabel} catalog · no sections yet` : `Not offered in ${currentLabel}`;
+    const chips = past.map((term) => `<li${term === last ? ' class="is-last"' : ""}><i data-season="${esc(String(term).split("-")[1] || "")}"></i>${esc(termLabel(term))}</li>`).join("");
+    return `<article class="hist-match">
+        <header class="hist-match-head">
+          <span class="hist-match-code">${esc(match.code)}</span>
+          <span class="hist-match-title">${esc(match.title)}</span>
+          <span class="hist-match-status${listedNow ? " is-listed" : ""}">${esc(status)}</span>
+        </header>
+        ${chips ? `<div class="hist-match-terms"><span>Offered ${past.length} time${past.length === 1 ? "" : "s"}${last ? ` · last in ${esc(termLabel(last))}` : ""}</span><ul>${chips}</ul></div>` : '<div class="hist-match-terms"><span>No earlier offerings on record.</span></div>'}
+      </article>`;
+  }).join("");
+  return `<section class="hist-matches" style="grid-column:1/-1">${rows}</section>`;
+}
+
+// Past-catalog matches as the same ticket cards Browse uses: each course's most recent offering,
+// loaded from that term's bundle, under a slim label saying when it last ran.
+async function historicalMatchCardsHTML(matches) {
+  const termLabel = (term) => {
+    const [year, season] = String(term).split("-");
+    return season && year ? `${season} ${year}` : String(term);
+  };
+  const blocks = [];
+  const notes = [];
+  for (const match of matches) {
+    const past = [...new Set(match.terms || [])].filter((term) => term !== state.term);
+    const last = past[past.length - 1];
+    if (!last) continue;
+    const rows = await loadTermBundle(last).catch(() => null);
+    const code = normCode(match.code).replace(/s+/g, "");
+    const sections = (rows || []).filter((row) => normCode(row.code).replace(/s+/g, "") === code).slice(0, 6);
+    if (!sections.length) continue;
+    const listedNow = (match.terms || []).includes(state.term);
+    const note = listedNow ? `In the ${termLabel(state.term)} catalog, no sections yet` : `Not offered in ${termLabel(state.term)}`;
+    notes.push(`${note} · showing ${termLabel(last)}, its last offering`);
+    blocks.push(sections.map((section) => cardHTML(sectionToCard(section)).replace('<div class="course-card"', '<div class="course-card is-past-offering"')).join(""));
+  }
+  historicalMatchCardsHTML.note = notes[0] || "";
+  return blocks.join("");
+}
+
 function diversifySearchRows(rows, limit = 18, perCourse = 2) {
   const counts = new Map();
   const selected = [];
@@ -3147,16 +3206,65 @@ function scheduleStampCardLayout() {
   });
 }
 
+// Browse pages: numbered pages with a page-size choice (kept on this device) instead of "Load more".
+const BROWSE_PAGE_SIZES = [24, 48, 96];
+function browsePageSize() {
+  let size = 0;
+  try { size = Number(localStorage.getItem("antivergil-browse-page-size")) || 0; } catch {}
+  return BROWSE_PAGE_SIZES.includes(size) ? size : 24;
+}
+// Page numbers to show: first, last, and a window around the current page, with gaps as "…".
+function browsePageItems(current, count) {
+  const pages = new Set([0, count - 1, current - 1, current, current + 1]);
+  if (current <= 2) [1, 2, 3].forEach((page) => pages.add(page));
+  if (current >= count - 3) [count - 4, count - 3, count - 2].forEach((page) => pages.add(page));
+  const sorted = [...pages].filter((page) => page >= 0 && page < count).sort((a, b) => a - b);
+  const items = [];
+  sorted.forEach((page, index) => {
+    if (index && page - sorted[index - 1] > 1) items.push(null);
+    items.push(page);
+  });
+  return items;
+}
+function renderBrowsePager(total, size) {
+  const pager = $("#browse-pager");
+  if (!pager) return;
+  const count = Math.ceil(total / size);
+  if (!total) { pager.hidden = true; pager.innerHTML = ""; return; }
+  pager.hidden = false;
+  const current = state.browsePage;
+  const arrow = (dir) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${dir < 0 ? "M10 3.5 5.5 8l4.5 4.5" : "M6 3.5 10.5 8 6 12.5"}"/></svg>`;
+  const pages = count > 1 ? `
+    <div class="pager-pages">
+      <button type="button" class="pager-step" data-browse-page="${current - 1}" aria-label="Previous page" ${current <= 0 ? "disabled" : ""}>${arrow(-1)}</button>
+      ${browsePageItems(current, count).map((page) => page == null
+        ? `<input class="pager-jump" type="text" inputmode="numeric" placeholder="…" aria-label="Go to page (1–${count})" data-page-count="${count}">`
+        : `<button type="button" class="pager-num${page === current ? " is-current" : ""}" data-browse-page="${page}" ${page === current ? 'aria-current="page"' : ""}>${page + 1}</button>`).join("")}
+      <button type="button" class="pager-step" data-browse-page="${current + 1}" aria-label="Next page" ${current >= count - 1 ? "disabled" : ""}>${arrow(1)}</button>
+    </div>` : "";
+  pager.innerHTML = `
+    <span class="pager-spacer" aria-hidden="true"></span>
+    ${pages}
+    <span class="pager-size" role="group" aria-label="Courses per page">
+      <span>Per page</span>
+      ${BROWSE_PAGE_SIZES.map((option) => `<button type="button" data-browse-size="${option}" class="${option === size ? "is-current" : ""}" aria-pressed="${option === size}">${option}</button>`).join("")}
+    </span>`;
+}
+
 function renderBrowse() {
   const list = searchCourses("").filter(matchesFilters);
   sortCourses(list);
 
-  const start = 0, end = Math.min(list.length, (state.browsePage + 1) * state.pageSize);
-  const slice = list.slice(start, end);
+  const size = browsePageSize();
+  const count = Math.max(1, Math.ceil(list.length / size));
+  state.browsePage = Math.max(0, Math.min(count - 1, state.browsePage || 0));
+  const start = state.browsePage * size;
+  const slice = list.slice(start, start + size);
   $("#course-list").innerHTML = slice.map((c) => cardHTML(c)).join("");
   fitCourseCardTitles();
   scheduleStampCardLayout();
-  $("#load-more").hidden = end >= list.length;
+  $("#load-more").hidden = true;
+  renderBrowsePager(list.length, size);
   if (!list.length) $("#course-list").innerHTML = `<div class="notice info" style="grid-column:1/-1">No matching courses. Try relaxing the filters.</div>`;
 }
 
@@ -3594,7 +3702,9 @@ function renderSearchOverview(query, rows, onSettled) {
   const settle = () => {
     if (requestId === searchOverviewRequestId) onSettled?.();
   };
-  const localSummary = `<p><strong>${data.sectionCount}</strong> matching ${data.sectionCount === 1 ? "section" : "sections"} across <strong>${data.courseCount}</strong> ${data.courseCount === 1 ? "course" : "courses"}${data.instructorCount ? `, taught by ${data.instructorCount} listed ${data.instructorCount === 1 ? "instructor" : "instructors"}` : ""}. The verified matching sections are listed below.</p>`;
+  const localSummary = !data.sectionCount
+    ? "<p>No sections match this search directly.</p>"
+    : `<p><strong>${data.sectionCount}</strong> matching ${data.sectionCount === 1 ? "section" : "sections"} across <strong>${data.courseCount}</strong> ${data.courseCount === 1 ? "course" : "courses"}${data.instructorCount ? `, taught by ${data.instructorCount} listed ${data.instructorCount === 1 ? "instructor" : "instructors"}` : ""}. The verified matching sections are listed below.</p>`;
   host.hidden = false;
   host.innerHTML = `<section class="search-ai-overview-card">
     <div class="search-ai-overview-body" data-search-ai-overview-body>${searchOverviewThinking("Understanding your search")}</div>
@@ -3724,9 +3834,12 @@ async function renderSearchResults() {
     });
   }
   let historicalMatches = [];
+  let historicalHTML = "";
   const numericQuery = String(interpreted.query || q).trim();
   if (!list.length && /^\d{3,4}$/.test(numericQuery)) {
     historicalMatches = await historicalCourseNumberMatches(numericQuery);
+    if (requestId !== searchResultsRequestId) return;
+    historicalHTML = await historicalMatchCardsHTML(historicalMatches);
     if (requestId !== searchResultsRequestId) return;
   }
   const aiAssisted = isAiAssistedSearchQuery(q);
@@ -3736,7 +3849,9 @@ async function renderSearchResults() {
     if (q) labels.push(`<span class="search-query">“${esc(q)}”</span>`);
     if (department !== "all") labels.push(`<span class="search-query">${esc(department)}</span>`);
     if (instructor) labels.push(`<span class="search-query">${esc(instructor)}</span>`);
-    sub.innerHTML = !list.length && historicalMatches.length
+    sub.innerHTML = !list.length && historicalHTML && historicalMatchCardsHTML.note
+      ? `<span class="search-count">${esc(historicalMatchCardsHTML.note)}</span>`
+      : !list.length && historicalMatches.length
       ? `<span class="search-count">${historicalMatches.length} past catalog match${historicalMatches.length === 1 ? "" : "es"}</span>
          <span class="search-for">for</span> ${labels.join(" · ")}`
       : hasQuery
@@ -3754,18 +3869,17 @@ async function renderSearchResults() {
     fitCourseCardTitles();
     scheduleStampCardLayout();
   };
-  const emptyMessage = aiAssisted
-    ? ""
-    : historicalMatches.length
-      ? `<div class="notice info search-historical-match" style="grid-column:1/-1">
-          <strong>${historicalMatches.map((match) => `<b>${esc(match.code)}</b> — ${esc(match.title)}`).join(" · ")}</strong>
-          <span>No sections in ${esc(state.term.replace("-", " "))}.${historicalMatches.some((match) => match.terms.length) ? ` Past catalog offerings: ${historicalMatches.map((match) => esc(match.terms.join(", "))).join(" · ")}.` : ""}</span>
-        </div>`
+  const emptyMessage = historicalMatches.length
+      ? historicalHTML || historicalMatchesHTML(historicalMatches)
       : '<div class="notice info" style="grid-column:1/-1">No matching courses. Try another code, title or instructor.</div>';
   listEl.innerHTML = list.slice(0, limit)
     .map((course) => cardHTML(course))
     .join("") || emptyMessage;
-  renderSearchOverview(q || instructor || department, list, revealResults);
+  // Search shows only the course cards: no AI overview above them.
+  searchOverviewRequestId += 1;
+  const overviewHost = $("#search-ai-overview");
+  if (overviewHost) { overviewHost.hidden = true; overviewHost.innerHTML = ""; }
+  revealResults();
 }
 
 const rerenderSearchForAi = () => {
@@ -18139,6 +18253,48 @@ function bindGlobal() {
     }
   });
   $("#load-more").addEventListener("click", () => { state.browsePage++; renderBrowse(); });
+  // Typed page number (the "…" field): Enter or leaving the field jumps there.
+  const jumpToTypedPage = (field) => {
+    const page = Number.parseInt(field.value, 10);
+    const count = Number(field.dataset.pageCount) || 1;
+    if (!Number.isFinite(page)) { field.value = ""; return; }
+    state.browsePage = Math.max(0, Math.min(count - 1, page - 1));
+    renderBrowse();
+    const listTop = $("#course-list").getBoundingClientRect().top + window.scrollY - 140;
+    if (window.scrollY > listTop) window.scrollTo({ top: Math.max(0, listTop), behavior: "instant" });
+  };
+  $("#browse-pager")?.addEventListener("keydown", (event) => {
+    const field = event.target.closest(".pager-jump");
+    if (!field) return;
+    if (event.key === "Enter") { event.preventDefault(); jumpToTypedPage(field); }
+    else if (event.key === "Escape") { field.value = ""; field.blur(); }
+  });
+  $("#browse-pager")?.addEventListener("input", (event) => {
+    const field = event.target.closest(".pager-jump");
+    if (field) field.value = field.value.replace(/D+/g, "").slice(0, 4);
+  });
+  $("#browse-pager")?.addEventListener("focusout", (event) => {
+    const field = event.target.closest(".pager-jump");
+    if (field && field.value) jumpToTypedPage(field);
+  });
+  // Page numbers and page size: jump back to the top of the list after a change.
+  $("#browse-pager")?.addEventListener("click", (event) => {
+    const pageButton = event.target.closest("[data-browse-page]");
+    const sizeButton = event.target.closest("[data-browse-size]");
+    if (!pageButton && !sizeButton) return;
+    if (pageButton) {
+      if (pageButton.disabled || pageButton.classList.contains("is-current")) return;
+      state.browsePage = Number(pageButton.dataset.browsePage) || 0;
+    } else {
+      const size = Number(sizeButton.dataset.browseSize);
+      const firstShown = state.browsePage * browsePageSize();
+      try { localStorage.setItem("antivergil-browse-page-size", String(size)); } catch {}
+      state.browsePage = Math.floor(firstShown / size);
+    }
+    renderBrowse();
+    const listTop = $("#course-list").getBoundingClientRect().top + window.scrollY - 140;
+    if (window.scrollY > listTop) window.scrollTo({ top: Math.max(0, listTop), behavior: "instant" });
+  });
   $("#search-more")?.addEventListener("click", () => { state.searchPage++; renderSearchResults(); });
   const onCourseCardClick = (e) => {
     const card = e.target.closest(".course-card");
@@ -18603,7 +18759,7 @@ function stepTicketSwing(now) {
     }
     // Light paper: about a 0.75 s period, with enough air drag to settle in two or three sways.
     s.v += (-70 * (s.a - s.target) - 3.8 * s.v) * dt;
-    s.a = Math.max(-9, Math.min(9, s.a + s.v * dt));
+    s.a = Math.max(-4.5, Math.min(4.5, s.a + s.v * dt));
     const liftGoal = (s.hover ? 1 : 0) + Math.min(0.6, Math.abs(s.v) / 140);
     s.liftV += (-140 * (s.lift - liftGoal) - 20 * s.liftV) * dt;
     s.lift = Math.max(0, Math.min(1.4, s.lift + s.liftV * dt));
@@ -18620,8 +18776,8 @@ function stepTicketSwing(now) {
   ticketSwingFrame = ticketSwing.size ? requestAnimationFrame(stepTicketSwing) : 0;
   if (!ticketSwingFrame) ticketSwingLast = 0;
 }
-// The pendulum sway is switched off: tickets stay still on hover and when they land, which keeps scrolling smooth.
-const TICKET_SWAY = false;
+// A light pendulum sway (about half the original strength): it only runs while a ticket is moving.
+const TICKET_SWAY = true;
 function wakeTicketSwing() {
   if (!TICKET_SWAY) { ticketSwing.clear(); return; }
   if (!ticketSwingFrame) ticketSwingFrame = requestAnimationFrame(stepTicketSwing);
@@ -18634,6 +18790,146 @@ function kickTicket(ticket, velocity) {
   wakeTicketSwing();
 }
 
+/**
+ * The orb's tantrum on Browse: every ticket on screen tears off its tack and falls out of the window,
+ * leaving only the pins; a moment later they drop back onto their tacks and sway to rest.
+ * Purely visual: the real cards stay in place (as pin-only placeholders) and get their look back at the end.
+ */
+let boardDropRunning = false;
+function dropBoardTickets() {
+  if (boardDropRunning || !ticketMotion.matches || document.body.dataset.view !== "browse") return false;
+  const list = document.getElementById("course-list");
+  if (!list || list.hidden) return false;
+  const viewH = window.innerHeight;
+  const cards = [...list.querySelectorAll(":scope > .course-card")]
+    .filter((card) => !card.matches(".ticket-grabbed, .ticket-returning, .ticket-source-placeholder") && card.getBoundingClientRect().width > 0);
+  const nearView = (box) => box.bottom > -viewH * .6 && box.top < viewH;
+  if (!cards.length) return false;
+  boardDropRunning = true;
+  const scale = Number.parseFloat(getComputedStyle(list).getPropertyValue("--ticket-scale")) || 1;
+  const layer = document.createElement("div");
+  layer.className = "course-list ticket-drag-portal ticket-drop-layer";
+  layer.setAttribute("aria-hidden", "true");
+  Object.assign(layer.style, {
+    position: "fixed", inset: "0", zIndex: "2147483000", display: "block", width: "100vw", height: "100vh",
+    maxWidth: "none", margin: "0", padding: "0", border: "0", overflow: "hidden", background: "transparent",
+    pointerEvents: "none", transform: "none", isolation: "auto",
+  });
+  layer.style.setProperty("--ticket-scale", "1");
+  let shown = 0;
+  const place = (ghost, box) => {
+    const ox = box.width / scale / 2;
+    const oy = 7;
+    ghost.style.left = `${box.left - ox * (1 - scale)}px`;
+    ghost.style.top = `${box.top - oy * (1 - scale)}px`;
+  };
+  const flights = cards.map((card) => {
+    const box = card.getBoundingClientRect();
+    const dir = Math.random() < .5 ? -1 : 1;
+    if (!nearView(box)) {
+      card.classList.add("ticket-source-placeholder", "ticket-torn");
+      return { card, ghost: null, dir };
+    }
+    const index = shown++;
+    const w = box.width / scale;
+    const h = box.height / scale;
+    // The paper turns about its tack (top centre), so offset the copy for scaling about that point.
+    const ox = w / 2;
+    const oy = 7;
+    const ghost = card.cloneNode(true);
+    ghost.querySelector(".course-pin")?.remove();
+    ghost.removeAttribute("id");
+    ghost.classList.add("ticket-grabbed", "ticket-dropping");
+    Object.assign(ghost.style, {
+      position: "fixed", left: `${box.left - ox * (1 - scale)}px`, top: `${box.top - oy * (1 - scale)}px`,
+      width: `${w}px`, height: `${h}px`, margin: "0", pointerEvents: "none", zoom: "1",
+      transform: `scale(${scale})`, transformOrigin: `${ox}px ${oy}px`, transition: "none",
+    });
+    layer.append(ghost);
+    card.classList.add("ticket-source-placeholder", "ticket-torn");
+    return { card, ghost, dir, delay: index * 45 + Math.random() * 260, fall: Math.max(0, viewH - box.top) + box.height + 160, drift: dir * (30 + Math.random() * 90) };
+  });
+  document.body.append(layer);
+  const animations = flights.filter((flight) => flight.ghost).map(({ ghost, dir, delay, fall, drift }) => ghost.animate([
+    { translate: "0 0", rotate: "0deg", opacity: 1 },
+    { translate: "0 0", rotate: `${dir * 7}deg`, opacity: 1, offset: .16 },
+    { translate: "0 0", rotate: `${dir * -4}deg`, opacity: 1, offset: .28 },
+    { translate: `${drift * .2}px 18px`, rotate: `${dir * 12}deg`, opacity: 1, offset: .38, easing: "cubic-bezier(.5, 0, .9, .5)" },
+    { translate: `${drift}px ${fall}px`, rotate: `${dir * (35 + Math.random() * 40)}deg`, opacity: .9 },
+  ], { duration: 1500, delay, easing: "linear", fill: "forwards" }));
+  // The board stays bare until something calls restore (the orb, once it has been calmed down).
+  // Leaving Browse, or two minutes passing, puts the tickets back without the show.
+  let phase = "falling";
+  let restoreWanted = false;
+  let safetyTimer = 0;
+  const finish = () => {
+    if (phase === "done") return;
+    phase = "done";
+    clearTimeout(safetyTimer);
+    viewWatch.disconnect();
+    layer.remove();
+    flights.forEach(({ card, dir }) => {
+      card.classList.remove("ticket-source-placeholder", "ticket-torn");
+      kickTicket(card, dir * (10 + Math.random() * 8));
+    });
+    boardDropRunning = false;
+    boardRestore = null;
+    document.dispatchEvent(new CustomEvent("antivergil-board-restored"));
+  };
+  const comeBack = () => {
+    if (phase !== "down") { restoreWanted = true; return; }
+    phase = "returning";
+    flights.forEach(({ card }) => card.classList.remove("ticket-torn"));
+    const landing = [];
+    flights.forEach((flight) => {
+      const box = flight.card.getBoundingClientRect();
+      const visible = box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
+      if (!visible) {
+        flight.ghost?.remove();
+        flight.ghost = null;
+        flight.card.classList.remove("ticket-source-placeholder");
+        return;
+      }
+      if (!flight.ghost) {
+        const ghost = flight.card.cloneNode(true);
+        ghost.querySelector(".course-pin")?.remove();
+        ghost.classList.add("ticket-grabbed", "ticket-dropping");
+        Object.assign(ghost.style, {
+          position: "fixed", width: `${box.width / scale}px`, height: `${box.height / scale}px`, margin: "0",
+          pointerEvents: "none", zoom: "1", transform: `scale(${scale})`, transformOrigin: `${box.width / scale / 2}px 7px`, transition: "none",
+        });
+        layer.append(ghost);
+        flight.ghost = ghost;
+      }
+      flight.ghost.getAnimations().forEach((animation) => animation.cancel());
+      place(flight.ghost, box);
+      landing.push(flight);
+    });
+    if (!landing.length) { finish(); return; }
+    const returns = landing.map(({ ghost, dir }, index) => ghost.animate([
+      { translate: `${-dir * 40}px ${-viewH - 120}px`, rotate: `${-dir * 25}deg`, opacity: 1 },
+      { translate: "0 6px", rotate: `${dir * 3}deg`, opacity: 1, offset: .78 },
+      { translate: "0 0", rotate: "0deg", opacity: 1 },
+    ], { duration: 760, delay: index * 35, easing: "cubic-bezier(.3, .9, .4, 1)", fill: "both" }));
+    Promise.all(returns.map((animation) => animation.finished)).then(finish, finish);
+  };
+  const viewWatch = new MutationObserver(() => { if (document.body.dataset.view !== "browse") finish(); });
+  viewWatch.observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+  safetyTimer = setTimeout(comeBack, 120000);
+  boardRestore = comeBack;
+  Promise.all(animations.map((animation) => animation.finished)).then(() => {
+    if (phase !== "falling") return;
+    phase = "down";
+    document.dispatchEvent(new CustomEvent("antivergil-board-down"));
+    if (restoreWanted) setTimeout(comeBack, 600);
+  }, finish);
+  return true;
+}
+let boardRestore = null;
+window.AntivergilBoardDrop = dropBoardTickets;
+/** Put the fallen tickets back (no-op when nothing has fallen). */
+window.AntivergilBoardRestore = () => { boardRestore?.(); return Boolean(boardRestore); };
+
 function enableTicketGrab(list) {
   list.addEventListener("pointermove", (event) => {
     if (!ticketMotion.matches || event.pointerType !== "mouse" || hold?.grabbed) return;
@@ -18645,10 +18941,10 @@ function enableTicketGrab(list) {
     // How far down the pointer is: brushing the bottom edge moves the paper more than the top.
     const down = Math.max(0.15, Math.min(1, (event.clientY - bounds.top) / bounds.height));
     // Each pixel the pointer travels across the paper pushes it a little, more near the bottom.
-    if (s.px != null) s.v += Math.max(-22, Math.min(22, -(event.clientX - s.px) * 0.24 * down));
+    if (s.px != null) s.v += Math.max(-11, Math.min(11, -(event.clientX - s.px) * 0.12 * down));
     s.px = event.clientX;
     s.hover = true;
-    s.target = -across * 2.4 * down;
+    s.target = -across * 1.2 * down;
     wakeTicketSwing();
   });
   list.addEventListener("pointerout", (event) => {
@@ -18943,4 +19239,61 @@ document.querySelectorAll("#course-list, #search-results").forEach(enableTicketG
       last = y;
     });
   }, { capture: true, passive: true });
+})();
+
+/* Search page split: the AI overview card stays pinned under the top bar, folds to a default height
+   with a toggle, and tells the page frame where the gap between the two cards is so its outline opens there. */
+(() => {
+  const root = document.documentElement;
+  let frame = 0;
+  let settleUntil = 0;
+  const update = () => {
+    frame = 0;
+    const overview = document.getElementById("search-ai-overview");
+    const bar = document.querySelector(".app-shell .topbar");
+    const active = document.body?.dataset.view === "search" && overview && !overview.hidden && overview.offsetParent;
+    if (!active) {
+      root.classList.remove("has-search-seam");
+      return;
+    }
+    if (bar) {
+      root.style.setProperty("--search-topbar-h", `${bar.offsetHeight}px`);
+      root.style.setProperty("--search-topbar-lift", "0px");
+    }
+    let toggle = overview.querySelector(":scope > .search-ai-fold");
+    if (!toggle) {
+      overview.classList.remove("is-expanded");
+      toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "search-ai-fold";
+      toggle.addEventListener("click", () => {
+        overview.classList.toggle("is-expanded");
+        settleUntil = performance.now() + 400;
+        queue();
+      });
+      overview.append(toggle);
+    }
+    const card = overview.querySelector(".search-ai-overview-card");
+    const expanded = overview.classList.contains("is-expanded");
+    const clipped = Boolean(card) && !expanded && card.scrollHeight > card.clientHeight + 2;
+    overview.classList.toggle("is-clipped", clipped);
+    const showToggle = expanded || clipped;
+    if (toggle.hidden === showToggle) toggle.hidden = !showToggle;
+    const label = expanded ? "Show less" : "Show more";
+    if (toggle.textContent !== label) toggle.textContent = label;
+    root.style.setProperty("--search-seam-top", `${Math.round(overview.getBoundingClientRect().bottom)}px`);
+    root.classList.add("has-search-seam");
+    if (performance.now() < settleUntil) queue();
+  };
+  const queue = () => { if (!frame) frame = requestAnimationFrame(update); };
+  const settle = (ms) => { settleUntil = Math.max(settleUntil, performance.now() + ms); queue(); };
+  addEventListener("scroll", queue, { capture: true, passive: true });
+  addEventListener("resize", queue);
+  const start = () => {
+    new MutationObserver(() => settle(900)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "data-view"] });
+    const bar = document.querySelector(".app-shell .topbar");
+    if (bar) new MutationObserver(() => settle(400)).observe(bar, { attributes: true, attributeFilter: ["class"] });
+    queue();
+  };
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();

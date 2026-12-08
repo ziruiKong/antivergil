@@ -4128,3 +4128,133 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
   #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher:focus-visible { background-color: #e35f12 !important; color: #fff; }
   #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::before { content: none; }
 }
+
+/* Orb haze fix: the sheen layer is clipped to the ball itself, so it can't spill a pale cap over the orb
+   when the panel scrolls it on its own compositor layer. */
+.av-ai-orb-body { isolation: isolate; }
+.av-ai-orb:not(.is-costume) .av-ai-orb-body::after { clip-path: circle(35.7% at 50% 50%); }
+
+/* More moods. */
+.av-ai-orb-face::after { content: none; }
+/* Wink: one eye shut in a ^, a smile. */
+.av-ai-orb[data-mood="wink"] .av-ai-orb-eyes i:first-child { width: 12px; height: 7px; background: transparent; border: 3px solid #fff; border-bottom: 0; border-radius: 9px 9px 0 0; box-shadow: none; }
+.av-ai-orb[data-mood="wink"] .av-ai-orb-mouth { opacity: 1; height: 5px; border-width: 0 2.5px 2.5px; }
+/* Laugh: ^ ^ eyes, an open D mouth, blush and a giggle bounce. */
+.av-ai-orb[data-mood="laugh"] .av-ai-orb-eyes i { width: 12px; height: 7px; background: transparent; border: 3px solid #fff; border-bottom: 0; border-radius: 9px 9px 0 0; box-shadow: none; }
+.av-ai-orb[data-mood="laugh"] .av-ai-orb-mouth { opacity: 1; width: 14px; height: 8px; margin-left: -7px; background: #fff; border-radius: 2px 2px 9px 9px; }
+.av-ai-orb[data-mood="laugh"] .av-ai-orb-cheeks { opacity: 1; }
+.av-ai-orb[data-mood="laugh"] .av-ai-orb-body { animation: av-orb-giggle .32s ease-in-out 5, av-orb-float 4.2s ease-in-out 1.6s infinite; }
+@keyframes av-orb-giggle { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+/* Love: beating heart eyes. */
+.av-ai-orb[data-mood="love"] .av-ai-orb-eyes i,
+.av-ai-orb[data-mood="excited"] .av-ai-orb-eyes i { position: relative; width: 14px; height: 14px; background: none; box-shadow: none; }
+.av-ai-orb[data-mood="love"] .av-ai-orb-eyes i::before,
+.av-ai-orb[data-mood="excited"] .av-ai-orb-eyes i::before {
+  position: absolute; inset: 0; display: grid; place-items: center; color: #fff;
+  font: 16px/1 "Segoe UI Symbol", -apple-system, sans-serif; text-shadow: 0 0 6px rgba(255, 255, 255, .7);
+}
+.av-ai-orb[data-mood="love"] .av-ai-orb-eyes i::before { content: "♥"; animation: av-orb-beat .8s ease-in-out infinite; }
+.av-ai-orb[data-mood="love"] .av-ai-orb-cheeks { opacity: 1; }
+.av-ai-orb[data-mood="love"] .av-ai-orb-mouth { opacity: 1; height: 4px; border-width: 0 2.5px 2.5px; }
+@keyframes av-orb-beat { 50% { transform: scale(1.2); } }
+/* Excited: twinkling star eyes and a wide smile. */
+.av-ai-orb[data-mood="excited"] .av-ai-orb-eyes i::before { content: "✦"; animation: av-orb-twinkle 1s ease-in-out infinite; }
+.av-ai-orb[data-mood="excited"] .av-ai-orb-mouth { opacity: 1; width: 12px; height: 6px; margin-left: -6px; border-width: 0 2.5px 2.5px; }
+.av-ai-orb[data-mood="excited"] .av-ai-orb-body { filter: saturate(1.2) brightness(1.05); }
+@keyframes av-orb-twinkle { 50% { transform: rotate(20deg) scale(.82); } }
+/* Sad: droopy eyes, a frown and a falling tear. */
+.av-ai-orb[data-mood="sad"] .av-ai-orb-eyes i { height: 12px; }
+.av-ai-orb[data-mood="sad"] .av-ai-orb-eyes i:first-child { transform: rotate(-14deg); }
+.av-ai-orb[data-mood="sad"] .av-ai-orb-eyes i:last-child { transform: rotate(14deg); }
+.av-ai-orb[data-mood="sad"] .av-ai-orb-mouth { opacity: 1; top: 62%; height: 5px; border-width: 2.5px 2.5px 0; border-radius: 10px 10px 0 0; }
+.av-ai-orb[data-mood="sad"] .av-ai-orb-body { filter: saturate(.8) brightness(.97); }
+.av-ai-orb[data-mood="sad"] .av-ai-orb-face::after,
+.av-ai-orb[data-mood="hot"] .av-ai-orb-face::after {
+  content: ""; position: absolute; width: 5px; height: 8px; background: #d4eeff;
+  border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%; box-shadow: 0 0 4px rgba(255, 255, 255, .8);
+  animation: av-orb-drop 1.8s ease-in infinite;
+}
+.av-ai-orb[data-mood="sad"] .av-ai-orb-face::after { left: 24px; top: 44px; }
+.av-ai-orb[data-mood="hot"] .av-ai-orb-face::after { right: 13px; top: 15px; animation-duration: 2.2s; }
+@keyframes av-orb-drop { 0% { opacity: 0; transform: translateY(-4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
+/* Shy: eyes glance down, a big blush. */
+.av-ai-orb[data-mood="shy"] .av-ai-orb-eyes i { height: 10px; transform: translateY(4px); }
+.av-ai-orb[data-mood="shy"] .av-ai-orb-cheeks { opacity: 1; }
+.av-ai-orb[data-mood="shy"] .av-ai-orb-cheeks b { width: 12px; height: 7px; background: rgba(255, 70, 60, .7); }
+.av-ai-orb[data-mood="shy"] .av-ai-orb-mouth { opacity: 1; top: 62%; width: 6px; margin-left: -3px; height: 3px; border-width: 0 0 2px; border-radius: 0 0 4px 4px; }
+/* Cold: shivering, squinting, a wavy mouth and a cooler tint. */
+.av-ai-orb[data-mood="cold"] .av-ai-orb-body { animation: av-orb-shiver .09s linear infinite; filter: hue-rotate(-12deg) saturate(.75) brightness(1.03); }
+.av-ai-orb[data-mood="cold"] .av-ai-orb-eyes i { height: 9px; }
+.av-ai-orb[data-mood="cold"] .av-ai-orb-mouth { opacity: 1; width: 12px; margin-left: -6px; height: 3px; border-width: 0 0 2px; border-style: dashed; border-radius: 0; }
+@keyframes av-orb-shiver { 0%, 100% { translate: -1px 0; } 50% { translate: 1px 0; } }
+/* Hot: heavy eyelids, a panting mouth and a sweat drop. */
+.av-ai-orb[data-mood="hot"] .av-ai-orb-eyes i { height: 7px; border-radius: 0 0 5px 5px; }
+.av-ai-orb[data-mood="hot"] .av-ai-orb-mouth { opacity: 1; width: 8px; height: 7px; margin-left: -4px; border-width: 2px; border-radius: 50%; }
+.av-ai-orb[data-mood="hot"] .av-ai-orb-body { filter: saturate(1.25) brightness(1.02); }
+/* Thinking: eyes glance up to one side, a small flat mouth pushed over. */
+.av-ai-orb[data-mood="thinking"] .av-ai-orb-eyes { transform: translate(5px, -4px); transition: transform .25s ease; }
+.av-ai-orb[data-mood="thinking"] .av-ai-orb-eyes i { height: 13px; }
+.av-ai-orb[data-mood="thinking"] .av-ai-orb-mouth { opacity: 1; width: 7px; margin-left: 1px; height: 2px; border-width: 0 0 2.5px; border-radius: 2px; }
+/* Cool: sunglasses and a smirk. */
+.av-ai-orb[data-mood="cool"] .av-ai-orb-eyes { gap: 3px; }
+.av-ai-orb[data-mood="cool"] .av-ai-orb-eyes i { width: 17px; height: 9px; background: #2a211c; border-radius: 3px 3px 8px 8px; box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .35); }
+.av-ai-orb[data-mood="cool"] .av-ai-orb-mouth { opacity: 1; width: 9px; margin-left: -2px; height: 3px; border-width: 0 0 2.5px; border-radius: 0 0 8px 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .av-ai-orb .av-ai-orb-body, .av-ai-orb-face::after, .av-ai-orb-eyes i::before { animation: none !important; }
+}
+/* A news line in the bubble is a link to the story. */
+.av-ai-say[data-href] { cursor: pointer; text-decoration: underline; text-decoration-color: rgba(242, 107, 29, .45); text-underline-offset: 3px; }
+
+/* With the assistant docked, page overlays (course popup, account sheet) live inside the left card:
+   the backdrop covers only that card, and the dialog is centred in it and never wider than it. */
+html.av-ai-side-open .modal-backdrop,
+html.av-ai-side-open .account-backdrop {
+  top: var(--av-ai-gap); bottom: var(--av-ai-gap); left: var(--av-ai-gap);
+  right: calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap));
+  border-radius: 9px;
+}
+html.av-ai-side-open #modal > .modal { max-width: 100% !important; max-height: 100% !important; }
+
+/* Sphere look: the ball itself no longer tilts like a coin when it looks around. The light is fixed at the
+   upper left (soft falloff, a dark core shadow lower right, warm bounce light along the bottom rim, a crisp
+   specular highlight), and only the face slides across the surface, squeezing as it nears the edge. */
+.av-ai-orb-body {
+  transform: translate(var(--dx), var(--dy)) rotate(var(--da)) scale(var(--ds), var(--dp)) rotate(calc(var(--da) * -1));
+}
+.av-ai-orb:not(.is-costume) .av-ai-orb-body {
+  background:
+    radial-gradient(ellipse 70% 34% at 52% 100%, rgba(255, 190, 140, .5), transparent 70%),
+    radial-gradient(circle at 36% 30%, #ffe4c8 0, #ffb276 13%, #f7853a 33%, #e2621b 55%, #b8440c 79%, #87300a 100%);
+  box-shadow:
+    inset -9px -12px 18px rgba(105, 28, 0, .42),
+    inset 5px 6px 10px rgba(255, 236, 214, .26),
+    inset 0 0 0 1px rgba(120, 40, 5, .12),
+    0 14px 24px -12px rgba(150, 55, 10, .55),
+    0 0 34px -10px rgba(255, 140, 70, .42);
+}
+.av-ai-orb:not(.is-costume) .av-ai-orb-body::after { opacity: .2; }
+.av-ai-orb:not(.is-costume) .av-ai-orb-shine {
+  left: 15px; top: 10px; width: 22px; height: 13px;
+  background: radial-gradient(ellipse, rgba(255, 255, 255, .95) 0, rgba(255, 255, 255, .5) 38%, rgba(255, 255, 255, 0) 72%);
+  transform: rotate(-32deg);
+}
+.av-ai-orb-face {
+  transform:
+    translate(calc(var(--look-x) * 15px), calc(var(--look-y) * 12px))
+    scale(calc(1 - var(--look-x) * var(--look-x) * .24), calc(1 - var(--look-y) * var(--look-y) * .24));
+}
+.av-ai-orb-floor {
+  background: radial-gradient(ellipse, rgba(110, 45, 10, .36), rgba(110, 45, 10, .1) 48%, transparent 72%);
+}
+
+/* Rotating suggestions: the label slides up and fades out, then the new one fades back in. */
+#antivergil-ai .av-ai-intro-list > button > span { transition: opacity .26s ease, transform .26s ease; }
+#antivergil-ai .av-ai-intro-list > button.is-swapping > span { opacity: 0; transform: translateY(-4px); }
+@media (prefers-reduced-motion: reduce) {
+  #antivergil-ai .av-ai-intro-list > button > span { transition: none; }
+}
+
+/* The orb's tantrum (falling tickets) stays inside the left card when the assistant is docked. */
+html.av-ai-side-open .ticket-drop-layer {
+  clip-path: inset(var(--av-ai-gap) calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)) var(--av-ai-gap) var(--av-ai-gap) round 9px);
+}
