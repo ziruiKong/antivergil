@@ -4113,19 +4113,18 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
 #antivergil-ai .av-ai-intro, #antivergil-ai .av-ai-orb, #antivergil-ai .av-ai-orb * {
   -webkit-user-select: none; user-select: none; caret-color: transparent; outline: none;
 }
-/* Compact orb: a quieter top, without the milky highlight and swirl. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-orb-body::after { display: none; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-orb-shine { opacity: .35; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-orb-body {
-  background: radial-gradient(circle at 32% 28%, #ffb47a 0, #f88a45 30%, #f26b1d 60%, #c94a10 92%);
-  box-shadow: inset -8px -12px 20px rgba(140, 40, 0, .32), 0 14px 26px -12px rgba(242, 107, 29, .5);
-}
-/* Compact orb v2: one flat orange, no top-to-bottom shading, in every mood. The strip spans the full
-   panel width so no seam shows at its sides. */
+/* The compact header strip spans the full panel width so no seam shows at its sides; the orb keeps its full design. */
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro {
   margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; align-self: stretch;
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-orb-body {
-  background: #f2782f !important; box-shadow: 0 10px 18px -12px rgba(242, 107, 29, .55) !important; filter: none !important;
+/* Orb centred between the top bar and the chat: as much room below the orb (and its floor shadow) as above it. */
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro { margin-bottom: 20px; }
+/* Edge tab v2: solid orange with white text, no dot. !important beats the avatar colour set inline. */
+@media (min-width: 1000px) {
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher {
+    gap: 0; background-color: #f26b1d !important; background-image: none; box-shadow: none; color: #fff;
+  }
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher:hover,
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher:focus-visible { background-color: #e35f12 !important; color: #fff; }
+  #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::before { content: none; }
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-orb-shine { display: none; }
