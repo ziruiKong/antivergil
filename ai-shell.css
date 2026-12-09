@@ -4536,3 +4536,437 @@ html.av-ai-rammed body { transition: margin-right 260ms cubic-bezier(.2, .8, .2,
 #antivergil-ai .av-ai-intro-list > button { gap: 10px; min-width: 0; }
 #antivergil-ai .av-ai-intro-list > button > span { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
 #antivergil-ai .av-ai-intro-list > button > svg { flex: 0 0 auto; }
+
+/* ══ Flat look (html[data-look="flat"]) ══════════════════════════════════════════════════
+   A second, modern skin. Soft rounded cards on off-white paper, big numbers, pill chips, a pill
+   navigation and a pill search bar; grey type with a little orange. The classic look (framed
+   cards, ticket stamps, hand-drawn nav) is untouched. */
+html[data-look="flat"] {
+  --fl-paper: #f4f3ef; --fl-card: #ffffff; --fl-tile: #f6f5f1; --fl-line: #e7e5df; --fl-line-2: #d9d7cf;
+  --fl-ink: #1f1e1b; --fl-text: #4a4944; --fl-muted: #8d8b83; --fl-orange: #e8702f; --fl-orange-soft: #fdf1e9;
+  --fl-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+/* ── Navigation: a pill segmented control ── */
+html[data-look="flat"] #nav {
+  display: inline-flex !important; align-items: center; gap: 2px; width: auto !important; justify-self: center;
+  padding: 4px; border: 1px solid var(--fl-line); border-radius: 999px; background: var(--fl-card);
+}
+html[data-look="flat"] #nav > button {
+  position: relative; height: 34px; padding: 0 16px !important; margin: 0 !important; border: 0; border-radius: 999px;
+  background: transparent; color: var(--fl-muted); font: 500 14px/1 var(--fl-sans) !important; letter-spacing: 0 !important;
+  transition: background-color .18s ease, color .18s ease;
+}
+html[data-look="flat"] #nav > button::before, html[data-look="flat"] #nav > button::after { content: none !important; display: none !important; }
+html[data-look="flat"] #nav > button svg { display: none !important; }
+html[data-look="flat"] #nav > button .nav-label { font: inherit !important; text-decoration: none !important; }
+html[data-look="flat"] #nav > button:hover { color: var(--fl-ink); background: var(--fl-tile); }
+html[data-look="flat"] #nav > button.active { color: #fff; background: var(--fl-ink); }
+html[data-look="flat"] #nav .nav-notification-dot { background: var(--fl-orange) !important; }
+html[data-look="flat"] .mobile-nav-toggle { border-radius: 999px !important; border: 1px solid var(--fl-line) !important; background: var(--fl-card) !important; font-family: var(--fl-sans) !important; }
+
+/* Term + points pill. */
+html[data-look="flat"] .topbar-term { border-radius: 999px !important; box-shadow: none !important; border: 1px solid var(--fl-line) !important; background: var(--fl-card) !important; }
+html[data-look="flat"] .topbar-term :is(.term-menu-btn, .topbar-points-chip) { font-family: var(--fl-sans) !important; }
+html[data-look="flat"] .term-menu { border-radius: 16px !important; border: 1px solid var(--fl-line) !important; box-shadow: 0 16px 40px rgba(31, 30, 27, .08) !important; background: var(--fl-card) !important; }
+html[data-look="flat"] .term-menu button { border-radius: 10px !important; font-family: var(--fl-sans) !important; }
+
+/* ── Search: one white pill with the Filters button inside ── */
+html[data-look="flat"] .topbar-search {
+  border: 1px solid var(--fl-line) !important; border-radius: 999px !important; background: var(--fl-card) !important;
+  min-height: 50px; padding: 0 6px 0 16px !important; margin-top: 6px; box-shadow: none !important;
+}
+html[data-look="flat"] .topbar-search:focus-within { border-color: var(--fl-line-2) !important; box-shadow: 0 0 0 4px rgba(232, 112, 47, .10) !important; }
+html[data-look="flat"] .topbar-search > svg { color: var(--fl-muted); stroke: currentColor; }
+html[data-look="flat"] .topbar-search .search { font-family: var(--fl-sans) !important; font-size: 15px !important; }
+html[data-look="flat"] .search-caret { background: var(--fl-orange) !important; }
+html[data-look="flat"] .filter-toggle {
+  height: 38px; padding: 0 16px !important; border: 0 !important; border-radius: 999px !important;
+  background: var(--fl-tile) !important; color: var(--fl-ink) !important; font: 500 13.5px/1 var(--fl-sans) !important; letter-spacing: 0 !important;
+}
+html[data-look="flat"] .filter-toggle:hover, html[data-look="flat"] .filter-toggle[aria-expanded="true"] { background: var(--fl-ink) !important; color: #fff !important; }
+html[data-look="flat"] .filter-count { background: var(--fl-orange) !important; color: #fff !important; border-radius: 999px !important; }
+html[data-look="flat"] :is(.filter-panel, .search-suggest) { border-radius: 22px !important; border: 1px solid var(--fl-line) !important; box-shadow: 0 18px 48px rgba(31, 30, 27, .08) !important; background: var(--fl-card) !important; }
+
+/* ── Course cards: soft rounded panels with a big seat number ── */
+
+/* Row 1: code + section. */
+/* Row 2: title. */
+/* Row 3: instructor and chips. */
+/* Row 4: days as dots + time pill. */
+/* Row 5: big seat number, a soft meter, and round actions. */
+
+/* ── Small parts ── */
+/* Fit the flat card inside the classic card's box (same size and grid placement). */
+/* Flat cards, Apple style: grey cards with no border, white pills inside, SF-like type. */
+html[data-look="flat"] {
+  --fl-card-grey: #e9e9eb; --fl-card-grey-hover: #e3e3e6; --fl-apple-ink: #1d1d1f; --fl-apple-muted: #86868b;
+  --fl-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable", "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+/* Card fill matches the assistant's suggestion rows: a soft warm grey wash on the paper. */
+html[data-look="flat"] { --fl-card-grey: rgba(40, 36, 28, .043); --fl-card-grey-hover: rgba(40, 36, 28, .07); }
+/* Top bar matches the Browse area under it: solid paper, no noise. */
+html[data-look="flat"] body .topbar, html[data-look="flat"].av-ai-side-open body .topbar { background-color: #f4f3ef !important; background-image: none !important; }
+
+/* ── Flat card v3: a calmer layout. ───────────────────────────────────────────────
+   Row 1  code · section                       [–] [+]
+   Row 2  Title (two lines max)
+   Row 3  Instructor · SP2027 · LEC · 4 cr     (plain text, no pills)
+   Row 4  8:40–9:55am                          19/45
+          M T W R F S S (active days darker)
+   Row 5  thin seat meter across the card                                        */
+
+/* Row 1 */
+
+/* Row 2 */
+
+/* Row 3: one quiet line of facts. */
+
+/* Row 4: when (left) and seats (right). */
+
+/* Row 5: thin meter. */
+
+/* ── Flat card v4: stat-tile layout (label on top, a big number, quiet details at the bottom). ──
+   Row 1  Course title (label)                      [–] [+]
+   Row 2  ECON GR6412 · Section 001
+   Row 3  19/45            ← big number; orange when nearly full
+   Row 4  Instructor · SP2027 · LEC · 4 cr
+   Row 5  8:40–9:55am · T R                                                         */
+
+/* ── Flat card v5: frosted glass with inner pills; no minus button. ── */
+html[data-look="flat"] {
+  --fl-glass: linear-gradient(160deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .38) 55%, rgba(255, 255, 255, .5) 100%);
+  --fl-glass-edge: rgba(255, 255, 255, .85);
+  --fl-pill: rgba(255, 255, 255, .62); --fl-pill-edge: rgba(255, 255, 255, .95);
+}
+/* No minus button. */
+/* Glass pills inside. */
+/* Bigger course name, smaller seat number. */
+/* Seat count sits in the bottom-right corner, on the time row. */
+
+/* ══ Liquid glass (flat look) ═════════════════════════════════════════════════════════
+   The top bar turns clear so cards scroll under it; the nav, search bar and term pill are
+   glass: they refract what passes behind them (a per-element lens map, Chromium), blur and
+   saturate it, and carry a bright rim light. A glass bead slides between nav tabs. */
+.av-glass-lens { display: none; }
+html[data-look="flat"] body .topbar, html[data-look="flat"].av-ai-side-open body .topbar { background: transparent !important; background-image: none !important; }
+html[data-look="flat"] :is(#nav, .topbar-search, .topbar-term) {
+  position: relative; isolation: isolate; border: 0 !important;
+  background: rgba(255, 255, 255, .10) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -1px 0 rgba(255, 255, 255, .45),
+    inset 1px 0 0 rgba(255, 255, 255, .55),
+    inset -1px 0 0 rgba(255, 255, 255, .55),
+    inset 0 0 14px rgba(255, 255, 255, .45),
+    inset 0 -6px 12px -8px rgba(40, 36, 28, .10),
+    0 1px 2px rgba(40, 36, 28, .06),
+    0 10px 30px -6px rgba(40, 36, 28, .14) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+  backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+}
+html[data-look="flat"].av-liquid-refract :is(#nav, .topbar-search, .topbar-term) {
+  backdrop-filter: var(--lg-filter, url(#av-liquid)) blur(.8px) saturate(1.8) brightness(1.04);
+}
+/* Sheen across the top half. */
+html[data-look="flat"] :is(#nav, .topbar-search, .topbar-term)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, .06) 40%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .14) 100%);
+}
+/* Rim light: a thin gradient ring, brightest top-left and bottom-right. */
+html[data-look="flat"] :is(#nav, .topbar-search, .topbar-term)::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: conic-gradient(from 210deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .15) 22%, rgba(255, 255, 255, .7) 48%, rgba(255, 255, 255, .12) 72%, rgba(255, 255, 255, .95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* The search field keeps more frost so typed text stays readable. */
+html[data-look="flat"] :is(.topbar-search, #av-none) { background: rgba(255, 255, 255, .10) !important; }
+html[data-look="flat"].av-liquid-refract :is(.topbar-search, #av-none) { backdrop-filter: var(--lg-filter, url(#av-liquid)) blur(.8px) saturate(1.8) brightness(1.04); }
+html[data-look="flat"] .topbar-search:focus-within { outline: none; }
+html[data-look="flat"] .filter-toggle { background: linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .42)) !important; box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255, 255, 255, .7), inset 0 0 8px rgba(255, 255, 255, .6), 0 1px 2px rgba(40, 36, 28, .12), 0 6px 14px -4px rgba(40, 36, 28, .16) !important; }
+
+/* Nav: plain labels over the glass; the current page sits in a sliding glass bead. */
+html[data-look="flat"] #nav > button { position: relative; z-index: 1; background: transparent !important; color: #6e6d68; }
+html[data-look="flat"] #nav > button:hover { background: transparent !important; color: var(--fl-apple-ink); }
+html[data-look="flat"] #nav > button.active { background: transparent !important; color: var(--fl-apple-ink) !important; font-weight: 600 !important; }
+html[data-look="flat"] #nav .av-glass-lens {
+  display: block; position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .42));
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255, 255, 255, .7), inset 0 0 8px rgba(255, 255, 255, .6),
+              0 1px 2px rgba(40, 36, 28, .12), 0 6px 14px -4px rgba(40, 36, 28, .16);
+  transition: transform .52s cubic-bezier(.34, 1.45, .5, 1), width .52s cubic-bezier(.34, 1.45, .5, 1), opacity .2s ease, scale .42s cubic-bezier(.3, 1.4, .5, 1);
+}
+html[data-look="flat"] #nav .av-glass-lens.is-instant { transition: none !important; }
+html[data-look="flat"] #nav .av-glass-lens.is-moving { scale: 1.08 .86; }
+@media (prefers-reduced-motion: reduce) { html[data-look="flat"] #nav .av-glass-lens { transition: opacity .2s ease; } }
+
+/* ── Search and Filters as two separate glass pieces ──
+   The search wrapper itself is no longer glass: a glass field (.av-search-glass) sits behind the
+   icon and input, and Filters is its own glass pill, with a gap between them. */
+html[data-look="flat"] :is(.topbar-search, #av-none) {
+  background: transparent !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html[data-look="flat"] :is(.topbar-search, #av-none)::before, html[data-look="flat"] :is(.topbar-search, #av-none)::after { display: none !important; }
+html[data-look="flat"] .topbar-search > :not(.av-search-glass, .filter-panel, .search-suggest, .search-caret) { position: relative; z-index: 1; }
+html[data-look="flat"] .topbar-search > .search-caret { z-index: 2; }
+.av-search-glass { display: none; }
+html[data-look="flat"] .av-search-glass {
+  display: block; position: absolute; z-index: 0; left: 0; top: 0; bottom: 0; right: 0; border-radius: 999px; pointer-events: none;
+  background: rgba(255, 255, 255, .10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .45),
+    inset 1px 0 0 rgba(255, 255, 255, .55), inset -1px 0 0 rgba(255, 255, 255, .55),
+    inset 0 0 14px rgba(255, 255, 255, .45), inset 0 -6px 12px -8px rgba(40, 36, 28, .10),
+    0 1px 2px rgba(40, 36, 28, .06), 0 10px 30px -6px rgba(40, 36, 28, .14);
+  -webkit-backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+  backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+}
+html[data-look="flat"].av-liquid-refract .av-search-glass { backdrop-filter: var(--lg-filter, url(#av-liquid)) blur(.8px) saturate(1.8) brightness(1.04); }
+html[data-look="flat"] .av-search-glass::after, html[data-look="flat"] .filter-toggle::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: conic-gradient(from 210deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .15) 22%, rgba(255, 255, 255, .7) 48%, rgba(255, 255, 255, .12) 72%, rgba(255, 255, 255, .95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+html[data-look="flat"] .filter-toggle {
+  position: relative; align-self: stretch; height: auto !important; margin: 0 -6px 0 10px !important; padding: 0 20px !important; border: 0 !important; border-radius: 999px !important;
+  background: rgba(255, 255, 255, .10) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .45),
+    inset 0 0 14px rgba(255, 255, 255, .45),
+    0 1px 2px rgba(40, 36, 28, .06), 0 10px 30px -6px rgba(40, 36, 28, .14) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+  backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+}
+html[data-look="flat"].av-liquid-refract .filter-toggle { backdrop-filter: var(--lg-filter, url(#av-liquid)) blur(.8px) saturate(1.8) brightness(1.04); }
+html[data-look="flat"] .filter-toggle:hover, html[data-look="flat"] .filter-toggle[aria-expanded="true"] { background: rgba(255, 255, 255, .42) !important; }
+/* Slimmer search row: about the height of the nav. */
+html[data-look="flat"] :is(.topbar-search, #av-none) { height: 42px !important; min-height: 42px !important; }
+html[data-look="flat"] .topbar-search .search { height: 42px !important; }
+html[data-look="flat"] .filter-toggle { padding: 0 16px !important; font-size: 14px !important; }
+/* Filters as a round glass button: a sliders icon, the label kept for screen readers, the count as a badge. */
+html[data-look="flat"] .filter-toggle { width: 42px !important; min-width: 42px !important; height: 42px !important; padding: 0 !important; justify-content: center !important; gap: 0 !important; flex: 0 0 42px; }
+html[data-look="flat"] .filter-toggle > span:first-child { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+html[data-look="flat"] .filter-toggle > svg { display: none !important; }
+html[data-look="flat"] .filter-toggle::before {
+  content: ""; width: 18px; height: 18px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8'/%3E%3Ccircle cx='16' cy='7' r='2'/%3E%3Ccircle cx='10' cy='17' r='2'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8'/%3E%3Ccircle cx='16' cy='7' r='2'/%3E%3Ccircle cx='10' cy='17' r='2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html[data-look="flat"] .filter-toggle .filter-count { position: absolute; top: -3px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; font-size: 10px; line-height: 17px; text-align: center; background: var(--fl-orange, #e8702f); color: #fff; }
+html[data-look="flat"] .filter-toggle .filter-count[hidden] { display: none !important; }
+/* Shorter search row, centred under the nav. */
+html[data-look="flat"] :is(.topbar-search, #av-none) { width: min(100%, 640px) !important; max-width: 640px !important; margin: 6px auto 0 !important; align-self: center; }
+html[data-look="flat"] .filter-toggle::before { background: var(--fl-orange, #e8702f) !important; }
+/* One background from the nav down: the card area shows the same paper as the top bar, no seam. */
+html[data-look="flat"] body .main-wrap > main, html[data-look="flat"].av-ai-side-open body .main-wrap > main { background: transparent !important; }
+html[data-look="flat"] .main-wrap > main > .view { background-image: none !important; background-color: transparent !important; }
+/* A little bigger search row. */
+html[data-look="flat"] :is(.topbar-search, #av-none) { width: min(100%, 720px) !important; max-width: 720px !important; height: 46px !important; min-height: 46px !important; }
+html[data-look="flat"] .topbar-search .search { height: 46px !important; }
+html[data-look="flat"] .filter-toggle { width: 46px !important; min-width: 46px !important; height: 46px !important; flex-basis: 46px; }
+/* No separate sheet behind the Browse cards: they sit on the same paper as the top bar. */
+/* (It still covers the course checker behind the cards, so it stays, painted like the page.) */
+html[data-look="flat"] #view-browse::before { background: #f3f3f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .27 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px !important; }
+
+/* ── One-row top bar (wide screens): avatar · nav · search + filters · term, all on one line. ── */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar {
+    display: flex !important; align-items: center !important; gap: 12px; height: auto !important; min-height: 0 !important;
+    grid-template-columns: none !important; grid-template-rows: none !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar > .topbar-meta-row { display: contents !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-actions { order: 1; flex: none; }
+  html[data-look="flat"] body .app-shell .topbar #nav { order: 2; flex: none; margin: 0 !important; }
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) {
+    order: 3; flex: 1 1 auto !important; width: auto !important; max-width: none !important; min-width: 160px;
+    height: 42px !important; min-height: 42px !important; margin: 0 !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search .search { height: 42px !important; }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle { width: 42px !important; min-width: 42px !important; height: 42px !important; flex-basis: 42px; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-term { order: 4; flex: none; margin: 0 !important; }
+  /* The search box is narrow now, so the Filters panel and suggestions keep their own width, right-aligned. */
+  html[data-look="flat"] body .app-shell .topbar .topbar-search > .filter-panel { left: auto !important; right: 0 !important; width: min(720px, calc(100vw - 80px)) !important; max-width: none !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search > .search-suggest { min-width: 420px; }
+  /* Nothing to tuck away in a single row. */
+  html[data-look="flat"] body .app-shell .topbar.is-tucked { top: 0 !important; }
+}
+
+/* ── One capsule: nav, search and Filters merged into a single glass bar (one-row layout). ── */
+.av-dock-glass { display: none; }
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar { gap: 8px !important; }
+  html[data-look="flat"] body .app-shell .topbar > .av-dock-glass {
+    display: block; position: absolute; z-index: 0; border-radius: 999px; pointer-events: none;
+    background: rgba(255, 255, 255, .10);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .45),
+      inset 1px 0 0 rgba(255, 255, 255, .55), inset -1px 0 0 rgba(255, 255, 255, .55),
+      inset 0 0 14px rgba(255, 255, 255, .45), inset 0 -6px 12px -8px rgba(40, 36, 28, .10),
+      0 1px 2px rgba(40, 36, 28, .06), 0 10px 30px -6px rgba(40, 36, 28, .14);
+    -webkit-backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+    backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+  }
+  html[data-look="flat"].av-liquid-refract body .app-shell .topbar > .av-dock-glass { backdrop-filter: var(--lg-filter, url(#av-liquid)) blur(.8px) saturate(1.8) brightness(1.04); }
+  html[data-look="flat"] body .app-shell .topbar > .av-dock-glass::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
+    background: conic-gradient(from 210deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .15) 22%, rgba(255, 255, 255, .7) 48%, rgba(255, 255, 255, .12) 72%, rgba(255, 255, 255, .95));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  html[data-look="flat"] body .app-shell .topbar > :not(.av-dock-glass) { position: relative; z-index: 1; }
+  /* The three parts lose their own glass and sit inside the capsule. */
+  html[data-look="flat"] body .app-shell .topbar :is(#nav, #av-none) {
+    background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; position: relative; z-index: 1;
+  }
+  html[data-look="flat"] body .app-shell .topbar :is(#nav, #av-none)::before, html[data-look="flat"] body .app-shell .topbar :is(#nav, #av-none)::after { display: none !important; }
+  html[data-look="flat"] body .app-shell .topbar .av-search-glass { display: none !important; }
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { padding-left: 14px !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search::before {
+    content: "" !important; display: block !important; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: rgba(40, 36, 28, .12) !important; border-radius: 1px; inset: 10px auto 10px 0 !important; padding: 0 !important; -webkit-mask: none !important; mask: none !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle {
+    background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; margin-right: 0 !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle::after { display: none !important; }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle:hover, html[data-look="flat"] body .app-shell .topbar .filter-toggle[aria-expanded="true"] { background: rgba(255, 255, 255, .55) !important; }
+}
+/* Search (with Filters) first, at the left end of the capsule; the nav follows after a divider. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { order: 2 !important; padding: 0 10px 0 14px !important; margin-left: 4px !important; }
+  html[data-look="flat"] body .app-shell .topbar #nav { order: 3 !important; margin-right: 4px !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search::before { inset: 10px 0 10px auto !important; }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle { margin-right: 0 !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search > .filter-panel { left: 0 !important; right: auto !important; }
+}
+/* Narrower capsule, centred: the search box has a set width instead of filling the row. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { flex: 0 1 220px !important; width: 220px !important; min-width: 150px !important; margin-left: auto !important; }
+  html[data-look="flat"] body .app-shell .topbar #nav { margin-right: auto !important; }
+}
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar #nav > button { padding: 0 12px !important; }
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { flex-basis: 200px !important; width: 200px !important; }
+}
+/* Wider but lower capsule: 36px parts inside a ~44px bar. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { flex-basis: 280px !important; width: 280px !important; height: 36px !important; min-height: 36px !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search .search { height: 36px !important; }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle { width: 34px !important; min-width: 34px !important; height: 34px !important; flex-basis: 34px; }
+  html[data-look="flat"] body .app-shell .topbar :is(#nav, #av-none) { height: 36px !important; min-height: 36px !important; padding: 3px !important; }
+  html[data-look="flat"] body .app-shell .topbar #nav > button { padding: 0 15px !important; height: 30px !important; min-height: 30px !important; }
+  html[data-look="flat"] body .app-shell .topbar #nav .av-glass-lens { top: 3px !important; bottom: 3px !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search::before { inset: 8px 0 8px auto !important; }
+}
+
+/* ── Avatar + term in one glass pill on the left; points live in the assistant header. ── */
+.av-id-glass { display: none; }
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar .topbar-actions { order: 1 !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-term { order: 2 !important; margin: 0 0 0 -2px !important; }
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { order: 3 !important; }
+  html[data-look="flat"] body .app-shell .topbar #nav { order: 4 !important; }
+  html[data-look="flat"] body .app-shell .topbar > .av-id-glass {
+    display: block; position: absolute; z-index: 0; border-radius: 999px; pointer-events: none;
+    background: rgba(255, 255, 255, .10);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .45),
+      inset 1px 0 0 rgba(255, 255, 255, .55), inset -1px 0 0 rgba(255, 255, 255, .55),
+      inset 0 0 14px rgba(255, 255, 255, .45),
+      0 1px 2px rgba(40, 36, 28, .06), 0 10px 30px -6px rgba(40, 36, 28, .14);
+    -webkit-backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+    backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+  }
+  html[data-look="flat"].av-liquid-refract body .app-shell .topbar > .av-id-glass { backdrop-filter: var(--lg-filter, url(#av-liquid)) blur(.8px) saturate(1.8) brightness(1.04); }
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-term, #av-none) {
+    background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-term, #av-none)::before, html[data-look="flat"] body .app-shell .topbar :is(.topbar-term, #av-none)::after { display: none !important; }
+}
+/* Points chip in the assistant header, beside the close button. */
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai {
+  order: -1; margin-right: auto; display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 11px;
+  border-radius: 999px; text-decoration: none; color: #34372f; font-size: 13px;
+  background: rgba(255, 255, 255, .55); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(40, 36, 28, .08);
+}
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai:hover { background: rgba(255, 255, 255, .85); }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions:has(> .topbar-points-chip.is-in-ai) [data-ai-side-close] { margin-right: 6px; }
+/* Points in the assistant header, drawn like the other header buttons: a grey line icon and the number, no pill. */
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai {
+  order: 0 !important; margin: 0 2px 0 0 !important; height: 34px !important; padding: 0 8px 0 7px !important; gap: 5px !important;
+  border-radius: 9px !important; background: transparent !important; box-shadow: none !important;
+  color: rgb(110, 110, 105) !important; font-size: 13px !important; font-weight: 500;
+}
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai:hover { background: rgba(31, 30, 27, .06) !important; color: #1f1e1b !important; }
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai::before {
+  content: ""; flex: none; width: 19px; height: 19px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M10 6.8v6.4M8 8.6c0-.9.9-1.4 2-1.4s2 .5 2 1.3c0 1.9-4 1-4 2.9 0 .8.9 1.4 2 1.4s2-.5 2-1.4'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M10 6.8v6.4M8 8.6c0-.9.9-1.4 2-1.4s2 .5 2 1.3c0 1.9-4 1-4 2.9 0 .8.9 1.4 2 1.4s2-.5 2-1.4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai b { font-weight: 600; color: inherit; }
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai > span:not(.av-pts-ring, .av-pts-tip) { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions:has(> .topbar-points-chip.is-in-ai) [data-ai-side-close] { margin-right: auto !important; }
+
+/* Points as a progress ring in the assistant header; details on hover. */
+.topbar-points-chip .av-pts-ring, .topbar-points-chip .av-pts-tip { display: none; }
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai { position: relative; width: 34px !important; padding: 0 !important; justify-content: center !important; gap: 0 !important; }
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai::before { display: none !important; }
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai > b { display: none !important; }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-ring { display: grid; place-items: center; width: 20px; height: 20px; }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-ring svg { width: 20px; height: 20px; transform: rotate(-90deg); overflow: visible; }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-ring circle { fill: none; stroke-width: 2.4; }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-ring .t { stroke: rgba(110, 110, 105, .22); }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-ring .p {
+  stroke: #e8702f; stroke-linecap: round; stroke-dasharray: var(--p, 0) 100; transition: stroke-dasharray .6s cubic-bezier(.2, .8, .25, 1);
+}
+#antivergil-ai .topbar-points-chip.is-in-ai.av-pts-pending .av-pts-ring svg { animation: av-pts-spin 1.1s linear infinite; }
+#antivergil-ai .topbar-points-chip.is-in-ai.av-pts-pending .av-pts-ring .p { stroke-dasharray: 22 100; stroke: rgba(110, 110, 105, .7); }
+@keyframes av-pts-spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-tip {
+  display: grid; gap: 2px; position: absolute; z-index: 30; top: calc(100% + 6px); right: -6px; min-width: 168px; padding: 10px 12px 11px;
+  border-radius: 12px; background: #fffefb; color: #6e6e69; font: 500 12px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-align: left; white-space: nowrap;
+  box-shadow: 0 0 0 1px rgba(40, 36, 28, .08), 0 10px 28px -6px rgba(40, 36, 28, .22);
+  opacity: 0; transform: translateY(-3px); pointer-events: none; transition: opacity .15s ease, transform .15s ease;
+}
+#antivergil-ai .topbar-points-chip.is-in-ai:is(:hover, :focus-visible) .av-pts-tip { opacity: 1; transform: none; }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-tip b { color: #1f1e1b; font-size: 15px; font-weight: 650; }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-tip .n { margin-top: 4px; color: #1f1e1b; }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-tip i { display: block; height: 4px; margin-top: 5px; border-radius: 4px; background: linear-gradient(90deg, #e8702f calc(var(--p) * 1%), rgba(110, 110, 105, .18) 0); }
+/* Usage ring: no spinner; an empty track until the balance loads; red when little is left. */
+#antivergil-ai .topbar-points-chip.is-in-ai.av-pts-pending .av-pts-ring svg { animation: none !important; }
+#antivergil-ai .topbar-points-chip.is-in-ai.av-pts-pending .av-pts-ring .p { stroke-dasharray: 0 100 !important; }
+#antivergil-ai .topbar-points-chip.is-in-ai.av-pts-low .av-pts-ring .p { stroke: #d9512c; }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-tip b small { font-size: 12px; font-weight: 500; color: #8d8b83; }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-tip i { margin: 6px 0 4px; }
+#antivergil-ai .topbar-points-chip.is-in-ai.av-pts-low .av-pts-tip i { background: linear-gradient(90deg, #d9512c calc(var(--p) * 1%), rgba(110, 110, 105, .18) 0); }
+
+/* Map inside Calendar: the Calendar / Map switch floats on the map, top-left. */
+#view-map .map-calendar-switch { position: absolute; z-index: 6; top: 14px; left: 14px; }
+/* Search box takes all the room left in the row. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { flex: 1 1 auto !important; width: auto !important; min-width: 220px !important; margin-left: 4px !important; }
+  html[data-look="flat"] body .app-shell .topbar #nav { margin-right: 4px !important; }
+}
+/* Pages without the search box: avatar pill stays at the left, the nav stays at the right, as on Browse. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar .topbar-term { margin-right: auto !important; }
+}
+
+/* One top bar on every page: the search box (with Filters) shows on Plaza, Lab, Plan and Calendar too. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { display: flex !important; visibility: visible !important; pointer-events: auto !important; }
+}
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar #filter-toggle { display: flex !important; }
+}
+/* Bigger avatar: nearly fills the left pill. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar #topbar-account { width: 36px !important; height: 36px !important; min-width: 36px !important; padding: 0 !important; }
+  html[data-look="flat"] body .app-shell .topbar #topbar-account img { width: 36px !important; height: 36px !important; border-radius: 50% !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-actions { margin-left: -1px; }
+}
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar #topbar-account { width: 36px !important; height: 36px !important; }
+  html[data-look="flat"] body .app-shell .topbar #topbar-account img { width: 100% !important; height: 100% !important; object-fit: cover; }
+}

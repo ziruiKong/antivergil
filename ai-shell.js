@@ -1,3 +1,274 @@
+// One site look: glass navigation and search over the classic ticket cards.
+(function () {
+  document.documentElement.dataset.look = "flat";
+  try { localStorage.removeItem("antivergil-look"); } catch {}
+
+  // Liquid glass (flat look): an SVG refraction filter for backdrop-filter (Chromium only; other
+  // browsers keep a plain frosted blur), and a glass lens that slides between the nav tabs.
+  const root = document.documentElement;
+  const chromium = Boolean(navigator.userAgentData?.brands?.some((b) => /Chromium/i.test(b.brand)));
+  if (chromium) root.classList.add("av-liquid-refract");
+  const mountGlass = () => {
+    if (!document.getElementById("av-liquid-defs")) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.id = "av-liquid-defs";
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("width", "0");
+      svg.setAttribute("height", "0");
+      svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none";
+      svg.innerHTML = `
+        <filter id="av-liquid" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.011 0.018" numOctaves="2" seed="7" result="noise"/>
+          <feGaussianBlur in="noise" stdDeviation="2.4" result="soft"/>
+          <feDisplacementMap in="SourceGraphic" in2="soft" scale="38" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>`;
+      document.body.append(svg);
+    }
+    // Per-element lens: a displacement map shaped like the element (a rounded rect), flat in the
+    // middle and bending toward the rim, applied three times at slightly different strengths for
+    // the red, green and blue channels so the edge shows a faint colour fringe, like real glass.
+    const lensSerial = { n: 0 };
+    const lensMap = (w, h, r, bezel) => {
+      const sx = 2; // half resolution is plenty; feImage stretches it back
+      const cw = Math.max(2, Math.round(w / sx)), ch = Math.max(2, Math.round(h / sx));
+      const canvas = document.createElement("canvas");
+      canvas.width = cw; canvas.height = ch;
+      const ctx = canvas.getContext("2d");
+      const img = ctx.createImageData(cw, ch);
+      const hw = w / 2, hh = h / 2, rr = Math.min(r, hw, hh);
+      const sdf = (x, y) => {
+        const qx = Math.abs(x - hw) - (hw - rr), qy = Math.abs(y - hh) - (hh - rr);
+        return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rr;
+      };
+      for (let j = 0; j < ch; j++) {
+        for (let i = 0; i < cw; i++) {
+          const x = (i + .5) * sx, y = (j + .5) * sx;
+          const d = -sdf(x, y); // distance inside the shape
+          let dx = 0, dy = 0;
+          if (d > 0 && d < bezel) {
+            const e = .75;
+            const nx = sdf(x + e, y) - sdf(x - e, y), ny = sdf(x, y + e) - sdf(x, y - e);
+            const len = Math.hypot(nx, ny) || 1;
+            const t = 1 - d / bezel;           // 0 at the inner edge of the bezel, 1 at the rim
+            const m = t * t * (3 - 2 * t);     // smooth convex falloff
+            dx = (nx / len) * m; dy = (ny / len) * m;
+          }
+          const k = (j * cw + i) * 4;
+          img.data[k] = 128 + dx * 127;
+          img.data[k + 1] = 128 + dy * 127;
+          img.data[k + 2] = 128;
+          img.data[k + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return canvas.toDataURL();
+    };
+    const glassify = (el, { bezel = 16, strength = 34 } = {}) => {
+      if (!el || el.dataset.glass) return;
+      const id = `av-lg-${++lensSerial.n}`;
+      el.dataset.glass = id;
+      const defs = document.getElementById("av-liquid-defs");
+      const filter = document.createElementNS("http://www.w3.org/2000/svg", "filter");
+      filter.id = id;
+      filter.setAttribute("x", "0"); filter.setAttribute("y", "0");
+      filter.setAttribute("width", "100%"); filter.setAttribute("height", "100%");
+      filter.setAttribute("color-interpolation-filters", "sRGB");
+      defs.append(filter);
+      let size = "";
+      const build = () => {
+        const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
+        if (!w || !h || `${w}x${h}` === size) return;
+        size = `${w}x${h}`;
+        const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || h / 2;
+        const map = lensMap(w, h, Math.min(r, h / 2), Math.min(bezel, h / 2));
+        const channel = (scale, row, name) => `
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G" result="d${name}"/>
+          <feColorMatrix in="d${name}" type="matrix" values="${row} 0 0 0 1 0" result="${name}"/>`;
+        filter.innerHTML = `
+          <feImage href="${map}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
+          ${channel(strength, "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0 ", "r")}
+          ${channel(strength * .96, "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0 ", "g")}
+          ${channel(strength * .92, "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0 ", "b")}
+          <feBlend in="r" in2="g" mode="screen" result="rg"/>
+          <feBlend in="rg" in2="b" mode="screen"/>`;
+        el.style.setProperty("--lg-filter", `url(#${id})`);
+      };
+      new ResizeObserver(build).observe(el);
+      build();
+    };
+    if (chromium) {
+      glassify(document.getElementById("nav"), { bezel: 18, strength: 40 });
+      glassify(document.querySelector(".topbar-term"), { bezel: 14, strength: 30 });
+    }
+    // Search and Filters are two separate glass pieces: a glass field behind the input, and the
+    // Filters button as its own pill. The field stops short of the button, leaving a gap.
+    const search = document.querySelector(".topbar-search");
+    const toggle = document.getElementById("filter-toggle");
+    if (search && !search.querySelector(".av-search-glass")) {
+      const field = document.createElement("span");
+      field.className = "av-search-glass";
+      field.setAttribute("aria-hidden", "true");
+      search.prepend(field);
+      const fit = () => {
+        const right = toggle && toggle.offsetParent ? search.clientWidth - toggle.offsetLeft + 10 : 0;
+        field.style.right = `${Math.max(0, right)}px`;
+      };
+      fit();
+      new ResizeObserver(fit).observe(search);
+      if (toggle) new ResizeObserver(fit).observe(toggle);
+      if (chromium) glassify(field, { bezel: 20, strength: 46 });
+    }
+    if (chromium && toggle) glassify(toggle, { bezel: 14, strength: 30 });
+    // One-row top bar: nav, search and Filters share a single glass capsule (.av-dock-glass), sized
+    // around both the search box (with Filters) and the nav, whichever order they sit in.
+    const bar = document.querySelector(".app-shell .topbar");
+    const navEl = document.getElementById("nav");
+    if (bar && navEl && search && toggle && !bar.querySelector(".av-dock-glass")) {
+      const dock = document.createElement("span");
+      dock.className = "av-dock-glass";
+      dock.setAttribute("aria-hidden", "true");
+      bar.prepend(dock);
+      const fitDock = () => {
+        // Measure only what is showing: pages without the search box (Calendar, Map…) wrap the nav alone.
+        const parts = [navEl, search].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
+        if (!parts.length) return;
+        const b = bar.getBoundingClientRect();
+        const pad = 3;
+        const left = Math.min(...parts.map((r) => r.left)), right = Math.max(...parts.map((r) => r.right));
+        const top = Math.min(...parts.map((r) => r.top)), bottom = Math.max(...parts.map((r) => r.bottom));
+        dock.style.left = `${left - b.left - pad}px`;
+        dock.style.top = `${top - b.top - pad}px`;
+        dock.style.width = `${right - left + pad * 2}px`;
+        dock.style.height = `${bottom - top + pad * 2}px`;
+        // The orange placeholder caret is placed by the page script; place it again after layout moves.
+        if (typeof window.positionSearchCaret === "function") window.positionSearchCaret();
+      };
+      // Filters belong to Browse: from any other page, the button goes to Browse and opens there.
+      toggle.addEventListener("click", () => {
+        const view = document.body.dataset.view;
+        if (view !== "browse" && view !== "search" && typeof window.switchView === "function") window.switchView("browse");
+      }, true);
+      fitDock();
+      const ro = new ResizeObserver(fitDock);
+      [bar, navEl, search, toggle].forEach((el) => ro.observe(el));
+      window.addEventListener("resize", fitDock);
+      // Page switches move the parts without resizing them.
+      new MutationObserver(() => requestAnimationFrame(fitDock)).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+      if (chromium) glassify(dock, { bezel: 22, strength: 48 });
+    }
+    // Avatar and term share one glass pill on the left (.av-id-glass).
+    const actions = bar?.querySelector(".topbar-actions");
+    const term = document.getElementById("topbar-term");
+    if (bar && actions && term && !bar.querySelector(".av-id-glass")) {
+      const pill = document.createElement("span");
+      pill.className = "av-id-glass";
+      pill.setAttribute("aria-hidden", "true");
+      bar.prepend(pill);
+      const fitPill = () => {
+        const b = bar.getBoundingClientRect(), a = actions.getBoundingClientRect(), t = term.getBoundingClientRect();
+        if (!a.width || !t.width) return;
+        const left = Math.min(a.left, t.left), right = Math.max(a.right, t.right);
+        const dockEl = bar.querySelector(".av-dock-glass");
+        const h = dockEl ? dockEl.offsetHeight : 42, mid = (Math.min(a.top, t.top) + Math.max(a.bottom, t.bottom)) / 2;
+        pill.style.left = `${left - b.left - 4}px`;
+        pill.style.width = `${right - left + 10}px`;
+        pill.style.top = `${mid - b.top - h / 2}px`;
+        pill.style.height = `${h}px`;
+      };
+      fitPill();
+      const ro2 = new ResizeObserver(fitPill);
+      [bar, actions, term].forEach((el) => ro2.observe(el));
+      window.addEventListener("resize", fitPill);
+      new MutationObserver(() => requestAnimationFrame(fitPill)).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+      if (chromium) glassify(pill, { bezel: 18, strength: 40 });
+    }
+    // Points: shown in the assistant panel's header while the side panel is open; back in the
+    // term pill when it is closed.
+    const points = term?.querySelector(".topbar-points-chip");
+    if (points && !points.dataset.avMoves) {
+      points.dataset.avMoves = "1";
+      const placePoints = () => {
+        const head = document.querySelector("#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions");
+        const open = root.classList.contains("av-ai-side-open") && head;
+        if (open && points.parentElement !== head) {
+          const first = head.querySelector("[data-ai-side-new]");
+          if (first) first.before(points); else head.prepend(points);
+          points.classList.add("is-in-ai");
+        } else if (!open && points.parentElement !== term) {
+          term.querySelector(".term-menu-btn")?.after(points);
+          points.classList.remove("is-in-ai");
+        }
+      };
+      // In the assistant header the points show as a usage ring: the share of earned points still
+      // left; hovering shows the balance and roughly how many AI messages it covers.
+      const ring = document.createElement("span");
+      ring.className = "av-pts-ring";
+      ring.setAttribute("aria-hidden", "true");
+      ring.innerHTML = '<svg viewBox="0 0 20 20"><circle class="t" cx="10" cy="10" r="7.2"/><circle class="p" cx="10" cy="10" r="7.2" pathLength="100"/></svg>';
+      const tip = document.createElement("span");
+      tip.className = "av-pts-tip";
+      tip.setAttribute("aria-hidden", "true");
+      points.prepend(ring);
+      points.append(tip);
+      const paint = () => {
+        const m = /(\d+) current[^\d]*(\d+) lifetime/.exec(points.getAttribute("aria-label") || "");
+        if (!m) { points.classList.add("av-pts-pending"); ring.style.setProperty("--p", "0"); tip.innerHTML = "<b>Points</b><span>Balance not loaded yet</span>"; return; }
+        points.classList.remove("av-pts-pending");
+        const balance = Number(m[1]), lifetime = Number(m[2]);
+        // A usage meter: what is left of everything earned, draining as AI messages spend points.
+        const left = lifetime > 0 ? Math.min(1, balance / lifetime) : (balance > 0 ? 1 : 0);
+        const pct = Math.round(left * 100);
+        ring.style.setProperty("--p", String(pct));
+        points.classList.toggle("av-pts-low", pct <= 20);
+        const cost = Math.max(1, Number(window.AntivergilAI?.officialCost) || 1);
+        const msgs = Math.floor(balance / cost);
+        tip.innerHTML = `<b>${balance.toLocaleString()} <small>/ ${lifetime.toLocaleString()} pts</small></b>` +
+          `<i style="--p:${pct}"></i>` +
+          `<span>${pct}% left</span>` +
+          `<span class="n">About ${msgs.toLocaleString()} AI ${msgs === 1 ? "message" : "messages"} left</span>`;
+      };
+      paint();
+      new MutationObserver(paint).observe(points, { attributes: true, attributeFilter: ["aria-label"] });
+      new MutationObserver(placePoints).observe(root, { attributes: true, attributeFilter: ["class"] });
+      placePoints();
+      setTimeout(placePoints, 600);
+    }
+    const nav = document.getElementById("nav");
+    if (!nav || nav.dataset.glassLens) return;
+    nav.dataset.glassLens = "1";
+    const lens = document.createElement("span");
+    lens.className = "av-glass-lens";
+    lens.setAttribute("aria-hidden", "true");
+    let last = null;
+    const place = (instant) => {
+      // The app re-renders the nav's buttons; put the lens back whenever it goes missing.
+      if (!lens.isConnected) { nav.prepend(lens); instant = true; }
+      const active = nav.querySelector(":scope > button.active");
+      if (!active || root.dataset.look !== "flat") { lens.style.opacity = "0"; last = null; return; }
+      if (instant || !last) lens.classList.add("is-instant");
+      else if (last !== active) {
+        // Stretch like a drop of liquid while it travels, then settle.
+        lens.classList.remove("is-instant", "is-moving");
+        void lens.offsetWidth;
+        lens.classList.add("is-moving");
+        setTimeout(() => lens.classList.remove("is-moving"), 420);
+      }
+      lens.style.opacity = "1";
+      lens.style.transform = `translateX(${active.offsetLeft}px)`;
+      lens.style.width = `${active.offsetWidth}px`;
+      last = active;
+      if (lens.classList.contains("is-instant")) requestAnimationFrame(() => requestAnimationFrame(() => lens.classList.remove("is-instant")));
+    };
+    new MutationObserver((list) => {
+      if (list.some((m) => m.target !== lens && !(m.type === "childList" && [...m.addedNodes, ...m.removedNodes].every((n) => n === lens)))) place(false);
+    }).observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+    new ResizeObserver(() => place(true)).observe(nav);
+    window.addEventListener("antivergil-look", () => place(true));
+    place(true);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountGlass, { once: true });
+  else mountGlass();
+})();
 (function () {
   if (window.AntivergilAI?.version) return;
   if (location.pathname.replace(/\/+$/, "") === "/about") return;
@@ -11,6 +282,8 @@
   const THEME_PREFIX = "antivergil-ai-theme-v2:";
   const HISTORY_LIMIT = Number.POSITIVE_INFINITY;
   const REALTIME_GUIDANCE_ENABLED = false;
+  // Proactive chat bubbles beside the launcher are off: the assistant speaks only when opened.
+  const NUDGES_ENABLED = false;
   const AI_RULES = `Antivergil global rules:
 1. Follow applicable law and platform safety requirements. Do not facilitate fraud, theft, hacking, weapons, drug trafficking, evasion, exploitation, or other serious wrongdoing.
 2. Refuse harassment, hate, threats, humiliation, sexual exploitation, non-consensual intimate content, doxxing, and privacy violations. For self-harm, respond with care and point toward qualified help without providing methods.
@@ -4644,6 +4917,7 @@ Story: ${story.title}. ${story.summary}`,
   }
 
   function scheduleIdleNudge(delay = 12000) {
+    if (!NUDGES_ENABLED) return;
     clearTimeout(idleNudgeTimer);
     if (state.open || nudgeDismissed || document.hidden) return;
     idleNudgeTimer = window.setTimeout(() => {
@@ -4665,6 +4939,7 @@ Story: ${story.title}. ${story.summary}`,
   }
 
   function showNudge(message) {
+    if (!NUDGES_ENABLED) return;
     if (!message || state.open || nudgeDismissed || document.hidden) return;
     clearTimeout(nudgeHideTimer);
     nudgeCopy.textContent = message;

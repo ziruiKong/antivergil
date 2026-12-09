@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" class="app-booting">
 <head>
+  <script>document.documentElement.dataset.look="flat"</script>
   <style>
     html.app-booting body{visibility:hidden}
     body > #app-boot-screen{display:none}
@@ -90,7 +91,7 @@
 <link rel="stylesheet" href="/academy.css?v=19" />
 <link rel="stylesheet" href="/recharge-atm.css?v=atm-mobile-11" />
 <link rel="stylesheet" href="/member-card.css?v=lock-1" />
-<link rel="stylesheet" href="ai-shell.css?v=side-panel-108" />
+<link rel="stylesheet" href="ai-shell.css?v=side-panel-165" />
 </head>
 <body>
   <div id="app-boot-screen" role="status" aria-label="Loading Antivergil">
@@ -380,6 +381,7 @@
                 <button data-calview="week" role="tab">Week</button>
                 <button data-calview="month" role="tab">Month</button>
                 <button data-calview="agenda" role="tab">Agenda</button>
+                <button data-calmap type="button" role="tab" aria-selected="false">Map</button>
               </div>
             </div>
           </header>
@@ -400,6 +402,10 @@
       <div class="campus-model-shell">
         <div class="campus-model-main">
           <div class="campus-model-viewport" id="campus-model-viewport">
+            <div class="calendar-view-switch map-calendar-switch" role="tablist" aria-label="Calendar view">
+              <button data-calback type="button" role="tab" aria-selected="false">Calendar</button>
+              <button class="active" type="button" role="tab" aria-selected="true">Map</button>
+            </div>
             <svg id="campus-model-svg" viewBox="0 0 1500 960" role="img" aria-label="Columbia University main campus map"></svg>
             <div class="campus-live-controls">
               <button type="button" id="campus-locate" aria-pressed="false">Locate me</button>
@@ -476,11 +482,11 @@
 <script src="plaza.js?v=plaza-news-28"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
 <script src="campus-social.js?v=account-balance-3"></script>
-  <script src="app.js?v=lab-forecast-36"></script>
+  <script src="app.js?v=calendar-map-2"></script>
   <script src="browse-intro.js?v=14" defer></script>
   <script src="course-intro.js?v=9" defer></script>
   <script src="atm-intro.js?v=7" defer></script>
   <script src="academy.js?v=13" defer></script>
-  <script src="ai-shell.js?v=side-panel-64" defer></script>
+  <script src="ai-shell.js?v=side-panel-85" defer></script>
 </body>
 </html>

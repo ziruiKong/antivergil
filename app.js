@@ -833,7 +833,6 @@ const NAV = [
   ["analysis", "Lab"],
   ["plan", "Plan"],
   ["calendar", "Calendar"],
-  ["map", "Map"],
 ];
 const MIAMI_VIEWS = new Set(["browse", "search", "planner", "calendar", "community", "me", "points"]);
 
@@ -1602,7 +1601,7 @@ function switchView(id, opts = {}) {
     ? "analysis"
     : requestedNavId === "plaza" || (id === "community" && communityMode === "plaza")
       ? "plaza"
-      : id === "points" || id === "recharge" ? "me" : id === "search" || id === "instructor" || id === "department" ? "browse" : id;
+      : id === "points" || id === "recharge" ? "me" : id === "map" ? "calendar" : id === "search" || id === "instructor" || id === "department" ? "browse" : id;
   $$(".nav button").forEach((button) => {
     const active = button.dataset.view === navId;
     button.classList.toggle("active", active);
@@ -13157,6 +13156,10 @@ function bindCalendarFeature() {
     state.calendarMiniMonth = new Date(state.calendarSelected.getFullYear(), state.calendarSelected.getMonth(), 1);
     renderCalendar();
   });
+  // Map lives inside Calendar: the Map tab in the calendar's view switch, and a Calendar / Map
+  // switch on the map page to come back.
+  $$("[data-calmap]").forEach((button) => button.addEventListener("click", () => switchView("map")));
+  $$("[data-calback]").forEach((button) => button.addEventListener("click", () => switchView("calendar")));
   $$("[data-calview]").forEach((button) => button.addEventListener("click", () => {
     state.calendarView = button.dataset.calview;
     state.calendarMiniMonth = new Date(state.calendarSelected.getFullYear(), state.calendarSelected.getMonth(), 1);
