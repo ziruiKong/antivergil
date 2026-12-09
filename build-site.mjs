@@ -63,6 +63,9 @@ const runtimeFiles = [
   "atm-intro.js",
   "academy.css",
   "academy.js",
+  "scholar.css",
+  "scholar.js",
+  "scholar-stacks.js",
   "extension-link.js",
 ];
 
@@ -83,6 +86,11 @@ const appRoutes = [
   "lab/campus",
   "planner",
   "calendar",
+  "scholar",
+  "scholar/stacks",
+  "scholar/resources",
+  "scholar/journals",
+  "scholar/archive",
   "plan",
   "map",
   "history",

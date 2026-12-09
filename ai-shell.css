@@ -7624,3 +7624,48 @@ html body #community-enrollment-root .cp-map button:is(button, #av-none):not(.cp
 html body #community-enrollment-root .cp-bar .heat-seg:is(.heat-seg, #av-none) { max-width: 100% !important; overflow-x: auto !important; scrollbar-width: none !important; flex-wrap: nowrap !important; }
 html body #community-enrollment-root .cp-bar .heat-seg::-webkit-scrollbar { display: none; }
 html body #community-enrollment-root .cp-bar .heat-seg button:is(button, #av-none) { flex: none !important; white-space: nowrap !important; }
+/* Guided tour tips (Board, course and points tours share .bt-tip): redrawn in the site's own style —
+   warm paper card, sans type, an orange step pill and progress line, and orange pill actions
+   instead of a generic white card with a blue button. */
+html body .bt-tip:is(.bt-tip, #av-none) {
+  width: min(320px, calc(100vw - 24px)) !important; padding: 16px 16px 14px !important; border-radius: 18px !important;
+  background: #fbfaf7 !important; background-image: none !important; color: #242422 !important;
+  border: 1px solid rgba(36, 36, 34, .08) !important;
+  box-shadow: 0 1px 2px rgba(36, 36, 34, .06), 0 18px 44px -14px rgba(36, 36, 34, .28) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  font-family: var(--fl-sans, "Segoe UI", system-ui, sans-serif) !important;
+}
+html body .bt-tip :is(h2, p, div, button, small, span) { font-family: inherit !important; letter-spacing: 0 !important; }
+html body .bt-tip .bt-tip-head:is(.bt-tip-head, #av-none) { gap: 10px !important; margin-bottom: 12px !important; }
+html body .bt-tip .bt-count:is(.bt-count, #av-none) {
+  padding: 4px 8px !important; border-radius: 999px !important; background: rgba(238, 111, 45, .12) !important;
+  color: #c2531b !important; font: 600 11px/1 var(--fl-sans, "Segoe UI", system-ui, sans-serif) !important; font-variant-numeric: tabular-nums;
+}
+html body .bt-tip .bt-bar:is(.bt-bar, #av-none) { height: 3px !important; border-radius: 999px !important; background: #ecebe6 !important; }
+html body .bt-tip .bt-bar i:is(i, #av-none) { border-radius: 999px !important; background: #ee6f2d !important; }
+html body .bt-tip .bt-title:is(.bt-title, #av-none) { margin: 0 0 6px !important; font-size: 16px !important; line-height: 1.3 !important; font-weight: 600 !important; color: #242422 !important; text-transform: none !important; }
+html body .bt-tip .bt-body:is(.bt-body, #av-none) { font-size: 13.5px !important; line-height: 1.5 !important; color: #5f5e59 !important; }
+html body .bt-tip :is(.bt-controls, .bt-end):is(div, #av-none) { gap: 8px !important; margin-top: 14px !important; align-items: center !important; }
+html body .bt-tip :is(.bt-skip):is(button, #av-none) {
+  margin-right: auto !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: #8a8984 !important; font-size: 12.5px !important; font-weight: 500 !important;
+}
+html body .bt-tip .bt-skip:hover { color: #242422 !important; }
+html body .bt-tip :is(.bt-prev, .bt-next, .bt-replay, .bt-start):is(button, #av-none) {
+  height: 32px !important; min-width: 32px !important; padding: 0 14px !important; border-radius: 999px !important; border: 0 !important; box-shadow: none !important;
+  background: #efeee9 !important; background-image: none !important; color: #242422 !important; font-size: 13px !important; font-weight: 500 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; text-transform: none !important;
+}
+html body .bt-tip .bt-prev:is(button, #av-none) { padding: 0 !important; width: 32px !important; }
+html body .bt-tip .bt-prev:disabled { opacity: .4 !important; }
+html body .bt-tip :is(.bt-next, .bt-start):is(button, #av-none) { background: #ee6f2d !important; color: #fff !important; }
+html body .bt-tip :is(.bt-next, .bt-start):is(button, #av-none):hover { background: #e0621f !important; }
+html body .bt-tip :is(.bt-prev, .bt-replay):is(button, #av-none):hover { background: #e6e4de !important; }
+/* The highlighted element gets a soft orange ring instead of a hard dark outline. */
+html body .browse-tour .bt-spot:is(.bt-spot, #av-none) {
+  border-radius: 14px !important; box-shadow: 0 0 0 200vmax rgba(243, 243, 240, .82), 0 0 0 2px #ee6f2d, 0 0 0 7px rgba(238, 111, 45, .16) !important;
+}
+/* Plaza lead story: the photo is 16:9 at every width instead of a fixed, wide letterbox. */
+html[data-look="flat"] body #community-plaza-root .plaza-posts.is-news > .plaza-news-hero:is(.plaza-news-hero, #av-none) {
+  height: auto !important; aspect-ratio: 16 / 9 !important;
+}

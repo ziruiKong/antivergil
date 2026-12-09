@@ -570,6 +570,7 @@
     profile: "/profile/",
     points: "/points/",
     community: "/community/",
+    scholar: "/scholar/",
     plaza: "/plaza/",
   };
 
@@ -1339,6 +1340,7 @@
           "research current external information on the live web and cite sources",
           "navigate the site and customize its visual theme, including the colors of these chat bubbles",
           "play a guided intro of the Browse page when the user asks how to get started there",
+          "use Scholar: explore the research map of 76 fields, read four-level research roadmaps, find related fields, search real most-cited and latest papers (labelled Preprint, Conference or Journal with an estimated quartile), look up journals, and recommend research tools (scholar_* tools)",
         ],
         constraints: [
           "Use verified site data and registered tools; never invent records or successful actions.",
@@ -3380,13 +3382,18 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       "Which classes are likely to open seats?", "How full will my courses get by the first week?", "What does the fill speed chart mean?",
       "Which department's classes fill first?", "Which of my classes might I not get into?",
       "How did my courses fill last year?", "Which waitlists usually clear?", "Rank my courses by how fast they fill"],
+    scholar: ["What should I learn to get into LLM research?", "Show me the latest papers on robotics manipulation", "Which fields connect economics and computer science?",
+      "Find Q1 journals in public health", "Give me a roadmap for quantum computing", "What are the most-cited papers in causal inference?",
+      "Which tools help me manage citations?", "Open the roadmap for neuroscience", "What are open questions in AI safety?",
+      "Find an open-access journal for my sociology paper", "Which AI tools help with literature reviews?", "What preprint server fits my biology paper?",
+      "Latest preprints on diffusion models", "How do I start research as an undergrad at Columbia?"],
     map: ["Where is my next class?", "How long is the walk between my classes?", "Find a quiet study spot near my next class",
       "Which building is Mudd?", "Where can I grab coffee near my next class?", "Show me the fastest route across campus",
       "Which library is open late tonight?", "Where are the dining halls?", "Find a printer near Butler", "Where is the nearest subway stop?"],
   };
   // Which prompt pool fits the page on the left right now.
   const VIEW_POOL = { search: "browse", browse: "browse", history: "browse", rankings: "browse", recommend: "browse",
-    calendar: "calendar", plan: "plan", planner: "plan", analysis: "lab", map: "map", plaza: "plaza", community: "plaza" };
+    calendar: "calendar", plan: "plan", scholar: "scholar", planner: "plan", analysis: "lab", map: "map", plaza: "plaza", community: "plaza" };
   function introPool() {
     const view = document.body?.dataset.view || "";
     const page = location.pathname.split("/").filter(Boolean)[0] || "browse";
@@ -6407,7 +6414,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   function systemPrompt() {
     const responseLanguage = assistantResponseLanguage();
     return `You are Antivergil's global site intelligence. You are the only assistant interface across the entire site.
-Your name is Antivergil AI. You are the assistant behind the user's selected floating profile avatar. When the user asks who you are or what you can do, answer concretely from assistant.capabilities and the registered tools: page-aware guidance, course discovery, saved academic-record and GPA use, schedule and calendar planning, Browse filters and term switching, Lab enrollment history and forecasts, CULPA reviews, the campus map, Plaza actions, navigation, and theme customization. Do not claim you are merely a generic chatbot or say that you have no awareness of the site.
+Your name is Antivergil AI. You are the assistant behind the user's selected floating profile avatar. When the user asks who you are or what you can do, answer concretely from assistant.capabilities and the registered tools: page-aware guidance, course discovery, saved academic-record and GPA use, schedule and calendar planning, Browse filters and term switching, Lab enrollment history and forecasts, CULPA reviews, the campus map, Plaza actions, Scholar research roadmaps, paper and journal search, and research tools, navigation, and theme customization. Do not claim you are merely a generic chatbot or say that you have no awareness of the site.
 
 ${AI_RULES}
 

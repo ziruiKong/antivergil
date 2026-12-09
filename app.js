@@ -831,8 +831,9 @@ const NAV = [
   ["browse", "Board"],
   ["community", "Community"],
   ["analysis", "Lab"],
-  ["plan", "Plan"],
+  // ["plan", "Plan"], // hidden for now; the /plan/ route still works
   ["calendar", "Calendar"],
+  ["scholar", "Scholar"],
 ];
 const MIAMI_VIEWS = new Set(["browse", "search", "planner", "calendar", "community", "me", "points"]);
 
@@ -849,6 +850,7 @@ const VIEW_PATHS = {
   planner: "/planner/",
   plan: "/plan/",
   calendar: "/calendar/",
+  scholar: "/scholar/",
   map: "/map/",
   history: "/history/",
   me: "/profile/",
@@ -902,6 +904,7 @@ const PATH_VIEWS = {
   planner: "planner",
   plan: "plan",
   calendar: "calendar",
+  scholar: "scholar",
   map: "map",
   history: "history",
   points: "points",
@@ -933,6 +936,7 @@ function authViewPath(id) {
       ? `${VIEW_PATHS.plaza}tag/${encodeURIComponent(communityTag)}/`
       : VIEW_PATHS.plaza;
   }
+  if (id === "scholar") return window.AntivergilScholar?.path() || VIEW_PATHS.scholar;
   const base = VIEW_PATHS[id] || VIEW_PATHS.browse;
   if (id === "instructor") {
     const name = routeSlug(state.instructorName);
@@ -1622,6 +1626,7 @@ function switchView(id, opts = {}) {
     : id === "community" && communityMode === "enrollment" ? labTitle()
     : id === "recharge" ? "Antivergil · Add points"
     : id === "plan" ? "Antivergil · Plan"
+    : id === "scholar" ? window.AntivergilScholar?.title() || "Antivergil · Scholar"
     : state.school === "miami" ? "Antivergil · Miami Oxford" : "Antivergil";
   if (id !== "browse") setFilterPanelOpen(false);
   if (document.body.dataset.view === "map" && id !== "map") window.CampusSocial?.stop();
@@ -1670,6 +1675,7 @@ function switchView(id, opts = {}) {
   }
   if (id === "map") { window.CampusSocial?.setAccount(authUser, state.term); initMap(); refreshMapPins(); }
   if (id === "plan") mountPlanBoard();
+  if (id === "scholar") window.AntivergilScholar?.mount($("#scholar-root"));
   if (id === "search") renderSearchResults();
   if (id === "instructor") renderInstructorProfile();
   if (id === "department") renderDepartmentProfile();
@@ -1705,6 +1711,7 @@ const NAV_ICONS = {
   plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h3a2 2 0 0 1 2 2v5"/></svg>',
   planner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M22 20H2"/></svg>',
   calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+  scholar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/></svg>',
   map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
 };
 
