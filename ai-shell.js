@@ -7264,7 +7264,7 @@ Do not mention that you are an AI model.`,
     if (launcher.contains(event.relatedTarget) || performance.now() < hoverBlockedUntil) return;
     clearTimeout(hoverOpenTimer);
     hoverOpenTimer = setTimeout(() => {
-      if (!state.open && !dragState && !sideMode() && launcher.matches(":hover")) openPanel();
+      // Hovering the orb no longer opens the chat; a click does.
     }, 320);
   });
   document.addEventListener("pointerout", event => {
@@ -7741,5 +7741,95 @@ document.addEventListener("mouseover", (event) => {
   };
   // Browsers only allow sound after a user gesture; unlock on the first press.
   addEventListener("pointerdown", () => { try { audio(); } catch {} }, { once: true, capture: true });
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", start, { once: true }); else start();
+})();
+
+// Edge launcher orb: a mini copy of the assistant's orb. Its eyes follow the pointer, it blinks,
+// smiles on hover, now and then pulls a face, and reacts when a card goes through the validator.
+(() => {
+  const FACES = ["wink", "curious", "love", "starry", "cool", "laugh", "smug", "nerd", "excited", "shy", "party", "kiss"];
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const build = (launcher) => {
+    if (launcher.querySelector(".av-launcher-orb")) return;
+    const orb = document.createElement("span");
+    orb.className = "av-ai-orb av-launcher-orb";
+    orb.dataset.mood = "idle";
+    orb.setAttribute("aria-hidden", "true");
+    orb.innerHTML = '<span class="av-ai-orb-body"><span class="av-ai-orb-face"><span class="av-ai-orb-eyes"><i></i><i></i></span>'
+      + '<span class="av-ai-orb-mouth"></span><span class="av-ai-orb-cheeks"><b></b><b></b></span></span>'
+      + '<span class="av-ai-orb-shine"></span></span><span class="av-ai-orb-floor"></span>';
+    launcher.append(orb);
+    const body = orb.querySelector(".av-ai-orb-body");
+    let hovering = false, moodTimer = 0, frame = 0;
+    const visible = () => orb.offsetParent !== null || getComputedStyle(orb).display !== "none" && launcher.getClientRects().length;
+    const setMood = (mood, ms) => {
+      clearTimeout(moodTimer);
+      orb.dataset.mood = mood;
+      if (ms) moodTimer = setTimeout(() => setMood(hovering ? "happy" : "idle"), ms);
+    };
+    // Eyes follow the pointer.
+    let px = 0, py = 0;
+    addEventListener("pointermove", (event) => {
+      px = event.clientX; py = event.clientY;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const box = orb.getBoundingClientRect();
+        if (!box.width) return;
+        const dx = px - (box.left + box.width / 2), dy = py - (box.top + box.height / 2);
+        const reach = Math.max(1, Math.hypot(dx, dy)), pull = Math.min(1, reach / 260);
+        body.style.setProperty("--look-x", ((dx / reach) * pull).toFixed(3));
+        body.style.setProperty("--look-y", ((dy / reach) * pull).toFixed(3));
+      });
+    }, { passive: true });
+    // Blink.
+    const blink = () => setTimeout(() => {
+      if (orb.isConnected && /^(idle|curious)$/.test(orb.dataset.mood) && !document.hidden) {
+        orb.classList.add("is-blinking");
+        setTimeout(() => orb.classList.remove("is-blinking"), 140);
+      }
+      blink();
+    }, 2200 + Math.random() * 3600);
+    blink();
+    // Hover and press.
+    launcher.addEventListener("pointerenter", () => { hovering = true; setMood("happy"); });
+    launcher.addEventListener("pointerleave", () => { hovering = false; setMood("idle"); });
+    launcher.addEventListener("pointerdown", () => setMood("excited", 1200));
+    // Now and then, pull a random face.
+    if (!still) {
+      const idleFace = () => setTimeout(() => {
+        if (!hovering && orb.dataset.mood === "idle" && !document.hidden && visible()) {
+          setMood(FACES[Math.floor(Math.random() * FACES.length)], 2200);
+        }
+        idleFace();
+      }, 9000 + Math.random() * 9000);
+      idleFace();
+    }
+    // React to the course validator.
+    const hook = () => {
+      const drawer = document.getElementById("course-validator");
+      if (!drawer) return false;
+      new MutationObserver(() => {
+        const step = drawer.dataset.feeding;
+        if (step === "reading") setMood("curious", 2400);
+        else if (step === "accepted") setMood("party", 2400);
+        else if (step === "returned") setMood("sad", 2400);
+      }).observe(drawer, { attributes: true, attributeFilter: ["data-feeding"] });
+      return true;
+    };
+    if (!hook()) {
+      const seek = new MutationObserver(() => { if (hook()) seek.disconnect(); });
+      seek.observe(document.documentElement, { childList: true, subtree: true });
+    }
+  };
+  const start = () => {
+    const found = document.querySelector("#antivergil-ai .av-ai-launcher");
+    if (found) return build(found);
+    const seek = new MutationObserver(() => {
+      const launcher = document.querySelector("#antivergil-ai .av-ai-launcher");
+      if (launcher) { seek.disconnect(); build(launcher); }
+    });
+    seek.observe(document.documentElement, { childList: true, subtree: true });
+  };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start, { once: true }); else start();
 })();

@@ -7417,3 +7417,83 @@ html body .course-validator:is(.course-validator, #av-none) { background: transp
 html body #antivergil-ai .av-ai-launcher::before { filter: none !important; }
 /* Peeking orb: the clipped edge sits on the screen edge, so the ball reads as peeking in from outside. */
 html body #antivergil-ai .av-ai-shell:not(.has-sidebar) > .av-ai-launcher { margin-left: auto !important; margin-right: 0 !important; }
+/* Peeking orb: only the screen edge may cut the ball. The launcher stops clipping its left side,
+   so the ball stays round when it slides further out (hover, nudges). */
+html body #antivergil-ai .av-ai-shell:not(.is-docked) > .av-ai-launcher { overflow: visible !important; clip-path: inset(-80px 0px -80px -240px) !important; }
+/* Edge launcher: a whole mini orb (same glass, glow and faces as the one in the assistant panel),
+   fully round instead of a half ball cut by the screen edge. */
+@media all {
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) > .av-ai-launcher:is(.av-ai-launcher, #av-none) {
+    width: 62px !important; height: 70px !important; margin: -60px 8px 0 auto !important; padding: 0 !important;
+    overflow: visible !important; clip-path: none !important; background: transparent !important; background-color: transparent !important;
+    box-shadow: none !important; border: 0 !important; display: block !important;
+  }
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) > .av-ai-launcher::before,
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) > .av-ai-launcher::after { content: none !important; display: none !important; }
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) > .av-ai-launcher > :is(img, [data-ai-initials], .av-ai-launcher-nib) { display: none !important; }
+  html body #antivergil-ai .av-ai-launcher > .av-launcher-orb:is(.av-launcher-orb, #av-none) {
+    display: block !important; position: absolute; left: 50%; top: 50%; width: 76px; height: 92px; margin: 0;
+    transform: translate(-50%, -50%) scale(.7); transform-origin: 50% 50%; perspective: 300px; pointer-events: none;
+    transition: transform .35s cubic-bezier(.3, 1.45, .5, 1);
+  }
+  html body #antivergil-ai .av-ai-launcher:hover > .av-launcher-orb { transform: translate(-50%, -50%) scale(.78); }
+  html body #antivergil-ai .av-ai-launcher:active > .av-launcher-orb { transform: translate(-50%, -50%) scale(.66); }
+  html body #antivergil-ai .av-ai-launcher > .av-launcher-orb :is(.av-ai-orb-body, .av-ai-orb-face, .av-ai-orb-eyes, .av-ai-orb-shine, .av-ai-orb-mouth, .av-ai-orb-cheeks, .av-ai-orb-floor) { display: block; }
+  html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-face { display: grid; }
+  html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-eyes, html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-cheeks { display: flex; }
+}
+
+
+/* The orb sits at the middle of the right edge on every screen size. */
+html body #antivergil-ai .av-ai-shell:not(.is-docked):is(.av-ai-shell, #av-none) {
+  inset: 50% 0 auto auto !important; transform: translateY(-50%) !important; width: auto !important; height: auto !important;
+}
+html body #antivergil-ai .av-ai-shell:not(.is-docked) > .av-ai-launcher:is(.av-ai-launcher, #av-none) { margin: 0 6px 0 auto !important; }
+/* 901–1200px: the full nav dock is shown, so the collapsed page-menu button is not needed next to it. */
+@media (min-width: 901px) and (max-width: 1200px) {
+  html[data-look="flat"] body .app-shell .topbar :is(#mobile-nav-toggle, #av-none) { display: none !important; }
+}
+@media (min-width: 901px) and (max-width: 1200px) {
+  /* Drop the dropdown offsets that the 1200px menu layout gives the nav; it sits inline in the bar here. */
+  html[data-look="flat"] body .app-shell .topbar :is(#nav, #av-none):is(#nav, #av-none) { inset: auto !important; transform: none !important; margin-left: 0 !important; }
+}
+@media (min-width: 901px) and (max-width: 1200px) {
+  /* Nav buttons size to their labels here (the 1200px menu layout gave them a fixed width that cut "Calendar"). */
+  html[data-look="flat"] body .app-shell .topbar :is(#nav, #av-none) > button { width: auto !important; flex: none !important; }
+}
+/* Peeking: the mini orb is half hidden behind the right edge of the screen; its face leans out so the
+   eyes stay in view, and it slides out a little on hover. */
+html body #antivergil-ai .av-ai-shell:not(.is-docked) > .av-ai-launcher:is(.av-ai-launcher, #av-none):is(.av-ai-launcher, #av-none) {
+  width: 40px !important; margin: 0 0 0 auto !important; clip-path: inset(-90px 0 -90px -90px) !important;
+}
+html body #antivergil-ai .av-ai-launcher > .av-launcher-orb:is(.av-launcher-orb, #av-none):is(.av-launcher-orb, #av-none) {
+  left: calc(100% - 2px); transform: translate(-50%, -42%) scale(.7);
+}
+html body #antivergil-ai .av-ai-launcher:hover > .av-launcher-orb:is(.av-launcher-orb, #av-none):is(.av-launcher-orb, #av-none) { transform: translate(-64%, -42%) scale(.74); }
+html body #antivergil-ai .av-ai-launcher:active > .av-launcher-orb:is(.av-launcher-orb, #av-none):is(.av-launcher-orb, #av-none) { transform: translate(-58%, -42%) scale(.68); }
+html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-face { translate: -13px 0; }
+html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-shine { translate: -6px 0; }
+@media (min-width: 901px) {
+  /* The top bar lines up with the panel below; a leftover 8px offset pushed the nav dock past its right edge. */
+  html[data-look="flat"]:not(.av-ai-side-open) body .app-shell > .main-wrap > .topbar:is(.topbar, #av-none):is(.topbar, #av-none) { left: 0 !important; right: auto !important; padding-left: 12px !important; }
+}
+/* Mini orb stays a perfect circle: no 3D tilt toward the pointer (the face still glances around), no floor shadow. */
+html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-body { transform: none !important; scale: 1 !important; border-radius: 50% !important; }
+html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-floor { display: none !important; }
+/* Mini orb: shading stays inside the sphere; the outer glow is even all round (no offset drop shadow). */
+html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-body:is(.av-ai-orb-body, #av-none) {
+  box-shadow:
+    inset -9px -12px 18px rgba(105, 28, 0, .42),
+    inset 5px 6px 10px rgba(255, 236, 214, .26),
+    0 0 14px rgba(242, 107, 29, .32) !important;
+}
+/* Mini orb, final shape: a bit more of the ball shows, the face only glances a few pixels (so the eyes never
+   reach the rim and dent the outline), and there is no outer glow to blur the edge. */
+html body #antivergil-ai .av-ai-launcher > .av-launcher-orb:is(.av-launcher-orb, #av-none):is(.av-launcher-orb, #av-none) { left: calc(100% - 10px); }
+html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-face:is(.av-ai-orb-face, #av-none) {
+  translate: -9px 0 !important; transform: translate(calc(var(--look-x) * 3px), calc(var(--look-y) * 3px)) !important;
+}
+html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-shine:is(.av-ai-orb-shine, #av-none) { translate: -4px 0 !important; transform: rotate(-24deg) !important; }
+html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-body:is(.av-ai-orb-body, #av-none):is(.av-ai-orb-body, #av-none) {
+  box-shadow: inset -9px -12px 18px rgba(105, 28, 0, .42), inset 5px 6px 10px rgba(255, 236, 214, .26) !important;
+}
