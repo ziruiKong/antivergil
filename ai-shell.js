@@ -4943,6 +4943,7 @@ Story: ${story.title}. ${story.summary}`,
 
   function openPanel({ focus = false, pin = false } = {}) {
     clearTimeout(sideLeaveTimer);
+    for (const key of ["position", "top", "left", "width", "height", "right", "bottom", "margin"]) panel.style.removeProperty(key);
     panel.classList.remove("is-leaving");
     refreshAvatar();
     clearTimeout(idleNudgeTimer);
@@ -5336,15 +5337,24 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     hoverBlockedUntil = performance.now() + 650;
     // The docked panel slides out while the page eases back to full width; hide it afterwards.
     if (panel.classList.contains("is-sidebar") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // Freeze the panel's open shape: once the page drops its sidebar layout, the panel would otherwise
+      // shrink to a small input-sized strip, and that strip is what would slide out.
+      const box = panel.getBoundingClientRect();
+      Object.assign(panel.style, { position: "fixed", top: box.top + "px", left: box.left + "px", width: box.width + "px", height: box.height + "px", right: "auto", bottom: "auto", margin: "0" });
+      // A transformed ancestor can make "fixed" measure from itself rather than the screen; correct for it.
+      const moved = panel.getBoundingClientRect();
+      panel.style.top = (box.top * 2 - moved.top) + "px";
+      panel.style.left = (box.left * 2 - moved.left) + "px";
       panel.classList.add("is-leaving");
       clearTimeout(sideLeaveTimer);
       sideLeaveTimer = setTimeout(() => {
+        for (const key of ["position", "top", "left", "width", "height", "right", "bottom", "margin"]) panel.style.removeProperty(key);
         panel.classList.remove("is-leaving");
         if (!state.open) {
           panel.hidden = true;
           panel.classList.remove("is-sidebar");
         }
-      }, 380);
+      }, 330);
     } else {
       panel.hidden = true;
     }
