@@ -7497,3 +7497,24 @@ html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-shine:is(
 html body #antivergil-ai .av-ai-launcher > .av-launcher-orb .av-ai-orb-body:is(.av-ai-orb-body, #av-none):is(.av-ai-orb-body, #av-none) {
   box-shadow: inset -9px -12px 18px rgba(105, 28, 0, .42), inset 5px 6px 10px rgba(255, 236, 214, .26) !important;
 }
+/* Smoother assistant sidebar. The page used to re-lay itself out on every frame while its right margin
+   animated (dropped frames), and that 220ms squeeze ran out of step with the 520ms panel slide.
+   Now the page resizes once, then the panel and the page settle together using only transform and
+   opacity, which the GPU animates without re-layout. */
+:root { --av-side-ease: cubic-bezier(.22, 1, .36, 1); }
+html body, html.av-ai-side-open body { transition-property: none !important; }
+#antivergil-ai .av-ai-panel.is-sidebar:not(.is-leaving) { animation: av-side-in-smooth 460ms var(--av-side-ease) both !important; will-change: transform; backface-visibility: hidden; }
+#antivergil-ai .av-ai-panel.is-sidebar.is-leaving { animation: av-side-out-smooth 300ms cubic-bezier(.4, 0, .9, .45) forwards !important; will-change: transform; }
+@keyframes av-side-in-smooth { from { transform: translate3d(100%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes av-side-out-smooth { from { transform: translate3d(0, 0, 0); opacity: 1; } to { transform: translate3d(100%, 0, 0); opacity: .85; } }
+#antivergil-ai .av-ai-panel.is-sidebar:not(.is-leaving) :is(.av-ai-transcript, .av-ai-composer) { animation: av-side-content-smooth 380ms var(--av-side-ease) 140ms both !important; }
+@keyframes av-side-content-smooth { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+/* The page eases into its new width instead of snapping: it starts a little to the right and settles. */
+@media (min-width: 1000px) {
+  /* Only <main> moves (never the wrapper that holds the fixed top bar), and nothing is left behind afterwards. */
+  html.av-ai-side-open body .app-shell > .main-wrap > main { animation: av-side-page-in 460ms var(--av-side-ease) backwards; }
+  @keyframes av-side-page-in { from { transform: translate3d(24px, 0, 0); opacity: .75; } to { transform: none; opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  #antivergil-ai .av-ai-panel.is-sidebar, #antivergil-ai .av-ai-panel.is-sidebar :is(.av-ai-transcript, .av-ai-composer), html.av-ai-side-open body .app-shell > .main-wrap > main { animation: none !important; }
+}
