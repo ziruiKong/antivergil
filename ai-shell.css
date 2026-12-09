@@ -7598,3 +7598,29 @@ html body #antivergil-ai .av-ai-launcher > .av-launcher-orb:is(.av-launcher-orb,
 }
 html body #antivergil-ai .av-ai-launcher:hover > .av-launcher-orb:is(.av-launcher-orb, #av-none):is(.av-launcher-orb, #av-none):is(.av-launcher-orb, #av-none) { transform: translate(-64%, -50%) scale(.74); }
 html body #antivergil-ai .av-ai-launcher:active > .av-launcher-orb:is(.av-launcher-orb, #av-none):is(.av-launcher-orb, #av-none):is(.av-launcher-orb, #av-none) { transform: translate(-58%, -50%) scale(.68); }
+/* Lab · Times & buildings control bar: flat, warm segmented switches in the site's style. */
+html body #community-enrollment-root .cp-bar:is(.cp-bar, #av-none) { gap: 8px !important; flex-wrap: wrap !important; padding: 14px 16px 10px !important; }
+html body #community-enrollment-root .cp-bar .heat-seg:is(.heat-seg, #av-none) {
+  background: #ecebe6 !important; box-shadow: none !important; border: 0 !important; padding: 3px !important; gap: 2px !important; border-radius: 999px !important;
+}
+html body #community-enrollment-root .cp-bar .heat-seg button:is(button, #av-none) {
+  height: 28px !important; padding: 0 12px !important; border-radius: 999px !important; border: 0 !important; box-shadow: none !important;
+  background: transparent !important; color: #6e6d68 !important; font-size: 12.5px !important; font-weight: 500 !important;
+  transition: background .15s ease, color .15s ease !important;
+}
+html body #community-enrollment-root .cp-bar .heat-seg button:is(button, #av-none):hover { color: #242422 !important; }
+html body #community-enrollment-root .cp-bar .heat-seg button[aria-pressed="true"]:is(button, #av-none) { background: #fff !important; color: #242422 !important; box-shadow: 0 1px 2px rgba(36, 36, 34, .08) !important; }
+html body #community-enrollment-root .cp-bar .heat-seg .cp-now[aria-pressed="true"]:is(button, #av-none) { background: #ee6f2d !important; color: #fff !important; }
+html body #community-enrollment-root .cp-bar .cp-btn:is(.cp-btn, #av-none) {
+  height: 34px !important; padding: 0 14px !important; gap: 6px !important; border-radius: 999px !important; border: 0 !important;
+  background: #ecebe6 !important; color: #242422 !important; font-size: 12.5px !important; font-weight: 500 !important; box-shadow: none !important;
+}
+html body #community-enrollment-root .cp-bar .cp-btn:is(.cp-btn, #av-none):hover { background: #e4e2dc !important; }
+html body #community-enrollment-root .cp-map:is(.cp-map, #av-none) { background-color: #ebeae5 !important; border-color: rgba(36, 36, 34, .06) !important; border-radius: 16px !important; }
+html body #community-enrollment-root .cp-map button:is(button, #av-none):not(.cp-bar *) {
+  border: 0 !important; border-radius: 999px !important; background: rgba(255, 255, 255, .92) !important; box-shadow: 0 1px 3px rgba(36, 36, 34, .12) !important;
+}
+/* Narrow screens: a switch that is wider than the screen scrolls sideways instead of being cut off. */
+html body #community-enrollment-root .cp-bar .heat-seg:is(.heat-seg, #av-none) { max-width: 100% !important; overflow-x: auto !important; scrollbar-width: none !important; flex-wrap: nowrap !important; }
+html body #community-enrollment-root .cp-bar .heat-seg::-webkit-scrollbar { display: none; }
+html body #community-enrollment-root .cp-bar .heat-seg button:is(button, #av-none) { flex: none !important; white-space: nowrap !important; }
