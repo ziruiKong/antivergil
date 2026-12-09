@@ -4970,3 +4970,10 @@ html[data-look="flat"] #view-browse::before { background: #f3f3f0 url("data:imag
   html[data-look="flat"] body .app-shell .topbar #topbar-account { width: 36px !important; height: 36px !important; }
   html[data-look="flat"] body .app-shell .topbar #topbar-account img { width: 100% !important; height: 100% !important; object-fit: cover; }
 }
+/* Fixed-width top bar (about 900px): the search box is a set 434px, and the row is centred instead of
+   stretching with the page. It only gives way when the page is narrower than the bar. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar { justify-content: center !important; }
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { flex: 0 1 434px !important; width: 434px !important; min-width: 220px !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-term { margin-right: 0 !important; }
+}
