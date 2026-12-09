@@ -67,6 +67,7 @@ const runtimeFiles = [
 ];
 
 const appRoutes = [
+  "board",
   "browse",
   "rankings",
   "enrollment",
@@ -174,7 +175,7 @@ for (const [slug, { code, term, school }] of coursePages) {
   const params = new URLSearchParams({ course: code, term, coursePath: slug });
   if (school) params.set("school", school);
   await mkdir(folder, { recursive: true });
-  await writeFile(path.join(folder, "index.html"), `<!doctype html><html lang="en"><meta charset="utf-8"><title>${code} · Antivergil</title><script>const params=new URLSearchParams(${JSON.stringify(String(params))});const incoming=new URLSearchParams(location.search);for(const key of ["term","section","school"]){if(incoming.has(key))params.set(key,incoming.get(key));}location.replace("/browse/?"+params);</script><a href="/browse/?${String(params).replaceAll("&", "&amp;")}">Open course</a></html>\n`);
+  await writeFile(path.join(folder, "index.html"), `<!doctype html><html lang="en"><meta charset="utf-8"><title>${code} · Antivergil</title><script>const params=new URLSearchParams(${JSON.stringify(String(params))});const incoming=new URLSearchParams(location.search);for(const key of ["term","section","school"]){if(incoming.has(key))params.set(key,incoming.get(key));}location.replace("/board/?"+params);</script><a href="/board/?${String(params).replaceAll("&", "&amp;")}">Open course</a></html>\n`);
 }
 await writeFile(path.join(output, ".nojekyll"), "");
 

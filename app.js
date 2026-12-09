@@ -843,7 +843,7 @@ function currentNav() {
 const AUTH_REQUIRED_VIEWS = new Set(["rankings", "analysis", "history", "instructor", "department", "me", "community", "points", "recharge"]);
 
 const VIEW_PATHS = {
-  browse: "/browse/",
+  browse: "/board/",
   rankings: "/rankings/",
   analysis: "/lab/",
   planner: "/planner/",
@@ -893,6 +893,7 @@ function labTitle(tab = labActiveTab) {
 
 const PATH_VIEWS = {
   lab: "community",
+  board: "browse",
   browse: "browse",
   rankings: "rankings",
   ranking: "rankings",
@@ -950,7 +951,7 @@ function authViewPath(id) {
 
 function redirectToLogin(nextPath) {
   const next = nextPath || `${location.pathname}${location.search}`;
-  try { sessionStorage.setItem("antivergil-next", next || "/browse/"); } catch { /* ignore storage errors */ }
+  try { sessionStorage.setItem("antivergil-next", next || "/board/"); } catch { /* ignore storage errors */ }
   location.assign("/login/");
 }
 
@@ -1067,7 +1068,12 @@ function pathViewEntry(pathname = location.pathname, search = location.search) {
 function currentViewEntry() {
   const isLegacyDocument = /\/index\.html?$/i.test(location.pathname) || location.pathname === "/";
   if (isLegacyDocument && /^#\/?/.test(location.hash)) return legacyViewEntry(location.hash);
-  if (location.pathname === "/" && !location.hash) return pathViewEntry("/browse/");
+  // The site opens on Plaza for signed-in visitors (Plaza needs an account); everyone else lands on the Board.
+  if (location.pathname === "/" && !location.hash) {
+    let signedIn = false;
+    try { signedIn = Boolean(authUser); } catch { signedIn = false; }
+    return pathViewEntry(signedIn && state.school !== "miami" ? "/plaza/" : "/board/");
+  }
   return pathViewEntry();
 }
 
@@ -4347,7 +4353,7 @@ function openOxfordCourse(code, sectionId = "") {
       ? `TBA · recent: ${displayInstructorName(selected.instructorPrevious)}`
       : "TBA";
   const coursePath = coursePermalink(code, state.term, selected.callNumber || selected.classId);
-  state.courseReturnPath ||= location.pathname.startsWith("/course/") ? "/browse/?school=oxford" : location.pathname + location.search;
+  state.courseReturnPath ||= location.pathname.startsWith("/course/") ? "/board/?school=oxford" : location.pathname + location.search;
   if (location.pathname + location.search !== coursePath) history.replaceState(history.state, "", coursePath);
   const body = $("#modal-body");
   body.innerHTML = `<div class="m-folder">
@@ -4425,7 +4431,7 @@ function openCourse(code, sectionId = "") {
   const term = state.term;
   const currentPath = location.pathname + location.search;
   const coursePath = coursePermalink(c.code, term, callNumber || selected.classId);
-  state.courseReturnPath ||= location.pathname.startsWith("/course/") ? "/browse/" : currentPath;
+  state.courseReturnPath ||= location.pathname.startsWith("/course/") ? "/board/" : currentPath;
   if (currentPath !== coursePath) history.replaceState(history.state, "", coursePath);
   const selectedCard = sectionToCard(selected);
   const body = $("#modal-body");
