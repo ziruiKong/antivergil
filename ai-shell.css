@@ -6882,3 +6882,61 @@ html[data-look="flat"] body #view-calendar .cal-overview-stack { height: 64px !i
 .plaza-channel-icon.is-research { color: var(--news-research) !important; }
 .plaza-news-dot.is-research { background: var(--news-research); }
 .plaza-news-source.is-research { --chip: var(--news-research); }
+/* With the assistant closed, the page keeps the same glass content panel it has when the assistant
+   is open: the same grey backdrop, an 8px inset all round, and the translucent rounded panel. */
+@media (min-width: 901px) {
+  html[data-look="flat"]:not(.av-ai-side-open),
+  html[data-look="flat"]:not(.av-ai-side-open) body,
+  html[data-look="flat"]:not(.av-ai-side-open) body .app-shell,
+  html[data-look="flat"]:not(.av-ai-side-open) body .main-wrap { background: var(--av-ai-backdrop) !important; }
+  html[data-look="flat"]:not(.av-ai-side-open) body { margin-left: var(--av-ai-gap) !important; margin-right: var(--av-ai-gap) !important; padding-top: var(--av-ai-gap) !important; padding-bottom: var(--av-ai-gap) !important; }
+  html[data-look="flat"]:not(.av-ai-side-open) body .main-wrap > main {
+    border-radius: 18px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .32)) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .45),
+      inset 1px 0 0 rgba(255, 255, 255, .55), inset -1px 0 0 rgba(255, 255, 255, .55),
+      inset 0 0 24px rgba(255, 255, 255, .45), inset 0 -10px 20px -14px rgba(40, 36, 28, .10) !important;
+  }
+}
+/* Edge tab v3: no tab at all. The orb hides behind the right edge with only a sliver of its body
+   showing, peeking out every few seconds and gazing at you hopefully; hovering coaxes it further out. */
+@media (min-width: 1000px) {
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher {
+    position: relative; width: 36px !important; height: 84px; gap: 0; overflow: hidden;
+    border-radius: 0 !important; background: transparent !important; box-shadow: none !important; cursor: pointer;
+  }
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher:is(:hover, :focus-visible) { background: transparent !important; outline: none; }
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::before,
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::after {
+    content: ""; position: absolute; top: 50%; writing-mode: horizontal-tb; pointer-events: none;
+    animation: av-orb-peek 6s cubic-bezier(.45, 0, .3, 1) infinite;
+    transition: translate .35s cubic-bezier(.3, 1.5, .5, 1);
+  }
+  /* The body: a copper ball, mostly behind the edge. */
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::before {
+    left: 9px; width: 66px; height: 66px; margin-top: -33px; border-radius: 50%; box-shadow: none;
+    background: radial-gradient(circle at 30% 30%, #ffd2ad 0, #f0965c 18%, #d46b33 48%, #a84a1e 78%, #7c3313 100%);
+    filter: drop-shadow(-3px 4px 6px rgba(120, 50, 15, .28));
+  }
+  /* The eyes: two white ovals near the edge of the ball, glancing out at you, blinking now and then. */
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::after {
+    left: 15px; width: 20px; height: 12px; margin-top: -11px;
+    background:
+      radial-gradient(ellipse 3.2px 5px at 4px 50%, #fff 92%, transparent 100%),
+      radial-gradient(ellipse 3.2px 5px at 14px 50%, #fff 92%, transparent 100%);
+    animation: av-orb-peek 6s cubic-bezier(.45, 0, .3, 1) infinite, av-orb-peek-blink 6s steps(1) infinite;
+  }
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher:is(:hover, :focus-visible)::before,
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher:is(:hover, :focus-visible)::after { translate: -9px 0; animation-play-state: paused; }
+}
+@keyframes av-orb-peek {
+  0%, 52%, 100% { transform: translateX(0); }
+  60%, 80% { transform: translateX(-6px) rotate(-4deg); }
+  66% { transform: translateX(-6px) rotate(-4deg) translateY(-2px); }
+}
+@keyframes av-orb-peek-blink { 0%, 30%, 32.5%, 100% { scale: 1 1; } 30.5% { scale: 1 .15; } 85% { scale: 1 .15; } 85.5% { scale: 1 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::before,
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::after { animation: none !important; }
+}

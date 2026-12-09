@@ -827,9 +827,9 @@ function getSections() {
 
 /* ---------- 路由 / 导航 ---------- */
 const NAV = [
+  ["plaza", "Plaza"],
   ["browse", "Board"],
   ["community", "Community"],
-  ["plaza", "Plaza"],
   ["analysis", "Lab"],
   ["plan", "Plan"],
   ["calendar", "Calendar"],
