@@ -827,7 +827,7 @@ function getSections() {
 
 /* ---------- 路由 / 导航 ---------- */
 const NAV = [
-  ["browse", "Browse"],
+  ["browse", "Board"],
   ["community", "Community"],
   ["plaza", "Plaza"],
   ["analysis", "Lab"],
@@ -10769,8 +10769,9 @@ function drawGraph(rootCode) {
  * ============================================================ */
 const CALENDAR_EVENTS_KEY = "cu-calendar-events-v1";
 const CALENDAR_VISIBILITY_KEY = "cu-calendar-hidden-sources-v1";
-const CALENDAR_START_HOUR = 8;
-const CALENDAR_END_HOUR = 21;
+// The grid covers the whole day; it scrolls, opening just before the first event (see below).
+const CALENDAR_START_HOUR = 0;
+const CALENDAR_END_HOUR = 24;
 const CALENDAR_START_MINUTES = CALENDAR_START_HOUR * 60;
 const CALENDAR_END_MINUTES = CALENDAR_END_HOUR * 60;
 const CALENDAR_VISIBLE_HOURS = CALENDAR_END_HOUR - CALENDAR_START_HOUR;
@@ -11002,6 +11003,8 @@ function initializeCalendarState() {
 }
 
 function calendarSourceVisible(sourceId) {
+  // While the orb has wiped the calendar, only its WORK!!! blocks (on Tasks) show.
+  if (orbPrankActive()) return sourceId === "tasks";
   return !(state.calendarHiddenSources || []).includes(sourceId);
 }
 
@@ -11747,7 +11750,11 @@ function renderTimeGridCalendar(days) {
   requestAnimationFrame(() => {
     const scroll = $("#calendar-week-scroll");
     if (!scroll) return;
-    scroll.scrollTop = 0;
+    // Open on the working day: half an hour before the earliest event shown, and no later than 7:30.
+    const earliest = events.reduce((min, event) => (event.allDay ? min : Math.min(min, event.start)), 8 * 60);
+    const focus = Math.max(0, Math.min(earliest, 8 * 60) - 30);
+    const body = scroll.querySelector(".calendar-week-body");
+    scroll.scrollTop = (focus / (24 * 60)) * (body?.scrollHeight || scroll.scrollHeight);
   });
   return events;
 }
@@ -19005,6 +19012,79 @@ window.AntivergilBoardHold = () => { boardHeld = true; holdBareBoard(); return t
 window.AntivergilBoardRelease = releaseBoard;
 /** Whether the orb is still sulking from an earlier tantrum on this device. */
 window.AntivergilBoardSulking = boardSulkSaved;
+
+/**
+ * The orb's tantrum on Calendar: it wipes your calendar for real and fills the week with WORK!!!
+ * events. Your own events are replaced (saved and synced like any edit) and nothing else shows
+ * (courses, holidays, the academic calendar) while it lasts. Before touching anything it keeps a
+ * backup on this device; petting the orb puts it all back, even after a reload. Course enrollment
+ * itself is never changed, and nothing is sent to Google Calendar.
+ */
+const ORB_PRANK_KEY = "antivergil-orb-calendar-prank";
+const orbPrankKey = () => (authUser?.sub ? `${ORB_PRANK_KEY}:${authUser.sub}` : ORB_PRANK_KEY);
+function orbPrankBackup() {
+  try { return JSON.parse(localStorage.getItem(orbPrankKey()) || "null"); } catch { return null; }
+}
+// Cached per account: calendarSourceVisible asks this for every event drawn.
+let orbPrankCache = { key: null, on: false };
+function orbPrankActive() {
+  const key = orbPrankKey();
+  if (orbPrankCache.key !== key) {
+    let on = false;
+    try { on = localStorage.getItem(key) !== null; } catch {}
+    orbPrankCache = { key, on };
+  }
+  return orbPrankCache.on;
+}
+function orbCalendarPrank() {
+  if (document.body.dataset.view !== "calendar" || orbPrankBackup()) return false;
+  initializeCalendarState();
+  const backup = { events: state.calendarEvents, at: Date.now() };
+  try { localStorage.setItem(orbPrankKey(), JSON.stringify(backup)); } catch { return false; }
+  orbPrankCache = { key: orbPrankKey(), on: true };
+  const week = calendarStartOfWeek(state.calendarSelected || new Date());
+  const titles = ["WORK!!!", "WORK!!!", "WORK!!!", "MORE WORK!!!", "OVERTIME!!!", "WORK WORK WORK"];
+  const work = [];
+  for (let day = 0; day < 7; day++) {
+    const date = calendarDateKey(calendarAddDays(week, day));
+    // Three or four blocks a day, stacked from the morning with no gaps to breathe.
+    let cursor = (7 + Math.floor(Math.random() * 3)) * 60;
+    const count = 3 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < count && cursor < 22 * 60; i++) {
+      const length = (4 + Math.floor(Math.random() * 7)) * 15;
+      work.push({
+        id: calendarUid("tasks"), title: titles[Math.floor(Math.random() * titles.length)], source: "tasks",
+        date, start: cursor, end: Math.min(23 * 60 + 45, cursor + length), allDay: false,
+        location: "Your desk. Forever.", notes: "Added by the orb. Pet it to get your calendar back.", orbPrank: true,
+      });
+      cursor += length + (Math.random() < .5 ? 0 : 15);
+    }
+  }
+  state.calendarEvents = work;
+  saveCalendarEvents();
+  renderCalendar();
+  document.dispatchEvent(new CustomEvent("antivergil-board-down"));
+  return true;
+}
+function orbCalendarRestore() {
+  const backup = orbPrankBackup();
+  if (!backup) return false;
+  initializeCalendarState();
+  // Anything you added yourself during the tantrum is kept; the orb's WORK!!! blocks go.
+  const kept = (state.calendarEvents || []).filter((event) => !event.orbPrank && !backup.events.some((old) => old.id === event.id));
+  state.calendarEvents = [...backup.events, ...kept];
+  saveCalendarEvents();
+  try { localStorage.removeItem(orbPrankKey()); } catch {}
+  orbPrankCache = { key: orbPrankKey(), on: false };
+  if (document.body.dataset.view === "calendar") renderCalendar();
+  document.dispatchEvent(new CustomEvent("antivergil-board-restored"));
+  return true;
+}
+window.AntivergilCalendarPrank = orbCalendarPrank;
+/** Put the calendar back from the backup and end the sulk. */
+window.AntivergilCalendarRestore = orbCalendarRestore;
+/** Whether the calendar is still wiped from an earlier tantrum (e.g. after a reload). */
+window.AntivergilCalendarSulking = () => !!orbPrankBackup();
 
 function enableTicketGrab(list) {
   list.addEventListener("pointermove", (event) => {

@@ -130,7 +130,8 @@
       bar.prepend(dock);
       const fitDock = () => {
         // Measure only what is showing: pages without the search box (Calendar, Map…) wrap the nav alone.
-        const parts = [navEl, search].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
+        // The capsule wraps the nav only; the search box has its own glass field beside it.
+        const parts = [navEl].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
         if (!parts.length) return;
         const b = bar.getBoundingClientRect();
         const pad = 3;
@@ -181,6 +182,150 @@
       window.addEventListener("resize", fitPill);
       new MutationObserver(() => requestAnimationFrame(fitPill)).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
       if (chromium) glassify(pill, { bezel: 18, strength: 40 });
+    }
+    // Plaza updates bell lives in the avatar / term pill. From any page it opens Plaza and its
+    // updates panel; its badge mirrors the count Plaza shows.
+    if (term && !term.querySelector(".av-id-bell")) {
+      const bell = document.createElement("button");
+      bell.type = "button";
+      bell.className = "av-id-bell";
+      bell.title = "Plaza updates";
+      bell.setAttribute("aria-label", "Plaza updates");
+      bell.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a5.5 5.5 0 0 0-5.5 5.5v3.2c0 .9-.3 1.8-.9 2.5l-.8 1a.9.9 0 0 0 .7 1.5h13a.9.9 0 0 0 .7-1.5l-.8-1c-.6-.7-.9-1.6-.9-2.5V9A5.5 5.5 0 0 0 12 3.5z"/><path d="M9.8 19.8a2.4 2.4 0 0 0 4.4 0"/></svg><b class="av-id-bell-count" hidden></b>';
+      term.append(bell);
+      const openUpdates = (tries = 0) => {
+        const entry = document.querySelector("#community-plaza-root .plaza-updates-entry");
+        if (entry && document.body.dataset.view === "community") { entry.click(); return; }
+        if (tries < 40) setTimeout(() => openUpdates(tries + 1), 100);
+      };
+      bell.addEventListener("click", () => {
+        const onPlaza = document.body.dataset.view === "community" && document.querySelector("#community-plaza-root .plaza-rail");
+        if (!onPlaza) document.querySelector('#nav > button[data-view="plaza"]')?.click();
+        openUpdates();
+      });
+      const syncCount = () => {
+        const src = document.querySelector("#community-plaza-root [data-plaza-updates-count]");
+        const badge = bell.querySelector(".av-id-bell-count");
+        const n = src && !src.hidden ? src.textContent.trim() : "";
+        badge.hidden = !n || n === "0";
+        badge.textContent = n;
+      };
+      const plazaHost = document.getElementById("community-plaza-root");
+      if (plazaHost) new MutationObserver(syncCount).observe(plazaHost, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+      syncCount();
+    }
+    // Plaza: a selection bead that slides to the active topic in the sidebar and to the active
+    // sort in the sort bar. Plaza re-renders both, so a new bead starts where the last one was
+    // and glides from there.
+    const plazaRoot = document.getElementById("community-plaza-root");
+    if (plazaRoot) {
+      const lasts = {};
+      const placeBead = (sel) => {
+        const box = plazaRoot.querySelector(sel);
+        if (!box) return;
+        let bead = box.querySelector(":scope > .av-topic-bead");
+        const fresh = !bead;
+        if (fresh) {
+          bead = document.createElement("span");
+          bead.className = "av-topic-bead";
+          bead.setAttribute("aria-hidden", "true");
+          box.prepend(bead);
+        }
+        const active = box.querySelector(":scope > button.is-active");
+        if (!active || !active.offsetHeight) { bead.style.opacity = "0"; return; }
+        // Sub-pixel position (offsetTop rounds, which left the highlight up to half a pixel off the row).
+        const boxRect = box.getBoundingClientRect();
+        const rowRect = active.getBoundingClientRect();
+        const next = { y: rowRect.top - boxRect.top - box.clientTop + box.scrollTop, x: rowRect.left - boxRect.left - box.clientLeft, w: rowRect.width, h: rowRect.height };
+        const apply = (p) => {
+          bead.style.transform = `translate(${p.x}px, ${p.y}px)`;
+          bead.style.width = `${p.w}px`;
+          bead.style.height = `${p.h}px`;
+        };
+        if (fresh && lasts[sel]) {
+          bead.style.transition = "none";
+          apply(lasts[sel]);
+          void bead.offsetWidth;
+          bead.style.transition = "";
+        }
+        bead.style.opacity = "1";
+        const prev = lasts[sel];
+        const moved = prev && (prev.x !== next.x || prev.y !== next.y);
+        // The sort switch's thumb moves like a drop of liquid glass: it stretches along the way,
+        // squashes a little, then settles with a small overshoot.
+        if (sel === ".plaza-sortbar" && moved && bead.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const at = (p, sx, sy) => `translate(${p.x}px, ${p.y}px) scale(${sx}, ${sy})`;
+          const mid = { x: (prev.x + next.x) / 2, y: (prev.y + next.y) / 2 };
+          bead.style.transition = "none";
+          bead.animate([
+            { transform: at(prev, 1, 1) },
+            { transform: at(prev, 1.08, .94), offset: .12 },
+            { transform: at(mid, 1.32, .84), offset: .5 },
+            { transform: at(next, .96, 1.06), offset: .82 },
+            { transform: at(next, 1, 1) },
+          ], { duration: 460, easing: "cubic-bezier(.3, .7, .3, 1)" });
+        }
+        apply(next);
+        lasts[sel] = next;
+      };
+      // The post list scrolls inside its own wrapper below the sort bar, so nothing passes under
+      // the bar. (The list lays out in columns, so it cannot be the scroll box itself.)
+      const wrapPosts = () => {
+        const list = plazaRoot.querySelector(".plaza-feed > .plaza-posts");
+        if (!list) return;
+        const scroller = document.createElement("div");
+        scroller.className = "av-posts-scroll";
+        list.before(scroller);
+        scroller.append(list);
+      };
+      plazaRoot.addEventListener("click", (event) => {
+        if (event.target.closest("[data-plaza-scope], [data-plaza-sort]")) {
+          requestAnimationFrame(() => plazaRoot.querySelector(".av-posts-scroll")?.scrollTo({ top: 0 }));
+        }
+      });
+      // The sort (Latest / Popular / Unanswered) lives in the sidebar, under the search row.
+      // Plaza renders it in the feed; move each fresh copy over and drop any stale one.
+      const moveSort = () => {
+        const fresh = plazaRoot.querySelector(".plaza-feed > .plaza-sortbar");
+        const tools = plazaRoot.querySelector(".plaza-rail > .plaza-rail-tools");
+        if (!fresh || !tools) return;
+        plazaRoot.querySelectorAll(".plaza-rail > .plaza-sortbar").forEach((old) => old.remove());
+        // "Unanswered" is too long for a third of the sidebar: show "Open", keep the full name for
+        // hover and screen readers.
+        const open = fresh.querySelector('[data-plaza-sort="unanswered"]');
+        if (open && open.textContent.trim() !== "Open") {
+          open.textContent = "Open";
+          open.title = "Unanswered";
+          open.setAttribute("aria-label", "Unanswered");
+        }
+        tools.after(fresh);
+      };
+      // New post: a small floating ball at the bottom right of the posts, in place of the sidebar "+".
+      // It presses Plaza's own (hidden) create button, so the composer opens as before.
+      const ensureFab = () => {
+        const feed = plazaRoot.querySelector(".plaza-feed");
+        if (!feed || feed.querySelector(":scope > .av-plaza-fab")) return;
+        const fab = document.createElement("button");
+        fab.type = "button";
+        fab.className = "av-plaza-fab";
+        fab.title = "New post";
+        fab.setAttribute("aria-label", "New post");
+        fab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+        fab.addEventListener("click", () => plazaRoot.querySelector("[data-plaza-create]")?.click());
+        feed.append(fab);
+      };
+      // A post's attached course sits right under its title, before the body text.
+      const moveCourses = () => {
+        plazaRoot.querySelectorAll(".plaza-post-main > .plaza-attached-courses").forEach((courses) => {
+          const title = courses.parentElement.querySelector(":scope > .plaza-post-open");
+          if (title && title.nextElementSibling !== courses) title.after(courses);
+        });
+      };
+      const placeBeads = () => { moveSort(); wrapPosts(); ensureFab(); moveCourses(); placeBead(".plaza-topics"); placeBead(".plaza-sortbar"); };
+      new MutationObserver(() => requestAnimationFrame(placeBeads))
+        .observe(plazaRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      window.addEventListener("resize", () => requestAnimationFrame(placeBeads));
+      requestAnimationFrame(placeBeads);
     }
     // Points: shown in the assistant panel's header while the side panel is open; back in the
     // term pill when it is closed.
@@ -3216,20 +3361,28 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   const INTRO_SUGGESTIONS = {
     plaza: ["What's trending on Plaza today?", "Summarize the latest Columbia news", "Draft a post asking about a course waitlist",
       "What are people saying about my courses?", "Find a study group for one of my classes", "What's happening around campus this week?",
-      "Help me write a course review", "Any new posts about registration?", "What's new in New York news today?"],
-    browse: ["Show me how Browse works", "Find 3-credit electives that meet Tue/Thu", "Which of my courses still have open seats?", "Compare sections of a course by instructor",
+      "Help me write a course review", "Any new posts about registration?", "What's new in New York news today?",
+      "What's the top tech news right now?", "Any free food or events on campus today?", "Which Plaza posts got the most replies this week?",
+      "Summarize today's world headlines", "Find posts selling textbooks for my classes", "What are students saying about housing?"],
+    browse: ["Show me how the Board works", "Find 3-credit electives that meet Tue/Thu", "Which of my courses still have open seats?", "Compare sections of a course by instructor",
       "Find an easy-going class with good reviews", "What classes meet after 4pm on Fridays?", "Show seminars with fewer than 20 students",
-      "Which intro CS classes still have space?", "Find a class that fills my writing requirement", "Who are the best-reviewed professors in Economics?"],
+      "Which intro CS classes still have space?", "Find a class that fills my writing requirement", "Who are the best-reviewed professors in Economics?",
+      "Find a fun 1-credit class", "Which courses have no final exam?", "Show online or hybrid classes this term", "Find a language class that fits my schedule"],
     calendar: ["What does my week look like?", "Add my final exams to the calendar", "Find a free 2-hour block this week",
-      "Which day is my busiest?", "Do any of my classes overlap?", "When is my earliest class?", "How much free time do I have on Wednesday?"],
+      "Which day is my busiest?", "Do any of my classes overlap?", "When is my earliest class?", "How much free time do I have on Wednesday?",
+      "Block out study time before each exam", "When is the next university holiday?", "Add a weekly gym session on free mornings",
+      "What's my last class each day?", "Plan a lunch break between my classes"],
     plan: ["Plan a conflict-free schedule for Spring 2027", "How many credits am I taking?", "Suggest courses for my major",
       "Keep my Fridays free next term", "Build a schedule with no class before 10am", "What should I take to finish my major on time?",
-      "Swap a class for one with better reviews"],
+      "Swap a class for one with better reviews", "Find a backup for a class that might fill",
+      "Give me a lighter workload next term", "Which core requirements do I still need?", "Fit all my classes into four days"],
     lab: ["Which of my courses fill up fastest?", "Explain the enrollment forecast", "When should I register for my waitlisted class?",
       "Which classes are likely to open seats?", "How full will my courses get by the first week?", "What does the fill speed chart mean?",
-      "Which department's classes fill first?"],
+      "Which department's classes fill first?", "Which of my classes might I not get into?",
+      "How did my courses fill last year?", "Which waitlists usually clear?", "Rank my courses by how fast they fill"],
     map: ["Where is my next class?", "How long is the walk between my classes?", "Find a quiet study spot near my next class",
-      "Which building is Mudd?", "Where can I grab coffee near my next class?", "Show me the fastest route across campus"],
+      "Which building is Mudd?", "Where can I grab coffee near my next class?", "Show me the fastest route across campus",
+      "Which library is open late tonight?", "Where are the dining halls?", "Find a printer near Butler", "Where is the nearest subway stop?"],
   };
   // Which prompt pool fits the page on the left right now.
   const VIEW_POOL = { search: "browse", browse: "browse", history: "browse", rankings: "browse", recommend: "browse",
@@ -3295,7 +3448,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       return index < 0 ? deck.shift() : deck.splice(index, 1)[0];
     };
     const buttons = [];
-    for (let slot = 0; slot < 3; slot += 1) {
+    for (let slot = 0; slot < 5; slot += 1) {
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("role", "listitem");
@@ -3559,9 +3712,12 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       drag: ["Hey! Put me down!", "Stop pulling me!", "I'm not taffy!"],
       yank: ["Ow ow ow! Let go!", "That's TOO far!"],
       release: ["Hmph. Don't do that again.", "Rude. I'm still mad.", "I'm telling the admin."],
+      overwork: ["WORK!!! WORK!!! WORK!!!", "Your schedule is MINE now!", "Hope you like overtime!"],
+      glitch: ["Hmph! Read THAT!", "Oops, did I break the news?", "Fake news! All of it!"],
       tantrum: ["That's it! Everything off the board!", "Hmph! See how YOU like it!", "Grr! Down they go!"],
       sorry: ["Fine… I put them back.", "Okay, okay. All pinned again.", "Sorry. They're back on their pins."],
       sulk: ["Hmph. Pet me and maybe I'll put them back.", "Not until you say sorry. Gently.", "I'm still mad. Try petting me."],
+      purr: ["Purrrr… right there…", "Mmmh… okay, okay, you win…", "Hehe… that tickles…"],
       petting: ["Mmm… keep going…", "Okay… that's nice…", "Hmph… a little more…"],
     };
     const recent = [];
@@ -3969,19 +4125,38 @@ Story: ${story.title}. ${story.summary}`,
       if (mood !== "dizzy" && mood !== "angry") setMood("happy");
       wake();
       if (!sulking) return;
-      clearTimeout(soothe.timer); clearTimeout(soothe.hint);
-      soothe.hint = setTimeout(() => { if (sulking && hovering && !drag.on) { setMood("shy"); speak(pick(LINES.petting)); } }, 700);
+      clearTimeout(soothe.timer); clearTimeout(soothe.hint); clearTimeout(soothe.melt); clearInterval(soothe.hearts);
+      // Petting: it blushes and leans in, then melts (eyes closed, purring, little hearts drifting up)
+      // and finally forgives with a shower of hearts.
+      soothe.hint = setTimeout(() => {
+        if (!sulking || !hovering || drag.on) return;
+        setMood("shy");
+        orb.classList.add("is-petted");
+        speak(pick(LINES.petting));
+        soothe.hearts = setInterval(() => { if (hovering && !drag.on) window.AntivergilOrbPlay?.("heart", 2); }, 420);
+      }, 450);
+      soothe.melt = setTimeout(() => {
+        if (!sulking || !hovering || drag.on) return;
+        setMood("happy");
+        orb.classList.add("is-melting");
+        speak(pick(LINES.purr));
+      }, 1350);
       soothe.timer = setTimeout(() => {
         if (!sulking || !hovering || drag.on) return;
         sulking = false;
-        setMood("love", 2400);
+        clearInterval(soothe.hearts);
+        orb.classList.remove("is-petted", "is-melting");
+        setMood("love", 2800);
+        window.AntivergilOrbPlay?.("heart", 14);
         speak(pick(LINES.sorry));
-        window.AntivergilBoardRestore?.();
+        if (!window.AntivergilNewsRestore?.() && !window.AntivergilCalendarRestore?.()) window.AntivergilBoardRestore?.();
       }, 2200);
     });
     orb.addEventListener("pointerleave", () => {
       hovering = false;
       clearTimeout(soothe.timer); clearTimeout(soothe.hint);
+      clearTimeout(soothe.melt); clearInterval(soothe.hearts);
+      orb.classList.remove("is-petted", "is-melting");
       if (sulking) { setMood("angry"); return; }
       if (mood === "happy") setMood(restingMood());
     });
@@ -4037,6 +4212,23 @@ Story: ${story.title}. ${story.summary}`,
           if (orb.isConnected && sulking) setTimeout(() => sulking && speak(pick(LINES.sulk)), 900);
         }, { once: true });
         // However the board comes back (petting, leaving Browse, the safety timeout), the sulk ends.
+        document.addEventListener("antivergil-board-restored", () => {
+          if (!sulking) return;
+          sulking = false;
+          if (orb.isConnected) setMood(restingMood());
+        }, { once: true });
+        return;
+      }
+      // On News the tantrum glitches the stories instead.
+      const pranked = performance.now() - lastTantrum > 20000
+        && (window.AntivergilNewsGlitch?.() ? "news" : window.AntivergilCalendarPrank?.() ? "calendar" : "");
+      if (pranked) {
+        lastTantrum = performance.now();
+        sulking = true;
+        setMood("angry");
+        speak(pick(pranked === "calendar" ? LINES.overwork : LINES.glitch));
+        setTimeout(() => { if (orb.isConnected && sulking) speak(pick(LINES.sulk)); }, 2600);
+        // Soothing, leaving News or the safety timeout all end the sulk.
         document.addEventListener("antivergil-board-restored", () => {
           if (!sulking) return;
           sulking = false;
@@ -4727,7 +4919,7 @@ Story: ${story.title}. ${story.summary}`,
       if (orb.isConnected) setMood(restingMood());
     });
     // The board stays bare until the orb is soothed, with the AI panel open or closed.
-    if (window.AntivergilBoardSulking?.()) {
+    if (window.AntivergilBoardSulking?.() || window.AntivergilCalendarSulking?.()) {
       sulking = true;
       setMood("angry");
       window.AntivergilBoardHold?.();
@@ -7242,3 +7434,70 @@ ${userText}` }],
   };
   document.dispatchEvent(new CustomEvent("antivergil-ai-ready"));
 })();
+
+
+// Lab summary tiles cut their note to two lines; hovering shows the whole note.
+document.addEventListener("mouseover", (event) => {
+  const note = event.target.closest && event.target.closest("#community-enrollment-root .heat-insight small");
+  if (note && !note.title) note.title = note.textContent.trim();
+});
+
+// Lab: the "Updated …" date moves out of the toolbar into a pill at the bottom-left of the window, where
+// the "Synced" badge sits on other pages. It mirrors the toolbar badge, which app.js keeps re-rendering,
+// and only shows while the Lab toolbar is on screen.
+(() => {
+  let pill = null;
+  const sync = () => {
+    const src = document.querySelector("#community-enrollment-root .dc-toolbar .daily-badge");
+    const shown = !!src && src.closest(".dc-toolbar").getClientRects().length > 0;
+    if (!pill) {
+      if (!shown) return;
+      pill = document.createElement("div");
+      pill.id = "av-lab-updated";
+      pill.setAttribute("role", "status");
+      pill.innerHTML = '<span class="av-lab-updated-dot" aria-hidden="true"></span><span class="av-lab-updated-text"></span>';
+      document.body.appendChild(pill);
+    }
+    pill.hidden = !shown;
+    if (!shown) return;
+    const text = src.textContent.replace(/\s+/g, " ").trim();
+    const label = pill.querySelector(".av-lab-updated-text");
+    if (label.textContent !== text) label.textContent = text;
+    if (pill.title !== (src.title || text)) pill.title = src.title || text;
+  };
+  let queued = false;
+  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; sync(); }); } };
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden", "data-view", "data-dc-tab"] });
+  schedule();
+})();
+
+// Plaza news: newest stories across the top row, then the next row, and so on. CSS columns filled
+// top-to-bottom first; a grid of 2px rows with each card spanning its own height packs them like a
+// masonry wall while keeping reading order left to right. Spans follow each card's height as
+// images load.
+(() => {
+  const ROW = 2;
+  const GAP = 14;
+  // The observer reports every card's height on its first callback and again when it changes, so
+  // heights are read in one batch (no layout per card) and all spans are written together.
+  const sizer = new ResizeObserver((entries) => {
+    const spans = entries.map((entry) => {
+      const h = entry.borderBoxSize?.[0]?.blockSize ?? entry.target.offsetHeight;
+      return [entry.target, h > 0 ? `span ${Math.ceil((h + GAP) / ROW)}` : ""];
+    });
+    spans.forEach(([card, value]) => { if (value && card.style.gridRowEnd !== value) card.style.gridRowEnd = value; });
+  });
+  const watched = new WeakSet();
+  const scan = () => {
+    document.querySelectorAll("#community-plaza-root .plaza-posts.is-news > .plaza-news-card, #community-plaza-root .plaza-posts.is-news > .plaza-news-hero").forEach((card) => {
+      if (watched.has(card)) return;
+      watched.add(card);
+      sizer.observe(card);
+    });
+  };
+  let queued = false;
+  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; scan(); }); } })
+    .observe(document.body, { childList: true, subtree: true });
+  scan();
+})();
+

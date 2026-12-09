@@ -315,6 +315,17 @@
   let composeCategory = "";
   let activeSort = "new";
   let query = "";
+  // The selected list (sidebar entry), sort, and news channel/source survive a reload.
+  const plazaViewKey = "antivergil-plaza-view";
+  let plazaSavedView = {};
+  try { plazaSavedView = JSON.parse(localStorage.getItem(plazaViewKey) || "{}") || {}; } catch {}
+  if (typeof plazaSavedView.scope === "string" && plazaSavedView.scope) activeScope = plazaSavedView.scope;
+  if (["new", "top", "unanswered"].includes(plazaSavedView.sort)) activeSort = plazaSavedView.sort;
+  const savePlazaView = () => {
+    try {
+      localStorage.setItem(plazaViewKey, JSON.stringify({ scope: activeScope, sort: activeSort, channel: newsChannel, source: newsSource }));
+    } catch {}
+  };
   let selectedPostId = null;
   let editingPostId = null;
   const plazaNarrowLayout = window.matchMedia("(max-width: 780px)");
@@ -551,9 +562,10 @@
     };
     const courses = myCourses();
     const courseCount = (code) => posts.filter((post) => postCourses(post).some((course) => courseKey(course.code) === code)).length;
-    return `${item("all", "All posts", posts.length - (counts.get(SITE_CATEGORY) || 0))}
+    const postsIcon = '<svg class="plaza-news-icon plaza-posts-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2H9l-3.2 2.6V12H5.5a2 2 0 0 1-2-2z"/><path d="M14.5 7.5h.5a2 2 0 0 1 2 2V14a2 2 0 0 1-2 2h-.3v2l-2.6-2H10"/></svg>';
+    return `${item("all", `${postsIcon}All posts`, posts.length - (counts.get(SITE_CATEGORY) || 0))}
       ${newsRailMarkup(item)}
-      <p class="plaza-rail-heading">Categories</p>
+      ${isNewsScope() ? newsRailListMarkup() : `<p class="plaza-rail-heading">Categories</p>
       ${PLAZA_CATEGORIES.filter((category) => category.key !== SITE_CATEGORY).map((category) =>
         item(`cat:${category.key}`, `<i class="plaza-category-dot is-${category.slug}" aria-hidden="true"></i>${esc(category.label)}`, counts.get(category.key) || 0, `is-cat is-${category.slug}`)).join("")}
       <p class="plaza-rail-heading">My courses</p>
@@ -561,7 +573,7 @@
         ? courses.map((code) => item(`course:${code}`, courseLabel(code), courseCount(code), "is-course", deptTint(code))).join("")
         : '<p class="plaza-rail-empty">Add courses to a plan to follow their discussions here.</p>'}
       <p class="plaza-rail-heading">Site</p>
-      ${item(`cat:${SITE_CATEGORY}`, `<i class="plaza-category-dot is-site" aria-hidden="true"></i>Site &amp; feedback`, counts.get(SITE_CATEGORY) || 0, "is-cat is-site")}`;
+      ${item(`cat:${SITE_CATEGORY}`, `<i class="plaza-category-dot is-site" aria-hidden="true"></i>Site &amp; feedback`, counts.get(SITE_CATEGORY) || 0, "is-cat is-site")}`}`;
   }
 
   function courseCatalog() {
@@ -954,8 +966,8 @@
   let newsData = null;
   let newsLoading = false;
   let newsError = "";
-  let newsSource = "all";
-  let newsChannel = "all";
+  let newsSource = typeof plazaSavedView.source === "string" && plazaSavedView.source ? plazaSavedView.source : "all";
+  let newsChannel = typeof plazaSavedView.channel === "string" && plazaSavedView.channel ? plazaSavedView.channel : "all";
   let newsLoadedAt = 0;
   let newsTimer = null;
 
@@ -968,6 +980,33 @@
   // One "News" entry in the sidebar; the channel and source filters live on the News page.
   const isNewsScope = () => activeScope === "news";
   const newsChannels = () => Array.isArray(newsData?.channels) ? newsData.channels : [];
+  // Newest first, but loosely: from the next few stories, take the one that is fresh, has a picture
+  // and comes from a source not seen in the last few cards, so one outlet's burst of posts (ESPN
+  // publishing ten at once) is spread out and picture stories rise a little.
+  const mixNews = (sorted) => {
+    const WINDOW = 14, RECENT = 4, NO_IMAGE_HOURS = 4, REPEAT_HOURS = 5;
+    const now = Date.now();
+    const pool = sorted.slice();
+    const out = [];
+    const recent = [];
+    while (pool.length) {
+      let best = 0, bestScore = Infinity;
+      const span = Math.min(WINDOW, pool.length);
+      for (let i = 0; i < span; i++) {
+        const item = pool[i];
+        const age = Math.max(0, now - Date.parse(newsTime(item))) / 36e5 || 0;
+        const repeats = recent.filter((id) => id === item.sourceId).length;
+        const score = age + (item.image ? 0 : NO_IMAGE_HOURS) + repeats * REPEAT_HOURS + i * 0.01;
+        if (score < bestScore) { bestScore = score; best = i; }
+      }
+      const [pick] = pool.splice(best, 1);
+      out.push(pick);
+      recent.push(pick.sourceId);
+      if (recent.length > RECENT) recent.shift();
+    }
+    return out;
+  };
+
   const newsItems = (channel) => (Array.isArray(newsData?.items) ? newsData.items : [])
     .filter((item) => !channel || item.channel === channel);
   const newsTime = (item) => item.publishedAt || item.firstSeenAt;
@@ -1007,7 +1046,97 @@
 
   function newsRailMarkup(item) {
     const icon = '<svg class="plaza-news-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="11" height="12" rx="1.5"/><path d="M14 7h2.2a.8.8 0 0 1 .8.8v6.7a1.5 1.5 0 0 1-3 0M6 7.5h5M6 10.5h5M6 13.5h3"/></svg>';
-    return item("news", `${icon}News`, newsData ? newsItems().length : "", "is-news", "#0a84ff");
+    // The News row stands for all news. With a channel picked, the highlight marks that channel below
+    // and the News row stays semibold as the current section.
+    const row = item("news", `${icon}News`, newsData ? newsItems().length : "", `is-news${isNewsScope() ? " is-current" : ""}`, "#0a84ff");
+    return isNewsScope() && newsChannel !== "all" ? row.replace(" is-active\"", "\"") : row;
+  }
+
+  // While News is open the sidebar lists news channels (and the chosen channel's sources) in place
+  // of post categories and courses.
+  // Sources stay folded away: the chosen channel has a settings button at the end of its row that
+  // shows its sources just below it. The button turns orange while a single source is picked.
+  let newsSourcesOpen = false;
+  function newsRailListMarkup() {
+    const channels = newsChannels();
+    if (!channels.length) return `<p class="plaza-rail-empty">${newsLoading || !newsData ? "Loading channels…" : "No channels yet."}</p>`;
+    const key = newsChannel === "all" ? "" : newsChannel;
+    const sources = key ? (newsData?.sources || []).filter((source) => source.channel === key) : [];
+    const countFor = (id) => newsItems(key).filter((item) => item.sourceId === id).length;
+    const gear = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h7M14.5 6h2M3.5 14h2M9.5 14h7"/><circle cx="12.5" cy="6" r="2"/><circle cx="7.5" cy="14" r="2"/></svg>';
+    const row = (entry) => {
+      const active = newsChannel === entry.key;
+      const settings = active && sources.length > 1
+        ? `<span class="plaza-news-sources-toggle${newsSource !== "all" ? " is-filtered" : ""}" role="button" tabindex="0" data-plaza-news-sources-toggle aria-expanded="${newsSourcesOpen}" aria-label="Choose sources" title="Choose sources">${gear}</span>`
+        : "";
+      return `<button type="button" data-plaza-news-channel="${esc(entry.key)}" class="is-channel${active ? " is-active" : ""}"><span>${channelIcon(entry.key)}${esc(entry.label)}</span>${settings || `<em>${newsItems(entry.key).length}</em>`}</button>`;
+    };
+    return `<p class="plaza-rail-heading">Channels</p>${channels.map(row).join("")}`;
+  }
+
+  // Sources card: floats beside the sidebar next to the chosen channel, on <body> so sidebar
+  // re-renders leave it open. Closes on a click elsewhere, Escape, or a resize.
+  let sourcesPop = null;
+  // Line icons for the news channels (20px grid, drawn with the channel's colour).
+  const CHANNEL_ICONS = {
+    columbia: '<path d="M3 8l7-4 7 4M4.5 8v7M8 8v7M12 8v7M15.5 8v7M3 16h14"/>',
+    nyc: '<path d="M3 16V9h3v7M6 16V5h4v11M10 16V8h4v8M14 16v-5h3v5M2.5 16h15"/>',
+    world: '<circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c-2 2-2.8 4.2-2.8 6.5s.8 4.5 2.8 6.5c2-2 2.8-4.2 2.8-6.5S12 5.5 10 3.5z"/>',
+    chinese: '<path d="M10 3.5v2M4 5.5h12M6.5 5.5c.8 3.5 3 6.5 9 10M13.5 5.5c-.8 3.5-3 6.5-9 10"/>',
+    politics: '<path d="M3 16.5h14M4.5 14.5h11M5.5 14.5V9M8.5 14.5V9M11.5 14.5V9M14.5 14.5V9M4 9h12M5 9c0-2.8 2.2-4.5 5-4.5S15 6.2 15 9M10 4.5V2.8"/>',
+    tech: '<rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/><path d="M8 3v2.5M12 3v2.5M8 14.5V17M12 14.5V17M3 8h2.5M3 12h2.5M14.5 8H17M14.5 12H17"/>',
+    science: '<path d="M8 3h4M8.5 3v5l-4 7a1.2 1.2 0 0 0 1 1.8h9a1.2 1.2 0 0 0 1-1.8l-4-7V3M6.5 12.5h7"/>',
+    health: '<path d="M10 16s-6-3.6-6-8a3.2 3.2 0 0 1 6-1.6A3.2 3.2 0 0 1 16 8c0 4.4-6 8-6 8z"/><path d="M5 9.5h2.5l1-1.8 1.6 3.3 1-1.5H15"/>',
+    business: '<rect x="3" y="6.5" width="14" height="9.5" rx="1.5"/><path d="M7.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 12.5 5v1.5M3 10.5h14"/>',
+    culture: '<path d="M10 3.5a6.5 6.5 0 0 0 0 13c1 0 1.5-.6 1.5-1.4 0-1.2-1-1.3-1-2.3 0-.8.6-1.3 1.4-1.3H14a2.5 2.5 0 0 0 2.5-2.5c0-3.1-2.9-5.5-6.5-5.5z"/><circle cx="6.8" cy="9.5" r=".9"/><circle cx="9.2" cy="6.6" r=".9"/><circle cx="12.6" cy="7.2" r=".9"/>',
+    research: '<path d="M10 4L2.5 7.5 10 11l7.5-3.5z"/><path d="M5.5 9v3.8c1.2 1.4 2.7 2.2 4.5 2.2s3.3-.8 4.5-2.2V9M17.5 7.5v4.5"/>',
+    sports: '<circle cx="10" cy="10" r="6.5"/><path d="M10 7.2l2.6 1.9-1 3h-3.2l-1-3zM10 3.5v3.7M12.6 9.1l3.7-1.2M11.6 12.1l2.2 3.1M8.4 12.1l-2.2 3.1M7.4 9.1L3.7 7.9"/>',
+  };
+  const channelIcon = (key) => CHANNEL_ICONS[key]
+    ? `<svg class="plaza-news-icon plaza-channel-icon is-${esc(key)}" viewBox="0 0 20 20" aria-hidden="true">${CHANNEL_ICONS[key]}</svg>`
+    : `<i class="plaza-news-dot is-${esc(key)}" aria-hidden="true"></i>`;
+  function renderSourcesPop() {
+    if (!newsSourcesOpen) { if (sourcesPop) sourcesPop.hidden = true; return; }
+    const key = newsChannel === "all" ? "" : newsChannel;
+    const sources = key ? (newsData?.sources || []).filter((source) => source.channel === key) : [];
+    const anchor = host.querySelector("[data-plaza-news-sources-toggle]");
+    if (!anchor || sources.length < 2) { newsSourcesOpen = false; if (sourcesPop) sourcesPop.hidden = true; return; }
+    if (!sourcesPop) {
+      sourcesPop = document.createElement("div");
+      sourcesPop.className = "plaza-news-pop";
+      sourcesPop.setAttribute("role", "dialog");
+      sourcesPop.setAttribute("aria-label", "News sources");
+      document.body.append(sourcesPop);
+      sourcesPop.addEventListener("click", (event) => {
+        const pick = event.target.closest("[data-news-pop-source]");
+        if (!pick) return;
+        newsSource = pick.dataset.newsPopSource;
+        render();
+        host.querySelector(".plaza-feed")?.scrollTo?.({ top: 0 });
+      });
+      document.addEventListener("pointerdown", (event) => {
+        if (!newsSourcesOpen || sourcesPop.contains(event.target) || event.target.closest?.("[data-plaza-news-sources-toggle]")) return;
+        closeSourcesPop();
+      }, true);
+      document.addEventListener("keydown", (event) => { if (event.key === "Escape" && newsSourcesOpen) closeSourcesPop(); });
+      window.addEventListener("resize", () => { if (newsSourcesOpen) closeSourcesPop(); });
+    }
+    const channel = newsChannels().find((entry) => entry.key === key);
+    const count = (id) => (id === "all" ? newsItems(key) : newsItems(key).filter((item) => item.sourceId === id)).length;
+    const check = '<svg class="plaza-news-pop-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+    sourcesPop.innerHTML = `<header><b>${esc(channel?.label || "News")} sources</b></header>
+      <div class="plaza-news-pop-list" role="menu">${[{ id: "all", name: "All sources" }, ...sources].map((source) =>
+        `<button type="button" role="menuitemradio" aria-checked="${newsSource === source.id}" data-news-pop-source="${esc(source.id)}" class="${newsSource === source.id ? "is-active" : ""}"><span>${esc(source.name)}</span><em>${count(source.id)}</em>${check}</button>`).join("")}</div>`;
+    sourcesPop.hidden = false;
+    const box = anchor.getBoundingClientRect();
+    const rail = host.querySelector(".plaza-rail")?.getBoundingClientRect();
+    sourcesPop.style.left = `${Math.round((rail ? rail.right : box.right) + 10)}px`;
+    sourcesPop.style.top = `${Math.round(Math.max(12, Math.min(box.top - 12, window.innerHeight - sourcesPop.offsetHeight - 12)))}px`;
+  }
+  function closeSourcesPop() {
+    newsSourcesOpen = false;
+    if (sourcesPop) sourcesPop.hidden = true;
+    host.querySelector("[data-plaza-news-sources-toggle]")?.setAttribute("aria-expanded", "false");
   }
 
   function newsCardMarkup(item) {
@@ -1024,18 +1153,105 @@
     </article>`;
   }
 
+  // Lead stories: a carousel across all columns. Each slide is a wide picture with the headline laid
+  // over it; it advances every few seconds (paused while the pointer is on it), with arrows and dots.
+  const HERO_SLIDES = 5;
+  const HERO_INTERVAL_MS = 6000;
+  let heroIndex = 0;
+  let heroIds = "";
+  let heroTimer = null;
+  let heroPaused = false;
+  function newsHeroMarkup(slides) {
+    const ids = slides.map((item) => item.id).join("|");
+    if (ids !== heroIds) {
+      // Keep showing the same story when the list refreshes, if it is still there.
+      const current = heroIds.split("|")[heroIndex];
+      heroIndex = Math.max(0, slides.findIndex((item) => item.id === current));
+      heroIds = ids;
+    }
+    const slide = (item, index) => {
+      const when = newsTime(item);
+      const off = index === heroIndex ? "" : ' tabindex="-1"';
+      return `<article class="plaza-news-hero-slide${index === heroIndex ? " is-active" : ""}" data-news-id="${esc(item.id)}" aria-hidden="${index !== heroIndex}">
+        <a class="plaza-news-hero-media" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="${esc(item.image)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.plaza-news-hero-slide').classList.add('is-broken')"></a>
+        <div class="plaza-news-hero-body">
+          <p class="plaza-news-hero-meta"><span class="plaza-news-hero-source">${esc(item.sourceName)}</span><time datetime="${esc(when)}">${esc(relativeTime(when))}</time>${item.author ? `<span>${esc(item.author)}</span>` : ""}</p>
+          <h2><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"${off}>${esc(item.title)}</a></h2>
+          ${item.summary ? `<p class="plaza-news-hero-summary">${esc(item.summary)}</p>` : ""}
+        </div>
+        <button type="button" class="plaza-news-hero-discuss" data-plaza-news-discuss="${esc(item.id)}"${off} aria-label="Discuss in Plaza" title="Discuss in Plaza"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg></button>
+      </article>`;
+    };
+    const controls = slides.length > 1
+      ? `<button type="button" class="plaza-news-hero-arrow is-prev" data-hero-step="-1" aria-label="Previous story"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4.5L6.5 10l5.5 5.5"/></svg></button>
+      <button type="button" class="plaza-news-hero-arrow is-next" data-hero-step="1" aria-label="Next story"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4.5l5.5 5.5L8 15.5"/></svg></button>
+      <div class="plaza-news-hero-dots is-running" role="tablist" aria-label="Choose story">${slides.map((item, index) =>
+        `<button type="button" role="tab" data-hero-go="${index}" aria-selected="${index === heroIndex}" aria-label="Story ${index + 1}" class="${index === heroIndex ? "is-active" : ""}"><i></i></button>`).join("")}</div>`
+      : "";
+    return `<section class="plaza-news-hero" aria-roledescription="carousel" aria-label="Top stories">${slides.map(slide).join("")}${controls}</section>`;
+  }
+  function showHeroSlide(index) {
+    const hero = host.querySelector(".plaza-news-hero");
+    const slides = hero ? [...hero.querySelectorAll(".plaza-news-hero-slide")] : [];
+    if (!slides.length) return;
+    heroIndex = (index + slides.length) % slides.length;
+    slides.forEach((slide, i) => {
+      const on = i === heroIndex;
+      slide.classList.toggle("is-active", on);
+      slide.setAttribute("aria-hidden", String(!on));
+      slide.querySelectorAll(".plaza-news-hero-body a, .plaza-news-hero-discuss").forEach((el) => {
+        if (on) el.removeAttribute("tabindex"); else el.setAttribute("tabindex", "-1");
+      });
+    });
+    hero.querySelectorAll("[data-hero-go]").forEach((dot, i) => {
+      dot.classList.toggle("is-active", i === heroIndex);
+      dot.setAttribute("aria-selected", String(i === heroIndex));
+    });
+    // Restart the active dot's progress fill.
+    const dots = hero.querySelector(".plaza-news-hero-dots");
+    if (dots) { dots.classList.remove("is-running"); void dots.offsetWidth; dots.classList.toggle("is-running", !heroPaused); }
+  }
+  function startHeroTimer() {
+    clearInterval(heroTimer);
+    heroTimer = setInterval(() => {
+      if (heroPaused || document.hidden || host.hidden || !host.querySelector(".plaza-news-hero-slide + .plaza-news-hero-slide")) return;
+      showHeroSlide(heroIndex + 1);
+    }, HERO_INTERVAL_MS);
+  }
+  startHeroTimer();
+  host.addEventListener("pointerover", (event) => {
+    if (heroPaused || !event.target.closest?.(".plaza-news-hero")) return;
+    heroPaused = true;
+    host.querySelector(".plaza-news-hero-dots")?.classList.remove("is-running");
+  });
+  host.addEventListener("pointerout", (event) => {
+    if (!event.target.closest?.(".plaza-news-hero") || event.relatedTarget?.closest?.(".plaza-news-hero")) return;
+    heroPaused = false;
+    startHeroTimer();
+    showHeroSlide(heroIndex);
+  });
+  host.addEventListener("click", (event) => {
+    const step = event.target.closest("[data-hero-step]");
+    const go = event.target.closest("[data-hero-go]");
+    if (!step && !go) return;
+    showHeroSlide(step ? heroIndex + Number(step.dataset.heroStep) : Number(go.dataset.heroGo));
+    startHeroTimer();
+  });
+
   function renderNews(topicSummary, status, list) {
     const channels = newsChannels();
-    if (newsChannel !== "all" && !channels.some((entry) => entry.key === newsChannel)) newsChannel = "all";
+    // Only drop a saved channel or source once the news has loaded and it is really gone.
+    if (newsData && newsChannel !== "all" && !channels.some((entry) => entry.key === newsChannel)) newsChannel = "all";
     const key = newsChannel === "all" ? "" : newsChannel;
     const channel = channels.find((entry) => entry.key === key);
     const sources = (newsData?.sources || []).filter((source) => source.channel === key);
-    if (newsSource !== "all" && !sources.some((source) => source.id === newsSource)) newsSource = "all";
+    if (newsData && newsSource !== "all" && !sources.some((source) => source.id === newsSource)) newsSource = "all";
     const normalized = query.toLowerCase();
     const items = newsItems(key)
       .filter((item) => newsSource === "all" || item.sourceId === newsSource)
       .filter((item) => !normalized || `${item.title} ${item.summary} ${item.sourceName}`.toLowerCase().includes(normalized))
       .sort((a, b) => Date.parse(newsTime(b)) - Date.parse(newsTime(a)));
+    if (newsSource === "all") items.splice(0, items.length, ...mixNews(items));
     if (topicSummary) {
       const updated = newsData?.refreshedAt ? `Updated ${relativeTime(newsData.refreshedAt)}` : "";
       topicSummary.hidden = false;
@@ -1061,9 +1277,40 @@
       list.innerHTML = `<section class="plaza-empty"><b>News is unavailable right now.</b><p>${esc(newsError)}</p><button type="button" data-plaza-news-refresh>Try again</button></section>`;
       return;
     }
+    // The newest stories with a picture lead in the carousel; the rest follow as cards.
+    const slides = items.slice(0, 15).filter((item) => item.image).slice(0, HERO_SLIDES);
+    // Cards come in pages: the first page renders at once, the next whenever the end of the list
+    // scrolls near (rendering hundreds of cards at once made switching channels take seconds).
+    const rest = items.filter((item) => !slides.includes(item));
+    newsRest = rest;
+    // Same channel, source and search as last time (a refresh): keep as many cards as were showing.
+    const listKey = [newsChannel, newsSource, normalized].join("|");
+    newsShown = Math.min(rest.length, listKey === newsListKey ? Math.max(newsShown, NEWS_PAGE) : NEWS_PAGE);
+    newsListKey = listKey;
+    newsPager?.disconnect();
     list.innerHTML = items.length
-      ? items.map(newsCardMarkup).join("")
+      ? (slides.length ? newsHeroMarkup(slides) : "") + rest.slice(0, newsShown).map(newsCardMarkup).join("") + (newsShown < rest.length ? NEWS_MORE : "")
       : `<section class="plaza-empty"><b>No news here right now.</b><p>${normalized ? "Nothing matches your search." : "New stories appear here as sources publish them."}</p></section>`;
+    watchNewsMore(list);
+  }
+
+  const NEWS_PAGE = 36;
+  const NEWS_MORE = '<div class="plaza-news-more" data-plaza-news-more aria-hidden="true"></div>';
+  let newsRest = [];
+  let newsShown = 0;
+  let newsListKey = "";
+  let newsPager = null;
+  function watchNewsMore(list) {
+    const sentinel = list.querySelector("[data-plaza-news-more]");
+    if (!sentinel || !("IntersectionObserver" in window)) return;
+    newsPager = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      const next = newsRest.slice(newsShown, newsShown + NEWS_PAGE);
+      newsShown += next.length;
+      sentinel.insertAdjacentHTML("beforebegin", next.map(newsCardMarkup).join(""));
+      if (newsShown >= newsRest.length) { newsPager.disconnect(); sentinel.remove(); }
+    }, { root: list.closest(".av-posts-scroll, .plaza-feed"), rootMargin: "0px 0px 900px 0px" });
+    newsPager.observe(sentinel);
   }
 
   // A shared story becomes a citation block (see quoteMarkup), followed by room for the post.
@@ -1306,6 +1553,10 @@
 
   function render() {
     shell();
+    savePlazaView();
+    if (newsSourcesOpen && !isNewsScope()) closeSourcesPop();
+    // After the sidebar is rebuilt, refresh the sources card beside it (or hide it).
+    if (sourcesPop) requestAnimationFrame(renderSourcesPop);
     host.querySelectorAll("[data-plaza-topic]").forEach((button) =>
       button.classList.toggle("is-active", button.dataset.plazaTopic === activeTopic));
     host.querySelectorAll("[data-plaza-sort]").forEach((button) => {
@@ -1314,7 +1565,12 @@
       button.setAttribute("aria-selected", String(active));
     });
     const topicNav = host.querySelector(".plaza-topics");
-    if (topicNav) topicNav.innerHTML = topicsMarkup();
+    if (topicNav) {
+      // Keep the sidebar where it was scrolled: replacing its rows would snap it back to the top.
+      const railTop = topicNav.scrollTop;
+      topicNav.innerHTML = topicsMarkup();
+      topicNav.scrollTop = railTop;
+    }
     const topicSummary = host.querySelector("[data-plaza-topic-summary]");
     const sortbar = host.querySelector(".plaza-sortbar");
     const feedList = host.querySelector("[data-plaza-list]");
@@ -1804,6 +2060,16 @@
       uploadComposeFile(file);
     });
     host.addEventListener("keydown", (event) => {
+      if ((event.key === "Enter" || event.key === " ") && event.target.matches("[data-plaza-news-sources-toggle]")) {
+        event.preventDefault();
+        event.stopPropagation();
+        newsSourcesOpen = !newsSourcesOpen;
+        render();
+        requestAnimationFrame(renderSourcesPop);
+        host.querySelector("[data-plaza-news-sources-toggle]")?.focus();
+      }
+    });
+    host.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" || !event.target.matches("[data-plaza-image-link-input]")) return;
       event.preventDefault();
       addImageLink();
@@ -1901,9 +2167,17 @@
         loadNews(true);
         return;
       }
+      if (event.target.closest("[data-plaza-news-sources-toggle]")) {
+        newsSourcesOpen = !newsSourcesOpen;
+        render();
+        requestAnimationFrame(renderSourcesPop);
+        return;
+      }
       const newsChannelButton = event.target.closest("[data-plaza-news-channel]");
       if (newsChannelButton) {
-        newsChannel = newsChannelButton.dataset.plazaNewsChannel || "all";
+        const nextChannel = newsChannelButton.dataset.plazaNewsChannel || "all";
+        if (nextChannel !== newsChannel) newsSourcesOpen = false;
+        newsChannel = nextChannel;
         newsSource = "all";
         render();
         host.querySelector(".plaza-feed")?.scrollTo?.({ top: 0 });
@@ -1922,6 +2196,8 @@
       }
       const scope = event.target.closest("[data-plaza-scope]");
       if (scope) {
+        // Clicking News while in News goes back to all news.
+        if (scope.dataset.plazaScope === "news" && isNewsScope()) newsChannel = "all";
         activeScope = scope.dataset.plazaScope || "all";
         newsSource = "all";
         if (isNewsScope()) loadNews();
@@ -2323,4 +2599,63 @@
     activeTopic = next || "all";
     render();
   }
+
+  // The orb's tantrum on News (pull it until it's angry and let go): the stories glitch and stay
+  // glitched while it sulks. Headlines, summaries and source lines churn into random glyphs, the
+  // photos flip to negative and the cards jitter. Soothing the orb (resting the pointer on it), leaving
+  // News, or a minute and a half passing decodes every line back, left to right, and returns the photos.
+  // Returns false when News isn't on screen, so the orb can fall back to its ordinary grumble.
+  const GLITCH_GLYPHS = "▓▒░█#%&@$*!?<>/\|=+~^01ΣΔΞΨЖЯ§¤¥ß∑∂≠≈";
+  const GLITCH_SELECTOR = ".plaza-news-card h2 a, .plaza-news-meta, .plaza-news-hero-slide :is(h2 a, .plaza-news-hero-summary, .plaza-news-hero-meta)";
+  const glitch = { on: false, list: null, timer: 0, safety: 0, texts: new Map() };
+  const glitchJunk = (ch) => (/\s/.test(ch) ? ch : GLITCH_GLYPHS[Math.floor(Math.random() * GLITCH_GLYPHS.length)]);
+  const glitchList = () => document.querySelector("#community-plaza-root:not([hidden]) .plaza-posts.is-news");
+  const glitchChurn = () => {
+    const list = glitchList();
+    // News was left (or re-rendered away): end the tantrum quietly.
+    if (!list) { window.AntivergilNewsRestore(); return; }
+    if (list !== glitch.list) { glitch.list = list; glitch.texts.clear(); list.classList.add("is-orb-glitch"); }
+    // Cards rendered since (scrolling, a refresh) glitch too.
+    for (const el of list.querySelectorAll(GLITCH_SELECTOR)) {
+      if (!glitch.texts.has(el)) glitch.texts.set(el, el.textContent);
+    }
+    for (const [el, text] of glitch.texts) {
+      if (!el.isConnected) { glitch.texts.delete(el); continue; }
+      el.textContent = [...text].map(glitchJunk).join("");
+    }
+    glitch.timer = setTimeout(glitchChurn, matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 90);
+  };
+  window.AntivergilNewsGlitch = () => {
+    const list = glitchList();
+    if (!list || glitch.on || !list.querySelector(GLITCH_SELECTOR)) return false;
+    glitch.on = true;
+    glitch.list = null;
+    glitchChurn();
+    glitch.safety = setTimeout(() => window.AntivergilNewsRestore(), 90000);
+    return true;
+  };
+  window.AntivergilNewsRestore = () => {
+    if (!glitch.on) return false;
+    glitch.on = false;
+    clearTimeout(glitch.timer);
+    clearTimeout(glitch.safety);
+    const entries = [...glitch.texts].filter(([el]) => el.isConnected);
+    const list = glitch.list;
+    glitch.texts = new Map();
+    glitch.list = null;
+    list?.classList.remove("is-orb-glitch");
+    const DECODE = 1100;
+    const started = performance.now();
+    const decode = () => {
+      const t = Math.min(1, (performance.now() - started) / DECODE);
+      for (const [el, text] of entries) {
+        const keep = Math.floor(t * text.length);
+        el.textContent = t >= 1 ? text : text.slice(0, keep) + [...text.slice(keep)].map(glitchJunk).join("");
+      }
+      if (t < 1) setTimeout(decode, 50);
+    };
+    decode();
+    document.dispatchEvent(new CustomEvent("antivergil-board-restored"));
+    return true;
+  };
 })();

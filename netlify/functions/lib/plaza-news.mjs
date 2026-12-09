@@ -14,6 +14,7 @@ export const NEWS_CHANNELS = [
   { key: "politics", label: "Politics", hint: "US politics and policy", keepDays: 3, limit: 40 },
   { key: "tech", label: "Tech", hint: "Hacker News and tech press", keepDays: 3, limit: 70 },
   { key: "science", label: "Science", hint: "Research and discoveries", keepDays: 10, limit: 60 },
+  { key: "research", label: "Research", hint: "Journals and academic magazines across fields", keepDays: 14, limit: 120 },
   { key: "health", label: "Health", hint: "Medicine and public health", keepDays: 7, limit: 50 },
   { key: "business", label: "Business", hint: "Markets and the economy", keepDays: 3, limit: 50 },
   { key: "culture", label: "Culture", hint: "Arts, books, film and music", keepDays: 5, limit: 50 },
@@ -46,11 +47,31 @@ export const NEWS_SOURCES = [
   { id: "npr-science", channel: "science", name: "NPR Science", type: "rss", url: "https://feeds.npr.org/1007/rss.xml", max: 15 },
   { id: "phys-org", channel: "science", name: "Phys.org", type: "rss", url: "https://phys.org/rss-feed/", max: 20 },
   { id: "quanta", channel: "science", name: "Quanta Magazine", type: "rss", url: "https://api.quantamagazine.org/feed/", max: 10 },
+  // Research: journals and academic magazines, one or two per field.
+  { id: "nature", channel: "research", name: "Nature", type: "rss", url: "https://www.nature.com/nature.rss", max: 10 },
+  { id: "sciam", channel: "research", name: "Scientific American", type: "rss", url: "http://rss.sciam.com/ScientificAmerican-Global", max: 12 },
+  { id: "new-scientist", channel: "research", name: "New Scientist", type: "rss", url: "https://www.newscientist.com/feed/home/", max: 10 },
+  { id: "knowable", channel: "research", name: "Knowable Magazine", type: "rss", url: "https://knowablemagazine.org/rss", max: 10 },
+  { id: "nautilus", channel: "research", name: "Nautilus", type: "rss", url: "https://nautil.us/feed/", max: 8 },
+  { id: "physics-world", channel: "research", name: "Physics World", type: "rss", url: "https://physicsworld.com/feed/", max: 8 },
+  { id: "cen", channel: "research", name: "C&EN", type: "rss", url: "https://cen.acs.org/feeds/rss/latestnews.xml", max: 8 },
+  { id: "eos", channel: "research", name: "Eos (AGU)", type: "rss", url: "https://eos.org/feed", max: 8 },
+  { id: "ieee-spectrum", channel: "research", name: "IEEE Spectrum", type: "rss", url: "https://spectrum.ieee.org/feeds/feed.rss", max: 10 },
+  { id: "mit-news", channel: "research", name: "MIT News", type: "rss", url: "https://news.mit.edu/rss/research", max: 10 },
+  { id: "the-conversation", channel: "research", name: "The Conversation", type: "rss", url: "https://theconversation.com/us/articles.atom", max: 12 },
+  { id: "voxeu", channel: "research", name: "CEPR VoxEU", type: "rss", url: "https://cepr.org/rss/vox-content", max: 8 },
+  { id: "apa", channel: "research", name: "American Psychological Association", type: "rss", url: "https://www.apa.org/news/psycport/psycport-rss.xml", max: 6 },
+  { id: "aeon", channel: "research", name: "Aeon", type: "rss", url: "https://aeon.co/feed.rss", max: 8 },
+  { id: "psyche", channel: "research", name: "Psyche", type: "rss", url: "https://psyche.co/feed", max: 8 },
+  { id: "jstor-daily", channel: "research", name: "JSTOR Daily", type: "rss", url: "https://daily.jstor.org/feed/", max: 8 },
+  { id: "foreign-affairs", channel: "research", name: "Foreign Affairs", type: "rss", url: "https://www.foreignaffairs.com/rss.xml", max: 8 },
+  { id: "lawfare", channel: "research", name: "Lawfare", type: "rss", url: "https://www.lawfaremedia.org/feeds/articles", max: 6 },
+  { id: "dezeen", channel: "research", name: "Dezeen", type: "rss", url: "https://www.dezeen.com/feed/", max: 8 },
+  { id: "inside-higher-ed", channel: "research", name: "Inside Higher Ed", type: "rss", url: "https://www.insidehighered.com/rss.xml", max: 8 },
   { id: "nyt-health", channel: "health", name: "NYT Health", type: "rss", url: "https://rss.nytimes.com/services/xml/rss/nyt/Health.xml", max: 20 },
   { id: "stat", channel: "health", name: "STAT", type: "rss", url: "https://www.statnews.com/feed/", max: 15 },
   { id: "npr-health", channel: "health", name: "NPR Health", type: "rss", url: "https://feeds.npr.org/1128/rss.xml", max: 15 },
   { id: "nyt-business", channel: "business", name: "NYT Business", type: "rss", url: "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml", max: 25 },
-  { id: "cnbc", channel: "business", name: "CNBC", type: "rss", url: "https://www.cnbc.com/id/100003114/device/rss/rss.html", max: 25 },
   { id: "nyt-arts", channel: "culture", name: "NYT Arts", type: "rss", url: "https://rss.nytimes.com/services/xml/rss/nyt/Arts.xml", max: 20 },
   { id: "guardian-culture", channel: "culture", name: "Guardian Culture", type: "rss", url: "https://www.theguardian.com/culture/rss", max: 20 },
   { id: "npr-arts", channel: "culture", name: "NPR Arts & Life", type: "rss", url: "https://feeds.npr.org/1008/rss.xml", max: 15 },
@@ -147,7 +168,16 @@ export function sharpImage(url) {
     .replace(/(\/\/ichef\.bbci\.co\.uk\/news)\/\d{2,3}\//, "$1/976/")
     // Mailman (Drupal) image styles are tiny and token-checked; the original upload is a plain file.
     .replace(/(publichealth\.columbia\.edu\/sites\/default\/files)\/styles\/[^/]+\/public\/([^?#]+)(?:\?[^#]*)?/, "$1/$2")
-    .replace(/(\/\/scx\d\.b-cdn\.net\/csz\/news)\/tmb\//, "$1/800a/");
+    .replace(/(\/\/scx\d\.b-cdn\.net\/csz\/news)\/tmb\//, "$1/800a/")
+    .replace(/(\/wp-content\/uploads\/[^?#]+?)-\d{2,4}x\d{2,4}(\.(?:jpe?g|png|webp))/i, "$1$2");
+}
+
+// First real picture in a feed item's HTML (NPR quotes its src with ' and adds a tracking pixel).
+function bodyImage(html) {
+  for (const [, src] of String(html || "").matchAll(/<img\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']/gi)) {
+    if (!/(?:pixel|tracking|spacer|blank)\.(?:png|gif)|\/1x1\b/i.test(src)) return src;
+  }
+  return "";
 }
 
 export function parseFeed(xml, source) {
@@ -166,7 +196,7 @@ export function parseFeed(xml, source) {
     }
     const image = cleanUrl(
       widestMedia(block) || attrValue(block, "media:thumbnail", "url")
-      || attrValue(block, "enclosure", "url") || (descriptionHtml.match(/<img[^>]+src="([^"]+)"/i)?.[1] || ""),
+      || attrValue(block, "enclosure", "url") || bodyImage(descriptionHtml) || bodyImage(tagValue(block, "content:encoded")),
       source.url,
     );
     items.push({
@@ -235,6 +265,63 @@ export async function fetchSource(source) {
   if (source.type === "hn") return fetchHackerNews(source);
   if (source.type === "mailman") return parseMailman(await fetchText(source.url, "text/html"), source);
   return parseFeed(await fetchText(source.url, "application/rss+xml, application/xml, text/xml"), source);
+}
+
+// ---- Images for stories whose feed has none ----
+// Hacker News links and some feeds carry no picture. Read the article page's share image
+// (og:image, twitter:image or image_src), so every story that has a picture shows one.
+const PAGE_IMAGE_TIMEOUT_MS = 4500;
+
+function metaContent(html, pattern) {
+  for (const [tag] of html.matchAll(/<(?:meta|link)\b[^>]*>/gi)) {
+    if (!pattern.test(tag)) continue;
+    const value = tag.match(/\s(?:content|href)\s*=\s*"([^"]+)"/i)?.[1] || tag.match(/\s(?:content|href)\s*=\s*'([^']+)'/i)?.[1];
+    if (value) return value;
+  }
+  return "";
+}
+
+export function pageImage(html, base) {
+  const head = String(html || "").slice(0, 400000);
+  const raw = metaContent(head, /\s(?:property|name)\s*=\s*["'](?:og:image(?::secure_url|:url)?)["']/i)
+    || metaContent(head, /\s(?:property|name)\s*=\s*["']twitter:image(?::src)?["']/i)
+    || metaContent(head, /\srel\s*=\s*["']image_src["']/i);
+  const url = cleanUrl(raw, base);
+  // Skip site logos and icons standing in for a photo.
+  if (!url || /\.(svg|ico)(\?|$)/i.test(url) || /(?:^|[/_-])(?:logo|favicon|default|placeholder|fallback|social[-_]?share|og[-_]?image)[^/]*$/i.test(new URL(url).pathname)) return "";
+  return sharpImage(url);
+}
+
+async function fetchPageImage(url) {
+  try {
+    const response = await fetch(url, {
+      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
+      redirect: "follow",
+      signal: AbortSignal.timeout(PAGE_IMAGE_TIMEOUT_MS),
+    });
+    if (!response.ok || !/html/i.test(response.headers.get("content-type") || "")) return "";
+    return pageImage(await response.text(), response.url || url);
+  } catch {
+    return "";
+  }
+}
+
+// Fill in pictures for items without one, a few pages at a time, until the budget runs out.
+// Items for which `later(item)` is true (already stored, looked up before) wait behind new ones.
+export async function fillMissingImages(items, { later = () => false, max = 150, concurrency = 12, budgetMs = 14000 } = {}) {
+  const missing = items.filter((item) => !item.image && item.url);
+  const queue = [...missing.filter((item) => !later(item)), ...missing.filter((item) => later(item))].slice(0, max);
+  const deadline = Date.now() + budgetMs;
+  let found = 0;
+  const worker = async () => {
+    while (queue.length && Date.now() < deadline) {
+      const item = queue.shift();
+      const image = await fetchPageImage(item.url);
+      if (image) { item.image = image; found += 1; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker));
+  return found;
 }
 
 export const newsItemId = (url) => createHash("sha256").update(url).digest("hex").slice(0, 24);
@@ -366,6 +453,15 @@ export async function postColumbiaNews(sql, items) {
 
 export async function refreshNewsStore(sql) {
   const { items, sources } = await fetchAllNews();
+  // Stories already stored keep their picture. New stories without one get a page lookup first,
+  // then stored stories still without a picture, as the time budget allows.
+  const ids = [...new Set(items.map((item) => item.id))];
+  const stored = ids.length
+    ? await sql`SELECT id, image FROM plaza_news WHERE id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))`
+    : [];
+  const storedImage = new Map(stored.map((row) => [row.id, row.image || ""]));
+  for (const item of items) if (!item.image && storedImage.get(item.id)) item.image = storedImage.get(item.id);
+  await fillMissingImages(items, { later: (item) => storedImage.has(item.id) });
   // One row per URL: the same story can appear in two feeds, and one upsert can't touch a row twice.
   const unique = [...new Map(items.map((item) => [item.id, {
     id: item.id, channel: item.channel, source_id: item.sourceId, source_name: item.sourceName,
@@ -380,7 +476,7 @@ export async function refreshNewsStore(sql) {
         id text, channel text, source_id text, source_name text, title text, summary text, url text,
         image text, author text, discussion_url text, score integer, published_at timestamptz)
       ON CONFLICT (id) DO UPDATE SET
-        title = EXCLUDED.title, summary = EXCLUDED.summary, image = EXCLUDED.image,
+        title = EXCLUDED.title, summary = EXCLUDED.summary, image = COALESCE(NULLIF(EXCLUDED.image, ''), plaza_news.image),
         score = EXCLUDED.score, published_at = COALESCE(EXCLUDED.published_at, plaza_news.published_at),
         fetched_at = now()`;
   }
@@ -443,6 +539,9 @@ export function newsPayload({ items, refreshedAt }) {
     channels: NEWS_CHANNELS.map(({ key, label, hint }) => ({ key, label, hint })),
     sources: NEWS_SOURCES.map(({ id, channel, name }) => ({ id, channel, name })),
     refreshedAt,
-    items,
+    // Only stories from sources still listed: a dropped source (e.g. CNBC) vanishes at once, not after pruning.
+    items: items.filter((item) => KNOWN_SOURCE_IDS.has(item.sourceId)),
   };
 }
+
+const KNOWN_SOURCE_IDS = new Set(NEWS_SOURCES.map((source) => source.id));

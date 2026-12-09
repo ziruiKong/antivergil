@@ -4970,10 +4970,1915 @@ html[data-look="flat"] #view-browse::before { background: #f3f3f0 url("data:imag
   html[data-look="flat"] body .app-shell .topbar #topbar-account { width: 36px !important; height: 36px !important; }
   html[data-look="flat"] body .app-shell .topbar #topbar-account img { width: 100% !important; height: 100% !important; object-fit: cover; }
 }
-/* Fixed-width top bar (about 900px): the search box is a set 434px, and the row is centred instead of
-   stretching with the page. It only gives way when the page is narrower than the bar. */
-@media (min-width: 901px) {
-  html[data-look="flat"] body .app-shell .topbar { justify-content: center !important; }
-  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { flex: 0 1 434px !important; width: 434px !important; min-width: 220px !important; }
-  html[data-look="flat"] body .app-shell .topbar .topbar-term { margin-right: 0 !important; }
+
+/* Selected nav tab: an orange glass bead with white text. */
+html[data-look="flat"] #nav .av-glass-lens {
+  background: linear-gradient(180deg, #f0874a 0%, #e8702f 55%, #d9602a 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(120, 40, 0, .18), inset 0 0 8px rgba(255, 210, 170, .35),
+              0 1px 2px rgba(150, 60, 10, .22), 0 6px 14px -4px rgba(232, 112, 47, .45) !important;
 }
+html[data-look="flat"] #nav > button.active, html[data-look="flat"] #nav > button.active:hover { color: #fff !important; }
+/* Flatter orange bead: solid fill, no gloss or glow. */
+html[data-look="flat"] #nav .av-glass-lens { background: #e8702f !important; box-shadow: none !important; }
+html[data-look="flat"] #nav > button.active { text-shadow: none !important; }
+/* Orange bead with a little transparency. */
+html[data-look="flat"] #nav .av-glass-lens { background: rgba(232, 112, 47, .82) !important; }
+
+/* No frame inside the page frame: the Plaza / Messages app sits straight on the page. */
+html[data-look="flat"] body .community-app { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; }
+/* Plaza feed without its own backdrop: the post cards sit on the page background. */
+html[data-look="flat"] body .community-app :is(.plaza-shell, .plaza-feed, .plaza-sortbar) { background: transparent !important; }
+/* Plaza sort: an Apple-style segmented control (grey track, white raised segment). */
+html[data-look="flat"] body .community-app .plaza-sortbar { border-bottom: 0 !important; height: auto !important; padding: 8px 0 !important; margin: 0 0 10px !important; gap: 0 !important; width: auto !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar::before { content: none !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar { display: flex !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > button:first-child { margin-left: 0 !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar {
+  --seg-track: rgba(118, 118, 128, .12);
+}
+html[data-look="flat"] body .community-app .plaza-sortbar > button {
+  height: 28px !important; padding: 0 14px !important; border: 0 !important; border-radius: 0 !important;
+  background: var(--seg-track) !important; color: #3a3a3c !important; box-shadow: none !important;
+  font: 500 13px/28px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif !important;
+  letter-spacing: -.01em; position: relative; transition: color .15s ease;
+}
+html[data-look="flat"] body .community-app .plaza-sortbar > button:first-child { border-radius: 9px 0 0 9px !important; padding-left: 16px !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > button:last-child { border-radius: 0 9px 9px 0 !important; padding-right: 16px !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > button.is-active {
+  background: var(--seg-track) !important; color: #1d1d1f !important; font-weight: 600 !important; z-index: 0;
+}
+html[data-look="flat"] body .community-app .plaza-sortbar > button.is-active::after {
+  content: ""; position: absolute; inset: 2px; border-radius: 7px; background: #fff; z-index: -1;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04), 0 0 0 .5px rgba(0, 0, 0, .04);
+}
+html[data-look="flat"] body .community-app .plaza-sortbar > button:not(.is-active):hover { color: #1d1d1f !important; }
+/* Hairline dividers between inactive segments, as on iOS. */
+html[data-look="flat"] body .community-app .plaza-sortbar > button + button:not(.is-active)::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: rgba(60, 60, 67, .18);
+}
+html[data-look="flat"] body .community-app .plaza-sortbar > button.is-active + button::before { content: none; }
+
+/* Plaza sidebar in the macOS style: a frosted rounded panel, a filled grey search field,
+   compact rows with a grey selection, small grey section titles and no rule lines. */
+html[data-look="flat"] body .community-app .plaza-rail {
+  --rail-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  background: rgba(255, 255, 255, .55) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  border: 0 !important; border-radius: 14px !important; margin: 6px 0 10px 2px !important;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .04) !important;
+  font-family: var(--rail-font) !important;
+}
+html[data-look="flat"] body .community-app .plaza-rail * { font-family: var(--rail-font) !important; }
+html[data-look="flat"] body .community-app .plaza-search input {
+  height: 28px !important; border: 0 !important; border-radius: 8px !important;
+  background: rgba(118, 118, 128, .12) no-repeat 9px 50% / 13px 13px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E") !important;
+  padding: 0 8px 0 28px !important; font-size: 13px !important; color: #1d1d1f !important; box-shadow: none !important;
+}
+html[data-look="flat"] body .community-app .plaza-search input::placeholder { color: #8e8e93; }
+html[data-look="flat"] body .community-app .plaza-search input:focus { outline: 0; box-shadow: 0 0 0 3px rgba(232, 112, 47, .3) !important; }
+html[data-look="flat"] body .community-app .plaza-rail :is(.plaza-new-post, .plaza-updates-entry) { color: #e8702f !important; border-radius: 7px !important; }
+html[data-look="flat"] body .community-app .plaza-rail :is(.plaza-new-post, .plaza-updates-entry):hover { background: rgba(118, 118, 128, .12) !important; }
+html[data-look="flat"] body .community-app .plaza-topics > button {
+  height: 28px !important; border-radius: 7px !important; padding: 0 9px !important; background: transparent !important;
+  font-size: 13px !important; font-weight: 400 !important; color: #1d1d1f !important; letter-spacing: -.01em;
+}
+html[data-look="flat"] body .community-app .plaza-topics > button:hover { background: rgba(118, 118, 128, .08) !important; }
+html[data-look="flat"] body .community-app .plaza-topics > button.is-active { background: rgba(118, 118, 128, .16) !important; font-weight: 500 !important; }
+html[data-look="flat"] body .community-app .plaza-topics > button em { font-size: 12px !important; font-weight: 400 !important; color: #8e8e93 !important; font-style: normal; font-variant-numeric: tabular-nums; }
+html[data-look="flat"] body .community-app .plaza-topics > button.is-news em { color: #8e8e93 !important; }
+html[data-look="flat"] body .community-app .plaza-rail-heading {
+  border: 0 !important; padding: 14px 9px 3px !important; height: auto !important;
+  font-size: 11px !important; font-weight: 600 !important; color: #8e8e93 !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+html[data-look="flat"] body .community-app .plaza-category-dot { width: 8px !important; height: 8px !important; }
+/* Messages / Plaza switch without the grey strip and divider behind it. */
+html[data-look="flat"] body .community-app .community-mode-tabs { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+/* ...and without the grey track inside the switch. */
+html[data-look="flat"] body .community-app .community-mode-tabs::before { content: none !important; display: none !important; }
+/* No Messages / Plaza switch: Plaza is the page. Messages stays reachable at /community/. */
+html[data-look="flat"] body .community-app .community-mode-tabs { display: none !important; }
+/* Wide screens: no sidebar-collapse button while the sidebar is open, and the search row moves up into
+   the space the Messages / Plaza switch left. (The button still shows if the sidebar was collapsed, and
+   on narrow screens, so it can always be brought back.) */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .community-app .plaza-layout:not(.is-sidebar-collapsed) > .plaza-sidebar-toggle { display: none !important; }
+  html[data-look="flat"] body .community-app .plaza-layout:not(.is-sidebar-collapsed) > .plaza-rail { padding-top: 12px !important; }
+}
+
+/* ---- Plaza sidebar, refined: liquid glass panel, clear sections, flat rows, sliding selection ---- */
+html[data-look="flat"] body .community-app .plaza-rail {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .66), rgba(255, 255, 255, .4)) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.8) !important; backdrop-filter: blur(24px) saturate(1.8) !important;
+  border-radius: 18px !important; padding: 12px 10px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5),
+              0 0 0 .5px rgba(0, 0, 0, .07), 0 12px 32px -16px rgba(70, 55, 30, .22) !important;
+  animation: av-rail-in .45s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes av-rail-in { from { opacity: 0; transform: translateY(6px); } }
+html[data-look="flat"] body .community-app .plaza-search-row { gap: 4px !important; margin-bottom: 8px !important; }
+html[data-look="flat"] body .community-app .plaza-search input { height: 30px !important; border-radius: 10px !important; background-color: rgba(118, 118, 128, .1) !important; transition: background-color .2s, box-shadow .2s; }
+html[data-look="flat"] body .community-app .plaza-search input:focus { background-color: rgba(255, 255, 255, .9) !important; }
+html[data-look="flat"] body .community-app .plaza-rail :is(.plaza-new-post, .plaza-updates-entry) { width: 30px !important; height: 30px !important; border-radius: 10px !important; transition: background-color .2s, transform .15s; }
+html[data-look="flat"] body .community-app .plaza-rail .plaza-updates-entry { color: #6e6e73 !important; }
+html[data-look="flat"] body .community-app .plaza-rail :is(.plaza-new-post, .plaza-updates-entry):active { transform: scale(.92); }
+
+/* Rows: flat, rounded, with the bead behind the active one. */
+html[data-look="flat"] body .community-app .plaza-topics { position: relative !important; }
+html[data-look="flat"] body .community-app .plaza-topics > button {
+  position: relative; z-index: 1; height: 30px !important; border-radius: 9px !important;
+  transition: background-color .2s ease, color .2s ease, transform .15s ease !important;
+}
+html[data-look="flat"] body .community-app .plaza-topics > button:hover:not(.is-active) { background: rgba(118, 118, 128, .08) !important; }
+html[data-look="flat"] body .community-app .plaza-topics > button:active { transform: scale(.98); }
+html[data-look="flat"] body .community-app .plaza-topics > button.is-active { background: transparent !important; color: #c4581d !important; font-weight: 600 !important; }
+html[data-look="flat"] body .community-app .plaza-topics > button.is-active em { color: #e8702f !important; font-weight: 600 !important; }
+html[data-look="flat"] body .community-app .av-topic-bead {
+  position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; opacity: 0;
+  border-radius: 9px; background: rgba(232, 112, 47, .13);
+  box-shadow: inset 0 0 0 .5px rgba(232, 112, 47, .18);
+  transition: transform .42s cubic-bezier(.32, 1.25, .5, 1), width .3s ease, height .3s ease, opacity .2s ease;
+}
+
+/* Sections: a hairline and a small grey title start each group. */
+html[data-look="flat"] body .community-app .plaza-rail-heading {
+  position: relative; margin: 10px 0 2px !important; padding: 14px 9px 4px !important;
+  font-size: 11px !important; font-weight: 600 !important; color: #8e8e93 !important; letter-spacing: .02em !important;
+}
+html[data-look="flat"] body .community-app .plaza-rail-heading::before {
+  content: ""; position: absolute; left: 9px; right: 9px; top: 0; height: 1px; background: rgba(60, 60, 67, .09);
+}
+html[data-look="flat"] body .community-app .plaza-course-dept { font-weight: 600 !important; font-size: 11.5px !important; letter-spacing: .02em; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-look="flat"] body .community-app :is(.plaza-rail, .av-topic-bead, .plaza-topics > button) { animation: none !important; transition: none !important; }
+}
+
+/* Plaza updates bell in the avatar / term pill; the copy in the Plaza sidebar is hidden. */
+html[data-look="flat"] body .community-app .plaza-rail .plaza-updates-entry { display: none !important; }
+.topbar-term .av-id-bell {
+  position: relative; display: inline-grid; place-items: center; flex: none;
+  width: 28px; height: 28px; margin-left: 2px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: #3a3a3c; cursor: pointer; transition: background-color .2s, transform .15s;
+}
+.topbar-term .av-id-bell:hover { background: rgba(118, 118, 128, .12); }
+.topbar-term .av-id-bell:active { transform: scale(.9); }
+.topbar-term .av-id-bell svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.topbar-term .av-id-bell-count {
+  position: absolute; top: 1px; right: 0; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px;
+  background: #e8702f; color: #fff; font: 700 9px/14px system-ui, sans-serif; text-align: center;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .9);
+}
+.topbar-term .av-id-bell-count[hidden] { display: none; }
+
+/* Plaza sort bar, matched to the sidebar: a pinned glass strip at the top of the feed, flat
+   buttons, and the same light orange bead sliding to the active sort. Posts blur beneath it. */
+html[data-look="flat"] body .community-app .plaza-sortbar {
+  position: sticky !important; top: 6px !important; z-index: 8 !important;
+  display: flex !important; gap: 2px !important; height: auto !important; width: auto !important;
+  margin: 6px 0 12px !important; padding: 5px !important; border: 0 !important; border-radius: 14px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .5)) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.8) !important; backdrop-filter: blur(24px) saturate(1.8) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5),
+              0 0 0 .5px rgba(0, 0, 0, .07), 0 12px 32px -16px rgba(70, 55, 30, .22) !important;
+}
+html[data-look="flat"] body .community-app .plaza-sortbar > button,
+html[data-look="flat"] body .community-app .plaza-sortbar > button:first-child,
+html[data-look="flat"] body .community-app .plaza-sortbar > button:last-child {
+  position: relative; z-index: 1; height: 30px !important; padding: 0 14px !important; margin: 0 !important;
+  border: 0 !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important;
+  font-size: 13px !important; font-weight: 500 !important; line-height: 30px !important; color: #3a3a3c !important;
+  transition: background-color .2s ease, color .2s ease, transform .15s ease !important;
+}
+html[data-look="flat"] body .community-app .plaza-sortbar > button:hover:not(.is-active) { background: rgba(118, 118, 128, .08) !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > button:active { transform: scale(.97); }
+html[data-look="flat"] body .community-app .plaza-sortbar > button.is-active { background: transparent !important; color: #c4581d !important; font-weight: 600 !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > button::before,
+html[data-look="flat"] body .community-app .plaza-sortbar > button::after { content: none !important; display: none !important; }
+
+/* Search stands apart from the nav: its own glass field (Filters inside it), a gap, then the nav capsule. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar .av-search-glass { display: block !important; left: -3px !important; right: -3px !important; top: -3px !important; bottom: -3px !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search::before { display: none !important; }
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none) { margin-right: 10px !important; }
+}
+
+/* Points no longer show in the avatar pill; they appear only in the assistant panel's header. */
+html[data-look="flat"] body .topbar .topbar-points-chip:not(.is-in-ai) { display: none !important; }
+
+/* Bell: a cleaner rounded glyph, sized and weighted to match the search icon. */
+.topbar-term .av-id-bell { width: 30px; height: 30px; color: #55554f; }
+.topbar-term .av-id-bell:hover { color: #1d1d1f; }
+.topbar-term .av-id-bell svg { width: 18px; height: 18px; stroke-width: 1.75; transform-origin: 50% 12%; }
+.topbar-term .av-id-bell:hover svg { animation: av-bell-ring .6s ease; }
+@keyframes av-bell-ring { 20% { transform: rotate(12deg); } 40% { transform: rotate(-10deg); } 60% { transform: rotate(6deg); } 80% { transform: rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .topbar-term .av-id-bell:hover svg { animation: none; } }
+/* Sort bar pinned flush to the top of the feed, so posts only ever pass under its frosted glass. */
+html[data-look="flat"] body .community-app .plaza-sortbar {
+  top: 0 !important; margin-top: 6px !important;
+  background: linear-gradient(180deg, rgba(250, 249, 246, .9), rgba(250, 249, 246, .78)) !important;
+}
+html[data-look="flat"] body .community-app .plaza-feed { padding-top: 0 !important; }
+
+/* Nothing scrolls under the sort bar: the feed is a column with the bar on top and the post list
+   as its own scroll area below it. */
+html[data-look="flat"] body .community-app .plaza-feed {
+  display: flex !important; flex-direction: column !important; overflow: hidden !important; padding: 0 !important; min-height: 0;
+}
+html[data-look="flat"] body .community-app .plaza-feed > :not(.plaza-posts) { flex: none; }
+html[data-look="flat"] body .community-app .plaza-sortbar { position: relative !important; top: auto !important; margin: 6px 18px 10px !important; }
+html[data-look="flat"] body .community-app .plaza-feed > .plaza-topic-summary { margin-left: 18px !important; margin-right: 18px !important; }
+html[data-look="flat"] body .community-app .plaza-feed > .plaza-posts {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 28px !important;
+}
+html[data-look="flat"] body .community-app .plaza-feed > .plaza-posts { flex: none; overflow: visible; padding: 0 !important; }
+html[data-look="flat"] body .community-app .plaza-feed > .av-posts-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 28px;
+}
+html[data-look="flat"] body .community-app .av-posts-scroll > .plaza-posts { padding: 0 !important; overflow: visible !important; }
+html[data-look="flat"] body .community-app .av-posts-scroll { scrollbar-width: thin; scrollbar-color: rgba(60, 60, 67, .22) transparent; }
+html[data-look="flat"] body .community-app .av-posts-scroll::-webkit-scrollbar { width: 6px; }
+html[data-look="flat"] body .community-app .av-posts-scroll::-webkit-scrollbar-thumb { background: rgba(60, 60, 67, .22); border-radius: 3px; }
+
+/* ── Top bar above the panels: fixed across the full window. The rounded page frame and the
+   assistant panel start below it; the page content starts below it too. ── */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar {
+    position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; width: auto !important;
+    height: 60px !important; padding: 10px 8px 0 !important; margin: 0 !important; z-index: 2147483647 !important;
+    transform: none !important;
+  }
+  html[data-look="flat"] body .app-shell .main-wrap { padding-top: 56px !important; }
+  html[data-look="flat"]::after { top: 64px !important; }
+  html[data-look="flat"].av-ai-side-open #antivergil-ai .av-ai-panel.is-sidebar { top: 64px !important; height: calc(100vh - 72px) !important; height: calc(100dvh - 72px) !important; }
+}
+/* ...over the left side only: it stops where the assistant panel begins, and that panel keeps its full height. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar { left: 8px !important; right: 8px !important; padding: 10px 4px 0 !important; }
+  html[data-look="flat"].av-ai-side-open body .app-shell .topbar { right: 416px !important; }
+  html[data-look="flat"].av-ai-side-open #antivergil-ai .av-ai-panel.is-sidebar { top: 8px !important; height: calc(100vh - 16px) !important; height: calc(100dvh - 16px) !important; }
+}
+/* The frame's surround now has to reach the top of the window, behind the top bar: widen it so that
+   whole band is one even colour. */
+@media (min-width: 901px) {
+  html[data-look="flat"].av-ai-side-open::after { box-shadow: 0 0 0 1px rgba(60, 55, 45, .07), 0 0 0 120px var(--av-ai-backdrop) !important; }
+}
+/* Hidden scrollbar on the Plaza post list (it still scrolls by wheel, touch and keyboard). */
+html[data-look="flat"] body .community-app .av-posts-scroll { scrollbar-width: none !important; -ms-overflow-style: none; }
+html[data-look="flat"] body .community-app .av-posts-scroll::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+
+/* Assistant side panel in the same liquid glass as the nav capsule: translucent white body, bright inner
+   highlights, a light conic rim and a soft drop shadow. */
+html[data-look="flat"].av-ai-side-open #antivergil-ai .av-ai-panel.is-sidebar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .16)) !important;
+  border: 0 !important; border-radius: 18px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .45),
+    inset 1px 0 0 rgba(255, 255, 255, .55), inset -1px 0 0 rgba(255, 255, 255, .55),
+    inset 0 0 24px rgba(255, 255, 255, .45), inset 0 -10px 20px -14px rgba(40, 36, 28, .10),
+    0 1px 2px rgba(40, 36, 28, .06), 0 14px 36px -10px rgba(40, 36, 28, .16) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.06) !important;
+  backdrop-filter: blur(14px) saturate(1.9) brightness(1.06) !important;
+}
+html[data-look="flat"].av-ai-side-open #antivergil-ai .av-ai-panel.is-sidebar::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px; z-index: 5;
+  background: conic-gradient(from 210deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .15) 22%, rgba(255, 255, 255, .7) 48%, rgba(255, 255, 255, .12) 72%, rgba(255, 255, 255, .95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* Suggestion chips and the composer read as small glass pieces on it. */
+html[data-look="flat"].av-ai-side-open #antivergil-ai .av-ai-panel.is-sidebar :is(.av-ai-suggestions button, .av-ai-chip, [data-ai-suggestion]) {
+  background: rgba(255, 255, 255, .42) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 .5px rgba(40, 36, 28, .08) !important;
+}
+/* The surround now fills the whole window outside the frame (behind the glass AI panel too), so the
+   glass panel sits on one even colour, like the nav does. */
+@media (min-width: 901px) {
+  html[data-look="flat"].av-ai-side-open::after { box-shadow: 0 0 0 1px rgba(60, 55, 45, .07), 0 0 0 4000px var(--av-ai-backdrop) !important; }
+}
+
+/* The big content panel is liquid glass too, matching the assistant panel: the page behind it is the
+   same even grey, the panel itself is translucent white with the same highlights, and the frame's
+   corners match. */
+@media (min-width: 901px) {
+  html[data-look="flat"].av-ai-side-open,
+  html[data-look="flat"].av-ai-side-open body,
+  html[data-look="flat"].av-ai-side-open body .app-shell,
+  html[data-look="flat"].av-ai-side-open body .main-wrap { background: var(--av-ai-backdrop) !important; }
+  html[data-look="flat"].av-ai-side-open::after { border-color: transparent !important; border-radius: 18px !important; }
+  html[data-look="flat"].av-ai-side-open body .main-wrap > main {
+    border-radius: 18px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .16)) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .45),
+      inset 1px 0 0 rgba(255, 255, 255, .55), inset -1px 0 0 rgba(255, 255, 255, .55),
+      inset 0 0 24px rgba(255, 255, 255, .45), inset 0 -10px 20px -14px rgba(40, 36, 28, .10) !important;
+  }
+}
+@media (min-width: 901px) {
+  html[data-look="flat"].av-ai-side-open body .main-wrap > main { background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .32)) !important; }
+}
+/* AI panel exactly the same glass as the big content panel: same fill, same highlights, no extra
+   backdrop tint (that tint made it look creamier) and no separate rim. */
+@media (min-width: 901px) {
+  html[data-look="flat"].av-ai-side-open #antivergil-ai .av-ai-panel.is-sidebar {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .32)) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .45),
+      inset 1px 0 0 rgba(255, 255, 255, .55), inset -1px 0 0 rgba(255, 255, 255, .55),
+      inset 0 0 24px rgba(255, 255, 255, .45), inset 0 -10px 20px -14px rgba(40, 36, 28, .10) !important;
+  }
+  html[data-look="flat"].av-ai-side-open #antivergil-ai .av-ai-panel.is-sidebar::after { content: none !important; }
+}
+
+/* Plaza sort: a small, plain filter on the right: no strip behind it, compact text buttons,
+   the light orange bead still marking the active one. */
+html[data-look="flat"] body .community-app .plaza-sortbar {
+  justify-content: flex-end !important; align-self: flex-end; width: auto !important;
+  margin: 8px 18px 8px auto !important; padding: 0 !important; gap: 2px !important;
+  background: none !important; box-shadow: none !important; border-radius: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html[data-look="flat"] body .community-app .plaza-sortbar > button,
+html[data-look="flat"] body .community-app .plaza-sortbar > button:first-child,
+html[data-look="flat"] body .community-app .plaza-sortbar > button:last-child {
+  height: 26px !important; line-height: 26px !important; padding: 0 10px !important; border-radius: 8px !important;
+  font-size: 12.5px !important; font-weight: 500 !important; color: #8e8e93 !important;
+}
+html[data-look="flat"] body .community-app .plaza-sortbar > button:hover:not(.is-active) { color: #3a3a3c !important; background: rgba(118, 118, 128, .08) !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > button.is-active { color: #c4581d !important; font-weight: 600 !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > .av-topic-bead { border-radius: 8px; }
+/* Sort, flatter and quieter: plain words only. No pill or bead; the active one is simply darker,
+   the others pale grey; hover only darkens the text. */
+html[data-look="flat"] body .community-app .plaza-sortbar > .av-topic-bead { display: none !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar { gap: 0 !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > button,
+html[data-look="flat"] body .community-app .plaza-sortbar > button:first-child,
+html[data-look="flat"] body .community-app .plaza-sortbar > button:last-child {
+  background: none !important; padding: 0 8px !important; font-size: 12px !important; font-weight: 500 !important;
+  color: #b4b3ad !important; transition: color .2s ease !important;
+}
+html[data-look="flat"] body .community-app .plaza-sortbar > button:hover:not(.is-active) { background: none !important; color: #6e6e73 !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > button.is-active { background: none !important; color: #3a3a3c !important; font-weight: 600 !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > button:active { transform: none !important; }
+
+/* Top bar capsules in the same glass as the panels below: same white fill and highlights, no backdrop
+   tint, no separate rim. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass),
+  html[data-look="flat"].av-liquid-refract body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass) {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .32)) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .45),
+      inset 1px 0 0 rgba(255, 255, 255, .55), inset -1px 0 0 rgba(255, 255, 255, .55),
+      inset 0 0 14px rgba(255, 255, 255, .45), inset 0 -6px 12px -8px rgba(40, 36, 28, .10) !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass)::after { content: none !important; display: none !important; }
+}
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass),
+  html[data-look="flat"].av-liquid-refract body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass) { background: rgba(255, 255, 255, .49) !important; }
+}
+/* Shorter sort row above the posts. */
+html[data-look="flat"] body .community-app .plaza-sortbar { margin: 2px 18px 0 auto !important; }
+html[data-look="flat"] body .community-app .plaza-sortbar > button,
+html[data-look="flat"] body .community-app .plaza-sortbar > button:first-child,
+html[data-look="flat"] body .community-app .plaza-sortbar > button:last-child { height: 22px !important; line-height: 22px !important; }
+html[data-look="flat"] body .community-app .plaza-feed > .av-posts-scroll { padding-top: 4px !important; }
+/* Sort words centred in the band between the panel's top edge and the first posts. */
+html[data-look="flat"] body .community-app .plaza-sortbar { margin: -1px 18px 0 auto !important; }
+html[data-look="flat"] body .community-app .plaza-feed > .av-posts-scroll { padding-top: 7px !important; }
+/* Plaza sidebar fills the panel's full height (same top and bottom as the post column), and the
+   search field fills its row now that the bell column is gone. */
+html[data-look="flat"] body .community-app .plaza-layout:not(.is-sidebar-collapsed) > .plaza-rail {
+  margin: 0 0 0 2px !important;
+}
+html[data-look="flat"] body .community-app .plaza-search-row { grid-template-columns: minmax(0, 1fr) 30px !important; }
+
+/* Top bar capsules line up with the AI panel's top edge (8px from the window top); the page frame
+   starts 8px below them. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .app-shell .topbar { height: 54px !important; padding-top: 4px !important; }
+  html[data-look="flat"] body .app-shell .main-wrap { padding-top: 50px !important; }
+  html[data-look="flat"]::after { top: 58px !important; }
+}
+
+/* Sort in the sidebar, under the search row: three equal flat segments, the light orange bead on the
+   active one (like the topic rows). */
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar {
+  position: relative !important; display: flex !important; width: auto !important; align-self: stretch;
+  margin: 0 0 6px !important; padding: 0 !important; gap: 0 !important; justify-content: stretch !important;
+}
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > .av-topic-bead { display: block !important; border-radius: 8px; }
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button,
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button:first-child,
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button:last-child {
+  flex: 1 1 0; height: 28px !important; line-height: 28px !important; padding: 0 4px !important; text-align: center;
+  font-size: 12.5px !important; font-weight: 500 !important; color: #8e8e93 !important; border-radius: 8px !important;
+}
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button:hover:not(.is-active) { color: #3a3a3c !important; }
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button.is-active { color: #c4581d !important; font-weight: 600 !important; }
+/* The feed no longer has a sort row: posts start right at the top. */
+html[data-look="flat"] body .community-app .plaza-feed > .av-posts-scroll { padding-top: 8px !important; }
+
+/* ── Plaza sidebar, re-laid out ──
+   1. Search + new post   2. Sort as a small grey segmented control (white thumb, not orange, so it
+   doesn't compete with the topic selection)   3. Topics in groups on one 4px rhythm: 30px rows, 13px
+   text, right-aligned tabular counts, course codes in an aligned column. */
+html[data-look="flat"] body .community-app .plaza-rail { padding: 14px 10px 12px !important; }
+html[data-look="flat"] body .community-app .plaza-rail-tools { margin: 0 0 10px !important; }
+html[data-look="flat"] body .community-app .plaza-search-row { margin: 0 !important; gap: 6px !important; }
+
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar {
+  margin: 0 0 14px !important; padding: 2px !important; border-radius: 9px !important;
+  background: rgba(118, 118, 128, .1) !important;
+}
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > .av-topic-bead {
+  border-radius: 7px !important; background: #fff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 .5px rgba(0, 0, 0, .05) !important;
+}
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button,
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button:first-child,
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button:last-child {
+  height: 24px !important; line-height: 24px !important; padding: 0 2px !important; border-radius: 7px !important;
+  font-size: 12px !important; font-weight: 500 !important; color: #6e6e73 !important; letter-spacing: -.01em;
+}
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button.is-active { color: #1d1d1f !important; font-weight: 600 !important; }
+
+html[data-look="flat"] body .community-app .plaza-topics > button { height: 30px !important; padding: 0 10px !important; font-size: 13px !important; }
+html[data-look="flat"] body .community-app .plaza-topics > button > span { display: flex; align-items: center; gap: 9px; min-width: 0; }
+html[data-look="flat"] body .community-app .plaza-topics > button em { min-width: 22px; text-align: right; font-size: 11.5px !important; }
+html[data-look="flat"] body .community-app .plaza-topics .plaza-news-icon { width: 15px; height: 15px; margin: 0 !important; }
+html[data-look="flat"] body .community-app .plaza-category-dot { width: 7px !important; height: 7px !important; margin: 0 4px 0 4px !important; flex: none; }
+html[data-look="flat"] body .community-app .plaza-topics > button.is-course > span { gap: 0; }
+html[data-look="flat"] body .community-app .plaza-course-dept {
+  display: inline-block; width: 44px; flex: none; font-style: normal; font-size: 11px !important; font-weight: 600 !important; letter-spacing: .03em;
+}
+html[data-look="flat"] body .community-app .plaza-topics > button.is-course b { font-weight: 500; font-variant-numeric: tabular-nums; color: #3a3a3c; }
+html[data-look="flat"] body .community-app .plaza-rail-heading {
+  margin: 12px 0 2px !important; padding: 12px 10px 4px !important; font-size: 11px !important; font-weight: 600 !important; color: #9a9a9f !important;
+}
+
+/* Sort switch as Apple-style liquid glass: a glass track and a clear glass lens for the thumb
+   (bright rim, inner highlights, light magnifying blur). The JS stretches the lens as it moves. */
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar {
+  padding: 3px !important; border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(118, 118, 128, .14), rgba(118, 118, 128, .08)) !important;
+  box-shadow: inset 0 1px 2px rgba(40, 36, 28, .1), inset 0 -1px 0 rgba(255, 255, 255, .7) !important;
+}
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > .av-topic-bead {
+  border-radius: 999px !important; transform-origin: 50% 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .62)) !important;
+  -webkit-backdrop-filter: blur(1.5px) saturate(1.6) brightness(1.08); backdrop-filter: blur(1.5px) saturate(1.6) brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 1px rgba(255, 255, 255, .6),
+    inset 0 0 6px rgba(255, 255, 255, .7), inset 0 -4px 6px -4px rgba(40, 36, 28, .12),
+    0 0 0 .5px rgba(40, 36, 28, .08), 0 2px 6px -1px rgba(40, 36, 28, .18), 0 6px 14px -8px rgba(40, 36, 28, .25) !important;
+  transition: width .3s ease, height .3s ease, opacity .2s ease !important;
+}
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > .av-topic-bead::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: conic-gradient(from 210deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, .2) 22%, rgba(255, 255, 255, .85) 48%, rgba(255, 255, 255, .15) 72%, rgba(255, 255, 255, 1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button,
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button:first-child,
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button:last-child { border-radius: 999px !important; }
+html[data-look="flat"] body .community-app .plaza-rail > .plaza-sortbar > button:active { transform: scale(.96); }
+
+/* New post moves out of the sidebar into a floating ball at the bottom right of the posts. */
+html[data-look="flat"] body .community-app .plaza-rail .plaza-new-post { display: none !important; }
+html[data-look="flat"] body .community-app .plaza-search-row { grid-template-columns: minmax(0, 1fr) !important; }
+html[data-look="flat"] body .community-app .plaza-feed { position: relative !important; }
+.av-plaza-fab {
+  position: absolute; right: 22px; bottom: 22px; z-index: 5; width: 48px; height: 48px; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, rgba(240, 132, 72, .96), rgba(226, 104, 40, .96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 4px rgba(150, 60, 10, .18),
+    0 6px 16px -4px rgba(200, 90, 30, .5), 0 2px 4px rgba(40, 36, 28, .12);
+  transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), box-shadow .2s ease;
+}
+.av-plaza-fab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.av-plaza-fab:hover { transform: translateY(-2px) scale(1.05); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 4px rgba(150, 60, 10, .18), 0 10px 22px -6px rgba(200, 90, 30, .55), 0 2px 4px rgba(40, 36, 28, .12); }
+.av-plaza-fab:hover svg { transform: rotate(90deg); transition: transform .3s ease; }
+.av-plaza-fab:active { transform: scale(.94); }
+.av-plaza-fab:focus-visible { outline: 2px solid rgba(232, 112, 47, .5); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .av-plaza-fab, .av-plaza-fab svg { transition: none !important; } }
+/* Smaller floating new-post ball. */
+.av-plaza-fab { width: 38px; height: 38px; right: 20px; bottom: 20px; }
+.av-plaza-fab svg { width: 18px; height: 18px; stroke-width: 2.2; }
+
+/* Active nav tab lens: the same orange as the floating new-post ball (gradient, top highlight, warm glow). */
+html[data-look="flat"] body .app-shell #nav .av-glass-lens {
+  background: linear-gradient(180deg, rgba(240, 132, 72, .96), rgba(226, 104, 40, .96)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 4px rgba(150, 60, 10, .18),
+    0 4px 12px -4px rgba(200, 90, 30, .5), 0 1px 3px rgba(40, 36, 28, .12) !important;
+}
+html[data-look="flat"] body .app-shell #nav .av-glass-lens::before,
+html[data-look="flat"] body .app-shell #nav .av-glass-lens::after { display: none !important; }
+
+/* Topic selection, redesigned: a white glass bead (like the sort thumb), drawn with inset rings so the
+   scrolling list never clips its edge, a short orange bar at the left, and dark text with an orange count. */
+html[data-look="flat"] body .community-app .plaza-topics > .av-topic-bead {
+  border: 0 !important; border-radius: 9px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .75)) !important;
+  box-shadow: inset 0 0 0 .5px rgba(40, 36, 28, .1), inset 0 1px 0 #fff, inset 0 -1px 2px rgba(40, 36, 28, .06) !important;
+}
+html[data-look="flat"] body .community-app .plaza-topics > .av-topic-bead::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 14px; margin-top: -7px;
+  border-radius: 0 3px 3px 0; background: linear-gradient(180deg, #f08448, #e26828);
+}
+html[data-look="flat"] body .community-app .plaza-topics > button.is-active,
+html[data-look="flat"] body .community-app .plaza-topics > button.is-active:hover { color: #1d1d1f !important; font-weight: 600 !important; background: transparent !important; }
+html[data-look="flat"] body .community-app .plaza-topics > button.is-active em { color: #e26828 !important; font-weight: 600 !important; }
+html[data-look="flat"] body .community-app .plaza-topics > button:not(.is-active):hover { background: rgba(118, 118, 128, .07) !important; }
+
+/* Plaza layout on one 16px grid: the same gap from the panel edge to the sidebar, between sidebar and
+   posts, and from the posts to the panel edge, top, bottom, left and right. The posts list keeps 4px
+   of room for card shadows and pulls back by the same amount, so the card edges sit on the grid. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body[data-view="community"] .main-wrap > main { padding: 16px !important; }
+  html[data-look="flat"] body .community-app .plaza-layout:not(.is-sidebar-collapsed) { column-gap: 16px !important; }
+  html[data-look="flat"] body .community-app .plaza-layout:not(.is-sidebar-collapsed) > .plaza-rail { margin: 0 !important; }
+  html[data-look="flat"] body .community-app .plaza-feed { overflow: visible !important; }
+  html[data-look="flat"] body .community-app .plaza-feed > .av-posts-scroll { margin: -4px !important; padding: 4px !important; }
+  .av-plaza-fab { right: 16px; bottom: 16px; }
+}
+/* No orange bar in front of the selected topic. */
+html[data-look="flat"] body .community-app .plaza-topics > .av-topic-bead::before { content: none !important; }
+
+/* Post cards as flat liquid glass, the same material as the sidebar and the top-bar capsules:
+   translucent white, a bright top rim and inner glow, a hairline edge, no drop shadow. */
+html[data-look="flat"] body .community-app .plaza-posts > .plaza-post {
+  border: 0 !important; border-radius: 18px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .5)) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .55),
+    inset 0 -1px 0 rgba(40, 36, 28, .04), 0 0 0 .5px rgba(40, 36, 28, .07) !important;
+  transition: background .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+html[data-look="flat"] body .community-app .plaza-posts > .plaza-post::before,
+html[data-look="flat"] body .community-app .plaza-posts > .plaza-post::after { box-shadow: none !important; }
+html[data-look="flat"] body .community-app .plaza-posts > .plaza-post:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .64)) !important;
+}
+/* Quieter insides: hairline dividers, glass pills for votes and replies. */
+html[data-look="flat"] body .community-app .plaza-post :is(.plaza-post-top, .plaza-post-actions) { border-color: rgba(40, 36, 28, .07) !important; }
+html[data-look="flat"] body .community-app .plaza-post :is(.plaza-votes, .plaza-post-stats > button, .plaza-reply-count) {
+  background: rgba(118, 118, 128, .08) !important; box-shadow: none !important; border: 0 !important;
+}
+/* No "i" points badge on post cards. */
+html[data-look="flat"] body .community-app .plaza-post .plaza-point-info { display: none !important; }
+/* Attached course under the post title. */
+html[data-look="flat"] body .community-app .plaza-post-open + .plaza-attached-courses { margin: 8px 0 10px !important; }
+/* Smaller hashtags on post cards. */
+html[data-look="flat"] body .community-app .plaza-post .plaza-topic-chip { font-size: 12px !important; font-weight: 500 !important; }
+/* Smaller card footer: author, major, votes and replies. */
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-actions .plaza-post-author { font-size: 11px !important; }
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-actions .plaza-major-chip { font-size: 9px !important; }
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-actions .plaza-avatar { width: 22px !important; height: 22px !important; }
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-actions :is(.plaza-votes b, .plaza-action-pill span) { font-size: 11px !important; }
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-actions :is(.plaza-votes, .plaza-action-pill) { height: 26px !important; min-height: 26px !important; }
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-actions :is(.plaza-votes svg, .plaza-action-pill svg) { width: 13px !important; height: 13px !important; }
+/* Smaller card header: category, time and the "…" menu. */
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-top .plaza-category-chip { font-size: 11px !important; }
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-top time { font-size: 10px !important; }
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-top .plaza-post-menu-trigger svg { width: 14px !important; height: 14px !important; }
+/* No "Unanswered" marker on post cards. */
+html[data-look="flat"] body .community-app .plaza-post .plaza-unanswered { display: none !important; }
+/* Hashtags one step smaller again. */
+html[data-look="flat"] body .community-app .plaza-post .plaza-topic-chip { font-size: 10.5px !important; }
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-tags { gap: 8px !important; }
+/* Tighter vertical space in post cards: card edges, the header line and the footer line. */
+html[data-look="flat"] body .community-app .plaza-posts > .plaza-post { padding: 8px 18px 10px !important; }
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-top { padding-bottom: 6px !important; margin-bottom: 8px !important; }
+html[data-look="flat"] body .community-app .plaza-post .plaza-post-actions { margin-top: 10px !important; padding-top: 8px !important; }
+html[data-look="flat"] body .community-app .plaza-post :is(.plaza-post-copy, .plaza-news-post-excerpt) { margin-top: 4px !important; }
+
+/* Sidebar course rows: department and number closer together. */
+html[data-look="flat"] body .community-app .plaza-course-dept { width: 40px !important; }
+
+/* Filters panel in the same flat liquid glass as the top bar: system font, soft grey fields with no
+   dark outlines, a quiet header, and a light "Clear filters" text button. */
+@media (min-width: 901px) {
+  html[data-look="flat"] body .topbar #filter-panel {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", "Helvetica Neue", sans-serif !important;
+    padding: 14px 16px 14px !important; border: 0 !important; border-radius: 20px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .78)) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, .6), 0 0 0 .5px rgba(40, 36, 28, .1),
+      0 12px 32px -10px rgba(40, 36, 28, .22), 0 2px 6px rgba(40, 36, 28, .06) !important;
+  }
+  html[data-look="flat"] body .topbar #filter-panel * { font-family: inherit !important; letter-spacing: normal !important; }
+  html[data-look="flat"] body .topbar #filter-panel .filter-panel-head {
+    border: 0 !important; padding: 0 0 10px !important; margin: 0 !important; min-height: 0 !important;
+    font-size: 15px !important; font-weight: 650 !important; color: #1d1d1f !important;
+  }
+  html[data-look="flat"] body .topbar #filter-panel .filter-panel-close {
+    width: 26px !important; height: 26px !important; border: 0 !important; border-radius: 50% !important;
+    background: rgba(118, 118, 128, .1) !important; color: #6e6e73 !important; font-size: 16px !important; line-height: 1 !important;
+  }
+  html[data-look="flat"] body .topbar #filter-panel .filter-panel-close:hover { background: rgba(118, 118, 128, .18) !important; color: #1d1d1f !important; }
+  html[data-look="flat"] body .topbar #filter-panel .filters { gap: 8px !important; }
+  html[data-look="flat"] body .topbar #filter-panel .filter-dd-btn {
+    height: 36px !important; min-height: 36px !important; padding: 0 12px !important; border: 0 !important; border-radius: 10px !important;
+    background: rgba(118, 118, 128, .08) !important; box-shadow: none !important;
+    font-size: 13px !important; font-weight: 500 !important; color: #3a3a3c !important;
+    transition: background .15s ease;
+  }
+  html[data-look="flat"] body .topbar #filter-panel .filter-dd-btn:hover { background: rgba(118, 118, 128, .14) !important; }
+  html[data-look="flat"] body .topbar #filter-panel .filter-dd-btn[aria-expanded="true"] {
+    background: #fff !important; box-shadow: 0 0 0 1.5px rgba(232, 112, 47, .55), 0 2px 8px -2px rgba(40, 36, 28, .12) !important;
+  }
+  html[data-look="flat"] body .topbar #filter-panel .filter-dd-btn svg { color: #8e8e93; }
+  html[data-look="flat"] body .topbar #filter-panel .filter-dd-menu {
+    border: 0 !important; border-radius: 12px !important; background: rgba(255, 255, 255, .97) !important;
+    box-shadow: 0 0 0 .5px rgba(40, 36, 28, .12), 0 12px 28px -8px rgba(40, 36, 28, .25) !important;
+  }
+  html[data-look="flat"] body .topbar #filter-panel .filter-dd-input { border: 0 !important; border-radius: 8px !important; background: rgba(118, 118, 128, .08) !important; font-size: 13px !important; }
+  html[data-look="flat"] body .topbar #filter-panel .filter-dd-option { border-radius: 7px !important; font-size: 13px !important; }
+  html[data-look="flat"] body .topbar #filter-panel .filter-dd-option[aria-selected="true"] { background: rgba(232, 112, 47, .12) !important; color: #c4581d !important; }
+  html[data-look="flat"] body .topbar #filter-panel :is(hr, .filter-panel-foot, .filter-panel-actions) { border-color: rgba(40, 36, 28, .07) !important; }
+  html[data-look="flat"] body .topbar #filter-panel .filter-clear {
+    height: 30px !important; padding: 0 12px !important; border: 0 !important; border-radius: 999px !important;
+    background: transparent !important; box-shadow: none !important; color: #e26828 !important; font-size: 13px !important; font-weight: 600 !important;
+  }
+  html[data-look="flat"] body .topbar #filter-panel .filter-clear:hover { background: rgba(232, 112, 47, .1) !important; }
+}
+
+/* Lab sits straight on the glass panel: no white console box, no grey or white bars inside it,
+   and only faint hairlines where sections meet. */
+html[data-look="flat"] body #community-enrollment-root,
+html[data-look="flat"] body #community-enrollment-root :is(.enrollment-layout, .enrollment-content, .dc-console, .dc-toolbar, .daily-card, .pulse-stats, .analysis-table-head, .dc-detail, .dc-detail-bar, .dc-body, .dc-main) {
+  background: transparent !important; box-shadow: none !important;
+}
+html[data-look="flat"] body #community-enrollment-root .enrollment-content { border: 0 !important; border-radius: 0 !important; }
+html[data-look="flat"] body #community-enrollment-root :is(.dc-toolbar, .pulse-stats, .analysis-table-head, .analysis-row, .dc-detail-bar, .dc-body) { border-bottom-color: rgba(40, 36, 28, .07) !important; }
+html[data-look="flat"] body #community-enrollment-root :is(.pulse-stat, .dc-detail) { border-color: rgba(40, 36, 28, .07) !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-detail-block { border-top-color: rgba(40, 36, 28, .07) !important; }
+/* Fields in the Lab toolbar use the same soft grey as elsewhere. */
+html[data-look="flat"] body #community-enrollment-root :is(.filter-dd-btn, .analysis-search) {
+  background: rgba(118, 118, 128, .08) !important; border-color: transparent !important; box-shadow: none !important;
+}
+/* Lab headers that stick while scrolling get frosted glass, so rows slide under them cleanly. */
+html[data-look="flat"] body #community-enrollment-root :is(.dc-toolbar, .analysis-table-head, .dc-detail-bar, .fill-head, .instr-head, .bn-head) {
+  background: rgba(242, 241, 237, .86) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+}
+/* Lab term tag: light orange pill, system font. */
+html[data-look="flat"] body #community-enrollment-root .dc-title [data-dc-term] {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", "Helvetica Neue", sans-serif !important;
+  font-size: 11.5px !important; font-weight: 600 !important; letter-spacing: 0 !important;
+  padding: 3px 9px !important; border-radius: 999px !important;
+  background: rgba(232, 112, 47, .12) !important; color: #c4581d !important;
+}
+
+/* Lab detail column: a plain heading instead of a grey bar, each block as a flat glass card, and
+   charts in the site's palette and font (orange adds, soft red drops, warm-grey line and area). */
+html[data-look="flat"] body #community-enrollment-root .dc-detail-inner { padding: 0 14px 14px !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-detail-bar {
+  background: transparent !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 0 !important; padding: 14px 4px 10px !important; margin: 0 !important; height: auto !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-detail-bar b { font-size: 13px !important; font-weight: 650 !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-detail-block {
+  margin: 0 0 12px !important; padding: 14px 16px !important; border: 0 !important; border-radius: 16px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .48)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(40, 36, 28, .07) !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-block-head b { font-size: 13px !important; font-weight: 650 !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-block-head span { color: #c4581d !important; font-weight: 650 !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-legend { font-size: 11px !important; color: #8e8e93 !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-legend i { border-radius: 50% !important; width: 7px !important; height: 7px !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-legend i.add { background: #e8702f !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-legend i.drop { background: #ff6b6b !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-legend i.line { background: #3a3a3c !important; border-radius: 2px !important; height: 2px !important; width: 10px !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-chart .flow-bar-add { fill: #e8702f !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-chart .flow-bar-drop { fill: #ff6b6b !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-chart :is(.flow-grid-line, .flow-baseline, .flow-pane-divider) { stroke: rgba(40, 36, 28, .07) !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-chart .flow-axis-label {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif !important;
+  font-size: 10px !important; fill: #a1a1a6 !important; font-variant-numeric: tabular-nums;
+}
+html[data-look="flat"] body #community-enrollment-root .flow-chart .flow-right-label { fill: #3a3a3c !important; font-weight: 600; }
+html[data-look="flat"] body #community-enrollment-root .flow-chart .enrollment-line { stroke: #3a3a3c !important; stroke-width: 1.6 !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-chart .enrollment-line-area { fill: rgba(232, 112, 47, .08) !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-chart .enrollment-line-dot { fill: #e8702f !important; stroke: #fff; stroke-width: 1.5; }
+html[data-look="flat"] body #community-enrollment-root .dc-meter { height: 6px !important; border-radius: 999px !important; background: rgba(118, 118, 128, .12) !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-meter i { border-radius: 999px !important; background: linear-gradient(90deg, #f08448, #e26828) !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-kv dt { font-size: 11px !important; color: #8e8e93 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-kv dd {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable", "Segoe UI", sans-serif !important;
+  font-size: 15px !important; font-weight: 650 !important; color: #1d1d1f !important; font-variant-numeric: tabular-nums; letter-spacing: 0 !important;
+}
+
+/* Lab toolbar: search with its magnifier back, soft grey, orange focus ring; quiet "/" hint and a
+   soft grey Export button, all on the site's look. */
+html[data-look="flat"] body #community-enrollment-root .dc-tools .analysis-search,
+html[data-look="flat"] body #community-enrollment-root .dc-tools .analysis-search:hover {
+  height: 32px !important; border-radius: 10px !important; border: 0 !important; box-shadow: none !important; color: #1d1d1f !important;
+  background: rgba(118, 118, 128, .08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='4.5' fill='none' stroke='%238e8e93' stroke-width='1.6'/%3E%3Cpath d='m10.5 10.5 3 3' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") 11px 50% / 14px no-repeat !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-tools .analysis-search:hover { background-color: rgba(118, 118, 128, .13) !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-tools .analysis-search:focus {
+  background-color: #fff !important; box-shadow: 0 0 0 1.5px rgba(232, 112, 47, .55), 0 2px 8px -2px rgba(40, 36, 28, .12) !important; outline: 0 !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-tools .analysis-search::placeholder { color: #a1a1a6 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-kbd {
+  background: rgba(118, 118, 128, .1) !important; border: 0 !important; box-shadow: none !important; color: #8e8e93 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important; font-size: 10.5px !important; border-radius: 5px !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-export {
+  height: 32px !important; padding: 0 12px !important; border: 0 !important; border-radius: 10px !important; box-shadow: none !important;
+  background: rgba(118, 118, 128, .08) !important; color: #3a3a3c !important; font-size: 12.5px !important; font-weight: 600 !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-export:hover { background: rgba(232, 112, 47, .12) !important; color: #c4581d !important; }
+
+/* The chart legend keeps its grey labels (only the block's own value, like 58%, is orange). */
+html[data-look="flat"] body #community-enrollment-root .dc-block-head span { color: inherit !important; font-weight: inherit !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-block-head > span { color: #c4581d !important; font-weight: 650 !important; }
+html[data-look="flat"] body #community-enrollment-root .flow-legend span { color: #8e8e93 !important; font-weight: 500 !important; }
+
+/* Lab stats: five equal flat glass tiles with a little space between, instead of a ruled strip. */
+html[data-look="flat"] body #community-enrollment-root .pulse-stats {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 10px !important; padding: 12px 14px !important; border: 0 !important;
+}
+html[data-look="flat"] body #community-enrollment-root .pulse-stat {
+  border: 0 !important; border-radius: 14px !important; padding: 10px 14px !important; gap: 2px !important; align-content: start;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .48)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(40, 36, 28, .07) !important;
+}
+html[data-look="flat"] body #community-enrollment-root .pulse-stat span { font-size: 11px !important; font-weight: 500 !important; color: #8e8e93 !important; }
+html[data-look="flat"] body #community-enrollment-root .pulse-stat b {
+  font-size: 20px !important; font-weight: 650 !important; color: #1d1d1f !important; font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+}
+html[data-look="flat"] body #community-enrollment-root .pulse-stat small {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important; font-size: 10.5px !important; color: #a1a1a6 !important; letter-spacing: 0 !important;
+}
+
+/* Block subtitles and legends stay grey; nothing in a block head turns orange. */
+html[data-look="flat"] body #community-enrollment-root .dc-block-head > span,
+html[data-look="flat"] body #community-enrollment-root :is(.dc-block-head, .fc-main, .fc-side, .fc-check) :is(span, small, em):not([class*="pos"]):not([class*="up"]) { color: #8e8e93 !important; font-weight: 500 !important; }
+
+/* Lab overview blocks (Fill speed, Heatmap…): flat glass tiles with even 10px gaps instead of a
+   ruled grid. */
+html[data-look="flat"] body #community-enrollment-root :is(.heat-insights, .fc-top, .fc-checks) {
+  gap: 10px !important; padding: 12px 14px 0 !important; border: 0 !important; background: transparent !important;
+}
+html[data-look="flat"] body #community-enrollment-root .fc-checks { padding-bottom: 12px !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-forecast { border: 0 !important; }
+html[data-look="flat"] body #community-enrollment-root :is(.heat-insight, .fc-main, .fc-side, .fc-check) {
+  border: 0 !important; border-radius: 16px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .48)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(40, 36, 28, .07) !important;
+}
+html[data-look="flat"] body #community-enrollment-root .heat-insight { padding: 12px 16px !important; }
+html[data-look="flat"] body #community-enrollment-root .fc-note { padding: 12px 18px !important; color: #8e8e93 !important; font-size: 11.5px !important; }
+html[data-look="flat"] body #community-enrollment-root :is(.fc-chart, .fc-check) svg text {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif !important;
+}
+
+/* Lab scrolls without a visible scrollbar. */
+html[data-look="flat"] body #community-enrollment-root :is(.enrollment-content, .dc-detail, .dc-detail-inner, .fc-chart) { scrollbar-width: none !important; }
+html[data-look="flat"] body #community-enrollment-root :is(.enrollment-content, .dc-detail, .dc-detail-inner, .fc-chart)::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+
+/* Fill speed list: its five columns were wider than the list, which squeezed the course column to
+   nothing (codes and bars piled up). A narrower detail column and a fitted grid give every column room. */
+html[data-look="flat"] body #community-enrollment-root .dc-body.dc-fill { grid-template-columns: minmax(0, 1fr) 340px !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-fill :is(.fill-head, .fill-row) {
+  grid-template-columns: minmax(110px, 1fr) 128px 92px 72px 88px !important; column-gap: 12px !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-fill .ar-main { min-width: 0; }
+html[data-look="flat"] body #community-enrollment-root .dc-fill .ar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* "How the forecast works" folds to one line with a chevron; click to read it all. */
+html[data-look="flat"] body #community-enrollment-root .fc-note {
+  position: relative; cursor: pointer; margin: 10px 14px 0 !important; padding: 9px 36px 9px 14px !important; border-radius: 12px;
+  line-height: 1.55 !important; max-height: calc(1.55em + 18px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  background: rgba(118, 118, 128, .06); transition: background .15s ease;
+}
+html[data-look="flat"] body #community-enrollment-root .fc-note:hover { background: rgba(118, 118, 128, .1); }
+html[data-look="flat"] body #community-enrollment-root .fc-note::after {
+  content: ""; position: absolute; right: 14px; top: calc(9px + .775em - 4px); width: 6px; height: 6px;
+  border-right: 1.5px solid #8e8e93; border-bottom: 1.5px solid #8e8e93; transform: rotate(45deg); transition: transform .2s ease;
+}
+html[data-look="flat"] body #community-enrollment-root .fc-note.is-open { max-height: none; white-space: normal; }
+html[data-look="flat"] body #community-enrollment-root .fc-note.is-open::after { transform: translateY(3px) rotate(-135deg); }
+/* No "How the forecast works" note on Fill speed. */
+html[data-look="flat"] body #community-enrollment-root .fc-note { display: none !important; }
+
+/* Lab lists (Courses, Fill speed…) sit in the same flat glass card as the other data blocks. */
+html[data-look="flat"] body #community-enrollment-root .dc-body { border: 0 !important; padding-bottom: 14px; }
+html[data-look="flat"] body #community-enrollment-root .dc-body > .dc-main {
+  margin: 12px 0 0 14px !important; border-radius: 16px !important; overflow: clip !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .48)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(40, 36, 28, .07) !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-body > .dc-detail { border-left: 0 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-main :is(.analysis-table-head, .fill-head, .instr-head, .bn-head) {
+  background: rgba(250, 249, 246, .9) !important; border-bottom-color: rgba(40, 36, 28, .06) !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-main :is(.analysis-row, .fill-row) { border-bottom-color: rgba(40, 36, 28, .05) !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-main :is(.analysis-row, .fill-row):hover { background: rgba(255, 255, 255, .55) !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-main :is(.analysis-row, .fill-row)[aria-selected="true"] { background: rgba(232, 112, 47, .08) !important; }
+/* No "80 of 3,197 rows" badge in the Fill speed list header. */
+html[data-look="flat"] body #community-enrollment-root .fill-head [data-fill-count] { display: none !important; }
+/* List headers follow the card's rounded top corners. */
+html[data-look="flat"] body #community-enrollment-root .dc-main :is(.analysis-table-head, .fill-head, .instr-head, .bn-head) { border-radius: 16px 16px 0 0 !important; }
+/* No "All departments" heading over the detail column; its first card lines up with the list card. */
+html[data-look="flat"] body #community-enrollment-root .dc-detail-bar { display: none !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-detail-inner { padding-top: 12px !important; }
+
+/* The fixed top bar follows the AI panel's live width (it changes when the ball rams the panel),
+   so it narrows and widens together with the page frame instead of running under the panel. */
+@media (min-width: 901px) {
+  html[data-look="flat"].av-ai-side-open body .app-shell .topbar {
+    right: calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)) !important;
+    transition: right 220ms cubic-bezier(.2, .8, .2, 1);
+  }
+}
+
+/* Lab option bars (Distributions, Heatmap…): no rule under the bar, and each group is the same
+   rounded segmented control as the Plaza sort: grey track, white raised pill on the chosen option. */
+html[data-look="flat"] body #community-enrollment-root .heat-bar { border: 0 !important; background: transparent !important; padding: 12px 14px 0 !important; gap: 10px !important; }
+html[data-look="flat"] body #community-enrollment-root .heat-seg {
+  padding: 3px !important; gap: 2px !important; border: 0 !important; border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(118, 118, 128, .14), rgba(118, 118, 128, .08)) !important;
+  box-shadow: inset 0 1px 2px rgba(40, 36, 28, .1), inset 0 -1px 0 rgba(255, 255, 255, .7) !important;
+}
+html[data-look="flat"] body #community-enrollment-root .heat-seg > button {
+  height: 26px !important; padding: 0 12px !important; border: 0 !important; border-radius: 999px !important;
+  background: transparent !important; box-shadow: none !important; color: #6e6e73 !important;
+  font-size: 12px !important; font-weight: 500 !important; transition: background .2s ease, color .2s ease, box-shadow .2s ease;
+}
+html[data-look="flat"] body #community-enrollment-root .heat-seg > button:hover:not([aria-pressed="true"]) { color: #1d1d1f !important; }
+html[data-look="flat"] body #community-enrollment-root .heat-seg > button[aria-pressed="true"] {
+  color: #1d1d1f !important; font-weight: 600 !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .7)) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(40, 36, 28, .08), 0 2px 6px -1px rgba(40, 36, 28, .18) !important;
+}
+html[data-look="flat"] body #community-enrollment-root .heat-seg > button:active { transform: scale(.96); }
+
+/* Every Lab list gets the wider list / 340px detail split (as on Fill speed). On Instructors the six
+   columns were wider than the list, squeezing the name column to nothing; fitted columns fix it. */
+html[data-look="flat"] body #community-enrollment-root .dc-body { grid-template-columns: minmax(0, 1fr) 340px !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-instr :is(.instr-head, .instr-row) {
+  grid-template-columns: minmax(110px, 1fr) 96px 56px 80px 64px 64px !important; column-gap: 10px !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-instr .instr-spark { width: 100% !important; max-width: 96px; height: auto; }
+html[data-look="flat"] body #community-enrollment-root .dc-instr .ar-main { min-width: 0; }
+html[data-look="flat"] body #community-enrollment-root .dc-instr :is(.ar-title, .ar-code) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-look="flat"] body #community-enrollment-root .instr-head [data-instr-count] { display: none !important; }
+
+/* Time slots and Campus are one tab: the campus model sits below the weekday × hour grid. */
+html[data-look="flat"] body #community-enrollment-root .dc-console[data-dc-tab="slots"] .dc-body.dc-campus { display: grid !important; }
+
+/* Trend cards in flat glass: no white box or grey outline, rounded 16px, quiet labels, an orange
+   line with a soft orange fill, green/red change as a small pill. */
+html[data-look="flat"] body #community-enrollment-root .trend-grid { gap: 10px !important; }
+html[data-look="flat"] body #community-enrollment-root .trend-card {
+  border: 0 !important; border-radius: 16px !important; padding: 12px 14px !important; gap: 2px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .48)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(40, 36, 28, .07) !important;
+  transition: background .2s ease, transform .2s ease;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif !important;
+}
+html[data-look="flat"] body #community-enrollment-root .trend-card * { font-family: inherit !important; letter-spacing: 0 !important; }
+html[data-look="flat"] body #community-enrollment-root .trend-card:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .66)) !important; transform: translateY(-1px); }
+html[data-look="flat"] body #community-enrollment-root .trend-card:is([aria-pressed="true"], .is-active, [aria-selected="true"]) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .72)) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px rgba(232, 112, 47, .5) !important;
+}
+html[data-look="flat"] body #community-enrollment-root .trend-card-head b { font-size: 13px !important; font-weight: 700 !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #community-enrollment-root .trend-card small { font-size: 11px !important; color: #8e8e93 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-look="flat"] body #community-enrollment-root .trend-chg { font-size: 11px !important; font-weight: 650 !important; padding: 1px 7px !important; border-radius: 999px !important; }
+html[data-look="flat"] body #community-enrollment-root .trend-chg.up { color: #248a3d !important; background: rgba(52, 199, 89, .12) !important; }
+html[data-look="flat"] body #community-enrollment-root .trend-chg.down { color: #d70015 !important; background: rgba(255, 59, 48, .1) !important; }
+html[data-look="flat"] body #community-enrollment-root .trend-svg { margin: 6px 0 4px; }
+html[data-look="flat"] body #community-enrollment-root .trend-svg .trend-line { stroke: #e8702f !important; stroke-width: 1.6 !important; }
+html[data-look="flat"] body #community-enrollment-root .trend-svg .trend-area { fill: rgba(232, 112, 47, .1) !important; }
+html[data-look="flat"] body #community-enrollment-root .trend-svg .trend-dot { fill: #e8702f !important; stroke: #fff; stroke-width: 1.2; }
+html[data-look="flat"] body #community-enrollment-root .trend-card-foot em { font-style: normal; font-size: 13px !important; font-weight: 650 !important; color: #1d1d1f !important; font-variant-numeric: tabular-nums; }
+html[data-look="flat"] body #community-enrollment-root .trend-card-foot i { font-style: normal; font-size: 10.5px !important; color: #a1a1a6 !important; }
+
+/* Drop-off factors: the factor cards were 164px wide, too narrow for their rows, so the bars
+   collapsed to nothing and the percentages spilled out. Two glass cards per row, rows fitted to the
+   card (label · bar · value), system font throughout, orange bars. */
+html[data-look="flat"] body #community-enrollment-root .dc-factors,
+html[data-look="flat"] body #community-enrollment-root .dc-factors * {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif !important; letter-spacing: 0 !important;
+}
+html[data-look="flat"] body #community-enrollment-root .factor-layout { grid-template-columns: 320px minmax(0, 1fr) !important; gap: 10px !important; padding: 12px 14px 0 !important; border: 0 !important; }
+html[data-look="flat"] body #community-enrollment-root .factor-layout > * { border: 0 !important; }
+html[data-look="flat"] body #community-enrollment-root .factor-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; padding: 0 !important; }
+html[data-look="flat"] body #community-enrollment-root .factor-layout > :first-child,
+html[data-look="flat"] body #community-enrollment-root .factor-card {
+  border: 0 !important; border-radius: 16px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .48)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(40, 36, 28, .07) !important;
+}
+html[data-look="flat"] body #community-enrollment-root .factor-layout > :first-child { padding: 14px 16px !important; align-self: start; }
+html[data-look="flat"] body #community-enrollment-root .factor-card { padding: 12px 14px !important; }
+html[data-look="flat"] body #community-enrollment-root .factor-card-head { align-items: baseline !important; justify-content: space-between !important; gap: 8px !important; margin-bottom: 6px !important; }
+html[data-look="flat"] body #community-enrollment-root .factor-card-head b { font-size: 13px !important; font-weight: 650 !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #community-enrollment-root .factor-card-head span { font-size: 10.5px !important; color: #8e8e93 !important; white-space: nowrap; }
+html[data-look="flat"] body #community-enrollment-root .factor-row {
+  grid-template-columns: minmax(64px, 1fr) minmax(40px, 1.1fr) 40px !important; column-gap: 8px !important; min-height: 22px;
+}
+html[data-look="flat"] body #community-enrollment-root .factor-row > span { font-size: 11.5px !important; color: #3a3a3c !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-look="flat"] body #community-enrollment-root .factor-row > small { display: none !important; }
+html[data-look="flat"] body #community-enrollment-root .factor-row > em { font-style: normal; font-size: 11px !important; font-weight: 600 !important; color: #1d1d1f !important; text-align: right; font-variant-numeric: tabular-nums; }
+html[data-look="flat"] body #community-enrollment-root .factor-track { height: 6px !important; border-radius: 999px !important; background: rgba(118, 118, 128, .12) !important; overflow: visible; }
+html[data-look="flat"] body #community-enrollment-root .factor-track > b { border-radius: 999px !important; background: linear-gradient(90deg, #f08448, #e26828) !important; }
+html[data-look="flat"] body #community-enrollment-root .factor-track > s { background: rgba(232, 112, 47, .25) !important; }
+html[data-look="flat"] body #community-enrollment-root .factor-track > u { background: #8e8e93 !important; width: 1.5px !important; }
+html[data-look="flat"] body #community-enrollment-root .factor-foot { padding: 10px 18px 14px !important; font-size: 11px !important; color: #8e8e93 !important; }
+/* Drop-off factors: the left "Which traits" bars are orange like the rest. */
+html[data-look="flat"] body #community-enrollment-root .factor-layout > :first-child b[style*="width"] { background: linear-gradient(90deg, #f08448, #e26828) !important; border-radius: 999px !important; }
+
+/* Fill speed: the four model-check cards (Department outlook, Accuracy by stage, Are the chances
+   honest?, Forecast vs. what happened) move to the bottom, after the course list. */
+html[data-look="flat"] body #community-enrollment-root .dc-console[data-dc-tab="fill"] { display: flex !important; flex-direction: column !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-console[data-dc-tab="fill"] > * { flex-shrink: 0; }
+html[data-look="flat"] body #community-enrollment-root .dc-console[data-dc-tab="fill"] .dc-forecast { display: contents !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-console[data-dc-tab="fill"] .fc-checks { order: 10; }
+/* Lab summary tiles: the note under each number is cut to two short lines (full text on hover). */
+html[data-look="flat"] body #community-enrollment-root .heat-insight small {
+  display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  font-size: 11px !important; line-height: 1.45 !important; color: #8e8e93 !important;
+}
+
+/* Lab toolbar in two rows: title on the left with the department picker, "Updated" and the tools on the
+   right of the same row; the tabs get the whole second row to themselves. */
+html[data-look="flat"] body #community-enrollment-root .dc-toolbar {
+  grid-template-columns: auto minmax(0, 1fr) auto !important; grid-template-rows: 52px 42px !important;
+  column-gap: 12px !important; row-gap: 0 !important; align-items: center !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-toolbar > .dc-title { grid-column: 1 !important; grid-row: 1 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-toolbar > .dc-filter-slot { grid-column: 2 !important; grid-row: 1 !important; justify-self: end !important; min-width: 0; border: 0 !important; padding: 0 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-toolbar > .dc-tools { grid-column: 3 !important; grid-row: 1 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-toolbar > .dc-tabs {
+  grid-column: 1 / -1 !important; grid-row: 2 !important; align-self: stretch !important; margin: 0 !important;
+  border-top: .5px solid rgba(40, 36, 28, .07) !important;
+}
+
+/* Heatmap in a glass card: no white label column, system font, orange (adds) / rose (drops) ramp,
+   rounded cells drawn by app.js, quiet labels and totals. */
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-body {
+  margin: 10px 14px 0 !important; padding: 6px 16px 10px !important; border-radius: 16px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .48)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(40, 36, 28, .07) !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-heat :is(.heat-labels, .heat-head > span:first-child) { background: transparent !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat :is(.heat-labels span, .heat-totals span, .heat-head > span, .heat-axis span, .heat-legend, .heat-mark em) {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif !important; letter-spacing: 0 !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-labels span { font-size: 11px !important; font-weight: 500 !important; color: #3a3a3c !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-labels span.is-all { font-weight: 700 !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-labels span.is-pinned { color: #c4581d !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-totals span { font-size: 11px !important; color: #8e8e93 !important; font-variant-numeric: tabular-nums; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-head > span { font-size: 11px !important; font-weight: 600 !important; color: #8e8e93 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-axis span { font-size: 10px !important; color: #a1a1a6 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-mark { border-color: rgba(232, 112, 47, .55) !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-mark em { color: #c4581d !important; font-style: normal; font-size: 10.5px !important; font-weight: 600 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-legend { font-size: 10.5px !important; color: #8e8e93 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-legend-ramp { height: 6px !important; border-radius: 999px !important; background: linear-gradient(90deg, rgba(246, 244, 240, 1), #e8702f) !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-legend-ramp[data-metric="dropped"] { background: linear-gradient(90deg, rgba(246, 244, 240, 1), #d73042) !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-heat .heat-legend-ramp[data-metric="net"] { background: linear-gradient(90deg, #d73042, rgba(246, 244, 240, 1) 50%, #e8702f) !important; }
+
+/* Times & buildings (time slots + campus): drop what the page says twice. The "By start hour" bars
+   repeat the grid's rows, and the Sections / Seats filled / Drop-off figures repeat the campus summary,
+   so both go; the grid gets the full width and its method note sits under it. */
+html[data-look="flat"] body #community-enrollment-root .dc-console[data-dc-tab="slots"] .dc-body.dc-slots { grid-template-columns: minmax(0, 1fr) !important; }
+html[data-look="flat"] body #community-enrollment-root .slot-detail .dc-detail-block:has(.slot-bars),
+html[data-look="flat"] body #community-enrollment-root .slot-detail .dc-kv { display: none !important; }
+html[data-look="flat"] body #community-enrollment-root .slot-detail { border: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
+html[data-look="flat"] body #community-enrollment-root .slot-detail .dc-detail-inner { padding: 4px 18px 0 !important; }
+html[data-look="flat"] body #community-enrollment-root .slot-detail .dc-detail-block { background: transparent !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+html[data-look="flat"] body #community-enrollment-root .slot-detail .dc-detail-note { margin: 0 !important; font-size: 11px !important; color: #8e8e93 !important; }
+
+/* Lab title a size up. */
+html[data-look="flat"] body #community-enrollment-root .dc-title b { font-size: 19px !important; font-weight: 700 !important; letter-spacing: -.01em !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-title [data-dc-term] { font-size: 12.5px !important; }
+
+/* Times & buildings: the campus map comes first, the weekday × hour grid (with its note) below it. */
+html[data-look="flat"] body #community-enrollment-root .dc-console[data-dc-tab="slots"] { display: flex !important; flex-direction: column !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-console[data-dc-tab="slots"] > * { flex-shrink: 0; }
+html[data-look="flat"] body #community-enrollment-root .dc-console[data-dc-tab="slots"] > .dc-body.dc-slots { order: 10; margin-top: 4px !important; }
+
+/* Times & buildings: the campus map takes the full width so it has room for a full column of building
+   labels on each side (below 640px the map only labels two per side). Its summary, the in-class grid
+   and the note sit underneath, side by side. */
+html[data-look="flat"] body #community-enrollment-root .dc-console[data-dc-tab="slots"] .dc-body.dc-campus { grid-template-columns: minmax(0, 1fr) !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-campus .cp-detail { margin: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; position: static !important; height: auto !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-campus .cp-detail .dc-detail-inner {
+  display: grid !important; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important; gap: 10px !important; padding: 10px 14px 0 !important;
+}
+html[data-look="flat"] body #community-enrollment-root .dc-campus .cp-detail .cp-stats { grid-column: 1 / -1 !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-campus .cp-detail .dc-detail-block { margin: 0 !important; }
+
+/* Bottlenecks: prerequisite graph as labelled columns (prerequisite → unlocks) with soft curves,
+   orange score ramp, hover tracing and a readout line under the chart. */
+html[data-look="flat"] body #community-enrollment-root .bn-graph { margin-top: 6px !important; overflow: visible; }
+html[data-look="flat"] body #community-enrollment-root .bn-graph text { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-graph .bn-col { font-size: 9.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; fill: #a1a1a6; }
+html[data-look="flat"] body #community-enrollment-root .bn-graph .bn-more { font-size: 10px; fill: #8e8e93; }
+html[data-look="flat"] body #community-enrollment-root .bn-edge { fill: none !important; stroke: rgba(60, 60, 67, .16) !important; stroke-width: 1 !important; transition: opacity .15s ease, stroke .15s ease; }
+html[data-look="flat"] body #community-enrollment-root .bn-edge.on { stroke: rgba(232, 112, 47, .45) !important; stroke-width: 1.2 !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-node { cursor: pointer; transition: opacity .15s ease; }
+html[data-look="flat"] body #community-enrollment-root .bn-node .bn-hit { fill: transparent !important; stroke: none !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-node circle:not(.bn-hit) { stroke: #fff !important; stroke-width: 1.4 !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-node.no-score circle:not(.bn-hit) { stroke: #c7c7cc !important; stroke-width: 1 !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-node text {
+  font: 500 10.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", sans-serif !important; fill: #3a3a3c !important;
+  stroke: rgba(250, 249, 247, .9) !important; stroke-width: 3px !important; paint-order: stroke; pointer-events: none;
+}
+html[data-look="flat"] body #community-enrollment-root .bn-node.is-selected circle:not(.bn-hit) { stroke: #c4581d !important; stroke-width: 2 !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-node.is-selected text { font-weight: 700 !important; fill: #1d1d1f !important; font-size: 11.5px !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-graph.is-hovering .bn-edge:not(.hot) { opacity: .15; }
+html[data-look="flat"] body #community-enrollment-root .bn-graph.is-hovering .bn-node:not(.hot) { opacity: .28; }
+html[data-look="flat"] body #community-enrollment-root .bn-edge.hot { stroke: #e8702f !important; stroke-width: 1.7 !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-node.hot text { font-weight: 700 !important; fill: #1d1d1f !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-node:hover circle:not(.bn-hit) { stroke: #c4581d !important; stroke-width: 2 !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-readout {
+  margin-top: 6px; padding: 7px 10px; min-height: 30px; border-radius: 10px; background: rgba(118, 118, 128, .08);
+  font-size: 11px; line-height: 1.4; color: #8e8e93;
+}
+html[data-look="flat"] body #community-enrollment-root .bn-readout b { color: #1d1d1f; font-weight: 650; margin-right: 4px; }
+html[data-look="flat"] body #community-enrollment-root .bn-readout span { display: block; color: #8e8e93; font-size: 10.5px; }
+html[data-look="flat"] body #community-enrollment-root .bn-detail .flow-legend i.bn-key { border-color: #fff !important; box-shadow: 0 0 0 .5px rgba(40, 36, 28, .2); }
+html[data-look="flat"] body #community-enrollment-root .bn-detail .flow-legend i.bn-key.low { background: #fde8d8 !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-detail .flow-legend i.bn-key.high { background: #c4581d !important; }
+html[data-look="flat"] body #community-enrollment-root .bn-detail .flow-legend i.bn-key.none { background: #fff !important; box-shadow: 0 0 0 1px #c7c7cc; }
+html[data-look="flat"] body #community-enrollment-root .bn-detail .flow-legend { font-size: 10.5px !important; gap: 8px !important; }
+
+/* Trends: "Show 2015–2020 archive" as a small glass pill with an orange switch instead of a bare checkbox. */
+html[data-look="flat"] body #community-enrollment-root .trend-archive-toggle {
+  display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 32px; padding: 0 12px 0 6px !important;
+  border-radius: 999px; background: rgba(118, 118, 128, .1); color: #3a3a3c !important; font-size: 12px !important; font-weight: 500;
+  cursor: pointer; user-select: none; transition: background .2s ease;
+}
+html[data-look="flat"] body #community-enrollment-root .trend-archive-toggle:hover { background: rgba(118, 118, 128, .16); }
+html[data-look="flat"] body #community-enrollment-root .trend-archive-toggle input {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 34px; height: 20px; margin: 0 !important;
+  border-radius: 999px; background: rgba(120, 120, 128, .28); cursor: pointer; transition: background .22s ease;
+}
+html[data-look="flat"] body #community-enrollment-root .trend-archive-toggle input::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform .24s cubic-bezier(.3, 1.4, .5, 1);
+}
+html[data-look="flat"] body #community-enrollment-root .trend-archive-toggle input:checked { background: linear-gradient(180deg, #f08448, #e26828); }
+html[data-look="flat"] body #community-enrollment-root .trend-archive-toggle input:checked::after { transform: translateX(14px); }
+html[data-look="flat"] body #community-enrollment-root .trend-archive-toggle input:focus-visible { outline: 2px solid rgba(232, 112, 47, .5); outline-offset: 2px; }
+html[data-look="flat"] body #community-enrollment-root .trend-archive-toggle:has(input:checked) { color: #c4581d !important; }
+
+/* "Synced …" badge: frosted, near-opaque glass so cards scrolling under it don't show through. */
+html[data-look="flat"] body .data-as-of {
+  background: rgba(250, 249, 246, .9) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.6) !important; backdrop-filter: blur(18px) saturate(1.6) !important;
+  border: 0 !important; z-index: 20 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 .5px rgba(40, 36, 28, .1), 0 2px 8px rgba(40, 36, 28, .08) !important;
+  color: #6e6e73 !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", sans-serif !important; font-weight: 500 !important;
+}
+
+/* Lab "Updated …" date: hidden in the toolbar, shown as a pill at the bottom-left like the "Synced" badge. */
+html[data-look="flat"] body #community-enrollment-root .dc-toolbar .daily-badge { display: none !important; }
+html[data-look="flat"] body #community-enrollment-root .dc-toolbar .daily-head-side > :is(.daily-dept-dd, .filter-dd) { border-right: 0 !important; margin-right: 0 !important; padding-right: 0 !important; }
+#av-lab-updated {
+  position: fixed; left: 16px; bottom: 16px; z-index: 70;
+  display: flex; align-items: center; gap: 6px; min-height: 24px; padding: 4px 10px 4px 9px; border-radius: 999px;
+  background: rgba(250, 249, 246, .9); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 .5px rgba(40, 36, 28, .1), 0 2px 8px rgba(40, 36, 28, .08);
+  color: #6e6e73; font: 500 11px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", sans-serif;
+  pointer-events: auto;
+}
+#av-lab-updated[hidden] { display: none; }
+#av-lab-updated .av-lab-updated-dot { width: 6px; height: 6px; border-radius: 50%; background: #f26b1d; flex: none; }
+
+/* "Synced …" pill matches Lab's "Updated …" pill: near-opaque warm white, hairline + soft shadow, system
+   font. No blur here (it floats over the scrolling Browse list), so the fill is a touch more opaque. */
+html[data-look="flat"] body .main-wrap > .main-footbar > .data-as-of {
+  left: 16px !important; bottom: 16px !important; height: 24px !important; min-height: 24px !important; gap: 6px !important;
+  padding: 0 10px 0 9px !important; border: 0 !important; border-radius: 999px !important;
+  background: rgba(250, 249, 246, .96) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 .5px rgba(40, 36, 28, .1), 0 2px 8px rgba(40, 36, 28, .08) !important;
+  color: #6e6e73 !important; font: 500 11px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", sans-serif !important;
+}
+html[data-look="flat"] body .main-wrap > .main-footbar > .data-as-of > * { line-height: 24px !important; }
+html[data-look="flat"] body .main-wrap > .main-footbar > .data-as-of .data-as-of-time { color: #6e6e73 !important; font: inherit !important; }
+
+/* Plaza news channels as flat pills: soft grey chips that wrap, the active one solid orange. No underline. */
+html[data-look="flat"] body .plaza-news-channels {
+  flex-wrap: wrap !important; gap: 6px !important; padding: 0 0 12px !important; margin-top: 12px !important;
+  border-bottom: .5px solid rgba(40, 36, 28, .08) !important; row-gap: 6px !important;
+}
+html[data-look="flat"] body .plaza-news-channels > button {
+  display: inline-flex !important; align-items: center !important; gap: 6px !important;
+  height: 30px !important; margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 999px !important;
+  background: rgba(118, 118, 128, .09) !important; box-shadow: none !important;
+  color: #3a3a3c !important; font: 500 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", sans-serif !important;
+  transition: background .18s ease, color .18s ease;
+}
+html[data-look="flat"] body .plaza-news-channels > button::after,
+html[data-look="flat"] body .plaza-news-channels > button::before { display: none !important; }
+html[data-look="flat"] body .plaza-news-channels > button:hover { background: rgba(118, 118, 128, .16) !important; }
+html[data-look="flat"] body .plaza-news-channels > button em { font-style: normal !important; font-size: 11px !important; font-weight: 500 !important; color: #8e8e93 !important; margin: 0 !important; }
+html[data-look="flat"] body .plaza-news-channels > button .plaza-news-dot { width: 7px !important; height: 7px !important; margin: 0 !important; }
+html[data-look="flat"] body .plaza-news-channels > button:is(.is-active, [aria-selected="true"]) {
+  background: #e8702f !important; color: #fff !important; font-weight: 600 !important;
+}
+html[data-look="flat"] body .plaza-news-channels > button:is(.is-active, [aria-selected="true"]) em { color: rgba(255, 255, 255, .8) !important; }
+html[data-look="flat"] body .plaza-news-channels > button:is(.is-active, [aria-selected="true"]) .plaza-news-dot { background: #fff !important; }
+
+/* While the loading screen shows, hide the fixed top bar and the assistant layer: they share its
+   z-index (the maximum) and come later in the page, so the search capsule used to show alone on the
+   blank screen. Opacity, not visibility: the search capsule sets itself visible. (Lowering their z-index
+   instead put them under the side-panel page frame.) */
+html.app-booting .app-shell .topbar, html.app-booting #antivergil-ai { opacity: 0 !important; pointer-events: none !important; }
+html.app-boot-leave .app-shell .topbar { animation: app-boot-in .8s cubic-bezier(.16,1,.3,1) .12s both; }
+
+/* Plaza news: no "11 channels · 35 sources · Updated" line under the title. */
+html[data-look="flat"] body #community-plaza-root .plaza-news-stats { display: none !important; }
+
+/* Plaza news cards: the photo sits inset with rounded corners; source · time · author on one line
+   (author truncates), discuss icon at its end; tighter, slightly smaller headline. */
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-thumb {
+  margin: 8px 8px 0 !important; width: calc(100% - 16px) !important; border-radius: 12px !important; overflow: hidden !important;
+  aspect-ratio: 16 / 9 !important; background: rgba(118, 118, 128, .1) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-thumb img { border-radius: inherit; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-thumb-time {
+  left: 8px !important; bottom: 8px !important; padding: 3px 8px !important; font-size: 10.5px !important; background: rgba(0, 0, 0, .45) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-main { padding: 10px 16px 14px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-post-top {
+  display: flex !important; align-items: center !important; gap: 8px !important;
+  margin: 0 0 4px !important; padding: 0 !important; border: 0 !important; min-height: 24px;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-meta {
+  flex: 1 1 auto !important; min-width: 0 !important; flex-wrap: nowrap !important; align-items: baseline !important; gap: 0 !important;
+  overflow: hidden; white-space: nowrap;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-meta > * { flex: none; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-source { max-width: 60%; font-size: 10px !important; letter-spacing: .06em !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-meta .plaza-news-author {
+  display: block !important; flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11px !important; color: #8e8e93 !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-meta > :not(:first-child)::before { margin: 0 5px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-tools { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-discuss {
+  width: 26px !important; height: 26px !important; padding: 0 !important; border-radius: 999px !important; display: inline-grid !important; place-items: center;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-discuss:hover { background: rgba(118, 118, 128, .12) !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-discuss svg { width: 15px !important; height: 15px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card h2 { margin: 2px 0 0 !important; font: 650 15px/1.34 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif !important; letter-spacing: -.01em !important; }
+
+/* News cards: less padding round the edge, bigger photo and headline. */
+html[data-look="flat"] body #community-plaza-root .plaza-posts > .plaza-news-card { padding: 6px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-thumb { margin: 0 !important; width: 100% !important; border-radius: 13px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-main { padding: 10px 10px 8px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card h2 { font-size: 16.5px !important; line-height: 1.3 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-source { font-size: 10.5px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-meta .plaza-news-author { font-size: 11.5px !important; }
+
+/* Plaza news in reading order (newest top-left, across then down): a grid of 2px rows; ai-shell.js
+   sets each card's row span from its height. Same 3 / 2 / 1 columns as before. */
+html[data-look="flat"] body #community-plaza-root .plaza-layout .plaza-posts.is-news {
+  column-count: initial !important; columns: auto !important;
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; grid-auto-rows: 2px !important;
+  column-gap: 14px !important; row-gap: 0 !important; align-items: start !important;
+}
+@media (max-width: 1100px) { html[data-look="flat"] body #community-plaza-root .plaza-layout .plaza-posts.is-news { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 780px) { html[data-look="flat"] body #community-plaza-root .plaza-layout .plaza-posts.is-news { grid-template-columns: minmax(0, 1fr) !important; } }
+html[data-look="flat"] body #community-plaza-root .plaza-posts.is-news > .plaza-news-card { margin: 0 !important; align-self: start !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-posts.is-news > :not(.plaza-news-card) { grid-column: 1 / -1; grid-row-end: span 30; }
+
+/* News cards: a little more breathing room than the 6px edge. */
+html[data-look="flat"] body #community-plaza-root .plaza-posts > .plaza-news-card { padding: 9px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-thumb { border-radius: 12px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-main { padding: 12px 10px 9px !important; }
+
+/* Plaza news: no "News" heading above the channels (the sidebar already says News). */
+html[data-look="flat"] body #community-plaza-root .plaza-topic-summary:has(.plaza-news-channels) > h1 { display: none !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topic-summary:has(.plaza-news-channels) { position: relative !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topic-summary:has(.plaza-news-channels) > .plaza-news-refresh { position: absolute !important; top: 4px !important; right: 2px !important; margin: 0 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topic-summary:has(.plaza-news-channels) > .plaza-news-channels { margin-top: 0 !important; padding-right: 40px !important; }
+
+/* Plaza news: channels, sources and reload moved to the sidebar's News popover; the feed starts
+   straight with stories. No "Comments" link on cards (the discuss icon stays). */
+html[data-look="flat"] body #community-plaza-root .plaza-topic-summary:has(.plaza-news-refresh) { display: none !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-card .plaza-news-link { display: none !important; }
+
+/* Sidebar News row: a settings button in place of the count; current channel as a small label. */
+html[data-look="flat"] body #community-plaza-root .plaza-topics [data-plaza-scope="news"] > span:first-child { min-width: 0; overflow: hidden; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-rail-channel {
+  margin-left: 6px; font-size: 11px; font-weight: 500; color: #c4581d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-news-settings {
+  flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: -5px; border-radius: 7px;
+  color: #8e8e93; cursor: pointer; transition: background .15s, color .15s;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-news-settings:hover,
+html[data-look="flat"] body #community-plaza-root .plaza-news-settings[aria-expanded="true"] { background: rgba(118, 118, 128, .14); color: #1d1d1f; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-settings:focus-visible { outline: 2px solid #e8702f; outline-offset: 1px; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-settings svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
+/* The popover card. */
+.plaza-news-pop {
+  position: fixed; z-index: 2147483000; width: 248px; max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: none;
+  padding: 8px; border-radius: 16px; color: #1d1d1f;
+  font: 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(252, 251, 248, .86));
+  -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 0 0 .5px rgba(40, 36, 28, .1), inset 0 1px 0 rgba(255, 255, 255, .9), 0 18px 44px rgba(40, 36, 28, .16), 0 3px 10px rgba(40, 36, 28, .07);
+  animation: plaza-news-pop-in .16s ease-out;
+}
+.plaza-news-pop[hidden] { display: none; }
+.plaza-news-pop::-webkit-scrollbar { display: none; }
+@keyframes plaza-news-pop-in { from { transform: translateX(-4px) scale(.98); } }
+.plaza-news-pop header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px 8px; }
+.plaza-news-pop header b { font-size: 12px; font-weight: 650; color: #6e6e73; letter-spacing: .02em; }
+.plaza-news-pop-refresh { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #6e6e73; cursor: pointer; }
+.plaza-news-pop-refresh:hover { background: rgba(118, 118, 128, .12); color: #1d1d1f; }
+.plaza-news-pop-refresh:disabled { opacity: .4; cursor: default; }
+.plaza-news-pop-refresh svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.plaza-news-pop-list { display: grid; gap: 1px; }
+.plaza-news-pop-list button {
+  display: flex; align-items: center; gap: 9px; width: 100%; height: 32px; padding: 0 8px 0 10px; border: 0; border-radius: 9px;
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.plaza-news-pop-list button:hover { background: rgba(118, 118, 128, .1); }
+.plaza-news-pop-list button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plaza-news-pop-list button:not(:has(.plaza-news-dot))::before { content: ""; width: 8px; }
+.plaza-news-pop-list em { font-style: normal; font-size: 11.5px; color: #8e8e93; font-variant-numeric: tabular-nums; }
+.plaza-news-pop-check { width: 14px; height: 14px; fill: none; stroke: #e8702f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
+.plaza-news-pop-list button.is-active { background: rgba(232, 112, 47, .12); font-weight: 600; }
+.plaza-news-pop-list button.is-active .plaza-news-pop-check { visibility: visible; }
+.plaza-news-pop-label { margin: 10px 8px 6px; font-size: 11px; font-weight: 650; color: #8e8e93; letter-spacing: .04em; text-transform: uppercase; }
+.plaza-news-pop-sources { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 4px 2px; }
+.plaza-news-pop-sources button {
+  height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(118, 118, 128, .1); color: #3a3a3c;
+  font: 500 12px/1 inherit; font-family: inherit; cursor: pointer;
+}
+.plaza-news-pop-sources button:hover { background: rgba(118, 118, 128, .18); }
+.plaza-news-pop-sources button.is-active { background: #e8702f; color: #fff; }
+.plaza-news-pop-empty { margin: 6px 10px; color: #8e8e93; }
+.plaza-news-pop footer { margin: 8px 8px 2px; padding-top: 8px; border-top: .5px solid rgba(40, 36, 28, .1); font-size: 11px; color: #8e8e93; }
+.plaza-news-pop {
+  --news-columbia: #1f5fa8; --news-nyc: #c2410c; --news-world: #0f766e; --news-tech: #6d28d9; --news-science: #15803d; --news-business: #a16207;
+  --news-chinese: #b91c1c; --news-politics: #1e3a8a; --news-health: #0e7490; --news-culture: #be185d; --news-sports: #4d7c0f;
+  background: rgba(251, 250, 247, .97) !important;
+}
+
+/* Plaza sidebar type: one weight and colour for every row (the first category was heavier),
+   semibold for the selected row, quiet tabular counts, small-caps-style section headings. */
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", sans-serif !important;
+  font-size: 13.5px !important; letter-spacing: -.005em !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button > span:first-child { font-size: 13.5px !important; font-weight: 500 !important; color: #3a3a3c !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-active > span:first-child { font-weight: 600 !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button > em {
+  font-size: 11.5px !important; font-weight: 500 !important; color: #aeaeb2 !important; font-variant-numeric: tabular-nums;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-active > em { color: #c4581d !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-rail-heading {
+  font-size: 10.5px !important; font-weight: 650 !important; letter-spacing: .07em !important; text-transform: uppercase !important; color: #aeaeb2 !important;
+}
+
+/* News lead story: across all three columns, picture filling the card, headline over a soft dark fade. */
+html[data-look="flat"] body #community-plaza-root .plaza-posts.is-news > .plaza-news-hero {
+  grid-column: 1 / -1 !important; position: relative; margin: 0 !important; height: clamp(260px, 34vw, 380px);
+  border-radius: 20px; overflow: hidden; isolation: isolate; background: #2c2a26;
+  box-shadow: 0 0 0 .5px rgba(40, 36, 28, .08), 0 10px 30px rgba(40, 36, 28, .12);
+}
+.plaza-news-hero-media { position: absolute; inset: 0; z-index: -1; }
+.plaza-news-hero-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+.plaza-news-hero:hover .plaza-news-hero-media img { transform: scale(1.02); }
+.plaza-news-hero-media::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, .35) 60%, rgba(0, 0, 0, .78) 100%);
+}
+.plaza-news-hero.is-broken .plaza-news-hero-media { display: none; }
+.plaza-news-hero-body {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 26px 22px; max-width: 760px; color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+}
+.plaza-news-hero-meta { display: flex; align-items: center; gap: 0; margin: 0 0 8px; font-size: 12px; color: rgba(255, 255, 255, .78); white-space: nowrap; overflow: hidden; }
+.plaza-news-hero-meta > * + *::before { content: "·"; margin: 0 6px; }
+.plaza-news-hero-source { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #fff; }
+.plaza-news-hero h2 { margin: 0; font-size: clamp(21px, 2.1vw, 28px); line-height: 1.18; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
+.plaza-news-hero h2 a { color: #fff !important; text-decoration: none; text-shadow: 0 1px 12px rgba(0, 0, 0, .25); }
+.plaza-news-hero-summary {
+  margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, .82);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.plaza-news-hero-discuss {
+  position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 999px;
+  color: #fff; cursor: pointer; background: rgba(0, 0, 0, .32); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.plaza-news-hero-discuss:hover { background: rgba(0, 0, 0, .5); }
+.plaza-news-hero-discuss svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+@media (max-width: 780px) {
+  html[data-look="flat"] body #community-plaza-root .plaza-posts.is-news > .plaza-news-hero { height: 300px; }
+  .plaza-news-hero-body { padding: 16px 18px; }
+  .plaza-news-hero-summary { display: none; }
+}
+
+/* News card headlines a size down. */
+html[data-look="flat"] body #community-plaza-root .plaza-news-card h2 { font-size: 14.5px !important; line-height: 1.36 !important; font-weight: 640 !important; }
+
+/* News lead carousel: slides stacked, the active one fades in; arrows on hover; dots with a fill that
+   runs for the time each story stays up. */
+.plaza-news-hero-slide { position: absolute; inset: 0; isolation: isolate; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; }
+.plaza-news-hero-slide.is-active { opacity: 1; visibility: visible; z-index: 1; transition: opacity .6s ease, visibility 0s; }
+.plaza-news-hero-slide .plaza-news-hero-body { padding-bottom: 34px; }
+.plaza-news-hero:hover .plaza-news-hero-slide.is-active .plaza-news-hero-media img { transform: scale(1.02); }
+.plaza-news-hero-arrow {
+  position: absolute; z-index: 3; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 36px; height: 36px;
+  border: 0; border-radius: 999px; color: #fff; cursor: pointer; opacity: 0; transition: opacity .2s ease, background .2s ease;
+  background: rgba(0, 0, 0, .3); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.plaza-news-hero-arrow.is-prev { left: 14px; }
+.plaza-news-hero-arrow.is-next { right: 14px; }
+.plaza-news-hero:hover .plaza-news-hero-arrow, .plaza-news-hero-arrow:focus-visible { opacity: 1; }
+.plaza-news-hero-arrow:hover { background: rgba(0, 0, 0, .5); }
+.plaza-news-hero-arrow svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.plaza-news-hero-dots { position: absolute; z-index: 3; left: 26px; bottom: 16px; display: flex; gap: 6px; }
+.plaza-news-hero-dots button { width: 18px; height: 14px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; align-items: center; }
+.plaza-news-hero-dots i { position: relative; display: block; height: 3px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, .38); transition: background .2s; }
+.plaza-news-hero-dots button:hover i { background: rgba(255, 255, 255, .6); }
+.plaza-news-hero-dots button.is-active { width: 30px; }
+.plaza-news-hero-dots button.is-active i { background: rgba(255, 255, 255, .38); }
+.plaza-news-hero-dots button.is-active i::after { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: left; }
+.plaza-news-hero-dots.is-running button.is-active i::after { animation: plaza-hero-fill 6s linear both; }
+@keyframes plaza-hero-fill { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .plaza-news-hero-slide { transition: none; }
+  .plaza-news-hero-dots.is-running button.is-active i::after { animation: none; }
+}
+
+/* Plaza sidebar in News: channel rows (colour dot, name, count) with the highlight on the chosen one,
+   then the chosen channel's sources (the picked one in orange). The News row stays semibold. */
+#community-plaza-root .plaza-topics { --news-all: #8e8e93; }
+#community-plaza-root .plaza-news-dot.is-all { background: var(--news-all); }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-current > span:first-child { font-weight: 600 !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-channel > span { display: flex; align-items: center; gap: 12px; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-channel .plaza-news-dot { width: 7px; height: 7px; border-radius: 50%; margin-left: 2px; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-source > span:first-child { padding-left: 21px; font-size: 13px !important; color: #6e6e73 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-source.is-picked > span:first-child { color: #c4581d !important; font-weight: 600 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-source.is-picked > em { color: #c4581d !important; }
+
+/* Plaza news paging marker: spans the row, takes no visible space. */
+html[data-look="flat"] body #community-plaza-root .plaza-posts.is-news > .plaza-news-more { grid-column: 1 / -1 !important; grid-row-end: span 1 !important; height: 2px; }
+
+/* Plaza sidebar: no scrollbar on the list; All posts gets an icon like News (orange). */
+html[data-look="flat"] body #community-plaza-root .plaza-topics { scrollbar-width: none !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics::-webkit-scrollbar { display: none !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics [data-plaza-scope="all"] > span:first-child { display: flex; align-items: center; gap: 12px; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics .plaza-posts-icon { color: #e8702f !important; }
+
+/* Plaza sidebar: the chosen channel's settings button (in place of its count) folds its sources
+   open just below it; orange while one source is picked. */
+html[data-look="flat"] body #community-plaza-root .plaza-news-sources-toggle {
+  flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: -5px; border-radius: 7px;
+  color: #8e8e93; cursor: pointer; transition: background .15s, color .15s;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-news-sources-toggle:hover,
+html[data-look="flat"] body #community-plaza-root .plaza-news-sources-toggle[aria-expanded="true"] { background: rgba(118, 118, 128, .14); color: #1d1d1f; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-sources-toggle.is-filtered { color: #e8702f; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-sources-toggle:focus-visible { outline: 2px solid #e8702f; outline-offset: 1px; }
+html[data-look="flat"] body #community-plaza-root .plaza-news-sources-toggle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-source { height: 26px !important; min-height: 26px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-source > span:first-child { padding-left: 19px; font-size: 12.5px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-source > em { font-size: 11px !important; }
+
+/* News channel icons in the sidebar, each in its channel colour. */
+#community-plaza-root .plaza-topics {
+  --news-columbia: #1f5fa8; --news-nyc: #c2410c; --news-world: #0f766e; --news-tech: #6d28d9; --news-science: #15803d; --news-business: #a16207;
+  --news-chinese: #b91c1c; --news-politics: #1e3a8a; --news-health: #0e7490; --news-culture: #be185d; --news-sports: #4d7c0f;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-topics .plaza-channel-icon { width: 16px !important; height: 16px !important; stroke-width: 1.5; }
+html[data-look="flat"] body #community-plaza-root .plaza-topics > button.is-channel > span { gap: 10px !important; }
+.plaza-channel-icon.is-columbia { color: var(--news-columbia) !important; } .plaza-channel-icon.is-nyc { color: var(--news-nyc) !important; }
+.plaza-channel-icon.is-world { color: var(--news-world) !important; } .plaza-channel-icon.is-chinese { color: var(--news-chinese) !important; }
+.plaza-channel-icon.is-politics { color: var(--news-politics) !important; } .plaza-channel-icon.is-tech { color: var(--news-tech) !important; }
+.plaza-channel-icon.is-science { color: var(--news-science) !important; } .plaza-channel-icon.is-health { color: var(--news-health) !important; }
+.plaza-channel-icon.is-business { color: var(--news-business) !important; } .plaza-channel-icon.is-culture { color: var(--news-culture) !important; }
+.plaza-channel-icon.is-sports { color: var(--news-sports) !important; }
+.plaza-news-pop header b { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+
+/* Plaza post editor, flat: no outlines anywhere; soft grey fills for pills and fields, the chosen
+   category solid in its colour, a single hairline under the title, orange Publish. */
+html[data-look="flat"] body #community-plaza-root dialog.plaza-dialog:has(.plaza-compose-form) {
+  border: 0 !important; border-radius: 20px !important; background: #fbfaf7 !important;
+  box-shadow: 0 0 0 .5px rgba(40, 36, 28, .1), 0 24px 70px rgba(20, 22, 19, .18) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form :is(.plaza-category-option, .plaza-compose-tag, .plaza-compose-tag-chip, .plaza-compose-media-tools > button, .plaza-compose-media-tools > label, .plaza-compose-head [data-plaza-close]) {
+  border: 0 !important; box-shadow: none !important; background: rgba(118, 118, 128, .09) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-option {
+  height: 30px !important; padding: 0 13px !important; font-size: 13px !important; font-weight: 500 !important; color: #3a3a3c !important;
+  transition: background .15s ease, color .15s ease;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-option:hover:not(.is-active) { background: rgba(118, 118, 128, .15) !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-option.is-active { color: #fff !important; font-weight: 600 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-option.is-course.is-active { background: #2f6db3 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-option.is-registration.is-active { background: #b0661f !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-option.is-resources.is-active { background: #3f8a5c !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-option.is-life.is-active { background: #7d55b5 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-option.is-site.is-active { background: #5f5f63 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-option.is-active i { background: #fff !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-hint { font-size: 12px !important; color: #8e8e93 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form :is(.plaza-compose-tag, .plaza-compose-tag-chip) { height: 30px !important; border-radius: 999px !important; font-size: 12.5px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-tag-chip { color: #c4581d !important; background: rgba(232, 112, 47, .1) !important; font-weight: 600 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-tag input { font-size: 12.5px !important; font-weight: 500 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker {
+  padding: 0 12px !important; border-radius: 10px !important; background: rgba(118, 118, 128, .07) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker input { font-size: 13px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-title {
+  font-size: 26px !important; font-weight: 700 !important; letter-spacing: -.015em !important; border-bottom: .5px solid rgba(40, 36, 28, .1) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-details { border: 0 !important; box-shadow: none !important; font-size: 14.5px !important; line-height: 1.6 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form :is(.plaza-compose-media-tools > button, .plaza-compose-media-tools > label) {
+  height: 30px !important; border-radius: 999px !important; font-size: 12.5px !important; font-weight: 500 !important; color: #3a3a3c !important; cursor: pointer;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form :is(.plaza-compose-media-tools > button, .plaza-compose-media-tools > label):hover { background: rgba(118, 118, 128, .15) !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-head [data-plaza-close] { color: #6e6e73 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-foot { border-top: .5px solid rgba(40, 36, 28, .08) !important; background: none !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-foot > div { font-size: 11.5px !important; color: #aeaeb2 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-foot button[type="submit"] {
+  height: 36px !important; padding: 0 22px !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important;
+  background: #e8702f !important; color: #fff !important; font-weight: 600 !important; font-size: 13.5px !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-foot button[type="submit"]:hover { background: #d9631f !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-foot button[type="submit"]:disabled { background: rgba(118, 118, 128, .2) !important; color: #8e8e93 !important; }
+
+/* Post editor in liquid glass, with each part labelled so its job is clear. */
+html[data-look="flat"] body #community-plaza-root dialog.plaza-dialog:has(.plaza-compose-form) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .8), rgba(252, 251, 248, .66)) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(1.6) !important; backdrop-filter: blur(30px) saturate(1.6) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .5),
+    inset 1px 0 0 rgba(255, 255, 255, .6), inset -1px 0 0 rgba(255, 255, 255, .6),
+    0 0 0 .5px rgba(40, 36, 28, .1), 0 30px 80px rgba(20, 22, 19, .2), 0 4px 14px rgba(20, 22, 19, .06) !important;
+}
+html[data-look="flat"] body #community-plaza-root dialog.plaza-dialog:has(.plaza-compose-form)::backdrop { background: rgba(30, 28, 24, .18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+/* Section labels. */
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form :is(.plaza-compose-category, .plaza-compose-tags, .plaza-course-picker, .plaza-compose-media-tools)::before {
+  display: block; margin: 0 0 7px 2px; font-size: 10.5px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: #aeaeb2;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-category::before { content: "Category"; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-tags { flex-wrap: wrap; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-tags::before { content: "Tags"; flex: 0 0 100%; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-media-tools { flex-wrap: wrap; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-media-tools::before { content: "Attach"; flex: 0 0 100%; }
+/* Glass fields: white tint with an inner highlight instead of grey. */
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form :is(.plaza-category-option:not(.is-active), .plaza-compose-tag, .plaza-compose-media-tools > button, .plaza-compose-media-tools > label, .plaza-compose-head [data-plaza-close], .plaza-course-picker) {
+  background: rgba(255, 255, 255, .62) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 .5px rgba(40, 36, 28, .1), 0 1px 2px rgba(40, 36, 28, .05) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form :is(.plaza-category-option:not(.is-active), .plaza-compose-media-tools > button, .plaza-compose-media-tools > label, .plaza-compose-head [data-plaza-close]):hover { background: rgba(255, 255, 255, .92) !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-category-option.is-active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 8px rgba(40, 36, 28, .14) !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker { height: 36px !important; border-radius: 12px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-foot button[type="submit"] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 12px rgba(232, 112, 47, .28) !important; }
+/* A touch more opaque so the writing area reads cleanly over busy pages. */
+html[data-look="flat"] body #community-plaza-root dialog.plaza-dialog:has(.plaza-compose-form) { background: linear-gradient(180deg, rgba(255, 255, 255, .88), rgba(252, 251, 248, .78)) !important; }
+
+/* Course search in the editor: labelled like the other parts; the field itself is a pill matching the
+   tag field (same height, glass fill, icon and text centred), with an orange ring while typing. */
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker {
+  height: auto !important; padding: 0 !important; margin: 4px 0 8px !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker::before { content: "Courses"; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker > label {
+  display: flex !important; align-items: center !important; gap: 8px !important; height: 32px !important; padding: 0 14px !important; border-radius: 999px !important;
+  background: rgba(255, 255, 255, .62) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 .5px rgba(40, 36, 28, .1), 0 1px 2px rgba(40, 36, 28, .05) !important;
+  transition: box-shadow .15s ease, background .15s ease;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker > label:focus-within {
+  background: rgba(255, 255, 255, .95) !important; box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px rgba(232, 112, 47, .55), 0 0 0 4px rgba(232, 112, 47, .12) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker > label svg { flex: none; width: 15px !important; height: 15px !important; color: #8e8e93; margin: 0 !important; position: static !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker input {
+  flex: 1; min-width: 0; height: 100% !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  font-size: 12.5px !important; font-weight: 500 !important; color: #1d1d1f !important; outline: none !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker input::placeholder { color: #8e8e93; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-tag:focus-within {
+  background: rgba(255, 255, 255, .95) !important; box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px rgba(232, 112, 47, .55), 0 0 0 4px rgba(232, 112, 47, .12) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-tag { height: 32px !important; padding: 0 14px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker > label { width: 100% !important; box-sizing: border-box; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results {
+  top: calc(100% + 6px) !important; left: 0 !important; right: 0 !important; width: auto !important; max-height: 280px; overflow-y: auto; scrollbar-width: none;
+  padding: 6px !important; border: 0 !important; border-radius: 16px !important;
+  background: rgba(252, 251, 248, .97) !important; -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(40, 36, 28, .12), 0 18px 44px rgba(40, 36, 28, .16), 0 3px 10px rgba(40, 36, 28, .07) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > * { border: 0 !important; border-radius: 10px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > :is([aria-selected="true"], .is-active) { background: rgba(232, 112, 47, .12) !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > :is([aria-selected="true"], .is-active) * { color: inherit !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > :hover:not([aria-selected="true"]):not(.is-active) { background: rgba(118, 118, 128, .08) !important; }
+
+/* Editor: Tags and Courses share one row, no labels, no box around the course field. */
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-body { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) !important; column-gap: 10px !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-body > * { grid-column: 1 / -1; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-body > .plaza-compose-tags { grid-column: 1; align-self: start; margin: 0 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-body > .plaza-course-picker { grid-column: 2; align-self: start; margin: 0 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form :is(.plaza-compose-tags, .plaza-course-picker)::before { content: none !important; display: none !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker.plaza-course-picker.plaza-course-picker { background: none !important; box-shadow: none !important; border: 0 !important; height: auto !important; padding: 0 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-tags { flex-wrap: nowrap !important; min-width: 0; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-compose-tag { flex: 1 1 auto; min-width: 0; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker input::placeholder { color: #8e8e93; }
+
+/* News: no New post button. */
+html[data-look="flat"] body #community-plaza-root:has(.plaza-posts.is-news) .av-plaza-fab { display: none !important; }
+
+/* A lead story whose picture fails shows a plain dark card in its channel's spirit, not a broken image. */
+.plaza-news-hero-slide.is-broken .plaza-news-hero-media img { display: none; }
+.plaza-news-hero-slide.is-broken .plaza-news-hero-media { background: radial-gradient(120% 140% at 85% 0%, #4a3a30 0%, #2a2622 55%, #1d1b18 100%); }
+
+/* Course suggestions, flat: plain cream sheet with a hairline and a soft drop, roomy rows, the code in
+   orange, details in grey; the highlighted row a light orange wash. */
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results {
+  padding: 4px !important; border-radius: 14px !important; background: #fbfaf7 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: 0 0 0 .5px rgba(40, 36, 28, .12), 0 10px 28px rgba(40, 36, 28, .1) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > button {
+  display: flex !important; align-items: center !important; gap: 10px !important; width: 100% !important; height: 34px !important; padding: 0 10px !important;
+  border: 0 !important; border-radius: 9px !important; background: none !important; box-shadow: none !important; text-align: left;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", sans-serif !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > button b { flex: none; font-size: 12px !important; font-weight: 650 !important; color: #c4581d !important; letter-spacing: .01em; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px !important; font-weight: 500 !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > button small { flex: none; font-size: 11px !important; color: #8e8e93 !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > button:hover { background: rgba(118, 118, 128, .08) !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > button.is-active,
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > button[aria-selected="true"] { background: rgba(232, 112, 47, .1) !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results > button.is-active b { color: #c4581d !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-results .plaza-course-empty { margin: 0; padding: 10px 12px; font-size: 12.5px; color: #8e8e93; }
+
+/* Top bar: the avatar pill → search pill gap matches the search pill → tabs gap (12px each). */
+html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none):is(.topbar-search, #av-none) { margin-left: 7px !important; margin-right: 4px !important; }
+
+/* Plaza sort switch (Latest / Popular / Open): the selected one is an orange pill with white text. */
+html[data-look="flat"] body #community-plaza-root .plaza-sortbar .av-topic-bead {
+  background: #e8702f !important; border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 8px rgba(232, 112, 47, .32) !important;
+}
+html[data-look="flat"] body #community-plaza-root .plaza-sortbar button.is-active { color: #fff !important; }
+/* The orange sort pill: no lopsided glass rim, an even shadow all round. */
+html[data-look="flat"] body #community-plaza-root .plaza-sortbar .av-topic-bead { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 1px 4px rgba(232, 112, 47, .3) !important; }
+html[data-look="flat"] body #community-plaza-root .plaza-sortbar .av-topic-bead::after { content: none !important; display: none !important; }
+
+/* The orb's News tantrum: negative photos and jittering cards while the headlines churn. */
+#community-plaza-root .plaza-posts.is-news.is-orb-glitch :is(.plaza-news-thumb, .plaza-news-hero-media) img { filter: invert(1) hue-rotate(180deg) contrast(1.15); }
+#community-plaza-root .plaza-posts.is-news :is(.plaza-news-thumb, .plaza-news-hero-media) img { transition: filter .35s ease; }
+#community-plaza-root .plaza-posts.is-news.is-orb-glitch :is(.plaza-news-card, .plaza-news-hero) { animation: av-news-glitch .18s steps(2, end) infinite; }
+#community-plaza-root .plaza-posts.is-news.is-orb-glitch :is(.plaza-news-card h2, .plaza-news-hero h2) { font-family: ui-monospace, "SF Mono", Consolas, monospace !important; letter-spacing: -.02em; }
+@keyframes av-news-glitch { 0% { translate: 0 0; } 25% { translate: -1.5px .5px; } 50% { translate: 1px -1px; } 75% { translate: -.5px 1px; } 100% { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { #community-plaza-root .plaza-posts.is-news.is-orb-glitch :is(.plaza-news-card, .plaza-news-hero) { animation: none; } }
+
+/* Petting the sulking orb: it leans into the hand with a slow, happy squish and a warm glow, then
+   melts (eyes closed, purring wiggle, brighter blush) just before it forgives. */
+.av-ai-orb.is-petted .av-ai-orb-body { animation: av-orb-nuzzle 1.1s ease-in-out infinite !important; filter: saturate(1.2) brightness(1.06) !important; }
+.av-ai-orb.is-petted { filter: drop-shadow(0 0 14px rgba(255, 150, 110, .55)); transition: filter .4s ease; }
+.av-ai-orb.is-petted .av-ai-orb-cheeks { opacity: 1 !important; }
+.av-ai-orb.is-petted .av-ai-orb-cheeks b { width: 13px; height: 7px; background: rgba(255, 80, 90, .75); transition: all .3s ease; }
+.av-ai-orb.is-melting .av-ai-orb-body { animation: av-orb-nuzzle .9s ease-in-out infinite, av-orb-purr .09s linear infinite !important; }
+.av-ai-orb.is-melting { filter: drop-shadow(0 0 20px rgba(255, 140, 120, .7)); }
+.av-ai-orb.is-melting .av-ai-orb-cheeks b { width: 15px; height: 8px; background: rgba(255, 70, 100, .85); }
+@keyframes av-orb-nuzzle {
+  0%, 100% { scale: 1 1; rotate: 0deg; }
+  30% { scale: 1.07 .94; rotate: -5deg; }
+  60% { scale: .96 1.05; rotate: 4deg; }
+}
+@media (prefers-reduced-motion: reduce) { .av-ai-orb:is(.is-petted, .is-melting) .av-ai-orb-body { animation: none !important; } }
+
+/* ===== Calendar, flat (Apple Calendar feel) =====
+   System font, no black frame or offset shadow: hairlines only. A soft sidebar beside a white grid,
+   a grey segmented view switch, the selected day as an orange disc, and events as tinted blocks with
+   a coloured edge. */
+html[data-look="flat"] body #view-calendar,
+html[data-look="flat"] body #view-calendar :is(button, input, h1, small, span, b, label, div) {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
+html[data-look="flat"] body #view-calendar .calendar-app {
+  border: 0 !important; border-radius: 16px !important; box-shadow: 0 0 0 .5px rgba(40, 36, 28, .1) !important; overflow: hidden;
+  background: rgba(255, 255, 255, .55) !important;
+}
+/* Sidebar */
+html[data-look="flat"] body #view-calendar .calendar-sidebar { background: rgba(246, 245, 241, .7) !important; border-right: .5px solid rgba(60, 60, 67, .14) !important; }
+html[data-look="flat"] body #view-calendar .calendar-search {
+  border: 0 !important; border-radius: 9px !important; background: rgba(118, 118, 128, .1) !important; padding: 0 10px !important; height: 32px !important; color: #8e8e93 !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-search input { font-size: 13px !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #view-calendar .mini-calendar-head { font-size: 14px !important; font-weight: 650 !important; color: #1d1d1f !important; }
+html[data-look="flat"] body #view-calendar .mini-calendar-head :is(strong, b, span, h2, h3) { font-size: 14px !important; font-weight: 650 !important; }
+html[data-look="flat"] body #view-calendar .mini-calendar-nav button { border: 0 !important; background: none !important; box-shadow: none !important; color: #e8702f !important; border-radius: 7px !important; }
+html[data-look="flat"] body #view-calendar .mini-calendar-nav button:hover { background: rgba(118, 118, 128, .1) !important; }
+html[data-look="flat"] body #view-calendar .mini-weekdays { font-size: 10px !important; font-weight: 600 !important; color: #8e8e93 !important; }
+html[data-look="flat"] body #view-calendar .mini-weekdays * { font-size: 10px !important; font-weight: 600 !important; color: #8e8e93 !important; }
+html[data-look="flat"] body #view-calendar .mini-day { font-size: 12px !important; font-weight: 500 !important; color: #1d1d1f !important; border: 0 !important; box-shadow: none !important; background: none !important; border-radius: 50% !important; }
+html[data-look="flat"] body #view-calendar .mini-day.outside { color: #c7c7cc !important; }
+html[data-look="flat"] body #view-calendar .mini-day:hover:not(.selected) { background: rgba(118, 118, 128, .1) !important; }
+html[data-look="flat"] body #view-calendar .mini-day.selected { background: #e8702f !important; color: #fff !important; font-weight: 650 !important; }
+html[data-look="flat"] body #view-calendar .mini-day.has-event::after { background: #c7c7cc !important; }
+html[data-look="flat"] body #view-calendar .mini-day.selected.has-event::after { background: transparent !important; }
+html[data-look="flat"] body #view-calendar .calendar-sidebar-tools { border: 0 !important; gap: 8px !important; }
+html[data-look="flat"] body #view-calendar .calendar-text-btn {
+  border: 0 !important; box-shadow: none !important; border-radius: 8px !important; background: rgba(118, 118, 128, .1) !important;
+  color: #1d1d1f !important; font-size: 12.5px !important; font-weight: 500 !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-text-btn:hover { background: rgba(118, 118, 128, .16) !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-section { border: 0 !important; border-top: .5px solid rgba(60, 60, 67, .12) !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-heading { font-size: 11px !important; font-weight: 650 !important; letter-spacing: .02em !important; text-transform: none !important; color: #8e8e93 !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-heading * { font-family: inherit !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-row { font-size: 13px !important; font-weight: 500 !important; color: #1d1d1f !important; border-radius: 7px !important; min-height: 28px !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-row:hover { background: rgba(118, 118, 128, .08) !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-row::after { display: none !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-check {
+  position: relative; width: 14px !important; height: 14px !important; border-radius: 4px !important; flex: none;
+  border: 1.5px solid var(--source-color) !important; background: transparent !important; box-shadow: none !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-source-row input:checked + .calendar-source-check { background: var(--source-color) !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-row input:checked + .calendar-source-check::after {
+  content: "" !important; display: block !important; opacity: 1 !important; position: absolute; left: 3.5px; top: 1px; width: 4px; height: 7px;
+  border: solid #fff; border-width: 0 1.8px 1.8px 0; rotate: 45deg; background: none !important; inset: auto !important; left: 3.6px !important; top: 1.2px !important;
+}
+html[data-look="flat"] body #view-calendar .cal-overview-head, html[data-look="flat"] body #view-calendar .cal-overview-head * { color: #1d1d1f !important; }
+html[data-look="flat"] body #view-calendar .cal-overview-day { border: 0 !important; box-shadow: none !important; }
+html[data-look="flat"] body #view-calendar .cal-overview-stack { border: 0 !important; border-radius: 5px !important; background: rgba(118, 118, 128, .1) !important; box-shadow: none !important; overflow: hidden; }
+html[data-look="flat"] body #view-calendar .cal-overview-stack i { background: #e8702f !important; opacity: .75; }
+html[data-look="flat"] body #view-calendar .cal-overview-day.is-selected .cal-overview-stack { box-shadow: 0 0 0 1.5px #e8702f !important; }
+html[data-look="flat"] body #view-calendar .cal-overview-day.is-selected .cal-overview-stack i { opacity: 1; }
+html[data-look="flat"] body #view-calendar :is(.cal-overview-day small, .cal-overview-rows, .cal-overview-rows *) { font-size: 11.5px !important; color: #6e6e73 !important; }
+html[data-look="flat"] body #view-calendar .cal-overview-rows :is(b, strong) { color: #1d1d1f !important; font-weight: 600 !important; }
+
+/* Toolbar */
+html[data-look="flat"] body #view-calendar .calendar-main-panel { background: transparent !important; }
+html[data-look="flat"] body #view-calendar .calendar-toolbar { background: transparent !important; border: 0 !important; border-bottom: .5px solid rgba(60, 60, 67, .12) !important; }
+html[data-look="flat"] body #view-calendar .calendar-range-block { min-width: 0; flex: 1 1 auto; }
+html[data-look="flat"] body #view-calendar #cal-range { font-size: 21px !important; font-weight: 700 !important; letter-spacing: -.02em !important; color: #1d1d1f !important; white-space: nowrap; overflow: visible !important; text-overflow: clip !important; }
+html[data-look="flat"] body #view-calendar .calendar-today-btn {
+  border: 0 !important; background: rgba(118, 118, 128, .12) !important; border-radius: 8px !important; box-shadow: none !important;
+  font-size: 13px !important; font-weight: 500 !important; color: #1d1d1f !important; height: 28px !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-today-btn:hover { background: rgba(118, 118, 128, .2) !important; }
+html[data-look="flat"] body #view-calendar .calendar-arrow-group { border: 0 !important; background: none !important; box-shadow: none !important; }
+html[data-look="flat"] body #view-calendar .calendar-arrow-group button { border: 0 !important; background: none !important; border-radius: 7px !important; color: #e8702f !important; }
+html[data-look="flat"] body #view-calendar .calendar-arrow-group button:hover { background: rgba(118, 118, 128, .1) !important; }
+html[data-look="flat"] body #view-calendar .calendar-icon-btn { border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 8px !important; color: #6e6e73 !important; font-size: 12px !important; }
+html[data-look="flat"] body #view-calendar .calendar-icon-btn:hover { background: rgba(118, 118, 128, .1) !important; }
+html[data-look="flat"] body #view-calendar .calendar-view-switch {
+  border: 0 !important; padding: 2px !important; border-radius: 9px !important; background: rgba(118, 118, 128, .12) !important; box-shadow: none !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-view-switch button {
+  border: 0 !important; border-radius: 7px !important; font-size: 12.5px !important; font-weight: 500 !important; color: #1d1d1f !important; background: none !important; box-shadow: none !important; text-transform: none !important; letter-spacing: 0 !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-view-switch button.active {
+  background: #fff !important; color: #1d1d1f !important; font-weight: 600 !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04) !important;
+}
+
+/* Week grid */
+html[data-look="flat"] body #view-calendar :is(.calendar-week-head, .calendar-all-day-row) { background: transparent !important; border-bottom: .5px solid rgba(60, 60, 67, .14) !important; }
+html[data-look="flat"] body #view-calendar :is(.calendar-day-head, .calendar-all-day-cell, .calendar-day-column) { border-left: .5px solid rgba(60, 60, 67, .1) !important; }
+html[data-look="flat"] body #view-calendar .calendar-day-head { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 6px !important; }
+html[data-look="flat"] body #view-calendar .calendar-day-head small { font-size: 12.5px !important; font-weight: 500 !important; color: #6e6e73 !important; text-transform: none !important; letter-spacing: 0 !important; }
+html[data-look="flat"] body #view-calendar .calendar-day-head.weekend small, html[data-look="flat"] body #view-calendar .calendar-day-head.weekend .calendar-day-number { color: #aeaeb2 !important; }
+html[data-look="flat"] body #view-calendar .calendar-day-number {
+  display: inline-grid !important; place-items: center; min-width: 28px; height: 28px; padding: 0 4px; border: 0 !important; border-radius: 999px !important; box-shadow: none !important;
+  font-size: 17px !important; font-weight: 500 !important; color: #1d1d1f !important; background: none !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-day-head.selected .calendar-day-number { background: #e8702f !important; color: #fff !important; font-weight: 650 !important; }
+html[data-look="flat"] body #view-calendar .calendar-day-head.selected small { color: #e8702f !important; font-weight: 600 !important; }
+html[data-look="flat"] body #view-calendar :is(.calendar-all-day-label, .calendar-hour-label) { font-size: 10.5px !important; font-weight: 500 !important; color: #8e8e93 !important; text-transform: none !important; letter-spacing: 0 !important; }
+html[data-look="flat"] body #view-calendar .calendar-all-day-event {
+  border: 0 !important; border-radius: 5px !important; box-shadow: none !important; font-size: 11px !important; font-weight: 600 !important;
+  background: color-mix(in srgb, var(--event-color) 16%, #fff) !important; color: color-mix(in srgb, var(--event-color) 75%, #000) !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-day-column {
+  background-color: transparent !important;
+  background-image: linear-gradient(rgba(60, 60, 67, .1) .5px, transparent .5px) !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-day-column.weekend { background-color: rgba(118, 118, 128, .035) !important; }
+html[data-look="flat"] body #view-calendar .calendar-hour-rail { background: transparent !important; border: 0 !important; }
+
+/* Events: a tint of the calendar colour with a solid edge; title in a deep shade of the same colour. */
+html[data-look="flat"] body #view-calendar .calendar-event {
+  border: 0 !important; border-left: 3px solid var(--event-color) !important; border-radius: 5px !important; box-shadow: none !important;
+  background: color-mix(in srgb, var(--event-color) 15%, #fff) !important; padding: 3px 6px !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-event:hover { background: color-mix(in srgb, var(--event-color) 22%, #fff) !important; }
+html[data-look="flat"] body #view-calendar .calendar-event b { font-size: 11.5px !important; font-weight: 650 !important; color: color-mix(in srgb, var(--event-color) 78%, #000) !important; letter-spacing: 0 !important; }
+html[data-look="flat"] body #view-calendar .calendar-event .calendar-event-sub { font-size: 11px !important; font-weight: 500 !important; color: color-mix(in srgb, var(--event-color) 60%, #1d1d1f) !important; }
+html[data-look="flat"] body #view-calendar .calendar-event .calendar-event-meta { font-size: 10.5px !important; font-weight: 400 !important; color: color-mix(in srgb, var(--event-color) 45%, #6e6e73) !important; }
+html[data-look="flat"] body #view-calendar :is(.calendar-engine, .calendar-week-shell, .calendar-week-scroll, .calendar-week-body) { background: rgba(255, 255, 255, .5) !important; }
+html[data-look="flat"] body #view-calendar .calendar-engine :is(.calendar-week-shell, .calendar-week-scroll, .calendar-week-body) { background: transparent !important; }
+html[data-look="flat"] body #view-calendar .cal-overview-stack { outline: 0 !important; }
+html[data-look="flat"] body #view-calendar #cal-range { font-size: 18px !important; }
+html[data-look="flat"] body #view-calendar .calendar-period-nav { min-width: 0; gap: 8px !important; }
+
+/* Calendar laid out like Plaza: the same 16px inset inside the main panel, and the sidebar and the
+   calendar itself as two separate glass cards with a 16px gap between them. */
+html[data-look="flat"] body[data-view="calendar"] .main-wrap > main { padding: 16px !important; }
+html[data-look="flat"] body #view-calendar .calendar-app {
+  grid-template-columns: 220px minmax(0, 1fr) !important; gap: 16px !important;
+  background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important;
+}
+html[data-look="flat"] body #view-calendar :is(.calendar-sidebar, .calendar-main-panel) {
+  border: 0 !important; border-radius: 18px !important; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .66), rgba(255, 255, 255, .4)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(0, 0, 0, .07), 0 8px 24px rgba(40, 36, 28, .06) !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-sidebar { width: auto !important; min-width: 0 !important; }
+html[data-look="flat"] body #view-calendar :is(.calendar-engine, .calendar-week-shell, .calendar-week-scroll, .calendar-week-body) { background: transparent !important; }
+/* The week title never runs under the buttons: it shrinks to fit and ends in an ellipsis. */
+html[data-look="flat"] body #view-calendar .calendar-range-block { overflow: hidden; }
+html[data-look="flat"] body #view-calendar #cal-range { font-size: clamp(14px, 1.22vw, 19px) !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+html[data-look="flat"] body #view-calendar .calendar-toolbar-actions { flex: none; }
+
+/* Calendar toolbar, tidied: the title leads on the left at a fixed size (it no longer grows with the
+   window and gets cut off), followed by one joined "‹ Today ›" control; on the right, compact 24h and
+   sidebar buttons and a tighter view switch. */
+html[data-look="flat"] body #view-calendar .calendar-toolbar { padding: 12px 14px !important; height: auto !important; gap: 12px !important; }
+html[data-look="flat"] body #view-calendar .calendar-period-nav { display: flex !important; align-items: center !important; gap: 10px !important; flex: 1 1 auto !important; min-width: 0 !important; }
+html[data-look="flat"] body #view-calendar .calendar-range-block { order: 1; flex: 0 1 auto !important; min-width: 0 !important; }
+html[data-look="flat"] body #view-calendar #cal-range { font-size: 17px !important; font-weight: 700 !important; letter-spacing: -.015em !important; }
+html[data-look="flat"] body #view-calendar .calendar-arrow-group { display: contents !important; }
+html[data-look="flat"] body #view-calendar #cal-prev { order: 2; margin-left: 2px; }
+html[data-look="flat"] body #view-calendar #cal-today { order: 3; }
+html[data-look="flat"] body #view-calendar #cal-next { order: 4; }
+html[data-look="flat"] body #view-calendar :is(#cal-prev, #cal-today, #cal-next) {
+  flex: none; height: 26px !important; margin: 0 !important; border: 0 !important; box-shadow: none !important;
+  background: rgba(118, 118, 128, .12) !important; color: #1d1d1f !important;
+}
+html[data-look="flat"] body #view-calendar #cal-today { padding: 0 10px !important; border-radius: 0 !important; font-size: 12.5px !important; font-weight: 500 !important; min-width: 0 !important; width: auto !important; }
+html[data-look="flat"] body #view-calendar :is(#cal-prev, #cal-next) { width: 26px !important; padding: 0 !important; display: grid !important; place-items: center; color: #e8702f !important; }
+html[data-look="flat"] body #view-calendar #cal-prev { border-radius: 8px 0 0 8px !important; margin-right: -9px !important; }
+html[data-look="flat"] body #view-calendar #cal-next { border-radius: 0 8px 8px 0 !important; margin-left: -9px !important; }
+html[data-look="flat"] body #view-calendar :is(#cal-prev, #cal-next) svg { width: 14px !important; height: 14px !important; }
+html[data-look="flat"] body #view-calendar :is(#cal-prev, #cal-today, #cal-next):hover { background: rgba(118, 118, 128, .2) !important; }
+html[data-look="flat"] body #view-calendar .calendar-toolbar-actions { display: flex !important; align-items: center !important; gap: 4px !important; flex: none !important; }
+html[data-look="flat"] body #view-calendar .calendar-icon-btn { width: 28px !important; height: 28px !important; min-width: 0 !important; padding: 0 !important; display: grid !important; place-items: center; font-size: 11.5px !important; font-weight: 600 !important; }
+html[data-look="flat"] body #view-calendar .calendar-icon-btn svg { width: 16px !important; height: 16px !important; }
+html[data-look="flat"] body #view-calendar .calendar-view-switch { margin-left: 4px !important; height: 28px !important; display: flex !important; align-items: stretch !important; }
+html[data-look="flat"] body #view-calendar .calendar-view-switch button { padding: 0 9px !important; font-size: 12px !important; height: auto !important; min-width: 0 !important; }
+
+/* All 24 hours in the week/day grid: 48px an hour, the grid scrolls (it opens just before the day's
+   first event); the closing "24:00" label is left off, as in Apple Calendar. */
+html[data-look="flat"] body #view-calendar {
+  --calendar-visible-hours: 24 !important; --calendar-hour-height: 48px !important; --calendar-hour-step: 4.1666667% !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-week-body { height: auto !important; min-height: calc(48px * 24) !important; }
+html[data-look="flat"] body #view-calendar .calendar-week-scroll { overflow-y: auto !important; }
+html[data-look="flat"] body #view-calendar .calendar-day-column { background-size: 100% 4.1666667% !important; }
+html[data-look="flat"] body #view-calendar .calendar-hour-label.is-end { display: none !important; }
+
+/* No sidebar toggle in the calendar toolbar on wide windows (the sidebar always shows there). On narrow
+   windows it stays: it is the only way to open the sidebar drawer. */
+@media (min-width: 981px) {
+  html[data-look="flat"] body #view-calendar #cal-sidebar-toggle { display: none !important; }
+}
+/* "‹ Today ›" leads on the left, the week title follows. */
+html[data-look="flat"] body #view-calendar #cal-prev { order: 1 !important; margin-left: 0 !important; }
+html[data-look="flat"] body #view-calendar #cal-today { order: 2 !important; }
+html[data-look="flat"] body #view-calendar #cal-next { order: 3 !important; }
+html[data-look="flat"] body #view-calendar .calendar-range-block { order: 4 !important; margin-left: 6px !important; }
+/* No 12/24-hour toggle in the calendar toolbar. */
+html[data-look="flat"] body #view-calendar #cal-time-format { display: none !important; }
+/* Shorter hour rows: 36px an hour. */
+html[data-look="flat"] body #view-calendar { --calendar-hour-height: 36px !important; }
+html[data-look="flat"] body #view-calendar .calendar-week-body { min-height: calc(36px * 24) !important; }
+/* Hour rows at 24px: the whole day almost fits without scrolling. Short events show their title only. */
+html[data-look="flat"] body #view-calendar { --calendar-hour-height: 24px !important; }
+html[data-look="flat"] body #view-calendar .calendar-week-body { min-height: calc(24px * 24) !important; }
+html[data-look="flat"] body #view-calendar .calendar-event { padding: 2px 5px !important; line-height: 1.2 !important; }
+html[data-look="flat"] body #view-calendar .calendar-event b { font-size: 10.5px !important; }
+html[data-look="flat"] body #view-calendar .calendar-event :is(.calendar-event-sub, .calendar-event-meta) { font-size: 10px !important; }
+/* Events size their text to their own height: a short block shows just the course code, a taller one
+   adds the title, and only blocks with room show times and the room. */
+html[data-look="flat"] body #view-calendar .calendar-event { container-type: size; overflow: hidden !important; display: flex !important; flex-direction: column !important; gap: 0 !important; }
+html[data-look="flat"] body #view-calendar .calendar-event > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+@container (max-height: 52px) { html[data-look="flat"] body #view-calendar .calendar-event .calendar-event-meta { display: none !important; } }
+@container (max-height: 36px) { html[data-look="flat"] body #view-calendar .calendar-event .calendar-event-sub { display: none !important; } }
+
+/* My calendars, Apple style: a round checkmark in the calendar's colour (a ring when off), a clean
+   white tick drawn as an icon, and plain text rows with a soft hover. */
+html[data-look="flat"] body #view-calendar .calendar-source-section { padding: 10px 2px 4px !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-list { gap: 0 !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-row { display: flex !important; align-items: center !important; gap: 9px !important; padding: 0 8px !important; min-height: 30px !important; font-size: 13px !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-check,
+html[data-look="flat"] body #view-calendar .calendar-source-row input:checked + .calendar-source-check {
+  width: 16px !important; height: 16px !important; border-radius: 50% !important;
+  border: 1.5px solid var(--source-color) !important; background: transparent !important; box-sizing: border-box !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-source-row input:checked + .calendar-source-check {
+  border: 0 !important;
+  background: var(--source-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.6 8.3l2.2 2.2 4.6-4.9' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat !important;
+}
+html[data-look="flat"] body #view-calendar .calendar-source-check::after,
+html[data-look="flat"] body #view-calendar .calendar-source-row input:checked + .calendar-source-check::after { content: none !important; display: none !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-row:has(input:not(:checked)) { color: #8e8e93 !important; }
+html[data-look="flat"] body #view-calendar .calendar-source-row:focus-within { outline: none; background: rgba(118, 118, 128, .08) !important; }
+/* Hour rows at 30px. Hour labels sit centred on their lines; midnight's label at the very top is left
+   off (it was pinned to the edge and crowded "01:00"). */
+html[data-look="flat"] body #view-calendar { --calendar-hour-height: 30px !important; }
+html[data-look="flat"] body #view-calendar .calendar-week-body { min-height: calc(30px * 24) !important; }
+html[data-look="flat"] body #view-calendar .calendar-hour-label.is-start { display: none !important; }
+html[data-look="flat"] body #view-calendar .calendar-hour-label { font-size: 10px !important; right: 8px !important; }
+
+/* Course pop-up from the calendar, Apple style: a narrow glass card; colour dot + small kicker, big
+   bold code, the course title under it; details as a grouped inset list (label left, value right,
+   hairlines between); a red text "Remove", a grey Close and an orange "Open course". */
+html[data-look="flat"] body .modal:has(.calendar-course-event-modal) {
+  width: min(460px, calc(100vw - 32px)) !important; padding: 22px 22px 18px !important;
+  border: 0 !important; border-radius: 22px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(250, 249, 246, .86)) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(1.6) !important; backdrop-filter: blur(30px) saturate(1.6) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(40, 36, 28, .1), 0 30px 80px rgba(20, 22, 19, .22), 0 4px 14px rgba(20, 22, 19, .06) !important;
+}
+html[data-look="flat"] body .modal:has(.calendar-course-event-modal) * { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif !important; }
+html[data-look="flat"] body .modal:has(.calendar-course-event-modal) .modal-close {
+  top: 16px !important; right: 16px !important; width: 28px !important; height: 28px !important; border: 0 !important; box-shadow: none !important;
+  background: rgba(118, 118, 128, .12) !important; color: #6e6e73 !important; border-radius: 50% !important;
+}
+html[data-look="flat"] body .calendar-course-event-modal .form-head { border: 0 !important; padding: 0 40px 0 0 !important; margin: 0 0 14px !important; }
+html[data-look="flat"] body .calendar-course-event-modal .form-kicker {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 4px !important;
+  font-size: 11.5px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+html[data-look="flat"] body .calendar-course-event-modal .form-kicker::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+html[data-look="flat"] body .calendar-course-event-modal h2 { font-size: 24px !important; font-weight: 700 !important; letter-spacing: -.02em !important; color: #1d1d1f !important; margin: 0 !important; }
+html[data-look="flat"] body .calendar-course-event-modal .calendar-course-event-grid {
+  display: block !important; border: 0 !important; margin: 0 !important; background: none !important; box-shadow: none !important;
+}
+html[data-look="flat"] body .calendar-course-event-modal .calendar-course-event-grid > .wide {
+  border: 0 !important; padding: 0 0 14px !important; margin: -8px 0 0 !important; background: none !important; min-height: 0 !important;
+}
+html[data-look="flat"] body .calendar-course-event-modal .calendar-course-event-grid > .wide b { font-size: 15px !important; font-weight: 500 !important; color: #6e6e73 !important; }
+/* The detail rows form one rounded white group. */
+html[data-look="flat"] body .calendar-course-event-modal .calendar-course-event-grid > div:not(.wide) {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 16px !important;
+  min-height: 42px !important; padding: 0 14px !important; margin: 0 !important; border: 0 !important;
+  background: rgba(255, 255, 255, .85) !important; box-shadow: inset 0 -.5px 0 rgba(60, 60, 67, .12) !important;
+}
+html[data-look="flat"] body .calendar-course-event-modal .calendar-course-event-grid > .wide + div { border-radius: 12px 12px 0 0 !important; }
+html[data-look="flat"] body .calendar-course-event-modal .calendar-course-event-grid > div:last-child { border-radius: 0 0 12px 12px !important; box-shadow: none !important; }
+html[data-look="flat"] body .calendar-course-event-modal .calendar-course-event-grid {
+  filter: drop-shadow(0 0 .5px rgba(40, 36, 28, .18));
+}
+html[data-look="flat"] body .calendar-course-event-modal .calendar-course-event-grid > div:not(.wide) span {
+  font-size: 13.5px !important; font-weight: 400 !important; color: #6e6e73 !important; text-transform: none !important; letter-spacing: 0 !important; margin: 0 !important;
+}
+html[data-look="flat"] body .calendar-course-event-modal .calendar-course-event-grid > div:not(.wide) strong {
+  font-size: 13.5px !important; font-weight: 500 !important; color: #1d1d1f !important; text-align: right; text-transform: none !important; margin: 0 !important;
+}
+html[data-look="flat"] body .calendar-course-event-modal .form-actions {
+  display: flex !important; align-items: center !important; gap: 8px !important; margin: 18px 0 0 !important; padding: 0 !important; border: 0 !important;
+}
+html[data-look="flat"] body .calendar-course-event-modal .form-actions .btn {
+  height: 34px !important; padding: 0 16px !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important;
+  font-size: 13.5px !important; font-weight: 600 !important; letter-spacing: 0 !important;
+}
+html[data-look="flat"] body .calendar-course-event-modal .form-actions .calendar-remove-course-btn {
+  margin-right: auto !important; padding: 0 6px !important; background: none !important; color: #e5484d !important; font-weight: 500 !important;
+}
+html[data-look="flat"] body .calendar-course-event-modal .form-actions .calendar-remove-course-btn > span { display: none !important; }
+html[data-look="flat"] body .calendar-course-event-modal .form-actions .calendar-remove-course-btn:hover { color: #c62f35 !important; }
+html[data-look="flat"] body .calendar-course-event-modal .form-actions .btn.ghost:not(.calendar-remove-course-btn) { background: rgba(118, 118, 128, .12) !important; color: #1d1d1f !important; }
+html[data-look="flat"] body .calendar-course-event-modal .form-actions .btn.ghost:not(.calendar-remove-course-btn):hover { background: rgba(118, 118, 128, .2) !important; }
+html[data-look="flat"] body .calendar-course-event-modal .form-actions .btn.primary { background: #e8702f !important; color: #fff !important; box-shadow: 0 4px 12px rgba(232, 112, 47, .28) !important; }
+html[data-look="flat"] body .calendar-course-event-modal .form-actions .btn.primary:hover { background: #d9631f !important; }
+/* Hour rows at 36px. */
+html[data-look="flat"] body #view-calendar { --calendar-hour-height: 36px !important; }
+html[data-look="flat"] body #view-calendar .calendar-week-body { min-height: calc(36px * 24) !important; }
+/* Hour rows at 48px. */
+html[data-look="flat"] body #view-calendar { --calendar-hour-height: 48px !important; }
+html[data-look="flat"] body #view-calendar .calendar-week-body { min-height: calc(48px * 24) !important; }
+/* "all-day" label like Apple's: lower-case, same size and grey as the hour labels, right-aligned to
+   the same edge so the time column reads as one. */
+html[data-look="flat"] body #view-calendar .calendar-all-day-label {
+  justify-content: flex-end !important; padding: 0 8px 0 0 !important;
+  font-size: 10px !important; font-weight: 500 !important; color: #8e8e93 !important; text-transform: lowercase !important; letter-spacing: 0 !important;
+}
+/* Week overview: taller day columns (64px) so the differences between days read at a glance. */
+html[data-look="flat"] body #view-calendar .cal-overview-bars { height: auto !important; }
+html[data-look="flat"] body #view-calendar .cal-overview-day { height: auto !important; display: flex !important; flex-direction: column !important; align-items: center !important; gap: 5px !important; }
+html[data-look="flat"] body #view-calendar .cal-overview-stack { height: 64px !important; width: 100% !important; flex: none !important; border-radius: 6px !important; }
+/* Orange accents: the points ring's track in the AI header, and Lab's "Open course page" button. */
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-ring .t { stroke: rgba(232, 112, 47, .3) !important; }
+#community-enrollment-root .enrollment-content.dc-console .dc-detail-open { background: #e8702f !important; border-radius: 999px !important; font-weight: 600 !important; box-shadow: 0 1px 4px rgba(232, 112, 47, .3) !important; transition: background .15s ease; }
+#community-enrollment-root .enrollment-content.dc-console .dc-detail-open:hover { background: #d9622a !important; }
+/* Research news channel: journals and academic magazines. */
+#community-plaza-root, .plaza-topics { --news-research: #9a3412; }
+.plaza-channel-icon.is-research { color: var(--news-research) !important; }
+.plaza-news-dot.is-research { background: var(--news-research); }
+.plaza-news-source.is-research { --chip: var(--news-research); }
