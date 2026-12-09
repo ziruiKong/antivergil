@@ -1,4 +1,5 @@
-/* Phones and tablets see a full page asking them to open the site on a computer. */
+/* Phones see a full page asking them to open the site on a computer.
+   Tablets and unfolded foldables (short side 600px or more) get the site. Re-checked when the screen changes, so folding switches it. */
 (() => {
   const ua = navigator.userAgent || "";
   const mobileUa = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle|BlackBerry|Opera Mini|IEMobile|HarmonyOS/i.test(ua);
@@ -7,14 +8,22 @@
   if (!mobileUa && !iPadOs && !touchOnly) return;
 
   const root = document.documentElement;
-  root.classList.add("av-desktop-only");
+  const PHONE_MAX = 600;
+  const shortSide = () => Math.min(
+    window.screen?.width || Infinity, window.screen?.height || Infinity,
+    Math.max(window.innerWidth, window.innerHeight) || Infinity
+  );
+  const isPhone = () => shortSide() < PHONE_MAX;
+  let blocked = isPhone();
+  root.classList.toggle("av-desktop-only", blocked);
 
   const style = document.createElement("style");
   style.textContent = `
     html.av-desktop-only,html.av-desktop-only body{overflow:hidden!important;background:#f6f5f1!important}
     html.av-desktop-only body > :not(#av-desktop-page){display:none!important}
     html.av-desktop-only::before,html.av-desktop-only::after{display:none!important}
-    #av-desktop-page{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    #av-desktop-page{display:none}
+    html.av-desktop-only #av-desktop-page{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;
       padding:32px 28px calc(32px + env(safe-area-inset-bottom));box-sizing:border-box;text-align:center;
       background:radial-gradient(120% 70% at 50% 0%,#ffffff 0%,#f6f5f1 60%,#efeee9 100%);
       font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;color:#1d1c19}
@@ -37,8 +46,27 @@
       <p>Antivergil is built for larger screens. Please visit it from a desktop or laptop.</p>
       <div class="av-dp-url">antivergil.cc</div>`;
     document.body.appendChild(page);
-    document.title = "Open on a computer · Antivergil";
   };
-  if (document.body) show();
-  else document.addEventListener("DOMContentLoaded", show, { once: true });
+  const NOTICE_TITLE = "Open on a computer · Antivergil";
+  let siteTitle = "";
+  const setTitle = () => {
+    if (blocked) {
+      if (document.title !== NOTICE_TITLE) siteTitle = document.title;
+      document.title = NOTICE_TITLE;
+    } else if (document.title === NOTICE_TITLE) {
+      document.title = siteTitle || "Antivergil";
+    }
+  };
+  const update = () => {
+    const next = isPhone();
+    if (next === blocked) return;
+    blocked = next;
+    root.classList.toggle("av-desktop-only", blocked);
+    setTitle();
+  };
+  const ready = () => { show(); setTitle(); };
+  if (document.body) ready();
+  else document.addEventListener("DOMContentLoaded", ready, { once: true });
+  window.addEventListener("resize", update);
+  window.screen?.orientation?.addEventListener?.("change", update);
 })();
