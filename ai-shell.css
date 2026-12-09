@@ -6940,3 +6940,480 @@ html[data-look="flat"] body #view-calendar .cal-overview-stack { height: 64px !i
   html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::before,
   html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::after { animation: none !important; }
 }
+
+/* ===== Small screens (≤900px): the desktop capsule rules stop at 901px, but a few flat-look rules
+   apply everywhere and kept the nav visible in a row. On phones and tablets the nav is the floating
+   menu card that the toggle opens. ===== */
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar #nav { display: none !important; position: absolute !important; }
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle[aria-expanded="true"] + #nav { display: grid !important; }
+}
+/* The open menu: a solid white card with the pages in two columns; the current page is orange. */
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle[aria-expanded="true"] + #nav {
+    top: calc(100% + 6px) !important; left: 50% !important; right: auto !important; z-index: 400 !important;
+    width: min(340px, calc(100vw - 24px)) !important; height: auto !important; min-height: 0 !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; padding: 8px !important;
+    border: 0 !important; border-radius: 18px !important; background: #fbfaf7 !important;
+    box-shadow: 0 0 0 1px rgba(40, 36, 28, .08), 0 18px 44px rgba(28, 28, 24, .18), 0 2px 6px rgba(28, 28, 24, .08) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    transform: translateX(-50%) !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar #nav .av-glass-lens,
+  html[data-look="flat"] body .app-shell .topbar #nav .nav-hand-ink { display: none !important; }
+  html[data-look="flat"] body .app-shell .topbar #nav button {
+    display: flex !important; align-items: center !important; justify-content: flex-start !important;
+    width: 100% !important; height: 46px !important; min-height: 46px !important; margin: 0 !important; padding: 0 14px !important;
+    border-radius: 12px !important; background: rgba(40, 36, 28, .045) !important; color: #3a3a37 !important; box-shadow: none !important;
+    font: 600 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar #nav button.active { background: #e8702f !important; color: #fff !important; }
+  html[data-look="flat"] body .app-shell .topbar #nav button .nav-label { color: inherit !important; }
+}
+/* Phones and tablets get the same peeking orb as wide screens, in place of the avatar launcher. */
+@media (max-width: 999px) {
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher {
+    display: block !important; position: relative; width: 34px !important; height: 76px !important; padding: 0 !important; margin: 0 !important;
+    overflow: hidden; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  }
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher > *,
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher img { display: none !important; }
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::before,
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::after {
+    content: "" !important; display: block !important; position: absolute; top: 50%; pointer-events: none;
+    animation: av-orb-peek 6s cubic-bezier(.45, 0, .3, 1) infinite;
+  }
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::before {
+    left: 8px; width: 60px; height: 60px; margin-top: -30px; border-radius: 50%; box-shadow: none !important;
+    background: radial-gradient(circle at 30% 30%, #ffd2ad 0, #f0965c 18%, #d46b33 48%, #a84a1e 78%, #7c3313 100%) !important;
+    filter: drop-shadow(-3px 4px 6px rgba(120, 50, 15, .28));
+  }
+  html body #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher::after {
+    left: 13px; width: 20px; height: 12px; margin-top: -10px; writing-mode: horizontal-tb;
+    background:
+      radial-gradient(ellipse 3px 4.6px at 4px 50%, #fff 92%, transparent 100%),
+      radial-gradient(ellipse 3px 4.6px at 14px 50%, #fff 92%, transparent 100%) !important;
+    animation: av-orb-peek 6s cubic-bezier(.45, 0, .3, 1) infinite, av-orb-peek-blink 6s steps(1) infinite;
+  }
+}
+/* Phones: a compact top bar. Rows of 40 + 38px instead of 52 + 52px, so content starts ~35px higher. */
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar { padding: 4px 10px 0 !important; grid-template-rows: 40px auto !important; row-gap: 4px !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-meta-row { height: 40px !important; min-height: 40px !important; padding: 2px 0 !important; }
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle { height: 36px !important; min-height: 36px !important; }
+  html[data-look="flat"] body .app-shell .topbar #topbar-term { height: 32px !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search { height: 38px !important; min-height: 38px !important; margin-bottom: 6px !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search :is(input, #search) { height: 38px !important; }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle { width: 38px !important; height: 38px !important; min-height: 38px !important; }
+  html[data-look="flat"] body .main-wrap > main { padding-top: 4px !important; }
+  html[data-look="flat"] body #view-browse .course-list { padding-top: 10px !important; }
+}
+/* Phones: the whole top bar on one row: account, page menu, search (with Filters), term. The page menu
+   shrinks to its label; on pages with no search it widens to fill the row. */
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar {
+    display: flex !important; align-items: center !important; gap: 6px !important;
+    height: auto !important; padding: 6px 10px !important; grid-template-rows: none !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar .topbar-meta-row { display: contents !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-actions { order: 1 !important; flex: none !important; }
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle {
+    order: 2 !important; flex: 1 1 92px !important; min-width: 84px !important; max-width: none !important; width: auto !important;
+    height: 38px !important; min-height: 38px !important; padding: 0 10px !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search {
+    order: 3 !important; flex: 2 1 0 !important; min-width: 0 !important; width: auto !important;
+    height: 38px !important; min-height: 38px !important; margin: 0 !important; padding: 0 2px 0 12px !important; grid-column: auto !important; grid-row: auto !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search #search { min-width: 0 !important; height: 38px !important; }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle { width: 34px !important; height: 34px !important; min-height: 34px !important; flex: none !important; }
+  html[data-look="flat"] body .app-shell .topbar #topbar-term { order: 4 !important; flex: none !important; height: 38px !important; margin: 0 !important; }
+  html[data-look="flat"] body .app-shell .topbar #nav { top: calc(100% + 2px) !important; }
+}
+/* Phones, arranged like the desktop bar: an identity pill (avatar + term) on the left, then one capsule
+   with search, Filters and the page menu behind a divider. */
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-actions, #topbar-term, .topbar-search, #mobile-nav-toggle) {
+    background: rgba(255, 255, 255, .62) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 0 0 1px rgba(40, 36, 28, .06), 0 2px 6px -2px rgba(40, 36, 28, .12) !important;
+    height: 40px !important; min-height: 40px !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #topbar-term, .filter-toggle)::before,
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #topbar-term, .filter-toggle)::after,
+  html[data-look="flat"] body .app-shell .topbar :is(.av-search-glass, .av-glass-lens) { display: none !important; }
+  /* Identity pill. */
+  html[data-look="flat"] body .app-shell .topbar .topbar-actions {
+    order: 1 !important; display: flex !important; align-items: center !important; padding: 0 2px 0 5px !important;
+    margin-right: -6px !important; border-radius: 999px 0 0 999px !important; clip-path: inset(-8px 0 -8px -8px);
+  }
+  html[data-look="flat"] body .app-shell .topbar #topbar-term { order: 2 !important; padding: 0 4px 0 2px !important; border-radius: 0 999px 999px 0 !important; clip-path: inset(-8px -8px -8px 0); }
+  html[data-look="flat"] body .app-shell .topbar #topbar-term :is(button, a) { background: transparent !important; box-shadow: none !important; }
+  /* Search + Filters + page menu capsule. */
+  html[data-look="flat"] body .app-shell .topbar .topbar-search {
+    order: 3 !important; flex: 1 1 0 !important; margin-right: -6px !important; padding: 0 2px 0 12px !important;
+    border-radius: 999px 0 0 999px !important; clip-path: inset(-8px 0 -8px -8px);
+  }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle { background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; width: 32px !important; height: 32px !important; min-height: 32px !important; }
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle {
+    order: 4 !important; position: relative !important; flex: 0 0 auto !important; min-width: 0 !important; padding: 0 12px 0 12px !important;
+    border-radius: 0 999px 999px 0 !important; clip-path: inset(-8px -8px -8px 0); gap: 4px !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle::before {
+    content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 1px; background: rgba(40, 36, 28, .14);
+  }
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-label { font-size: 14px !important; }
+  /* Pages without search (Plaza, Lab, profile…): the page menu is a whole capsule filling the row. */
+  html[data-look="flat"] body:is(.auth-authenticated[data-view="community"], .auth-authenticated[data-view="me"], .auth-authenticated[data-view="points"], .auth-authenticated[data-view="recharge"], [data-view="enrollment"], [data-view="analysis"]) .app-shell .topbar #mobile-nav-toggle {
+    flex: 1 1 auto !important; border-radius: 999px !important; clip-path: none;
+  }
+  html[data-look="flat"] body:is(.auth-authenticated[data-view="community"], .auth-authenticated[data-view="me"], .auth-authenticated[data-view="points"], .auth-authenticated[data-view="recharge"], [data-view="enrollment"], [data-view="analysis"]) .app-shell .topbar #mobile-nav-toggle::before { display: none; }
+  html[data-look="flat"] body:is(.auth-authenticated[data-view="community"], .auth-authenticated[data-view="me"], .auth-authenticated[data-view="points"], .auth-authenticated[data-view="recharge"], [data-view="enrollment"], [data-view="analysis"]) .app-shell .topbar #topbar-term { margin-right: 0 !important; }
+}
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle { min-width: 82px !important; justify-content: center !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search { margin-top: 0 !important; margin-bottom: 0 !important; align-self: center !important; }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle { margin: 0 !important; }
+}
+@media (max-width: 900px) {
+  /* Beat the desktop spacing rule (it has ID-level specificity). */
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-search, #av-none):is(.topbar-search, #av-none) { margin: 0 -6px 0 0 !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search #search { flex: 1 1 auto !important; width: auto !important; }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle { width: 32px !important; flex: none !important; }
+  html[data-look="flat"] body .app-shell .topbar .filter-toggle::before { display: block !important; }
+}
+@media (max-width: 900px) {
+  /* Same ID-level weight as the rule that hid the glass pseudo-elements, so the Filters icon comes back. */
+  html[data-look="flat"] body .app-shell .topbar :is(.filter-toggle, #av-none)::before { display: block !important; }
+  html[data-look="flat"] body .app-shell .topbar :is(.filter-toggle, #av-none):is(.filter-toggle, #av-none) { width: 32px !important; min-width: 32px !important; }
+}
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar :is(.topbar-actions, #topbar-term, .topbar-search, #mobile-nav-toggle):is(.topbar-actions, #topbar-term, .topbar-search, #mobile-nav-toggle, #av-none) {
+    background: rgba(250, 249, 246, .9) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(1.4) !important; backdrop-filter: blur(14px) saturate(1.4) !important;
+  }
+}
+/* Calendar below 981px: the sidebar is a slide-out drawer, so the grid gets the full width. */
+@media (max-width: 980px) {
+  html[data-look="flat"] body #view-calendar .calendar-app { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+  html[data-look="flat"] body .main-wrap > main:has(#view-calendar:not([hidden])) { padding: 8px !important; }
+}
+/* Pages with no search on phones: the page menu is its own capsule and fills the row. */
+@media (max-width: 900px) {
+  html[data-look="flat"].av-no-search body .app-shell .topbar #mobile-nav-toggle { flex: 1 1 auto !important; border-radius: 999px !important; clip-path: none !important; }
+  html[data-look="flat"].av-no-search body .app-shell .topbar #mobile-nav-toggle::before { display: none !important; }
+}
+/* Lab on phones: the five headline numbers in two columns (the last spans both) so none get cut off. */
+@media (max-width: 600px) {
+  html body .pulse-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  html body .pulse-stats > .pulse-stat { grid-column: auto !important; min-width: 0 !important; }
+  html body .pulse-stats > .pulse-stat:last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
+}
+/* Lab on phones. The headline numbers use two columns (the last spans both), and the toolbar is
+   compact: title, a swipeable tab strip, then department + search + export on one row. */
+@media (max-width: 600px) {
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .pulse-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; padding: 10px 12px !important;
+  }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .pulse-stats > .pulse-stat:last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .pulse-stat { min-width: 0 !important; padding: 10px 12px !important; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .pulse-stat b { font-size: 22px !important; white-space: nowrap !important; }
+
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-toolbar {
+    display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px !important; height: auto !important; padding: 10px 12px 8px !important;
+  }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-title { flex: 1 1 100% !important; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-tabs {
+    flex: 1 1 100% !important; display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; overscroll-behavior-x: contain;
+    scrollbar-width: none; margin: 0 -12px !important; padding: 0 12px !important; width: auto !important;
+    -webkit-mask: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent); mask: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent);
+  }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-tabs::-webkit-scrollbar { display: none; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-tabs button { flex: none !important; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-filter-slot { flex: 0 0 38% !important; min-width: 0 !important; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-filter-slot :is(.enrollment-content-filters, .filter-dd, .filter-dd-btn) { width: 100% !important; min-width: 0 !important; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-filter-slot .filter-dd-btn { height: 34px !important; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-filter-slot .filter-dd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-tools { flex: 1 1 0 !important; min-width: 0 !important; gap: 6px !important; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-tools .analysis-stat-controls { flex: 1 1 0 !important; min-width: 0 !important; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-tools :is(.analysis-search, .dc-export) { height: 34px !important; }
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-tools .analysis-search { min-width: 0 !important; width: 100% !important; }
+}
+/* Lab below 981px: one column, with the course detail stacked under the table (as originally designed);
+   the flat-look desktop rules forced a 340px side column at every width. */
+@media (max-width: 980px) {
+  html[data-look="flat"] body #community-enrollment-root .dc-console .dc-body:is(.dc-body, .dc-fill, .dc-slots, .dc-campus) { grid-template-columns: minmax(0, 1fr) !important; }
+  html[data-look="flat"] body #community-enrollment-root .dc-console .dc-body > .dc-main { margin: 10px 0 0 !important; min-width: 0 !important; }
+  html[data-look="flat"] body #community-enrollment-root .dc-console .dc-body > .dc-detail { min-width: 0 !important; width: auto !important; }
+}
+/* Narrow screens (no sidebar mode): the assistant opens full screen, edge to edge, with the
+   sidebar's header (new chat, history, close) on top and the composer pinned to the bottom. */
+@media (max-width: 999px) {
+  #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar) {
+    position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
+    max-width: none !important; max-height: none !important; margin: 0 !important; transform: none !important;
+    display: flex !important; flex-direction: column !important; gap: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: #faf9f6 !important; box-shadow: none !important;
+    pointer-events: auto !important; overflow: hidden !important; z-index: 2147483000 !important;
+    padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0) !important;
+    animation: av-ai-full-in 220ms cubic-bezier(.2, .8, .2, 1);
+  }
+  @keyframes av-ai-full-in { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+  #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar) .av-ai-side-head {
+    order: 0; flex: 0 0 auto; display: flex !important; align-items: center; gap: 10px;
+    padding: 12px 10px 12px 16px; border-bottom: 1px solid #ececea; background: #faf9f6;
+  }
+  #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar) .av-ai-side-actions button { width: 38px; height: 38px; }
+  #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar) .av-ai-side-actions svg { width: 20px; height: 20px; }
+  #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar) .av-ai-head:empty,
+  #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar) .av-ai-head:not(:has(*:not(.av-ai-head-actions))):has(.av-ai-head-actions:empty) { display: none !important; }
+  #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar) .av-ai-transcript {
+    order: 1; flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important; overflow-y: auto !important;
+    padding: 16px 14px 12px !important; gap: 10px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  }
+  #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar) .av-ai-message { max-width: 100% !important; }
+  #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar) .av-ai-attachments { order: 2; }
+  #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar) .av-ai-composer {
+    order: 3; flex: 0 0 auto; width: auto !important; max-width: none !important; margin: 0 10px 10px !important;
+  }
+  /* While it is open, hide the peeking orb and keep the page behind from scrolling. */
+  html:has(#av-ai-panel:not([hidden]):not(.is-sidebar)) #antivergil-ai :is(.av-ai-launcher, .av-ai-nudge) { display: none !important; }
+  html:has(#av-ai-panel:not([hidden]):not(.is-sidebar)) body { overflow: hidden !important; }
+}
+@media (max-width: 999px) {
+  /* The shell carries a transform (it follows the orb), which would anchor the fixed panel to the orb. */
+  #antivergil-ai .av-ai-shell:has(> #av-ai-panel:not([hidden]):not(.is-sidebar)) { transform: none !important; translate: none !important; filter: none !important; }
+}
+/* Lab course detail as a bottom sheet on narrow screens. */
+.av-lab-sheet-backdrop, .av-lab-sheet-close { display: none; }
+@media (max-width: 980px) {
+  html.av-lab-sheet body { overflow: hidden !important; }
+  html.av-lab-sheet .av-lab-sheet-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 2147482990; background: rgba(23, 22, 18, .32);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: av-lab-fade 180ms ease-out;
+  }
+  html.av-lab-sheet body #community-enrollment-root .dc-console .dc-body > #lab-detail {
+    position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+    z-index: 2147482995 !important; width: auto !important; max-height: 86vh !important; max-height: 86dvh !important; overflow-y: auto !important;
+    margin: 0 !important; padding: 26px 16px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    background: #faf9f6 !important; border: 0 !important; border-radius: 22px 22px 0 0 !important;
+    box-shadow: 0 -18px 50px -12px rgba(23, 22, 18, .35) !important; overscroll-behavior: contain;
+    animation: av-lab-sheet-up 240ms cubic-bezier(.2, .8, .2, 1);
+  }
+  html.av-lab-sheet body #community-enrollment-root .dc-console .dc-body > #lab-detail::before {
+    content: ""; position: absolute; top: 9px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: rgba(40, 36, 28, .18);
+  }
+  html.av-lab-sheet .av-lab-sheet-close {
+    display: grid; place-items: center; position: fixed; right: 12px; bottom: calc(86dvh - 46px); z-index: 2147482999;
+    width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(40, 36, 28, .07); color: #3a3833; cursor: pointer;
+  }
+  html.av-lab-sheet .av-lab-sheet-close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  @keyframes av-lab-sheet-up { from { transform: translateY(40%); opacity: .4; } to { transform: none; opacity: 1; } }
+  @keyframes av-lab-fade { from { opacity: 0; } to { opacity: 1; } }
+}
+/* Narrow screens: the assistant is the real side panel, stretched edge to edge. */
+@media (max-width: 999px) {
+  html.av-ai-side-full { --av-ai-side-w: 100vw !important; }
+  html.av-ai-side-full body { margin-right: 0 !important; overflow: hidden !important; }
+  html.av-ai-side-full #antivergil-ai .av-ai-shell { transform: none !important; translate: none !important; filter: none !important; }
+  html.av-ai-side-full #antivergil-ai .av-ai-panel.is-sidebar {
+    width: 100vw !important; height: 100vh !important; height: 100dvh !important; inset: 0 !important; border-left: 0 !important; z-index: 2147483000 !important;
+    padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0) !important;
+  }
+  html.av-ai-side-full #antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions button { width: 38px; height: 38px; }
+  html.av-ai-side-full #antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions svg { width: 20px; height: 20px; }
+}
+/* Plaza on phones: the feed takes the whole page (posts full width). The topic rail (search, sort,
+   topics, courses) becomes a sidebar drawer that slides in from the left, opened from the round
+   button at the bottom left, mirroring the + button on the right. */
+@media (max-width: 760px) {
+  html body #community-plaza-root .plaza-sidebar-toggle { display: none !important; }
+  html body #community-plaza-root .plaza-layout,
+  html body #community-plaza-root .plaza-layout.is-sidebar-collapsed { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; gap: 0 !important; width: auto !important; }
+  html body #community-plaza-root .plaza-layout > .plaza-feed { grid-row: 1 !important; grid-column: 1 !important; min-width: 0 !important; min-height: 0 !important; }
+  html body #community-plaza-root .plaza-feed .av-posts-scroll { padding: 4px 0 84px !important; }
+  html body #community-plaza-root .plaza-feed .plaza-posts { width: auto !important; max-width: none !important; margin: 0 !important; }
+  html body #community-plaza-root .plaza-feed .plaza-post { margin: 0 0 10px !important; padding: 8px 14px 10px !important; max-width: none !important; }
+
+  html body #community-plaza-root .plaza-layout .plaza-rail,
+  html body #community-plaza-root .plaza-layout.is-sidebar-collapsed .plaza-rail {
+    display: flex !important; flex-direction: column !important; position: fixed !important; z-index: 2147482990 !important;
+    top: 0 !important; bottom: 0 !important; left: 0 !important; right: auto !important;
+    width: min(300px, 84vw) !important; height: auto !important; max-height: none !important; margin: 0 !important;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 12px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 0 22px 22px 0 !important; background: #faf9f6 !important; overflow-y: auto !important; overscroll-behavior: contain;
+    box-shadow: 0 0 0 1px rgba(40, 36, 28, .06), 24px 0 50px -20px rgba(23, 22, 18, .35) !important;
+    opacity: 1 !important; visibility: hidden !important; transform: translateX(-105%) !important;
+    transition: transform 260ms cubic-bezier(.2, .8, .2, 1), visibility 0s linear 260ms !important;
+  }
+  html.av-plaza-drawer body #community-plaza-root .plaza-layout .plaza-rail {
+    visibility: visible !important; transform: none !important; transition: transform 260ms cubic-bezier(.2, .8, .2, 1) !important;
+  }
+  html body #community-plaza-root .plaza-rail .plaza-rail-tools { display: block !important; }
+  html body #community-plaza-root .plaza-rail .plaza-topics { flex-wrap: nowrap !important; }
+
+  .av-plaza-drawer-backdrop, .av-plaza-drawer-btn { display: none; }
+  html.av-plaza-drawer .av-plaza-drawer-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 2147482980; background: rgba(23, 22, 18, .3);
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); animation: av-lab-fade 180ms ease-out;
+  }
+  html.av-plaza-view .av-plaza-drawer-btn {
+    display: grid; place-items: center; position: fixed; left: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 2147482970;
+    width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+    background: #fcfbf8; color: #2a2823; box-shadow: 0 0 0 1px rgba(40, 36, 28, .08), 0 10px 24px -8px rgba(40, 36, 28, .4);
+  }
+  html.av-plaza-view .av-plaza-drawer-btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+  html.av-plaza-drawer .av-plaza-drawer-btn { opacity: 0; pointer-events: none; }
+  html.av-plaza-drawer body { overflow: hidden !important; }
+}
+/* Phones: the top bar is a solid band, so scrolled content is cut off under it instead of
+   sliding behind the pills. */
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar:is(.topbar, #av-none) {
+    top: 0 !important; background-color: rgb(243, 243, 240) !important; background-image: inherit !important;
+    background-size: inherit !important; background-attachment: inherit !important;
+    box-shadow: 0 1px 0 rgba(40, 36, 28, .06) !important; margin-left: -10px !important; margin-right: -10px !important; padding-left: 20px !important; padding-right: 20px !important;
+  }
+}
+/* Lab overview charts below the stats: full width on narrow screens. */
+@media (max-width: 980px) {
+  html:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > #lab-detail { padding: 10px 12px 4px !important; border: 0 !important; }
+  html body #community-enrollment-root .dc-console .dc-body > #lab-detail :is(.dc-detail-inner, .dc-detail-block) { width: auto !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }
+  html body #community-enrollment-root .dc-console .dc-body > #lab-detail .flow-chart { width: 100% !important; height: auto !important; }
+}
+/* Phone page menu: a compact list that drops from the page button (top right), the current page
+   marked in orange with a check. */
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle[aria-expanded="true"] + #nav:is(#nav) {
+    display: flex !important; flex-direction: column !important; gap: 2px !important;
+    left: auto !important; right: 12px !important; top: calc(100% + 4px) !important; transform: none !important;
+    width: 208px !important; min-width: 0 !important; height: auto !important; padding: 6px !important;
+    background: rgba(252, 251, 248, .97) !important; border-radius: 16px !important;
+    box-shadow: 0 0 0 1px rgba(40, 36, 28, .07), 0 18px 40px -14px rgba(40, 36, 28, .35) !important;
+    transform-origin: top right; animation: av-nav-drop 170ms cubic-bezier(.2, .8, .2, 1);
+  }
+  @keyframes av-nav-drop { from { opacity: 0; transform: translateY(-6px) scale(.96); } to { opacity: 1; transform: none; } }
+  html[data-look="flat"] body .app-shell .topbar #nav:is(#nav) > button {
+    position: relative !important; display: flex !important; align-items: center !important; justify-content: flex-start !important;
+    width: 100% !important; height: 42px !important; min-height: 42px !important; padding: 0 36px 0 14px !important; margin: 0 !important;
+    border-radius: 11px !important; background: transparent !important; box-shadow: none !important;
+    color: #2a2823 !important; font-size: 15px !important; font-weight: 500 !important; text-align: left !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar #nav:is(#nav) > button:active { background: rgba(40, 36, 28, .06) !important; }
+  html[data-look="flat"] body .app-shell .topbar #nav:is(#nav) > button.active {
+    background: rgba(232, 112, 47, .1) !important; color: #c4581d !important; font-weight: 650 !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar #nav:is(#nav) > button.active::after {
+    content: ""; position: absolute; right: 14px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  html[data-look="flat"] body .app-shell .topbar #nav:is(#nav) > button .nav-label { color: inherit !important; font: inherit !important; }
+}
+@media (max-width: 980px) {
+  /* Lab: stats and overview charts run the full width of the page. */
+  html:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > #lab-detail { padding: 10px 0 4px !important; }
+  html:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > #lab-detail > .dc-detail-inner { padding: 0 !important; }
+}
+@media (max-width: 600px) {
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .pulse-stats { padding: 10px 0 !important; }
+}
+@media (max-width: 900px) {
+  /* Page menu: solid card (beat the glass rule) and the check on the current page. */
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle[aria-expanded="true"] + #nav:is(#nav, #av-none):is(#nav, #av-none) {
+    background: #fcfbf8 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html[data-look="flat"] body .app-shell .topbar #nav:is(#nav, #av-none):is(#nav, #av-none) > button.active::after { content: "" !important; display: block !important; }
+}
+@media (max-width: 760px) {
+  html body #community-plaza-root .plaza-rail .plaza-rail-tools { margin: 0 0 10px !important; }
+  html body #community-plaza-root .plaza-rail .plaza-search-row { display: flex !important; align-items: center !important; gap: 6px !important; }
+  html body #community-plaza-root .plaza-rail .plaza-search { flex: 1 1 auto !important; min-width: 0 !important; }
+  html body #community-plaza-root .plaza-rail .plaza-search input { height: 38px !important; width: 100% !important; }
+  html body #community-plaza-root .plaza-rail .plaza-new-post { display: none !important; }
+  html body #community-plaza-root .plaza-rail .plaza-updates-entry { flex: 0 0 38px !important; width: 38px !important; height: 38px !important; min-width: 38px !important; padding: 0 !important; display: grid !important; place-items: center !important; border-radius: 50% !important; position: relative !important; }
+  html body #community-plaza-root .plaza-rail .plaza-updates-copy { display: none !important; }
+  html body #community-plaza-root .plaza-rail .plaza-sortbar { margin: 0 0 12px !important; flex: none !important; }
+  html body #community-plaza-root .plaza-rail .plaza-topics:is(.plaza-topics, #av-none) {
+    display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; gap: 2px !important;
+    overflow: visible !important; margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; -webkit-mask: none !important; mask: none !important;
+  }
+  html body #community-plaza-root .plaza-rail .plaza-topics > .av-topic-bead { display: none !important; }
+  html body #community-plaza-root .plaza-rail .plaza-topics > .plaza-rail-heading { display: block !important; margin: 14px 10px 4px !important; font-size: 11.5px !important; letter-spacing: .04em; text-transform: uppercase; color: #8b877d !important; }
+  html body #community-plaza-root .plaza-rail .plaza-topics > button {
+    display: flex !important; align-items: center !important; justify-content: space-between !important; flex: none !important;
+    width: 100% !important; height: 40px !important; min-height: 40px !important; padding: 0 12px !important; margin: 0 !important;
+    border: 0 !important; border-radius: 11px !important; background: transparent !important; box-shadow: none !important; font-size: 14.5px !important; text-align: left !important;
+  }
+  html body #community-plaza-root .plaza-rail .plaza-topics > button.is-active { background: rgba(232, 112, 47, .11) !important; color: #b4501b !important; font-weight: 600 !important; }
+}
+@media (max-width: 760px) {
+  html body #community-plaza-root .plaza-rail .plaza-topics > button > span:first-child { display: inline-flex !important; align-items: center !important; gap: 10px !important; min-width: 0 !important; }
+}
+/* Lab on narrow screens: the toolbar is a rounded card like the rest. */
+@media (max-width: 980px) {
+  html[data-look="flat"] body #community-enrollment-root .enrollment-content.dc-console .dc-toolbar {
+    border-radius: 18px !important; border: 0 !important; margin-top: 4px !important; overflow: hidden !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 0 0 1px rgba(40, 36, 28, .05) !important;
+  }
+}
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none) {
+    width: calc(100% + 20px) !important; max-width: none !important; box-sizing: border-box !important;
+    background-image: var(--av-paper-layers, inherit) !important; background-size: 160px 160px !important; background-repeat: repeat !important;
+  }
+}
+@media (max-width: 900px) {
+  html[data-look="flat"] body .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none) { width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; padding-left: 10px !important; padding-right: 10px !important; }
+}
+/* The Board's own square paper layer doubled up with the rounded glass panel (assistant closed)
+   and with the page texture on phones; drop it there. */
+@media (min-width: 901px) { html[data-look="flat"]:not(.av-ai-side-open) body #view-browse::before { display: none !important; } }
+@media (max-width: 900px) { html[data-look="flat"] body #view-browse::before { display: none !important; } }
+/* Course validator open on the Board (glass panel mode): the whole panel slides right with the
+   cards, at full size (the cards no longer slide out of a panel that stays put). */
+@media (min-width: 901px) {
+  html[data-look="flat"]:not(.av-ai-side-open) body .main-wrap > main:has(> #view-browse:not([hidden])) { transition: transform 620ms cubic-bezier(.2, .82, .2, 1) !important; }
+  html[data-look="flat"]:not(.av-ai-side-open) body.validator-open .main-wrap > main:has(> #view-browse:not([hidden])) { transform: translateX(34vw) !important; }
+  html[data-look="flat"]:not(.av-ai-side-open) body.validator-open .main-wrap > main > #view-browse:not([hidden]) { transform: none !important; }
+  html[data-look="flat"]:not(.av-ai-side-open) body.validator-open .main-wrap:has(> main > #view-browse:not([hidden])) { overflow-x: clip !important; }
+}
+/* Calendar: scroll areas keep scrolling but without a visible scrollbar. */
+#view-calendar :is(.calendar-agenda-shell, #calendar, .calendar-main-panel, .calendar-scroll, .calendar-week-scroll, .calendar-grid-scroll) { scrollbar-width: none !important; }
+#view-calendar :is(.calendar-agenda-shell, #calendar, .calendar-main-panel, .calendar-scroll, .calendar-week-scroll, .calendar-grid-scroll)::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+#view-calendar, #view-calendar * { scrollbar-width: none !important; }
+#view-calendar::-webkit-scrollbar, #view-calendar *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+@media (min-width: 901px) {
+  /* Keep the panel exactly the size it has with the validator closed; it only slides. */
+  html[data-look="flat"]:not(.av-ai-side-open) body.validator-open .main-wrap > main:has(> #view-browse:not([hidden])):has(> #view-browse:not([hidden])) {
+    width: auto !important; max-width: none !important; margin: 0 !important; padding: 8px 20px !important;
+  }
+  html[data-look="flat"]:not(.av-ai-side-open) body.validator-open .main-wrap > main > #view-browse #course-list { max-width: 1120px !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+/* Glass panel mode (wide screens, assistant closed): the page itself no longer scrolls. The rounded
+   panel sits under the navigation with all four corners always in view, and its content scrolls inside. */
+@media (min-width: 901px) {
+  html[data-look="flat"]:not(.av-ai-side-open), html[data-look="flat"]:not(.av-ai-side-open) body { height: 100% !important; overflow: hidden !important; }
+  html[data-look="flat"]:not(.av-ai-side-open) body .app-shell { height: calc(100vh - 16px) !important; min-height: 0 !important; }
+  html[data-look="flat"]:not(.av-ai-side-open) body .app-shell > .main-wrap {
+    display: flex !important; flex-direction: column !important; height: 100% !important; min-height: 0 !important; overflow: visible !important;
+  }
+  html[data-look="flat"]:not(.av-ai-side-open) body .app-shell > .main-wrap > .topbar { flex: none !important; position: relative !important; top: auto !important; }
+  html[data-look="flat"]:not(.av-ai-side-open) body .app-shell > .main-wrap > main {
+    flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; overflow-x: hidden !important; overflow-y: auto !important;
+    overscroll-behavior: contain; scrollbar-width: none;
+  }
+  html[data-look="flat"]:not(.av-ai-side-open) body .app-shell > .main-wrap > main::-webkit-scrollbar { display: none; }
+}
+@media (min-width: 901px) {
+  html[data-look="flat"]:not(.av-ai-side-open) body .app-shell > .main-wrap:is(.main-wrap, #av-none) { padding-top: 0 !important; padding-bottom: 0 !important; gap: 6px !important; }
+}
+@media (min-width: 901px) {
+  /* The top bar spans the full width again now that it sits in the column above the panel. */
+  html[data-look="flat"]:not(.av-ai-side-open) body .app-shell > .main-wrap > .topbar:is(.topbar, #av-none) { align-self: stretch !important; width: auto !important; }
+}
+/* Course validator: no square light fill behind the rounded metal plate. */
+html body .course-validator:is(.course-validator, #av-none) { background: transparent !important; background-image: none !important; box-shadow: none !important; }
+/* Peeking orb: its drop shadow was clipped into a hard-edged box by the launcher; drop it. */
+html body #antivergil-ai .av-ai-launcher::before { filter: none !important; }
+/* Peeking orb: the clipped edge sits on the screen edge, so the ball reads as peeking in from outside. */
+html body #antivergil-ai .av-ai-shell:not(.has-sidebar) > .av-ai-launcher { margin-left: auto !important; margin-right: 0 !important; }

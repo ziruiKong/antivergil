@@ -92,7 +92,7 @@
 <link rel="stylesheet" href="/academy.css?v=19" />
 <link rel="stylesheet" href="/recharge-atm.css?v=atm-mobile-11" />
 <link rel="stylesheet" href="/member-card.css?v=lock-1" />
-<link rel="stylesheet" href="ai-shell.css?v=side-panel-321" />
+<link rel="stylesheet" href="ai-shell.css?v=side-panel-367" />
 </head>
 <body>
   <div id="app-boot-screen" role="status" aria-label="Loading Antivergil">
@@ -144,7 +144,7 @@
         DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
         cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
         // The artwork stage is 1600 x 900; keep the symbol a modest size on large screens.
-        SC = Math.min(W / 1600, H / 900, 0.62); OX = (W - 1600 * SC) / 2; OY = (H - 900 * SC) / 2;
+        SC = Math.min(W / (W < 700 ? 1350 : 1600), H / 900, 0.62); OX = (W - 1600 * SC) / 2; OY = (H - 900 * SC) / 2;
       };
       const poly = (P) => { ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
       const render = (t) => {
@@ -575,6 +575,6 @@
   <script src="course-intro.js?v=9" defer></script>
   <script src="atm-intro.js?v=7" defer></script>
   <script src="academy.js?v=13" defer></script>
-  <script src="ai-shell.js?v=side-panel-110" defer></script>
+  <script src="ai-shell.js?v=side-panel-117" defer></script>
 </body>
 </html>

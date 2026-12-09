@@ -4992,7 +4992,9 @@ Story: ${story.title}. ${story.summary}`,
   function sideMode() { return sideQuery.matches; }
   let sideLeaveTimer = 0;
   function syncSidebar() {
-    const on = state.open && state.pinned && sideMode();
+    // Narrow screens use the same side panel, stretched to full screen (see .av-ai-side-full in CSS).
+    const on = state.open && state.pinned;
+    document.documentElement.classList.toggle("av-ai-side-full", on && !sideMode());
     panel.classList.toggle("is-sidebar", on || panel.classList.contains("is-leaving"));
     shell.classList.toggle("has-sidebar", on);
     document.documentElement.classList.toggle("av-ai-side-open", on);
@@ -7501,3 +7503,243 @@ document.addEventListener("mouseover", (event) => {
   scan();
 })();
 
+
+// Phones: the top bar joins search and the page menu into one capsule. On pages that hide search
+// (Plaza, Calendar, Lab…) the page menu stands alone, so flag those pages for the CSS.
+(() => {
+  const root = document.documentElement;
+  let queued = false;
+  const sync = () => {
+    queued = false;
+    const search = document.querySelector(".topbar .topbar-search");
+    root.classList.toggle("av-no-search", !search || getComputedStyle(search).display === "none");
+  };
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(sync); } };
+  const start = () => {
+    sync();
+    new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ["data-view", "class"] });
+    addEventListener("resize", later, { passive: true });
+    addEventListener("popstate", later);
+    setTimeout(sync, 800);
+  };
+  if (document.body) start(); else addEventListener("DOMContentLoaded", start, { once: true });
+})();
+
+// Lab on narrow screens: picking a course (or any row that opens a detail) shows the detail as a
+// bottom-sheet popup instead of somewhere down the page. Closing it returns the detail to Overview.
+(() => {
+  const narrow = matchMedia("(max-width: 980px)");
+  const root = document.documentElement;
+  let backdrop = null, closer = null;
+  const detail = () => document.getElementById("lab-detail");
+  const isOpen = () => root.classList.contains("av-lab-sheet");
+  function close(resetDetail = true) {
+    if (!isOpen()) return;
+    root.classList.remove("av-lab-sheet");
+    if (resetDetail) detail()?.querySelector("[data-lab-overview]")?.click();
+  }
+  function open() {
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.className = "av-lab-sheet-backdrop";
+      backdrop.addEventListener("click", () => close());
+      closer = document.createElement("button");
+      closer.type = "button"; closer.className = "av-lab-sheet-close"; closer.setAttribute("aria-label", "Close details");
+      closer.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>';
+      closer.addEventListener("click", () => close());
+      document.body.append(backdrop, closer);
+    }
+    root.classList.add("av-lab-sheet");
+    const d = detail(); if (d) d.scrollTop = 0;
+  }
+  document.addEventListener("click", (event) => {
+    if (!narrow.matches) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    // The detail's own "Overview" button ends the popup.
+    if (isOpen() && target.closest("#lab-detail [data-lab-overview]")) { setTimeout(() => close(false), 0); return; }
+    if (!target.closest("#community-enrollment-root .dc-main")) return;
+    if (!target.closest('.analysis-row, [role="row"][data-key], [data-key]')) return;
+    if (target.closest(".analysis-table-head, .dc-sort")) return;
+    setTimeout(() => { if (detail()?.querySelector("[data-lab-overview]")) open(); }, 60);
+  });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && isOpen()) close(); });
+  narrow.addEventListener?.("change", () => { if (!narrow.matches) close(false); });
+  // Leaving the Lab (or switching tabs) closes it.
+  new MutationObserver(() => { if (isOpen() && (!detail() || document.body.dataset.view !== "enrollment" && !detail().isConnected)) close(false); })
+    .observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+})();
+
+// Plaza on phones: the topic rail is a sidebar drawer, opened from a round button at the bottom left.
+(() => {
+  const narrow = matchMedia("(max-width: 760px)");
+  const root = document.documentElement;
+  let backdrop = null, button = null;
+  const onPlaza = () => document.body?.dataset.view === "community" && Boolean(document.querySelector("#community-plaza-root .plaza-rail"));
+  const close = () => root.classList.remove("av-plaza-drawer");
+  function ensure() {
+    if (button) return;
+    backdrop = document.createElement("div");
+    backdrop.className = "av-plaza-drawer-backdrop";
+    backdrop.addEventListener("click", close);
+    button = document.createElement("button");
+    button.type = "button"; button.className = "av-plaza-drawer-btn"; button.setAttribute("aria-label", "Topics and filters");
+    button.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h9M3.5 14.5h11"/></svg>';
+    button.addEventListener("click", () => root.classList.add("av-plaza-drawer"));
+    document.body.append(backdrop, button);
+  }
+  function sync() {
+    const on = narrow.matches && onPlaza();
+    if (on) ensure();
+    root.classList.toggle("av-plaza-view", on);
+    if (!on) close();
+  }
+  // Picking a topic, channel or course closes the drawer; sort and search keep it open.
+  document.addEventListener("click", (event) => {
+    if (!root.classList.contains("av-plaza-drawer")) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("#community-plaza-root .plaza-rail .plaza-topics button")) setTimeout(close, 120);
+  });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+  const start = () => {
+    sync();
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+    narrow.addEventListener?.("change", sync);
+    setTimeout(sync, 1200);
+  };
+  if (document.body) start(); else addEventListener("DOMContentLoaded", start, { once: true });
+})();
+
+// Phones: the solid top bar copies every paper-texture layer stacked behind it (body, shell, page),
+// so it is the same shade as the page instead of a lighter strip.
+(() => {
+  const sync = () => {
+    const pick = (sel) => { const el = document.querySelector(sel); const img = el && getComputedStyle(el).backgroundImage; return img && img !== "none" ? img : ""; };
+    const layers = [pick(".main-wrap"), pick(".app-shell"), pick("body")].filter(Boolean).join(", ");
+    if (layers) document.documentElement.style.setProperty("--av-paper-layers", layers);
+  };
+  if (document.readyState === "complete") sync(); else addEventListener("load", sync, { once: true });
+  setTimeout(sync, 1500);
+})();
+
+// Glass panel mode scrolls inside <main>, not the window: start each page at the top of the panel.
+(() => {
+  const main = () => document.querySelector(".main-wrap > main");
+  const start = () => {
+    let last = document.body.dataset.view;
+    new MutationObserver(() => {
+      const view = document.body.dataset.view;
+      if (view !== last) { last = view; const m = main(); if (m) m.scrollTop = 0; }
+    }).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+  };
+  if (document.body) start(); else addEventListener("DOMContentLoaded", start, { once: true });
+})();
+
+// Course validator sounds, synthesized with Web Audio (no audio files). They follow the machine's
+// own steps (#course-validator data-feeding): "reading" = the rollers grab the ticket and the reader
+// hums; "accepted" = it is pulled in and drops into the tray with a chime; "returned" = it is pushed
+// back out with a low buzz.
+(() => {
+  let ctx = null, master = null, noiseBuf = null;
+  const audio = () => {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  };
+  const env = (g, t, a, peak, hold, release) => {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.setValueAtTime(peak, t + a + hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + release);
+  };
+  // Filtered noise: rollers, paper friction, clicks.
+  const noise = (t, dur, { type = "bandpass", freq = 1200, q = 1, peak = 0.2, a = 0.01, release = 0.06, tremolo = 0 } = {}) => {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); env(g, t, a, peak, Math.max(0, dur - a - release), release);
+    src.connect(f); f.connect(g);
+    if (tremolo) {
+      const lfo = ctx.createOscillator(); lfo.frequency.value = tremolo;
+      const depth = ctx.createGain(); depth.gain.value = 0.5;
+      const am = ctx.createGain(); am.gain.value = 0.5;
+      lfo.connect(depth); depth.connect(am.gain); g.connect(am); am.connect(master);
+      lfo.start(t); lfo.stop(t + dur + 0.05);
+    } else g.connect(master);
+    src.start(t); src.stop(t + dur + 0.05);
+    return f;
+  };
+  const tone = (t, dur, { type = "sine", from = 440, to = from, peak = 0.15, a = 0.005, release = 0.08, lp = 0 } = {}) => {
+    const o = ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(from, t);
+    if (to !== from) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    const g = ctx.createGain(); env(g, t, a, peak, Math.max(0, dur - a - release), release);
+    let out = o;
+    if (lp) { const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = lp; o.connect(f); out = f; }
+    out.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.05);
+  };
+  const motor = (t, dur, from, to, peak = 0.09) => {
+    tone(t, dur, { type: "sawtooth", from, to, peak, a: 0.05, release: 0.12, lp: 900 });
+    noise(t, dur, { freq: 2200, q: 0.8, peak: peak * 0.9, a: 0.04, release: 0.1, tremolo: 22 });
+  };
+  const click = (t, peak = 0.35) => { noise(t, 0.03, { type: "highpass", freq: 2500, peak, a: 0.002, release: 0.025 }); tone(t, 0.05, { from: 900, to: 300, peak: peak * 0.4, release: 0.04 }); };
+
+  const sounds = {
+    reading() {
+      const t = ctx.currentTime + 0.01;
+      click(t, 0.3);                                   // rollers bite
+      motor(t + 0.02, 0.62, 70, 120);                  // intake
+      noise(t + 0.05, 0.55, { freq: 3800, q: 2, peak: 0.05, a: 0.05, release: 0.1 }); // paper friction
+      tone(t + 0.68, 0.85, { type: "triangle", from: 180, peak: 0.035, a: 0.08, release: 0.15 }); // reader hum
+      tone(t + 0.95, 0.07, { type: "square", from: 1320, peak: 0.04, lp: 3000 }); // scan beeps
+      tone(t + 1.12, 0.07, { type: "square", from: 1320, peak: 0.04, lp: 3000 });
+    },
+    accepted() {
+      const t = ctx.currentTime + 0.01;
+      motor(t, 0.48, 110, 170, 0.1);                   // pulled in
+      click(t + 0.5, 0.28);
+      tone(t + 0.62, 0.22, { from: 140, to: 55, peak: 0.28, release: 0.16 }); // ticket drops into the tray
+      noise(t + 0.62, 0.08, { type: "lowpass", freq: 600, peak: 0.18, a: 0.003, release: 0.06 });
+      tone(t + 0.78, 0.5, { type: "sine", from: 1046.5, peak: 0.09, release: 0.42 }); // chime
+      tone(t + 0.86, 0.6, { type: "sine", from: 1568, peak: 0.07, release: 0.52 });
+    },
+    returned() {
+      const t = ctx.currentTime + 0.01;
+      tone(t, 0.32, { type: "square", from: 98, peak: 0.07, lp: 700, release: 0.06 }); // reject buzz
+      tone(t + 0.38, 0.32, { type: "square", from: 92, peak: 0.07, lp: 700, release: 0.06 });
+      motor(t + 0.1, 0.5, 150, 80, 0.09);              // pushed back out
+      click(t + 0.62, 0.22);
+    }
+  };
+
+  let last = "";
+  const watch = (drawer) => {
+    new MutationObserver(() => {
+      const step = drawer.dataset.feeding || "";
+      if (step && step !== last && sounds[step]) {
+        try { if (audio()) sounds[step](); } catch {}
+      }
+      last = step;
+    }).observe(drawer, { attributes: true, attributeFilter: ["data-feeding"] });
+  };
+  const start = () => {
+    const drawer = document.getElementById("course-validator");
+    if (drawer) return watch(drawer);
+    const seek = new MutationObserver(() => {
+      const found = document.getElementById("course-validator");
+      if (found) { seek.disconnect(); watch(found); }
+    });
+    seek.observe(document.documentElement, { childList: true, subtree: true });
+  };
+  // Browsers only allow sound after a user gesture; unlock on the first press.
+  addEventListener("pointerdown", () => { try { audio(); } catch {} }, { once: true, capture: true });
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", start, { once: true }); else start();
+})();
