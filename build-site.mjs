@@ -67,6 +67,7 @@ const runtimeFiles = [
   "scholar.js",
   "scholar-stacks.js",
   "extension-link.js",
+  "desktop-only.js",
 ];
 
 const appRoutes = [
