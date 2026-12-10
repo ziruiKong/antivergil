@@ -901,6 +901,7 @@ function labTitle(tab = labActiveTab) {
 }
 
 const PATH_VIEWS = {
+  p: "scholar",
   lab: "community",
   board: "browse",
   browse: "browse",

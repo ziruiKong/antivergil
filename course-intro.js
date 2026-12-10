@@ -86,7 +86,7 @@
     const target = tour.done ? null : step && step.target(m);
     const spot = root.querySelector(".bt-spot");
     const tip = root.querySelector(".bt-tip");
-    const vw = innerWidth;
+    const vw = Math.min(innerWidth, Math.round(document.body.getBoundingClientRect().right) || innerWidth); // the AI side panel narrows the page
     const vh = innerHeight;
     if (target) {
       const raw = target.getBoundingClientRect();
@@ -194,7 +194,7 @@
     root.querySelector(".bt-body").textContent = "Replay it anytime from Guide, next to the course title.";
     const tip = root.querySelector(".bt-tip");
     const th = tip.offsetHeight || 160;
-    tip.style.transform = `translate(${Math.round(innerWidth / 2 - 170)}px, ${Math.round(innerHeight / 2 - th / 2)}px)`;
+    tip.style.transform = `translate(${Math.round(Math.min(innerWidth, document.body.getBoundingClientRect().right || innerWidth) / 2 - 170)}px, ${Math.round(innerHeight / 2 - th / 2)}px)`;
     root.querySelector(".bt-start").focus({ preventScroll: true });
   }
 

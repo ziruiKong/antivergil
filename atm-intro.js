@@ -91,7 +91,7 @@
     const target = tour.done ? null : (tour.focus || step?.target());
     const spot = root.querySelector(".bt-spot");
     const tip = root.querySelector(".bt-tip");
-    const vw = innerWidth;
+    const vw = Math.min(innerWidth, Math.round(document.body.getBoundingClientRect().right) || innerWidth); // the AI side panel narrows the page
     const vh = innerHeight;
     const tw = Math.min(340, vw - 32);
     const th = tip.offsetHeight || 180;
@@ -355,9 +355,10 @@
     root.querySelector(".bt-title").textContent = "That's the kiosk";
     root.querySelector(".bt-body").textContent = "Replay it anytime from Guide, at the top of the machine.";
     const tip = root.querySelector(".bt-tip");
-    const tw = Math.min(340, innerWidth - 32);
+    const pageW = Math.min(innerWidth, Math.round(document.body.getBoundingClientRect().right) || innerWidth);
+    const tw = Math.min(340, pageW - 32);
     const th = tip.offsetHeight || 160;
-    tip.style.transform = `translate(${Math.round(innerWidth / 2 - tw / 2)}px, ${Math.round(innerHeight / 2 - th / 2)}px)`;
+    tip.style.transform = `translate(${Math.round(pageW / 2 - tw / 2)}px, ${Math.round(innerHeight / 2 - th / 2)}px)`;
     root.querySelector(".bt-start").focus({ preventScroll: true });
   }
 

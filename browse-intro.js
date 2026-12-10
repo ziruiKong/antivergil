@@ -104,7 +104,7 @@
     if (Array.isArray(target) && !target.length) target = card;
     const spot = root.querySelector(".bt-spot");
     const tip = root.querySelector(".bt-tip");
-    const vw = innerWidth;
+    const vw = Math.min(innerWidth, Math.round(document.body.getBoundingClientRect().right) || innerWidth); // the AI side panel narrows the page
     const vh = innerHeight;
     if (target) {
       const r = Array.isArray(target) ? target.map((n) => n.getBoundingClientRect()).reduce((u, b) => {

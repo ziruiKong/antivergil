@@ -183,6 +183,12 @@
       url.searchParams.set("plaza", "1");
       return request(body ? "PUT" : "GET", body, session(user), url);
     },
+    // Scholar Publish: GET lists my works; PUT { action, … } posts a work, a new version or a comment.
+    archive(user, body) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("archive", "1");
+      return request(body ? "PUT" : "GET", body, session(user), url, body?.content ? 90000 : 10000);
+    },
     // Upload one image or PDF for a Plaza post; the server runs the AI safety review first.
     plazaUpload(user, { name, mimeType, content }) {
       const url = new URL(endpoint, location.href);

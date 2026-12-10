@@ -338,13 +338,6 @@
     ["Report problems", "Report plagiarism, data concerns or abuse from the item's menu. Moderators review every report."],
   ];
 
-  const ARCHIVE_FEATURES = [
-    ["Preprints", "Post a paper, thesis chapter or working paper with a permanent link and a version history."],
-    ["Course projects", "Show off a finished project with its abstract, poster, slides, code and data."],
-    ["Built-in PDF reader", "Read submissions in the page, with an outline, search, and highlights tied to review comments."],
-    ["Open review", "Signed, structured reviews (summary, strengths, concerns, a score), and authors can reply."],
-  ];
-
   const JOURNAL_FIELDS = ["Economics", "Computer science", "Political science", "Psychology", "Statistics", "Public health", "Sociology", "Finance", "Physics", "Neuroscience"];
 
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -353,6 +346,7 @@
 
   const sectionFromPath = (pathname) => {
     const parts = String(pathname || "").split("/").filter(Boolean);
+    if ((parts[0] || "").toLowerCase() === "p") return "archive";
     if ((parts[0] || "").toLowerCase() !== "scholar") return null;
     const slug = (parts[1] || "").toLowerCase();
     return (SECTIONS.find((s) => s.slug === slug) || SECTIONS[0]).id;
@@ -1933,7 +1927,7 @@
       ["methods", "Study methods", `${METHODS.length} methods`, "Techniques with research behind them, each with steps and the study it comes from."],
       ["tutorials", "Tutorials", `${TUTORIALS.length} guides`, "Step-by-step: read a paper, write a literature review, start LaTeX, pick a journal."],
       ["journals", "Journal finder", "200k+ journals", "Look up any journal's impact, h-index and open-access status, and its SJR quartile."],
-      ["archive", "Student archive", "Opening soon", "Preprints and course projects by students, with a PDF reader and open review."],
+      ["archive", "Student archive", "Post your work", "Papers, theses and course projects by students, with a permanent link, every version kept, and notes on the page."],
       ["guidelines", "Guidelines", `${GUIDELINES.length} principles`, "How we post, cite, review and correct, together."],
     ];
     return `
@@ -2091,20 +2085,9 @@
       </aside>`;
   }
 
+  // Drawn by publish.js (Scholar Publish) once the body is in the page.
   function renderArchive() {
-    return `
-      ${sectionHead("Section 06", "Student archive", "A home for preprints and course projects by students, read and reviewed in the open.")}
-      <div class="sch-archive">
-        <div class="sch-archive-status">
-          <span class="sch-chip is-accent">Opening soon</span>
-          <h3>Submissions are not open yet.</h3>
-          <p>We're building the archive now. When it opens, any signed-in student can post work under the community guidelines.</p>
-          <a class="sch-btn" href="/guidelines/">Read the community guidelines</a>
-        </div>
-        <ol class="sch-archive-list">
-          ${ARCHIVE_FEATURES.map(([h, p]) => `<li><b>${esc(h)}</b><p>${esc(p)}</p></li>`).join("")}
-        </ol>
-      </div>`;
+    return `<div class="pub-root" data-pub-root>${window.AntivergilPublish ? "" : '<p class="sch-j-state">Loading…</p>'}</div>`;
   }
 
   function renderGuidelines() {
@@ -2186,14 +2169,15 @@
             <span class="sch-mode-ico">${icon}</span><b>${label}</b><small>${sub}</small>
           </a>`).join("")}
       </div>
-      ${SECTIONS.filter((sec) => modeOf(sec.id) === modeOf(current)).map((sec) => `
+      ${SECTIONS.filter((sec) => modeOf(sec.id) === modeOf(current) && sec.id !== "journals").map((sec) => `
         <a class="sch-side-item${!query && sec.id === current ? " is-active" : ""}" href="${pathOf(sec.id)}" data-sch-go="${sec.id}" ${!query && sec.id === current ? 'aria-current="page"' : ""}>
           <span>${SIDE_ICONS[sec.id]}${esc(sec.label)}</span>
-          ${COUNTS[sec.id] ? `<small>${COUNTS[sec.id]}</small>` : sec.id === "archive" ? '<small class="is-soon">Soon</small>' : ""}
+          ${COUNTS[sec.id] ? `<small>${COUNTS[sec.id]}</small>` : ""}
         </a>`).join("")}
       ${anchors.length ? `<p class="sch-side-heading">On this page</p>
         <div class="sch-side-toc">${anchors.map(([id, label, group], i) => `${group && group !== anchors[i - 1]?.[2] ? `<span class="sch-side-group">${esc(group)}</span>` : ""}<a href="${pathOf(current)}" data-sch-go="${current}" data-sch-anchor="${id}"${current === "stacks" && id === stackField ? ' class="is-active"' : ""}>${esc(label)}</a>`).join("")}</div>` : ""}
-      ${modeOf(current) === "explore" ? sideExtras() : ""}`;
+      ${modeOf(current) === "explore" ? sideExtras() : ""}
+      ${current === "archive" && !query ? '<div class="pub-side" data-pub-side></div>' : ""}`;
   }
 
   /* Sidebar extras: jump to an area on the globe, and pick up where you left off. */
@@ -2226,6 +2210,7 @@
     const focused = document.activeElement?.matches?.("[data-sch-side] [data-sch-search]");
     const caret = focused ? document.activeElement.selectionStart : null;
     side.innerHTML = sideMarkup();
+    window.AntivergilPublish?.paintSide?.(side.querySelector("[data-pub-side]"));
     if (focused) {
       const input = side.querySelector("[data-sch-search]");
       input.focus();
@@ -2247,6 +2232,8 @@
     paintSide();
     host.querySelectorAll("[data-sch-search]").forEach((input) => { if (input !== document.activeElement) input.value = query; });
     if (current === "library") loadLibrary();
+    host.querySelector(".sch-layout")?.classList.remove("is-pub-focus");
+    if (current === "archive" && !query) window.AntivergilPublish?.mount(body.querySelector("[data-pub-root]"));
     if (current === "stacks") { loadTopicPapers(); syncStackUrl(); startGlobe(host.querySelector(".sch-net.is-globe")); const on = host.querySelector(".sch-topic > .sch-topic-chips .is-on"); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.clientWidth / 2 + on.offsetWidth / 2; }
   }
 
@@ -2434,6 +2421,7 @@
   }
 
   function title() {
+    if (current === "archive" && window.AntivergilPublish) return window.AntivergilPublish.title();
     return current === "overview" ? "Antivergil · Scholar" : `${sectionOf(current).label} · Antivergil Scholar`;
   }
 
@@ -2788,9 +2776,10 @@
   };
 
   // Keep the field query (?f= / ?m= / ?t=) when the app asks for the current path, so deep links survive start-up.
-  const currentPath = () => pathOf(current) + (current === "stacks" && location.pathname === pathOf("stacks") ? location.search : "");
+  const currentPath = () => (current === "archive" && window.AntivergilPublish ? window.AntivergilPublish.path() : pathOf(current) + (current === "stacks" && location.pathname === pathOf("stacks") ? location.search : ""));
   window.AntivergilScholar = {
     mount, path: currentPath, title, tools: scholarTools, fieldsForCourse,
+    fields: () => STACKS().map((f) => ({ id: f.id, name: f.name })),
     openField: (id) => { showScholar(); return openStacks(() => { stackField = id; }); },
   };
 })();
