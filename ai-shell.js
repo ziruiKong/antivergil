@@ -2917,6 +2917,39 @@
     }
     return crestPending.get(english);
   }
+  // Portraits for people and things the AI names in English (nameEn): the lead image of the top
+  // English Wikipedia hit, cached per browser. Nothing is shown when there is none.
+  const PHOTO_KEY = "antivergil-photos-v1";
+  const photoCache = (() => { try { return JSON.parse(localStorage.getItem(PHOTO_KEY) || "{}") || {}; } catch { return {}; } })();
+  const photoPending = new Map();
+  function photoUrl(query) {
+    if (Object.hasOwn(photoCache, query)) return Promise.resolve(photoCache[query]);
+    if (!photoPending.has(query)) {
+      const params = new URLSearchParams({ action: "query", generator: "search", gsrsearch: query, gsrlimit: "1", prop: "pageimages", piprop: "thumbnail", pithumbsize: "120", format: "json", origin: "*" });
+      photoPending.set(query, fetch(`https://en.wikipedia.org/w/api.php?${params}`, { signal: AbortSignal.timeout(8000) })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          const page = Object.values(data?.query?.pages || {})[0];
+          const url = page?.thumbnail?.source || "";
+          photoCache[query] = url;
+          try { localStorage.setItem(PHOTO_KEY, JSON.stringify(photoCache)); } catch {}
+          return url;
+        })
+        .catch(() => ""));
+    }
+    return photoPending.get(query);
+  }
+  function genPhoto(query, holder) {
+    photoUrl(query).then((url) => {
+      if (!url) return;
+      const img = new Image();
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => { holder.classList.add("has-photo"); holder.prepend(img); };
+      img.src = url;
+    });
+  }
+
   function genCrest(name, english) {
     const crest = genEl("span", "av-gen-crest", String(name || "?").trim().charAt(0).toUpperCase());
     const clean = String(name || "").trim().replace(/(足球俱乐部|俱乐部|队)$/, "");
@@ -2992,6 +3025,47 @@
       list.append(row);
     });
     wrap.append(list);
+    genNote(spec, wrap);
+    return wrap;
+  }
+
+  // A list of people, places or options: bold name, a subtitle (with a club crest when it is a
+  // known club), small tags, then a line of description. Text tables become this.
+  function genEntityList(spec) {
+    const items = genList(spec.items, 14).filter((item) => item && (item.title || item.name));
+    if (!items.length) return null;
+    const wrap = genEl("div", "av-gen av-gen-list");
+    genHead(spec, wrap);
+    items.forEach((item, index) => {
+      const row = genEl("div", `av-gen-list-item${item.highlight || item.pick ? " is-pick" : ""}`);
+      genStagger(row, index);
+      const title = String(item.title || item.name);
+      let sub = item.subtitle || item.sub || item.team || "";
+      let name = title;
+      // "安东尼·努萨（莱比锡）" → name + subtitle.
+      const paren = !sub && title.match(/^(.+?)\s*[（(]([^）)]{1,16})[）)]\s*$/);
+      if (paren) [, name, sub] = paren;
+      const clean = String(sub).trim();
+      const known = clean && (TEAM_EN[clean] || item.teamEn);
+      const english = item.nameEn || item.en || "";
+      if (english || known) {
+        // Photo (when the AI gave an English name) with the club crest as a small badge.
+        const media = genEl("div", "av-gen-list-media");
+        if (known) media.append(genCrest(clean, item.teamEn));
+        if (english) genPhoto(english, media);
+        row.append(media);
+      } else row.classList.add("no-crest");
+      const main = genEl("div", "av-gen-list-main");
+      const top = genEl("div", "av-gen-list-top");
+      top.append(genEl("strong", "", name));
+      for (const tag of genList(Array.isArray(item.tags) ? item.tags : item.tag ? [item.tag] : [], 3)) top.append(genEl("span", "av-gen-tag", tag));
+      main.append(top);
+      if (clean) main.append(genEl("small", "av-gen-list-sub", clean));
+      if (item.text || item.detail || item.note) main.append(genEl("p", "", item.text || item.detail || item.note));
+      row.append(main);
+      if (item.value != null && item.value !== "") row.append(genEl("span", "av-gen-list-value", item.value));
+      wrap.append(row);
+    });
     genNote(spec, wrap);
     return wrap;
   }
@@ -3166,6 +3240,7 @@
       hero: genHero, metric: genHero, kpi: genHero,
       stats: genStats, compare: genCompare, cards: genCompare,
       matches: genMatches, results: genMatches, fixtures: genMatches, scores: genMatches,
+      list: genEntityList, items: genEntityList, people: genEntityList, ranking: genEntityList,
       steps: (s) => genSteps(s), flow: (s) => genSteps(s), timeline: (s) => genSteps(s, true),
       progress: genProgress, meters: genProgress,
       callout: genCallout, note: genCallout, takeaway: genCallout,
@@ -3241,6 +3316,27 @@
       });
       if (!chart) continue;
       genTableToggle(table, chart);
+    }
+    // Any other table of text (2-14 rows, 2-5 columns) reads better as a list in the narrow column.
+    for (const table of root.querySelectorAll(":scope > table")) {
+      const head = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+      const rows = [...table.querySelectorAll("tbody tr")].map((tr) => [...tr.children].map((td) => td.textContent.trim()));
+      if (rows.length < 2 || rows.length > 14 || head.length < 2 || head.length > 5) continue;
+      const avg = (c) => rows.reduce((sum, row) => sum + (row[c] || "").length, 0) / rows.length;
+      const rest = head.map((_, c) => c).slice(1);
+      // Short columns (位置, 状态 …) become tags; the longest column is the description.
+      const textCol = rest.reduce((best, c) => (avg(c) > avg(best) ? c : best), rest[0]);
+      const tagCols = rest.filter((c) => c !== textCol && avg(c) <= 8);
+      const otherCols = rest.filter((c) => c !== textCol && !tagCols.includes(c));
+      const list = genEntityList({
+        items: rows.map((row) => ({
+          title: row[0],
+          tags: tagCols.map((c) => row[c]).filter(Boolean),
+          text: [...otherCols.map((c) => (row[c] ? `${head[c]}：${row[c]}` : "")), avg(textCol) > 8 ? row[textCol] : ""].filter(Boolean).join(" · "),
+          ...(avg(textCol) <= 8 && row[textCol] ? { tags: [...tagCols.map((c) => row[c]), row[textCol]].filter(Boolean) } : {}),
+        })),
+      });
+      if (list) genTableToggle(table, list);
     }
   }
 
@@ -3417,7 +3513,8 @@
     let host = "";
     try { host = new URL(link.href).hostname.replace(/^www\./, ""); } catch {}
     const text = link.textContent.trim();
-    const looksLikeUrl = /^https?:|^www\.|\.[a-z]{2,}(?:\/|$)/i.test(text);
+    // A short bare domain ("Goal.com") is the publisher's own name; a full URL is not.
+    const looksLikeUrl = /^https?:|^www\.|\.[a-z]{2,}\//i.test(text) || (/\.[a-z]{2,}$/i.test(text) && text.length > 20);
     // "PP体育：近6场5平1负" / "The Athletic — headline": the part before the colon is the publisher.
     const split = !looksLikeUrl && text.match(/^([^:：|｜—–]{1,18}?)\s*[:：|｜—–]\s*(.+)$/);
     const name = split ? split[1] : text && !looksLikeUrl && text.length <= 20 ? text : host.split(".").slice(-2, -1)[0] || host;
@@ -3450,10 +3547,16 @@
       const labelled = /^(P|H2|H3|H4|H5|H6)$/.test(label.tagName) && SOURCE_LABEL.test(label.textContent.trim()) && /^(UL|OL)$/.test(list?.tagName || "");
       // Also an unlabelled list of bare links at the end of the answer.
       const trailing = !labelled && isLinkList(label) && blocks.slice(i + 1).every((node) => !/^(UL|OL|TABLE)$/.test(node.tagName) && node.textContent.trim().length < 80);
-      if (!labelled && !trailing) continue;
+      // "来源：[Goal.com](…)、[Sky Sports](…)" on one line: only the label, links and separators.
+      const inlineLinks = !labelled && !trailing && label.tagName === "P" ? [...label.querySelectorAll("a[href^='http']")] : [];
+      const inline = inlineLinks.length > 0
+        && /^\s*(?:\p{Extended_Pictographic}\s*)?(?:信息|资料|参考|新闻|数据)?(?:来源|來源|参考|出处|引用|sources?|references?|via)[^:：\n]{0,6}[:：]/iu.test(label.textContent)
+        && !inlineLinks.reduce((text, a) => text.replace(a.textContent, ""), label.textContent)
+          .replace(/^\s*(?:\p{Extended_Pictographic}\s*)?[^:：]{0,12}[:：]/u, "").replace(/[\s、，,;；|·/和及and&()（）]+/gi, "");
+      if (!labelled && !trailing && !inline) continue;
       if (trailing) { list = label; label = null; }
-      const links = [...list.querySelectorAll("li")].map((li) => li.querySelector("a[href]")).filter(Boolean);
-      if (!links.length || links.length < list.children.length / 2) continue;
+      const links = inline ? inlineLinks : [...list.querySelectorAll("li")].map((li) => li.querySelector("a[href]")).filter(Boolean);
+      if (!links.length || (!inline && links.length < list.children.length / 2)) continue;
       const sources = links.map(sourceName);
       const wrap = document.createElement("div");
       wrap.className = "av-src";
@@ -3493,7 +3596,8 @@
         pill.setAttribute("aria-expanded", String(!menu.hidden));
       });
       wrap.append(pill, menu);
-      if (label) { label.replaceWith(wrap); list.remove(); i += 1; } else list.replaceWith(wrap);
+      if (inline) label.replaceWith(wrap);
+      else if (label) { label.replaceWith(wrap); list.remove(); i += 1; } else list.replaceWith(wrap);
     }
   }
 
@@ -7615,7 +7719,7 @@ Generative UI (visual answers): Antivergil draws fenced blocks with language "ui
 - Default to a visual. Any substantive answer that has numbers, a comparison, options, a sequence, dates, a plan, a trade-off, a status or a key figure gets one well-chosen block; rich answers may use two or three. Plain text only for greetings, one-line facts, small talk, and writing/coding/translation output.
 - Weave it in: one or two sentences of lead-in, the block, then the takeaway or next step. Never restate every number of the block in prose, never announce it ("here is a chart").
 - Make it premium: a title that states the insight ("Arsenal have improved three seasons running"), not a label ("Points"); short labels (≤ 10 characters when possible); at most 8 categories (group the rest as "Other"); rounded numbers with a unit; one idea per block; the best option marked with highlight or tag. Use only real figures from evidence or the user; if exact data is missing, use a non-numeric block (compare, steps, timeline, callout) rather than inventing numbers.
-- Pick the form by the job: one headline number → hero; 2-6 figures → stats; change over time → chart kind line (area for one cumulative series); ranking or categories → chart kind hbar (bar for ≤ 6 short labels); parts of a whole → donut; options side by side → compare; match results, scores or a team's form → matches (never a markdown table of scores); how-to → steps; dated events or a plan → timeline; progress toward goals or requirements → progress; scenarios to switch between → choice; anything the user would tweak and recompute → calculator; one key warning or verdict → callout.
+- Pick the form by the job: one headline number → hero; 2-6 figures → stats; change over time → chart kind line (area for one cumulative series); ranking or categories → chart kind hbar (bar for ≤ 6 short labels); parts of a whole → donut; options side by side → compare; match results, scores or a team's form → matches (never a markdown table of scores); a set of people, players, places, products or options each with a short description → list (never a markdown table of text); how-to → steps; dated events or a plan → timeline; progress toward goals or requirements → progress; scenarios to switch between → choice; anything the user would tweak and recompute → calculator; one key warning or verdict → callout.
 Specs (optional fields in brackets):
 - {"type":"hero","label":"...","value":"3.84","change":"+0.12","trend":"up"|"down",["text":"...","note":"..."]}
 - {"type":"stats","title":"...","items":[{"label":"...","value":"...",["change":"+4%","note":"..."]}]}
@@ -7628,7 +7732,9 @@ Specs (optional fields in brackets):
 - {"type":"choice","title":"...","options":[{"label":"...","content":"markdown",["blocks":[nested spec]]}]}
 - {"type":"calculator","title":"...","inputs":[{"id":"price","label":"Price","min":0,"max":100,"step":1,"value":20,"unit":"$"}],"outputs":[{"label":"Total","expr":"price*qty*(1+tax/100)","unit":"$","digits":2,"primary":true}]}  (expr: + - * / ^ % ( ), comparisons, a ? b : c, min max round floor ceil abs sqrt pow log exp; input ids only)
 - {"type":"matches","title":"阿森纳近6场不胜","team":"阿森纳","teamEn":"Arsenal","items":[{"date":"12月10日","comp":"欧冠","home":"阿森纳","away":"皇家马德里","homeEn":"Arsenal","awayEn":"Real Madrid","score":"2-4"}]}  (newest first; team = the side the user asked about; scores as home-away; homeEn/awayEn/teamEn = each club's official English name, used to show its crest)
-Sources: when you used web results, end the message with one line "来源：" (or "Sources:" in English) followed by a bullet list of [Publisher](url) links. The link text is only the publisher or site name (e.g. [The Athletic](url)), never the headline; no other text in those bullets. Never put links in a table.
+- {"type":"list","title":"被点名的目标","items":[{"title":"安东尼·努萨","nameEn":"Antonio Nusa","subtitle":"莱比锡","teamEn":"RB Leipzig","tags":["左边锋"],"text":"最热门目标，速度型突破手；莱比锡要价高","highlight":true}]}  (subtitle = club, school or category; tags = 1-3 short labels; text = one line; value = optional short figure on the right; highlight the top pick; nameEn = the English name of a real person, place, product or work, which shows its photo — always give it for well-known people)
+Markdown tables only for genuinely tabular numbers the user may want to scan cell by cell; everything else is a ui block.
+Sources: when you used web results, end the message with one line "来源：" (or "Sources:" in English) followed by a bullet list (one link per bullet, never inline on the "来源：" line) of [Publisher](url) links. The link text is only the publisher or site name (e.g. [The Athletic](url)), never the headline; no other text in those bullets. Never put links in a table.
 Example reply message:
 Your GPA has risen every term since your first year.
 \`\`\`ui
@@ -7759,7 +7865,8 @@ Use no actions for a normal answer. Use only registered tools and valid argument
           available: true,
         };
       }
-      if (result.web) state.lastWebSearch = result.web;
+      // Keep the search from any step of this turn: a later no-search step must not drop its sources.
+      if (result.web && (result.web.used || !state.lastWebSearch?.used)) state.lastWebSearch = result.web;
       if (result.moderation) state.lastModeration = result.moderation;
       return String(result.text || "");
     }
@@ -8093,9 +8200,24 @@ Do not mention that you are an AI model.`,
       ? `Live web · ${Number(state.lastWebSearch.resultCount) || 0} source${Number(state.lastWebSearch.resultCount) === 1 ? "" : "s"} checked`
       : "";
     return {
-      message: lastReply.message || "I completed the site checks but could not form a final answer.",
+      message: withWebSources(lastReply.message || "I completed the site checks but could not form a final answer.", state.lastWebSearch),
       actionNote: [webNote, ...notes.filter(Boolean).slice(-3)].filter(Boolean).join(" · "),
     };
+  }
+
+  // Every web-searched answer ends with the sources pill: when the model cited no links, the
+  // pages the search actually read are added as a "来源" list (which renders as the pill).
+  function withWebSources(message, web) {
+    const sources = Array.isArray(web?.sources) ? web.sources.filter((s) => /^https?:\/\//.test(String(s?.url || ""))) : [];
+    if (!web?.used || !sources.length || /\]\(https?:\/\//.test(message)) return message;
+    const zh = assistantResponseLanguage() === "Simplified Chinese";
+    const name = (s) => {
+      let host = "";
+      try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch {}
+      return String(s.site || host || s.title || "").replace(/[[\]]/g, "").slice(0, 40);
+    };
+    const lines = sources.slice(0, 5).map((s) => `- [${name(s)}](${s.url})`);
+    return `${message.trimEnd()}\n\n${zh ? "来源：" : "Sources:"}\n${lines.join("\n")}`;
   }
 
   function providerError(response, payload) {

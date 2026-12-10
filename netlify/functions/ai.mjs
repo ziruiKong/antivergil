@@ -746,7 +746,7 @@ function webSearchContext(results, query = "") {
   if (!results.length) {
     return `\n\nLIVE WEB SEARCH RESULTS${query ? ` FOR "${query}"` : ""}:\nNo results were found.`;
   }
-  return `\n\nLIVE WEB SEARCH RESULTS${query ? ` FOR "${query}"` : ""} (use these as external evidence and cite their URLs):\n${JSON.stringify(
+  return `\n\nFORMAT FOR THIS WEB-SEARCHED ANSWER (required): open with a one-line answer, then present the findings in at least one \`\`\`ui block, not prose or a markdown table — matches for results and scores; list (with nameEn for real people, teamEn for clubs) for players, people, products or options; timeline for dated events; stats or hero for key figures; compare for options; chart for numbers over time. Every figure must come from these results. End with one line "来源：" (or "Sources:") and a bullet list with one [Publisher](url) per bullet, the publisher name only as link text.\n\nLIVE WEB SEARCH RESULTS${query ? ` FOR "${query}"` : ""} (use these as external evidence and cite their URLs):\n${JSON.stringify(
     results.map((result) => ({
       title: result.title,
       url: result.url,
@@ -1224,7 +1224,17 @@ export default async function ai(request) {
         if (searchResults.length && TIMELY_TOPIC.test(query)) {
           searchResults = await readTopResults(searchResults).catch(() => searchResults);
         }
-        webSearchMeta = { used: true, query, resultCount: searchResults.length };
+        webSearchMeta = {
+          used: true,
+          query,
+          resultCount: searchResults.length,
+          // The pages behind the answer, so the client can always show them as sources.
+          sources: searchResults.slice(0, 6).map((result) => ({
+            title: String(result.title || "").slice(0, 160),
+            url: String(result.url || "").slice(0, 600),
+            site: String(result.site_name || "").slice(0, 60),
+          })).filter((source) => /^https?:\/\//.test(source.url)),
+        };
         externalContext += webSearchContext(searchResults, query);
       }
     }

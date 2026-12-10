@@ -10618,3 +10618,36 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
 #antivergil-ai .av-gen-match-team > .av-gen-crest { width: 20px; height: 20px; }
 #antivergil-ai .av-gen-match-team span { white-space: normal; overflow: visible; font-size: 13px; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
 #antivergil-ai .av-gen-match .av-gen-form-dot { width: 20px; height: 20px; border-radius: 6px; }
+
+/* Entity list (people, clubs, options): photo or crest, name + tags, subtitle, one line of detail */
+#antivergil-ai .av-gen-list { display: grid; }
+#antivergil-ai .av-gen-list-item {
+  position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; gap: 11px;
+  padding: 11px 0; border-top: .5px solid rgb(60 60 67 / 14%);
+}
+#antivergil-ai .av-gen-list > .av-gen-list-item:first-of-type, #antivergil-ai .av-gen-list > .av-gen-title + .av-gen-list-item { border-top: 0; }
+#antivergil-ai .av-gen-list-item.no-crest { grid-template-columns: minmax(0, 1fr) auto; }
+#antivergil-ai .av-gen-list-item.is-pick::before {
+  content: ""; position: absolute; left: -10px; top: 13px; bottom: 13px; width: 2.5px; border-radius: 2px; background: #257de0;
+}
+#antivergil-ai .av-gen-list-media { position: relative; width: 40px; height: 40px; display: grid; place-items: center; }
+#antivergil-ai .av-gen-list-media > img {
+  width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 18%;
+  background: rgb(118 118 128 / 10%); box-shadow: 0 0 0 .5px rgb(0 0 0 / 8%); animation: av-gen-in .3s ease both;
+}
+#antivergil-ai .av-gen-list-media > .av-gen-crest { width: 30px; height: 30px; }
+#antivergil-ai .av-gen-list-media.has-photo > .av-gen-crest {
+  position: absolute; right: -4px; bottom: -3px; width: 18px; height: 18px; padding: 1.5px;
+  border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / 10%);
+}
+#antivergil-ai .av-gen-list-main { display: grid; gap: 2px; min-width: 0; }
+#antivergil-ai .av-gen-list-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
+#antivergil-ai .av-gen-list-top strong { font-size: 14px; font-weight: 620; color: #1d1d1f; line-height: 1.3; }
+#antivergil-ai .av-gen-tag {
+  display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 6px;
+  background: rgb(118 118 128 / 10%); color: #48484a; font-size: 11px; font-weight: 550; white-space: nowrap;
+}
+#antivergil-ai .av-gen-list-sub { font-size: 11.5px; color: #86868b; }
+#antivergil-ai .av-gen-list-main p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: #3a3a3c; }
+#antivergil-ai .av-gen-list-value { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; color: #1d1d1f; white-space: nowrap; padding-top: 1px; }
+#antivergil-ai .av-gen-group.is-enter .av-gen-list-item { animation: av-gen-in .42s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--k, 0) * 50ms); }
