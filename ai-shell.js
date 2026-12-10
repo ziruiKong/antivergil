@@ -4582,7 +4582,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
 
   function plainUserText(content) {
     const found = userCardOf(content);
-    return found ? `${found.text} · ${found.card.code ? `${found.card.code} ` : ""}${found.card.title || ""}` : String(content || "");
+    return found ? `${found.text} · ${found.card.code ? `${found.card.code} ` : ""}${found.card.title || found.card.date || ""}` : String(content || "");
   }
 
   function renderUserCard(body, content) {
@@ -4593,6 +4593,27 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     body.classList.add("has-card");
     const line = document.createElement("p");
     line.textContent = found.text;
+    if (card.kind === "brief") {
+      // The daily brief: its date and the headlines, one line each.
+      const tile = document.createElement("div");
+      tile.className = "av-ai-user-card is-brief";
+      const head = document.createElement("small");
+      head.textContent = card.date || "Today";
+      const list = document.createElement("ol");
+      for (const item of (Array.isArray(card.items) ? card.items : []).slice(0, 6)) {
+        const li = document.createElement("li");
+        const a = document.createElement(item.url ? "a" : "span");
+        if (item.url) { a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+        a.textContent = item.title || "";
+        const src = document.createElement("em");
+        src.textContent = item.source || "";
+        li.append(a, src);
+        list.append(li);
+      }
+      tile.append(head, list);
+      body.append(line, tile);
+      return;
+    }
     const tile = document.createElement(card.url && card.kind === "news" ? "a" : "div");
     tile.className = `av-ai-user-card is-${card.kind === "course" ? "course" : "news"}`;
     if (tile.tagName === "A") {
@@ -5136,11 +5157,48 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     let sulking = false;
     let soothe = { timer: 0, hint: 0 };
     const drag = { on: false, id: 0, startX: 0, startY: 0, x: 0, y: 0, vx: 0, vy: 0, moved: false, yelled: false, suppress: false };
+    // In the side panel the orb lives inside the scrolling chat, which would clip it when pulled
+    // up. While it is dragged it is lifted out (fixed, same spot, above the toolbar) and a spacer
+    // keeps its place; it drops back once the shake after letting go is over.
+    let lifted = null;
+    const liftOrb = () => {
+      clearTimeout(liftOrb.drop);
+      if (lifted || !orb.closest(".av-ai-panel.is-sidebar .av-ai-transcript")) return;
+      const at = orb.getBoundingClientRect();
+      const spacer = document.createElement("div");
+      spacer.className = "av-orb-spacer";
+      // The orb is zoomed in the compact header, so its on-screen box (not offsetWidth) sizes the spacer.
+      spacer.style.cssText = `width:${at.width}px;height:${at.height}px;flex:none;`;
+      orb.before(spacer);
+      // Out of the scrolling chat into the panel itself, keeping the compact size it had there.
+      const zoom = getComputedStyle(orb).zoom;
+      const panelEl = orb.closest(".av-ai-panel");
+      panelEl.append(orb);
+      orb.style.zoom = zoom;
+      try { if (drag.on) orb.setPointerCapture(drag.id); } catch {}
+      orb.classList.add("is-lifted");
+      orb.style.left = "0px"; orb.style.top = "0px";
+      const o = orb.getBoundingClientRect();
+      orb.style.left = "100px"; orb.style.top = "100px";
+      const p = orb.getBoundingClientRect();
+      const kx = (p.left - o.left) / 100 || 1, ky = (p.top - o.top) / 100 || 1;
+      orb.style.left = ((at.left - o.left) / kx).toFixed(2) + "px";
+      orb.style.top = ((at.top - o.top) / ky).toFixed(2) + "px";
+      lifted = spacer;
+    };
+    const dropOrb = () => {
+      if (!lifted || drag.on) return;
+      lifted.replaceWith(orb); lifted = null;
+      orb.classList.remove("is-lifted");
+      orb.style.left = ""; orb.style.top = ""; orb.style.zoom = "";
+    };
+
     const applyDrag = () => {
-      const len = Math.hypot(drag.x, drag.y);
+      const dragY = drag.y;
+      const len = Math.hypot(drag.x, dragY);
       const pull = Math.min(len, 170);
       const unitX = len ? drag.x / len : 0;
-      const unitY = len ? drag.y / len : 0;
+      const unitY = len ? dragY / len : 0;
       const stretch = (pull / 170) * .6;
       orb.style.setProperty("--dx", (unitX * pull * .32).toFixed(2) + "px");
       orb.style.setProperty("--dy", (unitY * pull * .32).toFixed(2) + "px");
@@ -5702,6 +5760,7 @@ Story: ${story.title}. ${story.summary}`,
       const len = Math.hypot(drag.x, drag.y);
       if (!drag.moved && len > 6) {
         drag.moved = true;
+        liftOrb();
         orb.classList.add("is-dragging");
         clearTimeout(moodTimer);
         setMood("angry");
@@ -5725,6 +5784,8 @@ Story: ${story.title}. ${story.summary}`,
       orb.classList.remove("is-shaking");
       void orb.offsetWidth;
       orb.classList.add("is-shaking");
+      clearTimeout(liftOrb.drop);
+      liftOrb.drop = setTimeout(dropOrb, 1000);
       setMood("angry", 2600);
       if (document.body?.dataset.view === "browse" && performance.now() - lastTantrum > 20000
         && window.AntivergilBoardDrop?.()) {
@@ -6430,6 +6491,7 @@ Story: ${story.title}. ${story.summary}`,
 
       // Chat commands: type /party, /dance, /snow, /rain, /love, /boom, /shake, /cool, /nerd, /sleep, /cry, /starry or /help.
       const COMMANDS = {
+        wrapped: () => { setTimeout(() => window.AntivergilWrapped?.open(), 250); return "Here's your year!"; },
         party: () => { setMood("party", 5000); dance(4200); const box = pageBox(); pageFx.confetti(box.left + box.width / 2, box.top + box.height * .35, 110); pageFx.fireworks(3); burst("star", 8); return "Party time!"; },
         dance: () => { setMood("laugh", 4000); dance(4000); burst("note", 8, { spread: 160, rise: 36, life: [1400, 2200] }); return "Dance with me!"; },
         snow: () => { setMood("cold", 5000); pageFx.snow(6500); burst("snow", 8, { fall: 40, rise: 30 }); return "Let it snow!"; },
@@ -6449,7 +6511,7 @@ Story: ${story.title}. ${story.summary}`,
         push: () => (ram(3) ? "" : (setMood("smug", 2400), "Open me in the side panel first.")),
         help: () => { setMood("happy", 3000); return "Try /push /party /dance /snow /rain /love /boom /shake /cool /nerd /starry /cry /smug /sus /kiss /fight /sleep"; },
       };
-      const ALIASES = { confetti: "party", 派对: "party", 跳舞: "dance", 下雪: "snow", 下雨: "rain", 爱: "love", 烟花: "boom", fireworks: "boom", 地震: "shake", 酷: "cool", 学霸: "nerd", 睡觉: "sleep", 哭: "cry", 星星: "starry", 帮助: "help", 加油: "fight", 撞: "push", 捣乱: "push", ram: "push" };
+      const ALIASES = { recap: "wrapped", 回顾: "wrapped", 年度回顾: "wrapped", confetti: "party", 派对: "party", 跳舞: "dance", 下雪: "snow", 下雨: "rain", 爱: "love", 烟花: "boom", fireworks: "boom", 地震: "shake", 酷: "cool", 学霸: "nerd", 睡觉: "sleep", 哭: "cry", 星星: "starry", 帮助: "help", 加油: "fight", 撞: "push", 捣乱: "push", ram: "push" };
       const runCommand = (name) => {
         const fn = COMMANDS[name];
         if (!fn || !orb.isConnected) return "";
@@ -9121,6 +9183,17 @@ ${userText}` }],
     resetTheme,
     presets: () => Object.keys(THEME_PRESETS),
     language: () => assistantResponseLanguage(),
+    // For the year in review: how much you talked to the AI in a given year.
+    chatStats: (year = new Date().getFullYear()) => {
+      const chats = state.chats.filter((chat) => new Date(chat.updatedAt || chat.createdAt || 0).getFullYear() === year);
+      const hours = new Array(24).fill(0);
+      let questions = 0;
+      for (const chat of chats) {
+        questions += (chat.messages || []).filter((message) => message.role === "user").length;
+        if (chat.createdAt) hours[new Date(chat.createdAt).getHours()] += 1;
+      }
+      return { chats: chats.length, questions, hours, titles: chats.slice(0, 40).map((chat) => chat.title || "") };
+    },
   };
   document.dispatchEvent(new CustomEvent("antivergil-ai-ready"));
 })();
@@ -10174,4 +10247,472 @@ document.addEventListener("mouseover", (event) => {
     state.card?.classList.remove("is-being-eaten");
     state.orb?.classList.remove("is-hungry", "is-gaping");
   });
+})();
+
+// On Plaza and Lab the top search bar searches the page itself: posts on Plaza, courses and
+// instructors on Lab. It drives the page's own (hidden) field; the Board filter button hides.
+(() => {
+  const search = document.getElementById("search");
+  if (!search) return;
+  const MODES = {
+    plaza: { field: "#community-plaza-root [data-plaza-search]", placeholder: "Search posts" },
+    enrollment: { field: "#analysis-search", placeholder: "Search courses or instructors" },
+    scholar: { field: "#scholar-root [data-sch-search]", placeholder: "Search Scholar" },
+    calendar: { field: "#cal-event-search", placeholder: "Search events" },
+  };
+  const mode = () => {
+    const view = document.body.dataset.view;
+    if (view === "scholar") return MODES.scholar;
+    if (view === "calendar") return MODES.calendar;
+    return view === "community" ? MODES[document.body.dataset.communityMode] || null : null;
+  };
+  // Scholar can show a search box in its page body as well as in its rail: prefer the body one.
+  const fieldOf = (m) => m && (m === MODES.scholar
+    ? document.querySelector("#scholar-root [data-sch-search]:not([data-sch-side] [data-sch-search])") || document.querySelector(m.field)
+    : document.querySelector(m.field));
+  const coursePlaceholder = search.getAttribute("placeholder") || "";
+  const push = () => {
+    const field = fieldOf(mode());
+    if (!field || field.value === search.value) return;
+    field.value = search.value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  // Capture phase, ahead of the course search: no course suggestions, no course results page.
+  search.addEventListener("input", (event) => {
+    if (!mode()) return;
+    event.stopImmediatePropagation();
+    push();
+  }, true);
+  search.addEventListener("keydown", (event) => {
+    if (!mode()) return;
+    if (event.key === "Enter") { event.preventDefault(); event.stopImmediatePropagation(); push(); }
+    if (event.key === "Escape") { event.stopImmediatePropagation(); search.value = ""; push(); }
+  }, true);
+  search.addEventListener("focus", (event) => { if (mode()) event.stopImmediatePropagation(); }, true);
+  let was;
+  const sync = () => {
+    const now = mode();
+    if (now === was) return;
+    was = now;
+    const html = document.documentElement;
+    html.classList.toggle("av-page-search", !!now);
+    html.classList.toggle("av-plaza-search", now === MODES.plaza);
+    html.classList.toggle("av-lab-search", now === MODES.enrollment);
+    html.classList.toggle("av-scholar-search", now === MODES.scholar);
+    html.classList.toggle("av-calendar-search", now === MODES.calendar);
+    search.setAttribute("placeholder", now ? now.placeholder : coursePlaceholder);
+    // Each page keeps its own query in its own field.
+    search.value = fieldOf(now)?.value || "";
+    document.getElementById("search-suggest")?.setAttribute("hidden", "");
+  };
+  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-community-mode"] });
+  // The course search resets its placeholder on resize; put the page's back.
+  addEventListener("resize", () => setTimeout(() => { if (was) search.setAttribute("placeholder", innerWidth <= 560 ? "" : was.placeholder); }), { passive: true });
+  sync();
+})();
+
+// Daily brief: once a day the orb offers a card with five headlines from the Plaza channels
+// you read most, each from a different outlet, and avoiding yesterday's outlets. "Read the
+// brief" sends it to the AI as a card, for a visual summary.
+(() => {
+  const DAY_KEY = "antivergil-brief-day";
+  const LAST_KEY = "antivergil-brief-last";
+  const TALLY_KEY = "antivergil-brief-channels";
+  const DEFAULT_ORDER = ["columbia", "world", "tech", "science", "nyc", "politics", "business", "sports", "culture", "health"];
+  const today = () => new Date().toLocaleDateString("en-CA");
+  const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+  const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+
+  // The channels you open in Plaza decide whose headlines lead.
+  document.addEventListener("click", (event) => {
+    const key = event.target.closest?.("[data-plaza-news-channel]")?.dataset.plazaNewsChannel;
+    if (!key || key === "all") return;
+    const tally = read(TALLY_KEY, {});
+    tally[key] = (tally[key] || 0) + 1;
+    write(TALLY_KEY, tally);
+  }, true);
+
+  const endpoint = () => {
+    if (["localhost", "127.0.0.1"].includes(location.hostname)) return "/api/news";
+    const base = window.COLUMBIA_AUTH?.scheduleApi;
+    return base ? new URL("/api/news", base).href : "";
+  };
+
+  function pick(data) {
+    const items = (Array.isArray(data?.items) ? data.items : []).filter((item) => item.title && item.url);
+    const when = (item) => Date.parse(item.publishedAt || item.firstSeenAt) || 0;
+    const fresh = items.filter((item) => Date.now() - when(item) < 36 * 36e5).sort((a, b) => when(b) - when(a));
+    const pool = fresh.length >= 5 ? fresh : items.slice().sort((a, b) => when(b) - when(a));
+    const tally = read(TALLY_KEY, {});
+    const known = (data?.channels || []).map((c) => c.key);
+    const order = [...new Set([
+      ...Object.keys(tally).sort((a, b) => tally[b] - tally[a]),
+      ...DEFAULT_ORDER, ...known,
+    ])].filter((key) => pool.some((item) => item.channel === key));
+    const last = read(LAST_KEY, {});
+    const yesterday = new Set(last.date !== today() ? last.sources || [] : []);
+    const used = new Set();
+    const out = [];
+    // Two passes: first without yesterday's outlets, then allowing them if there are too few.
+    for (const strict of [true, false]) {
+      for (const channel of order) {
+        if (out.length >= 5) break;
+        if (out.some((item) => item.channel === channel)) continue;
+        const item = pool.find((it) => it.channel === channel && !used.has(it.sourceId) && (!strict || !yesterday.has(it.sourceId)));
+        if (!item) continue;
+        used.add(item.sourceId);
+        out.push(item);
+      }
+    }
+    return out.slice(0, 5);
+  }
+
+  const dateLabel = () => new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const greeting = () => { const h = new Date().getHours(); return h < 12 ? "Morning brief" : h < 18 ? "Afternoon brief" : "Evening brief"; };
+
+  function promptFor(items) {
+    const card = {
+      kind: "brief",
+      date: `${greeting()} · ${dateLabel()}`,
+      items: items.map((item) => ({ title: item.title, source: item.sourceName || item.sourceId, url: item.url })),
+    };
+    const list = items.map((item, i) => `${i + 1}. "${item.title}" (${item.sourceName || item.sourceId}) ${item.url}`).join(" ");
+    const brief = `Give me today's news brief for these ${items.length} headlines: ${list} Make it visual and quick to read: for each story, what happened in one line and why it matters in one line; then one line on the thread that connects them, and what to watch today.`;
+    return `Today's brief <av-card>${JSON.stringify(card).replace(/</g, "\\u003c")}</av-card> <av-ask>${brief.replace(/</g, "‹")}</av-ask>`;
+  }
+
+  // The brief arrives in the AI chat, as a message from the assistant; nothing is sent to the
+  // model until you ask for the summary.
+  let layer = null;
+  function close() {
+    const gone = layer;
+    layer = null;
+    if (!gone) return;
+    gone.classList.add("is-leaving");
+    setTimeout(() => gone.remove(), 260);
+  }
+
+  function show(items) {
+    if (!items.length) return;
+    const transcript = document.querySelector("#antivergil-ai .av-ai-transcript");
+    if (!transcript) return;
+    close();
+    transcript.querySelector(".av-ai-message.is-welcome")?.remove();
+    layer = document.createElement("div");
+    layer.className = "av-ai-message is-assistant av-brief-message";
+    const card = document.createElement("section");
+    card.className = "av-brief is-inline";
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-label", "Today's brief");
+    const head = document.createElement("header");
+    const title = document.createElement("b");
+    title.textContent = greeting();
+    const date = document.createElement("small");
+    date.textContent = dateLabel();
+    const shut = document.createElement("button");
+    shut.type = "button";
+    shut.className = "av-brief-close";
+    shut.setAttribute("aria-label", "Dismiss");
+    shut.textContent = "×";
+    shut.addEventListener("click", close);
+    head.append(title, date, shut);
+    const list = document.createElement("ol");
+    for (const item of items) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = item.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      const t = document.createElement("span");
+      t.textContent = item.title;
+      const s = document.createElement("em");
+      s.textContent = item.sourceName || item.sourceId || "";
+      a.append(t, s);
+      if (item.image) {
+        const img = new Image();
+        img.alt = "";
+        img.loading = "lazy";
+        img.referrerPolicy = "no-referrer";
+        img.src = item.image;
+        img.onerror = () => img.remove();
+        a.prepend(img);
+      }
+      li.append(a);
+      list.append(li);
+    }
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "av-brief-go";
+    go.textContent = "Read the brief";
+    go.addEventListener("click", () => {
+      const prompt = promptFor(items);
+      close();
+      window.AntivergilAI?.open?.();
+      setTimeout(() => window.AntivergilAI?.ask?.(prompt), 120);
+    });
+    card.append(head, list, go);
+    layer.append(card);
+    transcript.append(layer);
+    requestAnimationFrame(() => layer?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+    const orb = [...document.querySelectorAll("#antivergil-ai .av-ai-orb, #antivergil-ai .av-launcher-orb")]
+      .find((o) => o.getBoundingClientRect().width > 8);
+    if (orb) { orb.dataset.mood = "happy"; setTimeout(() => { if (orb.dataset.mood === "happy") orb.dataset.mood = "idle"; }, 1600); }
+  }
+
+  async function load() {
+    const url = endpoint();
+    if (!url) return [];
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!response.ok) return [];
+    return pick(await response.json().catch(() => ({})));
+  }
+
+  async function maybeShow() {
+    if (read(DAY_KEY, "") === today() || new Date().getHours() < 5) return;
+    try {
+      const items = await load();
+      if (items.length < 3) return;
+      write(DAY_KEY, today());
+      write(LAST_KEY, { date: today(), sources: items.map((item) => item.sourceId) });
+      show(items);
+    } catch {}
+  }
+
+  window.AntivergilBrief = { show: async () => show(await load()), pick };
+  const start = () => setTimeout(maybeShow, 2600);
+  if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
+})();
+
+// Year in review ("Wrapped"): a few full-screen slides about your year on the site: the days you
+// came by, the courses you looked at, the news you read, how much you asked the AI, and the
+// page you lived on. Everything is counted on this device only, in localStorage.
+(() => {
+  const KEY = "antivergil-wrapped-v1";
+  const SEEN_KEY = "antivergil-wrapped-seen";
+  const year = () => new Date().getFullYear();
+  const blank = () => ({ year: year(), days: [], courses: {}, news: { n: 0, sources: {}, channels: {} }, pages: {}, eaten: 0 });
+  const load = () => {
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY) || "null");
+      return data && data.year === year() ? data : blank();
+    } catch { return blank(); }
+  };
+  const save = (data) => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+  const bump = (fn) => { const data = load(); fn(data); save(data); };
+
+  // ---- Counting ----
+  bump((data) => {
+    const day = new Date().toLocaleDateString("en-CA");
+    if (!data.days.includes(day)) data.days.push(day);
+  });
+
+  // Courses: a course page has a /course/<code>/ address.
+  let lastCourse = "";
+  const noteCourse = () => {
+    const match = /^\/course\/([^/]+)\//.exec(location.pathname);
+    if (!match) { lastCourse = ""; return; }
+    const code = decodeURIComponent(match[1]).replace(/-/g, " ").toUpperCase();
+    if (code === lastCourse) return;
+    lastCourse = code;
+    setTimeout(() => {
+      const title = document.querySelector(".course-detail h1, .cd-title, .course-hero h1, main h1")?.textContent.replace(/\s+/g, " ").trim() || "";
+      bump((data) => {
+        const entry = data.courses[code] || { n: 0, title: "" };
+        entry.n += 1;
+        if (title && !title.toUpperCase().startsWith(code)) entry.title = title.slice(0, 80);
+        data.courses[code] = entry;
+      });
+    }, 900);
+  };
+  for (const method of ["pushState", "replaceState"]) {
+    const original = history[method];
+    history[method] = function (...args) { const out = original.apply(this, args); queueMicrotask(noteCourse); return out; };
+  }
+  addEventListener("popstate", noteCourse);
+  noteCourse();
+
+  // News you open from Plaza (cards, lead stories and the daily brief).
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("a[href]");
+    if (!link) return;
+    const card = link.closest(".plaza-news-card, .plaza-news-hero-slide, .av-brief, .av-ai-user-card.is-brief");
+    if (!card) return;
+    const sourceNode = card.querySelector(".plaza-news-source, .plaza-news-hero-source") || link.closest("li")?.querySelector("em");
+    const source = sourceNode?.textContent.trim() || new URL(link.href, location.href).hostname.replace(/^www\./, "");
+    const channel = /\bis-([a-z]+)\b/.exec(card.querySelector(".plaza-news-source")?.className || "")?.[1] || "";
+    bump((data) => {
+      data.news.n += 1;
+      data.news.sources[source] = (data.news.sources[source] || 0) + 1;
+      if (channel) data.news.channels[channel] = (data.news.channels[channel] || 0) + 1;
+    });
+  }, true);
+
+  // The page you are on: Plaza, Board, Lab, Calendar, Scholar …
+  let lastPage = "";
+  const notePage = () => {
+    const label = document.querySelector(".topbar [data-view].active, .topbar [data-view][aria-current='page']")?.getAttribute("aria-label") || "";
+    if (!label || label === lastPage) return;
+    lastPage = label;
+    bump((data) => { data.pages[label] = (data.pages[label] || 0) + 1; });
+  };
+  new MutationObserver(() => requestAnimationFrame(notePage))
+    .observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-community-mode"] });
+  setTimeout(notePage, 1500);
+
+  // Cards fed to the orb.
+  addEventListener("antivergil-ticket-drop", () => bump((data) => { data.eaten += 1; }));
+
+  // ---- Slides ----
+  const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+  const top = (map, k = 5) => Object.entries(map || {}).sort((a, b) => b[1] - a[1]).slice(0, k);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const CHANNEL_NAMES = { columbia: "Columbia", nyc: "New York", world: "World", chinese: "中文", politics: "Politics", opinion: "Opinion", tech: "Tech", science: "Science", space: "Space", climate: "Climate", research: "Research", education: "Education", health: "Health", food: "Food", business: "Business", money: "Money", culture: "Culture", film: "Film", games: "Games", travel: "Travel", sports: "Sports" };
+  const hourName = (h) => h < 5 ? "after midnight" : h < 12 ? "in the morning" : h < 17 ? "in the afternoon" : h < 21 ? "in the evening" : "late at night";
+
+  function slides() {
+    const data = load();
+    const ai = window.AntivergilAI?.chatStats?.(year()) || { chats: 0, questions: 0, hours: [] };
+    const courses = top(Object.fromEntries(Object.entries(data.courses).map(([code, v]) => [code, v.n])), 5);
+    const courseCount = Object.keys(data.courses).length;
+    const sources = top(data.news.sources, 3);
+    const channel = top(data.news.channels, 1)[0];
+    const page = top(data.pages, 1)[0];
+    const peak = ai.hours?.length ? ai.hours.indexOf(Math.max(...ai.hours)) : -1;
+    const list = [];
+    list.push({ tone: "intro", html: `<small>Antivergil</small><h1>Your ${year()}<br>in review</h1><p>A look back at your year: the courses, the news and the questions.</p>` });
+    list.push({ tone: "days", html: `<small>You showed up</small><h1 class="is-number" data-count="${data.days.length}">${fmt(data.days.length)}</h1><p>${data.days.length === 1 ? "day this year. Every recap has to start somewhere." : "days this year."}</p>` });
+    list.push({
+      tone: "courses",
+      html: courseCount
+        ? `<small>Courses you looked at</small><h1 class="is-number" data-count="${courseCount}">${fmt(courseCount)}</h1><ol class="av-wrap-list">${courses.map(([code, n]) => `<li><b>${esc(code)}</b><span>${esc(data.courses[code].title)}</span><em>${n}×</em></li>`).join("")}</ol>`
+        : `<small>Courses you looked at</small><h1>Just getting started</h1><p>Open a course on Board and it will show up here.</p>`,
+    });
+    list.push({
+      tone: "news",
+      html: data.news.n
+        ? `<small>Stories you read</small><h1 class="is-number" data-count="${data.news.n}">${fmt(data.news.n)}</h1><ol class="av-wrap-list">${sources.map(([name, n]) => `<li><b>${esc(name)}</b><em>${n}</em></li>`).join("")}</ol>${channel ? `<p>Your channel: <b>${esc(CHANNEL_NAMES[channel[0]] || channel[0])}</b></p>` : ""}`
+        : `<small>Stories you read</small><h1>Fresh start</h1><p>Read a story on Plaza and your top sources will appear here.</p>`,
+    });
+    list.push({
+      tone: "ai",
+      html: ai.questions
+        ? `<small>You asked the AI</small><h1 class="is-number" data-count="${ai.questions}">${fmt(ai.questions)}</h1><p>questions, across ${fmt(ai.chats)} chat${ai.chats === 1 ? "" : "s"}${peak >= 0 && ai.chats > 2 ? `, mostly ${hourName(peak)}` : ""}.${data.eaten ? ` And you fed the orb ${fmt(data.eaten)} card${data.eaten === 1 ? "" : "s"}.` : ""}</p>`
+        : `<small>You asked the AI</small><h1>Not yet</h1><p>Ask it anything; it is right there on the side.</p>`,
+    });
+    if (page) list.push({ tone: "page", html: `<small>Your home on Antivergil</small><h1>${esc(page[0])}</h1><p>You opened it ${fmt(page[1])} time${page[1] === 1 ? "" : "s"}.</p>` });
+    list.push({
+      tone: "outro",
+      html: `<small>That was ${year()}</small><div class="av-wrap-grid">
+        <div><b>${fmt(data.days.length)}</b><span>days</span></div>
+        <div><b>${fmt(courseCount)}</b><span>courses</span></div>
+        <div><b>${fmt(data.news.n)}</b><span>stories</span></div>
+        <div><b>${fmt(ai.questions)}</b><span>questions</span></div>
+      </div><p>See you next year.</p><button type="button" class="av-wrap-replay" data-wrap-replay>Watch again</button>`,
+    });
+    return list;
+  }
+
+  let root = null;
+  let index = 0;
+  let timer = null;
+  let deck = [];
+  const SLIDE_MS = 6500;
+
+  function close() {
+    clearTimeout(timer);
+    if (!root) return;
+    const gone = root;
+    root = null;
+    gone.classList.add("is-leaving");
+    removeEventListener("keydown", onKey, true);
+    setTimeout(() => { try { gone.hidePopover?.(); } catch {} gone.remove(); }, 300);
+  }
+
+  function onKey(event) {
+    if (!root) return;
+    if (event.key === "Escape") { event.preventDefault(); close(); }
+    else if (event.key === "ArrowRight" || event.key === " ") { event.preventDefault(); go(index + 1); }
+    else if (event.key === "ArrowLeft") { event.preventDefault(); go(index - 1); }
+  }
+
+  function countUp(node) {
+    const target = Number(node.dataset.count) || 0;
+    if (!target || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 1100);
+      node.textContent = fmt(Math.round(target * (1 - (1 - t) ** 3)));
+      if (t < 1 && node.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function go(next) {
+    if (!root) return;
+    if (next >= deck.length) { close(); return; }
+    index = Math.max(0, next);
+    const stage = root.querySelector(".av-wrap-stage");
+    stage.dataset.tone = deck[index].tone;
+    const slide = document.createElement("div");
+    slide.className = "av-wrap-slide";
+    slide.innerHTML = deck[index].html;
+    stage.querySelector(".av-wrap-slide")?.remove();
+    stage.append(slide);
+    slide.querySelectorAll(".is-number").forEach(countUp);
+    root.querySelectorAll(".av-wrap-bars i").forEach((bar, i) => {
+      bar.classList.toggle("is-done", i < index);
+      bar.classList.toggle("is-now", i === index);
+      bar.style.setProperty("--dur", `${SLIDE_MS}ms`);
+    });
+    clearTimeout(timer);
+    if (index < deck.length - 1) timer = setTimeout(() => go(index + 1), SLIDE_MS);
+  }
+
+  function open() {
+    close();
+    deck = slides();
+    index = 0;
+    root = document.createElement("div");
+    root.className = "av-wrap";
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-label", `Your ${year()} in review`);
+    root.innerHTML = `<div class="av-wrap-stage">
+        <div class="av-wrap-bars">${deck.map(() => "<i></i>").join("")}</div>
+        <button type="button" class="av-wrap-close" aria-label="Close">×</button>
+      </div>`;
+    document.body.append(root);
+    if (typeof root.showPopover === "function") { root.popover = "manual"; try { root.showPopover(); } catch {} }
+    root.addEventListener("click", (event) => {
+      if (event.target.closest(".av-wrap-close") || event.target === root) { close(); return; }
+      if (event.target.closest("[data-wrap-replay]")) { go(0); return; }
+      const stage = root.querySelector(".av-wrap-stage").getBoundingClientRect();
+      if (!event.target.closest(".av-wrap-stage")) return;
+      go(event.clientX < stage.left + stage.width * 0.3 ? index - 1 : index + 1);
+    });
+    addEventListener("keydown", onKey, true);
+    go(0);
+    try { localStorage.setItem(SEEN_KEY, String(year())); } catch {}
+  }
+
+  window.AntivergilWrapped = { open, close, data: load };
+
+  // In December the recap sits at the top of the inbox's Updates, above the pinned note.
+  const pinRecap = () => {
+    if (new Date().getMonth() !== 11) return;
+    const note = document.querySelector(".av-inbox [data-inbox-note]");
+    if (!note || note.parentElement.querySelector("[data-inbox-recap]")) return;
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "av-inbox-pin av-inbox-recap";
+    pin.dataset.inboxRecap = "";
+    pin.innerHTML = `<i aria-hidden="true"></i><span><b>Your ${year()} in review</b><small>Courses, news and questions</small></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>`;
+    pin.addEventListener("click", () => {
+      document.querySelector(".av-inbox .av-inbox-close")?.click();
+      setTimeout(open, 180);
+    });
+    note.before(pin);
+  };
+  document.addEventListener("click", (event) => { if (event.target.closest?.(".av-id-bell")) pinRecap(); }, true);
+  const start = () => setTimeout(pinRecap, 1200);
+  if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
 })();

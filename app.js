@@ -5733,7 +5733,7 @@ function combinedFlowChartSVG(points, width = 900, height = 356) {
   const barBottom = Math.round(height * 0.66);
   const dividerY = Math.round(height * 0.715);
   const lineTop = Math.round(height * 0.77);
-  const lineBottom = Math.round(height * 0.94);
+  const lineBottom = Math.min(Math.round(height * 0.94), height - 22);
   const axisY = height - 6;
   const plotW = width - left - right;
   const maxFlow = Math.max(...points.flatMap((point) => [point.added, point.dropped]), 1);
@@ -6181,6 +6181,39 @@ function renderLabHome() {
     <div class="home-views">
       ${LAB_HOME_VIEWS.map(([tab, name, text]) => `<button type="button" class="home-view" data-home-tab="${tab}"><b>${name}</b><span>${text}</span></button>`).join("")}
     </div>`;
+  fitLabHomeChart(box, o);
+}
+
+// Draw the overview chart at the card's real width, and as tall as the column beside it, so
+// the card has no empty space under the chart. Redrawn whenever the card changes size.
+let labHomeChartObserver = null;
+function fitLabHomeChart(box, o) {
+  labHomeChartObserver?.disconnect();
+  const flow = box.querySelector(".home-flow");
+  const side = box.querySelector(".home-side");
+  if (!flow || !o?.cyclePoints?.length || typeof ResizeObserver !== "function") return;
+  let last = "";
+  const fit = () => {
+    const chart = flow.querySelector(".flow-chart");
+    const cw = Math.round(flow.clientWidth - 32);
+    if (!chart || cw < 200) return;
+    // Measured on screen (the page may be zoomed), then turned back into chart units.
+    const box = flow.getBoundingClientRect();
+    const plot = chart.getBoundingClientRect();
+    const sideBox = side?.getBoundingClientRect();
+    const besides = sideBox && Math.abs(sideBox.top - box.top) < 4;
+    const k = plot.width / cw;
+    const room = besides && k > 0 ? (sideBox.bottom - plot.top - 14 * (box.width / flow.offsetWidth)) / k : 0;
+    const h = Math.round(Math.min(cw * 1.2, Math.max(cw * 0.42, room)));
+    const key = `${cw}x${h}`;
+    if (key === last) return;
+    last = key;
+    chart.outerHTML = combinedFlowChartSVG(o.cyclePoints, cw, h);
+  };
+  labHomeChartObserver = new ResizeObserver(fit);
+  labHomeChartObserver.observe(flow);
+  if (side) labHomeChartObserver.observe(side);
+  fit();
 }
 
 function labOverviewHTML() {
