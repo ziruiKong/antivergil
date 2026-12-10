@@ -2426,9 +2426,410 @@
     return String(line).trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
   }
 
+  // ===== Generative UI =====
+  // The model may put a fenced ```ui block holding a JSON spec in its answer. The spec is drawn
+  // here as native components: chart, stats, compare, steps, choice and calculator. It is data
+  // only; no model-written code ever runs. A spec may be one object, an array, or {blocks:[...]}.
+  const GENUI_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"];
+  const genEl = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = String(text);
+    return node;
+  };
+  const genNum = (value) => (typeof value === "number" ? value : parseFloat(String(value ?? "").replace(/[, ]/g, "")));
+  const genFmt = (value, unit = "", digits) => {
+    if (!Number.isFinite(value)) return "—";
+    const d = digits ?? (Math.abs(value) >= 100 || Number.isInteger(value) ? 0 : Math.abs(value) >= 10 ? 1 : 2);
+    const text = value.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: 0 });
+    if (!unit) return text;
+    return /^[$€£¥]$/.test(unit) ? `${unit}${text}` : `${text}${/^[%°]/.test(unit) ? "" : " "}${unit}`;
+  };
+  const genTitle = (spec, wrap) => {
+    if (spec.title) wrap.append(genEl("div", "av-gen-title", spec.title));
+    if (spec.subtitle) wrap.append(genEl("div", "av-gen-sub", spec.subtitle));
+  };
+  const genNote = (spec, wrap) => { if (spec.note) wrap.append(genEl("div", "av-gen-note", spec.note)); };
+
+  // Safe arithmetic for calculators: numbers, input ids, + - * / ^ %, parentheses, a few functions.
+  function genCompile(expr) {
+    const tokens = String(expr || "").match(/\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[A-Za-z_][A-Za-z0-9_]*|[-+*/^%(),<>=!?:]=?|\S/g) || [];
+    const FN = { min: Math.min, max: Math.max, round: (v, d = 0) => Math.round(v * 10 ** d) / 10 ** d, floor: Math.floor, ceil: Math.ceil, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, log: Math.log, exp: Math.exp };
+    let i = 0;
+    const peek = () => tokens[i];
+    const take = (t) => { if (tokens[i] !== t) throw new Error(`expected ${t}`); i += 1; };
+    const primary = () => {
+      const t = tokens[i++];
+      if (t == null) throw new Error("end");
+      if (t === "(") { const v = ternary(); take(")"); return v; }
+      if (t === "-") { const v = power(); return (s) => -v(s); }
+      if (t === "+") return power();
+      if (/^[\d.]/.test(t)) { const n = Number(t); return () => n; }
+      if (/^[A-Za-z_]/.test(t)) {
+        if (peek() === "(") {
+          const fn = FN[t.toLowerCase()];
+          if (!fn) throw new Error(`unknown ${t}`);
+          take("(");
+          const args = [];
+          if (peek() !== ")") { args.push(ternary()); while (peek() === ",") { i += 1; args.push(ternary()); } }
+          take(")");
+          return (s) => fn(...args.map((a) => a(s)));
+        }
+        return (s) => (t in s ? s[t] : NaN);
+      }
+      throw new Error(`bad ${t}`);
+    };
+    const power = () => { const b = primary(); if (peek() === "^") { i += 1; const e = power(); return (s) => b(s) ** e(s); } return b; };
+    const product = () => {
+      let left = power();
+      while (["*", "/", "%"].includes(peek())) {
+        const op = tokens[i++]; const l = left; const r = power();
+        left = op === "*" ? (s) => l(s) * r(s) : op === "/" ? (s) => l(s) / r(s) : (s) => l(s) % r(s);
+      }
+      return left;
+    };
+    const sum = () => {
+      let left = product();
+      while (["+", "-"].includes(peek())) {
+        const op = tokens[i++]; const l = left; const r = product();
+        left = op === "+" ? (s) => l(s) + r(s) : (s) => l(s) - r(s);
+      }
+      return left;
+    };
+    const compare = () => {
+      const l = sum();
+      const op = peek();
+      if (!["<", ">", "<=", ">=", "==", "!="].includes(op)) return l;
+      i += 1; const r = sum();
+      return { "<": (s) => +(l(s) < r(s)), ">": (s) => +(l(s) > r(s)), "<=": (s) => +(l(s) <= r(s)), ">=": (s) => +(l(s) >= r(s)), "==": (s) => +(l(s) === r(s)), "!=": (s) => +(l(s) !== r(s)) }[op];
+    };
+    const ternary = () => {
+      const c = compare();
+      if (peek() !== "?") return c;
+      i += 1; const a = ternary(); take(":"); const b = ternary();
+      return (s) => (c(s) ? a(s) : b(s));
+    };
+    try {
+      const fn = ternary();
+      if (i < tokens.length) throw new Error("trailing");
+      return fn;
+    } catch {
+      return () => NaN;
+    }
+  }
+
+  function genTooltip(host) {
+    const tip = genEl("div", "av-gen-tip");
+    tip.hidden = true;
+    host.append(tip);
+    return {
+      show(x, y, title, rows) {
+        tip.replaceChildren(genEl("b", "", title));
+        for (const row of rows) {
+          const line = genEl("span");
+          if (row.color) { const dot = genEl("i"); dot.style.background = row.color; line.append(dot); }
+          line.append(`${row.name ? `${row.name}  ` : ""}`, genEl("strong", "", row.value));
+          tip.append(line);
+        }
+        tip.hidden = false;
+        const w = host.clientWidth;
+        const tw = tip.offsetWidth;
+        tip.style.left = `${Math.max(0, Math.min(w - tw, x - tw / 2))}px`;
+        tip.style.top = `${Math.max(0, y - tip.offsetHeight - 10)}px`;
+      },
+      hide() { tip.hidden = true; },
+    };
+  }
+
+  function genChart(spec) {
+    const wrap = genEl("div", "av-gen av-gen-chart");
+    genTitle(spec, wrap);
+    const labels = (Array.isArray(spec.labels) ? spec.labels : []).map(String).slice(0, 24);
+    let series = Array.isArray(spec.series) ? spec.series : (Array.isArray(spec.data) ? [{ name: spec.title || "", data: spec.data }] : []);
+    series = series.slice(0, 4).map((s, index) => ({ name: String(s?.name || ""), color: GENUI_COLORS[index], data: labels.map((_, j) => genNum(s?.data?.[j])) }));
+    if (!labels.length || !series.length) return null;
+    const unit = String(spec.unit || "");
+    const all = series.flatMap((s) => s.data).filter(Number.isFinite);
+    const maxV = Math.max(0, ...all);
+    const minV = Math.min(0, ...all);
+    const kind = spec.kind === "line" ? "line"
+      : spec.kind === "hbar" || labels.length > 7 || labels.some((l) => l.length > 6) ? "hbar" : "bar";
+    if (series.length > 1) {
+      const legend = genEl("div", "av-gen-legend");
+      for (const s of series) { const item = genEl("span"); const dot = genEl("i"); dot.style.background = s.color; item.append(dot, s.name); legend.append(item); }
+      wrap.append(legend);
+    }
+    const plot = genEl("div", "av-gen-plot");
+    wrap.append(plot);
+    const tip = genTooltip(plot);
+    const rowsAt = (j) => series.map((s) => ({ name: series.length > 1 ? s.name : "", color: series.length > 1 ? s.color : "", value: genFmt(s.data[j], unit) }));
+
+    if (kind === "hbar") {
+      const list = genEl("div", "av-gen-hbars");
+      labels.forEach((label, j) => {
+        const row = genEl("div", "av-gen-hbar");
+        row.append(genEl("span", "av-gen-hbar-label", label));
+        const bars = genEl("div", "av-gen-hbar-bars");
+        for (const s of series) {
+          const line = genEl("div", "av-gen-hbar-line");
+          const bar = genEl("i");
+          bar.style.width = `calc((100% - 54px) * ${maxV > 0 ? Math.max(0.015, Math.max(0, s.data[j]) / maxV) : 0})`;
+          bar.style.background = s.color;
+          line.append(bar, genEl("span", "av-gen-hbar-value", genFmt(s.data[j], unit)));
+          bars.append(line);
+        }
+        row.append(bars);
+        list.append(row);
+      });
+      plot.append(list);
+    } else {
+      // Drawn at the plot's real width (1 unit = 1px), redrawn when the column resizes.
+      const draw = (W) => {
+      const H = 150, L = 34, R = 6, T = 8, B = 22;
+      const span = maxV - minV || 1;
+      const nice = (() => { const raw = span / 3; const p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((m) => m >= raw) || raw; })();
+      const top = Math.ceil(maxV / nice) * nice || nice;
+      const bottom = Math.floor(minV / nice) * nice;
+      const y = (v) => T + (H - T - B) * (1 - (v - bottom) / (top - bottom || 1));
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", spec.title || "Chart");
+      const add = (tag, attrs, parent = svg) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); parent.append(n); return n; };
+      for (let v = bottom; v <= top + nice / 2; v += nice) {
+        add("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === 0 ? "av-gen-axis" : "av-gen-grid" });
+        add("text", { x: L - 6, y: y(v) + 3, "text-anchor": "end", class: "av-gen-tick" }).textContent = genFmt(v, "", Math.abs(nice) < 1 ? 1 : 0);
+      }
+      const band = (W - L - R) / labels.length;
+      const cx = (j) => L + band * (j + 0.5);
+      const every = Math.ceil(labels.length / 6);
+      labels.forEach((label, j) => {
+        if (j % every === 0) add("text", { x: cx(j), y: H - 6, "text-anchor": "middle", class: "av-gen-tick" }).textContent = label;
+      });
+      if (kind === "bar") {
+        const group = Math.min(band * 0.72, 22 * series.length + 2 * (series.length - 1));
+        const barW = (group - 2 * (series.length - 1)) / series.length;
+        series.forEach((s, k) => s.data.forEach((v, j) => {
+          if (!Number.isFinite(v)) return;
+          const x = cx(j) - group / 2 + k * (barW + 2);
+          const y0 = y(0), y1 = y(v);
+          const h = Math.max(1, Math.abs(y0 - y1));
+          const r = Math.min(4, barW / 2, h);
+          const up = v >= 0;
+          const yt = up ? y0 - h : y0;
+          const d = up
+            ? `M${x},${y0} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + barW - r} Q${x + barW},${yt} ${x + barW},${yt + r} V${y0} Z`
+            : `M${x},${y0} V${yt + h - r} Q${x},${yt + h} ${x + r},${yt + h} H${x + barW - r} Q${x + barW},${yt + h} ${x + barW},${yt + h - r} V${y0} Z`;
+          add("path", { d, fill: s.color, class: "av-gen-bar", "data-j": j });
+        }));
+      } else {
+        series.forEach((s) => {
+          const pts = s.data.map((v, j) => (Number.isFinite(v) ? `${cx(j)},${y(v)}` : null)).filter(Boolean);
+          add("polyline", { points: pts.join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+          if (labels.length <= 12) s.data.forEach((v, j) => { if (Number.isFinite(v)) add("circle", { cx: cx(j), cy: y(v), r: 2.5, fill: s.color, class: "av-gen-dot" }); });
+        });
+      }
+      const cross = add("line", { x1: 0, x2: 0, y1: T, y2: H - B, class: "av-gen-cross", visibility: "hidden" });
+      plot.querySelector("svg")?.remove();
+      plot.prepend(svg);
+      const hit = (event) => {
+        const box = svg.getBoundingClientRect();
+        const px = ((event.clientX - box.left) / box.width) * W;
+        const j = Math.max(0, Math.min(labels.length - 1, Math.floor((px - L) / band)));
+        if (px < L - 4) { leave(); return; }
+        svg.querySelectorAll(".av-gen-bar").forEach((bar) => bar.classList.toggle("is-dim", Number(bar.dataset.j) !== j));
+        if (kind === "line") { cross.setAttribute("x1", cx(j)); cross.setAttribute("x2", cx(j)); cross.setAttribute("visibility", "visible"); }
+        const peak = Math.max(...series.map((s) => s.data[j]).filter(Number.isFinite), bottom);
+        tip.show((cx(j) / W) * box.width, (y(peak) / H) * box.height, labels[j], rowsAt(j));
+      };
+      const leave = () => { tip.hide(); cross.setAttribute("visibility", "hidden"); svg.querySelectorAll(".is-dim").forEach((bar) => bar.classList.remove("is-dim")); };
+      svg.addEventListener("pointermove", hit);
+      svg.addEventListener("pointerleave", leave);
+      };
+      let drawnAt = 0;
+      const redraw = () => {
+        const width = Math.round(plot.clientWidth) || 300;
+        if (Math.abs(width - drawnAt) < 4) return;
+        drawnAt = width;
+        draw(Math.max(200, width));
+      };
+      redraw();
+      if (window.ResizeObserver) new ResizeObserver(redraw).observe(plot);
+    }
+    // Screen-reader table of the same numbers.
+    const table = genEl("table", "av-gen-sr");
+    const head = genEl("tr");
+    head.append(genEl("th", "", ""), ...series.map((s) => genEl("th", "", s.name || spec.title || "Value")));
+    table.append(head);
+    labels.forEach((label, j) => { const tr = genEl("tr"); tr.append(genEl("th", "", label), ...series.map((s) => genEl("td", "", genFmt(s.data[j], unit)))); table.append(tr); });
+    wrap.append(table);
+    genNote(spec, wrap);
+    return wrap;
+  }
+
+  function genStats(spec) {
+    const items = (Array.isArray(spec.items) ? spec.items : []).slice(0, 6);
+    if (!items.length) return null;
+    const wrap = genEl("div", "av-gen av-gen-stats");
+    genTitle(spec, wrap);
+    const grid = genEl("div", "av-gen-stat-grid");
+    for (const item of items) {
+      const tile = genEl("div", "av-gen-stat");
+      tile.append(genEl("span", "av-gen-stat-label", item.label || ""), genEl("strong", "", item.value ?? ""));
+      if (item.note) tile.append(genEl("small", "", item.note));
+      grid.append(tile);
+    }
+    wrap.append(grid);
+    genNote(spec, wrap);
+    return wrap;
+  }
+
+  function genCompare(spec) {
+    const items = (Array.isArray(spec.items) ? spec.items : []).slice(0, 4);
+    if (!items.length) return null;
+    const wrap = genEl("div", "av-gen av-gen-compare");
+    genTitle(spec, wrap);
+    const grid = genEl("div", "av-gen-compare-grid");
+    for (const item of items) {
+      const card = genEl("div", `av-gen-card${item.highlight ? " is-pick" : ""}`);
+      if (item.tag) card.append(genEl("span", "av-gen-tag", item.tag));
+      card.append(genEl("b", "", item.title || ""));
+      if (item.subtitle) card.append(genEl("small", "", item.subtitle));
+      const points = Array.isArray(item.points) ? item.points : [];
+      if (points.length) {
+        const list = genEl("ul");
+        for (const point of points.slice(0, 6)) list.append(genEl("li", "", point));
+        card.append(list);
+      }
+      grid.append(card);
+    }
+    wrap.append(grid);
+    genNote(spec, wrap);
+    return wrap;
+  }
+
+  function genSteps(spec) {
+    const items = (Array.isArray(spec.items) ? spec.items : []).slice(0, 10);
+    if (!items.length) return null;
+    const wrap = genEl("div", "av-gen av-gen-steps");
+    genTitle(spec, wrap);
+    const list = genEl("ol");
+    items.forEach((item, index) => {
+      const li = genEl("li");
+      li.append(genEl("span", "av-gen-step-n", item.label || index + 1));
+      const body = genEl("div");
+      body.append(genEl("b", "", item.title || item.text || ""));
+      if (item.title && item.text) body.append(genEl("p", "", item.text));
+      li.append(body);
+      list.append(li);
+    });
+    wrap.append(list);
+    genNote(spec, wrap);
+    return wrap;
+  }
+
+  function genChoice(spec) {
+    const options = (Array.isArray(spec.options) ? spec.options : []).slice(0, 5);
+    if (options.length < 2) return null;
+    const wrap = genEl("div", "av-gen av-gen-choice");
+    genTitle(spec, wrap);
+    const bar = genEl("div", "av-gen-seg");
+    bar.setAttribute("role", "tablist");
+    const pane = genEl("div", "av-gen-choice-pane");
+    const pick = (index) => {
+      [...bar.children].forEach((button, k) => button.setAttribute("aria-selected", String(k === index)));
+      const option = options[index];
+      pane.replaceChildren(renderMarkdown(String(option.content || "")));
+      for (const block of Array.isArray(option.blocks) ? option.blocks : (option.block ? [option.block] : [])) {
+        const node = genBlock(block);
+        if (node) pane.append(node);
+      }
+    };
+    options.forEach((option, index) => {
+      const button = genEl("button", "", option.label || `Option ${index + 1}`);
+      button.type = "button";
+      button.setAttribute("role", "tab");
+      button.addEventListener("click", () => pick(index));
+      bar.append(button);
+    });
+    wrap.append(bar, pane);
+    pick(Math.max(0, Math.min(options.length - 1, Number(spec.selected) || 0)));
+    genNote(spec, wrap);
+    return wrap;
+  }
+
+  function genCalculator(spec) {
+    const inputs = (Array.isArray(spec.inputs) ? spec.inputs : []).filter((input) => /^[A-Za-z_]\w*$/.test(input?.id || "")).slice(0, 6);
+    const outputs = (Array.isArray(spec.outputs) ? spec.outputs : []).slice(0, 4).map((output) => ({ ...output, fn: genCompile(output.expr) }));
+    if (!inputs.length || !outputs.length) return null;
+    const wrap = genEl("div", "av-gen av-gen-calc");
+    genTitle(spec, wrap);
+    const values = {};
+    const outEls = [];
+    const update = () => outputs.forEach((output, k) => { outEls[k].textContent = genFmt(output.fn(values), output.unit || "", output.digits); });
+    for (const input of inputs) {
+      const min = genNum(input.min), max = genNum(input.max);
+      const lo = Number.isFinite(min) ? min : 0;
+      const hi = Number.isFinite(max) && max > lo ? max : lo + 100;
+      const step = genNum(input.step) > 0 ? genNum(input.step) : (hi - lo) / 100;
+      const start = Number.isFinite(genNum(input.value)) ? Math.min(hi, Math.max(lo, genNum(input.value))) : lo;
+      values[input.id] = start;
+      const row = genEl("label", "av-gen-calc-row");
+      const head = genEl("span", "av-gen-calc-head");
+      const shown = genEl("strong", "", genFmt(start, input.unit || ""));
+      head.append(genEl("span", "", input.label || input.id), shown);
+      const range = genEl("input");
+      Object.assign(range, { type: "range", min: lo, max: hi, step, value: start });
+      const paint = () => range.style.setProperty("--p", `${((values[input.id] - lo) / (hi - lo)) * 100}%`);
+      range.addEventListener("input", () => {
+        values[input.id] = Number(range.value);
+        shown.textContent = genFmt(values[input.id], input.unit || "");
+        paint();
+        update();
+      });
+      paint();
+      row.append(head, range);
+      wrap.append(row);
+    }
+    const results = genEl("div", "av-gen-calc-out");
+    for (const output of outputs) {
+      const cell = genEl("div", output.primary ? "is-primary" : "");
+      const value = genEl("strong");
+      outEls.push(value);
+      cell.append(genEl("span", "", output.label || ""), value);
+      results.append(cell);
+    }
+    wrap.append(results);
+    update();
+    genNote(spec, wrap);
+    return wrap;
+  }
+
+  function genBlock(spec) {
+    if (!spec || typeof spec !== "object") return null;
+    const type = String(spec.type || "").toLowerCase();
+    const make = { chart: genChart, stats: genStats, compare: genCompare, cards: genCompare, steps: genSteps, flow: genSteps, choice: genChoice, tabs: genChoice, calculator: genCalculator, calc: genCalculator }[type];
+    try { return make ? make(spec) : null; } catch { return null; }
+  }
+
+  function renderGenUI(json) {
+    let spec;
+    try { spec = JSON.parse(json); } catch { return null; }
+    const blocks = Array.isArray(spec) ? spec : Array.isArray(spec?.blocks) ? spec.blocks : [spec];
+    const nodes = blocks.slice(0, 6).map(genBlock).filter(Boolean);
+    if (!nodes.length) return null;
+    const box = genEl("div", "av-gen-group");
+    box.append(...nodes);
+    return box;
+  }
+
   function renderMarkdown(text) {
     const fragment = document.createDocumentFragment();
-    const source = stripDsmlMarkup(String(text || ""));
+    let source = stripDsmlMarkup(String(text || ""));
+    // A ui block still being typed: hide its half-written JSON behind a placeholder.
+    let pendingUI = false;
+    source = source.replace(/```(?:ui|genui)[ \t]*\n(?:(?!```)[\s\S])*$/i, () => { pendingUI = true; return ""; });
     const fence = /```([A-Za-z0-9_+.-]*)\s*\n([\s\S]*?)```/g;
     let cursor = 0;
 
@@ -2553,6 +2954,12 @@
 
     for (const match of source.matchAll(fence)) {
       renderBlocks(source.slice(cursor, match.index));
+      if (/^(?:ui|genui)$/i.test(match[1])) {
+        const ui = renderGenUI(match[2]);
+        if (ui) fragment.append(ui);
+        cursor = match.index + match[0].length;
+        continue;
+      }
       const pre = document.createElement("pre");
       if (match[1]) pre.dataset.language = match[1];
       const code = document.createElement("code");
@@ -2562,6 +2969,7 @@
       cursor = match.index + match[0].length;
     }
     renderBlocks(source.slice(cursor));
+    if (pendingUI) fragment.append(genEl("div", "av-gen av-gen-pending"));
     return fragment;
   }
 
@@ -2650,11 +3058,20 @@
     return cleaned;
   }
 
+  // Weight of the generative-UI blocks in a finished answer: charts, calculators and comparisons
+  // count double. The orb widens the AI column for heavy answers (see "Roomy" below).
+  function announceRoom(body) {
+    const blocks = [...body.querySelectorAll(".av-gen:not(.av-gen-pending)")];
+    const weight = blocks.reduce((sum, block) => sum + (block.matches(".av-gen-chart, .av-gen-calc, .av-gen-compare") ? 2 : 1), 0);
+    document.dispatchEvent(new CustomEvent("antivergil-ai-roomy", { detail: { heavy: weight >= 4, weight } }));
+  }
+
   function typeMessageBody(body, text, onComplete = () => {}) {
     const source = String(text || "");
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     if (!source || reduceMotion) {
       setMessageBody(body, source);
+      announceRoom(body);
       onComplete();
       return;
     }
@@ -2675,6 +3092,7 @@
         requestAnimationFrame(tick);
       } else {
         setMessageBody(body, source);
+        announceRoom(body);
         onComplete();
         scrollTranscript(body.closest(".av-ai-message"));
         if (state.open) positionPanel();
@@ -3477,6 +3895,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
   }
 
   function startNewChat() {
+    document.dispatchEvent(new CustomEvent("antivergil-ai-new-chat"));
     persistConversation();
     state.activeChatId = crypto.randomUUID();
     state.messages = [];
@@ -5050,6 +5469,43 @@ Story: ${story.title}. ${story.summary}`,
         return true;
       };
       ANTICS.push(() => { if (Math.random() < .5 || !ram(2)) move("is-hop", 600); });
+
+      // Roomy: an answer full of charts and components gets a wider column. The orb shoves the
+      // edge once, says it needs more space, and keeps it until a lighter answer comes in.
+      const roomy = { on: false, base: 0 };
+      const giveRoomBack = () => {
+        if (!roomy.on) return;
+        const root = document.documentElement;
+        roomy.on = false;
+        root.style.setProperty("--av-ai-side-w", `${roomy.base}px`);
+        setTimeout(() => { if (!roomy.on) { root.style.removeProperty("--av-ai-side-w"); root.classList.remove("av-ai-rammed"); } }, 400);
+      };
+      listen(document, "antivergil-ai-roomy", (event) => {
+        const root = document.documentElement;
+        if (!event.detail?.heavy) { giveRoomBack(); return; }
+        if (roomy.on || ram.busy || !orb.isConnected) return;
+        if (!root.classList.contains("av-ai-side-open") || root.classList.contains("av-ai-side-full") || innerWidth < 1100) return;
+        const zh = assistantResponseLanguage() === "Simplified Chinese";
+        const base = parseFloat(getComputedStyle(root).getPropertyValue("--av-ai-side-w")) || 400;
+        const goal = Math.min(Math.max(base, 560) + (event.detail.weight >= 7 ? 120 : 0), innerWidth - 830);
+        if (goal < base + 60) { speak(zh ? "内容有点多，可以把我拉宽一点看～" : "Lots here. Drag me wider to see it all."); return; }
+        roomy.on = true;
+        roomy.base = base;
+        setMood("determined", 2200);
+        const grow = () => {
+          root.classList.add("av-ai-rammed");
+          root.style.setProperty("--av-ai-side-w", `${Math.round(goal)}px`);
+          speak(zh ? pick(["内容有点多，我要多点空间～", "图表有点多，借点地方！", "让一让，这些图需要多点空间。"])
+            : pick(["Lots to show. I need a bit more room!", "These charts need some space.", "Making room for all this."]));
+        };
+        if (still) { grow(); return; }
+        const c = center();
+        target.x = -1; target.y = 0;
+        orb.style.setProperty("--ram-x", `${Math.round(panel.getBoundingClientRect().left - c.x + c.r * .7)}px`);
+        move("is-ram", 760);
+        setTimeout(() => { if (!orb.isConnected) return; grow(); pageFx.shake(); burst("spark", 8, { dist: [24, 56] }); setMood("smug", 2400); }, 330);
+      });
+      listen(document, "antivergil-ai-new-chat", giveRoomBack);
 
       // Adding a course to the schedule: confetti from where you clicked, and a party hat.
       listen(document, "click", (event) => {
@@ -6688,6 +7144,18 @@ Language policy: use English by default. If the latest user message contains Chi
 Never reject a normal request with a generic "cannot understand" or "cannot process" response. Restate the concrete goal in one short sentence and either take the smallest useful tool action, answer from available evidence, or ask one specific question about the single missing detail (for example the course, term, post, or date). Do not ask for details already present in the conversation or page context.
 
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
+Generative UI: when a visual or interactive block explains the answer better than prose, put one fenced block with language "ui" in the message holding a JSON spec (one object, or an array of up to 3). The site draws it natively. Use it only when it adds real value: numbers to compare or a trend (chart), 2-6 headline figures (stats), 2-4 options side by side (compare), an ordered process (steps), alternatives the user may want to switch between such as budgets, plans or scenarios (choice), or anything the user would want to tweak and recompute such as costs, grades, loans, time or unit conversions (calculator). Never use it for casual chat, short factual answers, or as a replacement for site tools. Keep a short prose answer around the block; never repeat all of the block's data in prose. Use only real numbers from evidence or the user's input, never invent data. JSON must be strict (double quotes, no comments, no trailing commas).
+Specs:
+- {"type":"chart","kind":"bar"|"line"|"hbar","title":"...","unit":"%"|"$"|"pts"|"","labels":["..."],"series":[{"name":"...","data":[1,2]}],"note":"source or caveat"}  (max 4 series, one value per label; line for time, hbar for long labels or rankings)
+- {"type":"stats","title":"...","items":[{"label":"...","value":"3.8","note":"..."}]}
+- {"type":"compare","title":"...","items":[{"title":"...","subtitle":"...","tag":"Best value","highlight":true,"points":["..."]}]}
+- {"type":"steps","title":"...","items":[{"title":"...","text":"..."}]}
+- {"type":"choice","title":"...","options":[{"label":"£50m","content":"markdown text","blocks":[optional nested chart/stats/compare spec]}]}
+- {"type":"calculator","title":"...","inputs":[{"id":"price","label":"Price","min":0,"max":100,"step":1,"value":20,"unit":"$"}],"outputs":[{"label":"Total","expr":"price*qty*(1+tax/100)","unit":"$","digits":2,"primary":true}]}  (expr: + - * / ^ % ( ), comparisons, a ? b : c, min max round floor ceil abs sqrt pow log exp; input ids only)
+Example:
+\`\`\`ui
+{"type":"chart","kind":"bar","title":"Weekly study hours","unit":"h","labels":["Mon","Tue","Wed"],"series":[{"name":"Hours","data":[3,5,2]}]}
+\`\`\`
 When DeepSeek web tools are available, use them only when the user asks for external/current information or the site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
 When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
 When LIVE WEB SEARCH RESULTS or LIVE WEBPAGE CONTENT are present, label them as external web information, cite each source title and clickable URL, and never present them as verified Antivergil catalog or Plaza records. If a page is marked unreadable, say that directly and do not invent details.
