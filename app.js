@@ -10201,7 +10201,8 @@ function termChartSVG(offerings) {
     .sort((a, b) => a.term.localeCompare(b.term));
   if (!rows.length) return "";
   const width = 900;
-  const height = 560;
+  // Wide and short, so the chart keeps a sensible height at any page width.
+  const height = 300;
   const left = 54;
   const right = 48;
   const top = 28;
@@ -15665,6 +15666,27 @@ function avatarBuilderSwatches(key, label) {
   </div>`;
 }
 
+const AVATAR_COLOR_TABS = [["hairColor", "Hair"], ["skinColor", "Skin"], ["backgroundColor", "Background"]];
+let avatarColorTab = "hairColor";
+function avatarColorSwatchCss(key) {
+  const value = avatarBuilderState?.[key];
+  return value === "transparent" ? "repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 50% / 8px 8px" : `#${value}`;
+}
+function avatarColorPanel() {
+  if (!AVATAR_COLOR_TABS.some(([key]) => key === avatarColorTab)) avatarColorTab = "hairColor";
+  return `<div class="avatar-color-panel" data-avatar-color-panel="${avatarColorTab}">
+    <div class="avatar-color-tabs" role="tablist" aria-label="Colors">
+      ${AVATAR_COLOR_TABS.map(([key, label]) => `<button type="button" role="tab" class="${key === avatarColorTab ? "is-active" : ""}" data-avatar-color-tab="${key}" aria-selected="${key === avatarColorTab}"><i data-avatar-color-dot="${key}" style="--swatch:${avatarColorSwatchCss(key)}"></i>${label}</button>`).join("")}
+    </div>
+    ${avatarBuilderSwatches("hairColor", "Hair color")}
+    ${avatarBuilderSwatches("skinColor", "Skin color")}
+    ${avatarBuilderSwatches("backgroundColor", "Background")}
+  </div>`;
+}
+function refreshAvatarColorDot(key) {
+  document.querySelector(`[data-avatar-color-dot="${key}"]`)?.style.setProperty("--swatch", avatarColorSwatchCss(key));
+}
+
 function openAvatarBuilder(nextState = null) {
   avatarBuilderState = nextState
     ? { ...AVATAR_BUILDER_DEFAULT, ...nextState }
@@ -15683,10 +15705,9 @@ function openAvatarBuilder(nextState = null) {
     </div>
     <div class="avatar-builder-row">
       ${avatarBuilderSelect("detailsVariant", "Face detail")}
-      <button type="button" class="avatar-flip-button" data-avatar-flip aria-pressed="${avatarBuilderState.flip === "horizontal"}">Mirror ${avatarBuilderState.flip === "horizontal" ? "on" : "off"}</button>
+      <button type="button" class="avatar-flip-button" data-avatar-flip aria-pressed="${avatarBuilderState.flip === "horizontal"}"><span>Mirror</span><i aria-hidden="true"></i></button>
     </div>
-    ${avatarBuilderSwatches("hairColor", "Hair color")}
-    ${avatarBuilderSwatches("skinColor", "Skin color")}`;
+    ${avatarColorPanel()}`;
   $("#modal-body").innerHTML = `<section class="avatar-builder" aria-label="Custom avatar editor">
     <header>
       <button type="button" class="avatar-builder-back" data-avatar-builder-back><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="10" y="1" width="5" height="5" rx="1"/><rect x="1" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/></svg><span>Gallery</span></button>
@@ -15713,7 +15734,6 @@ function openAvatarBuilder(nextState = null) {
             <input type="range" min="-30" max="30" step="1" value="0" data-avatar-position="avatarY" aria-label="Vertical avatar position">
           </label>
         </div>
-        ${avatarBuilderSwatches("backgroundColor", "Background")}
       </div>
       <div class="avatar-builder-controls">
         ${builderControls}
@@ -15750,6 +15770,18 @@ function openAvatarBuilder(nextState = null) {
       updateAvatarBuilderPreview();
     });
   });
+  document.querySelectorAll("[data-avatar-color-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      avatarColorTab = tab.dataset.avatarColorTab;
+      const panel = tab.closest("[data-avatar-color-panel]");
+      if (panel) panel.dataset.avatarColorPanel = avatarColorTab;
+      document.querySelectorAll("[data-avatar-color-tab]").forEach((item) => {
+        const active = item === tab;
+        item.classList.toggle("is-active", active);
+        item.setAttribute("aria-selected", String(active));
+      });
+    });
+  });
   document.querySelectorAll("[data-avatar-color]").forEach((button) => {
     button.addEventListener("click", () => {
       avatarBuilderState[button.dataset.avatarColorKey] = button.dataset.avatarColor;
@@ -15759,6 +15791,7 @@ function openAvatarBuilder(nextState = null) {
         swatch.classList.toggle("is-selected", selected);
         swatch.setAttribute("aria-pressed", String(selected));
       });
+      refreshAvatarColorDot(button.dataset.avatarColorKey);
       updateAvatarBuilderPreview();
     });
   });
@@ -15770,13 +15803,13 @@ function openAvatarBuilder(nextState = null) {
         swatch.classList.remove("is-selected");
         swatch.setAttribute("aria-pressed", "false");
       });
+      refreshAvatarColorDot(input.dataset.avatarColorInput);
       updateAvatarBuilderPreview();
     });
   });
   $("[data-avatar-flip]")?.addEventListener("click", (event) => {
     avatarBuilderState.flip = avatarBuilderState.flip === "horizontal" ? "none" : "horizontal";
     event.currentTarget.setAttribute("aria-pressed", String(avatarBuilderState.flip === "horizontal"));
-    event.currentTarget.textContent = `Mirror ${avatarBuilderState.flip === "horizontal" ? "on" : "off"}`;
     updateAvatarBuilderPreview();
   });
   document.querySelectorAll("[data-avatar-position]").forEach((input) => {

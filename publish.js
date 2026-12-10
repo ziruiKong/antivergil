@@ -389,6 +389,32 @@
       ${dir.fields.map((f) => item(`data-pub-field="${esc(f.id)}"`, f.name, f.count, onList && !minePicked && S.field === f.id)).join("")}
       ${kinds.length ? `<p class="sch-side-label">Kinds</p>${kinds.map(([k, l]) => item(`data-pub-kind="${k}"`, l, dir.kinds[k], onList && !minePicked && S.kind === k)).join("")}` : ""}
       ${dir.courses.length ? `<p class="sch-side-label">Courses</p><div class="pub-side-chips">${dir.courses.map(([c]) => `<button type="button" class="pub-side-chip${onList && !minePicked && S.q === c ? " is-active" : ""}" data-pub-search="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}`;
+    glideSide(box.querySelector("[data-pub-side-list]"));
+  }
+
+  // Like Plaza's sidebar: one highlight that glides to the current row. The list is redrawn on every
+  // change, so a new highlight starts where the last one was and slides from there.
+  let lastBead = null;
+  function glideSide(list) {
+    if (!list) return;
+    const active = list.querySelector(":scope > .pub-side-item.is-active");
+    const bead = document.createElement("span");
+    bead.className = "pub-side-bead";
+    bead.setAttribute("aria-hidden", "true");
+    list.prepend(bead);
+    if (!active || !active.offsetHeight) { lastBead = null; return; }
+    const next = { y: active.offsetTop, h: active.offsetHeight };
+    const put = (p) => { bead.style.transform = `translateY(${p.y}px)`; bead.style.height = `${p.h}px`; };
+    if (lastBead && lastBead.y !== next.y && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      bead.style.transition = "none";
+      put(lastBead);
+      bead.classList.add("is-on");
+      void bead.offsetWidth;
+      bead.style.transition = "";
+    }
+    put(next);
+    bead.classList.add("is-on");
+    lastBead = next;
   }
 
   // Sidebar clicks change the archive view; from the submission form they bring you back to the list.

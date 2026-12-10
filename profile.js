@@ -15,6 +15,13 @@
     ["Animal", "https://images.unsplash.com/photo-1517849845537-4d257902454a?w=256"],
     ["Animal", "https://images.unsplash.com/photo-1574158622682-e40e69881006?w=256"],
     ["Animal", "https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=256"],
+    ["Landscape", "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=256"],
+    ["Landscape", "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=256"],
+    ["Animal", "https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=256"],
+    ["Animal", "https://images.unsplash.com/photo-1437622368342-7a3d73a34c8f?w=256"],
+    ["Animal", "https://images.unsplash.com/photo-1444464666168-49d633b86797?w=256"],
+    ["Object", "https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=256"],
+    ["Object", "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=256"],
   ];
   const avatarBuilderOptions = {
     hairVariant: [
@@ -249,6 +256,25 @@
     </div>`;
   }
 
+  const COLOR_TABS = [["hairColor", "Hair"], ["skinColor", "Skin"], ["backgroundColor", "Background"]];
+  function swatchCss(key) {
+    const value = state.builder[key];
+    return value === "transparent" ? "repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 50% / 8px 8px" : `#${value}`;
+  }
+  function builderColorPanel() {
+    const active = COLOR_TABS.some(([key]) => key === state.colorTab) ? state.colorTab : "hairColor";
+    const label = COLOR_TABS.find(([key]) => key === active)[1];
+    return `<div class="profile-builder-color-panel">
+      <div class="profile-builder-color-tabs" role="tablist" aria-label="Colors">
+        ${COLOR_TABS.map(([key, name]) => `<button type="button" role="tab" class="${key === active ? "is-active" : ""}" data-builder-color-tab="${key}" aria-selected="${key === active}"><i style="--swatch:${swatchCss(key)}"></i>${esc(name)}</button>`).join("")}
+      </div>
+      ${builderSwatches(active, `${label} color`)}
+    </div>`;
+  }
+  function refreshColorTab(key) {
+    document.querySelector(`[data-builder-color-tab="${key}"] i`)?.style.setProperty("--swatch", swatchCss(key));
+  }
+
   function updateBuilderPreview() {
     const preview = document.querySelector("[data-builder-preview]");
     if (preview) preview.src = avatarBuilderUrl(state.builder);
@@ -327,15 +353,13 @@
                 <img data-builder-preview src="${esc(avatarBuilderUrl(state.builder))}" alt="" referrerpolicy="no-referrer">
                 <button type="button" data-builder-random>Surprise me</button>
               </div>
-              ${builderSwatches("backgroundColor", "Background")}
             </div>
             <div class="profile-avatar-builder-controls">
               <div class="profile-avatar-builder-row">${builderPicker("hairVariant", "Hair")}${builderPicker("eyesVariant", "Eyes")}</div>
               <div class="profile-avatar-builder-row">${builderPicker("eyebrowsVariant", "Eyebrows")}${builderPicker("mouthVariant", "Mouth")}</div>
               <div class="profile-avatar-builder-row">${builderPicker("glassesVariant", "Glasses")}${builderPicker("earringsVariant", "Earrings")}</div>
-              <div class="profile-avatar-builder-row">${builderPicker("detailsVariant", "Face detail")}<button type="button" class="profile-builder-flip" data-builder-flip aria-pressed="${state.builder.flip === "horizontal"}">Mirror ${state.builder.flip === "horizontal" ? "on" : "off"}</button></div>
-              ${builderSwatches("hairColor", "Hair color")}
-              ${builderSwatches("skinColor", "Skin color")}
+              <div class="profile-avatar-builder-row">${builderPicker("detailsVariant", "Face detail")}<button type="button" class="profile-builder-flip" data-builder-flip aria-pressed="${state.builder.flip === "horizontal"}"><span>Mirror</span><i aria-hidden="true"></i></button></div>
+              ${builderColorPanel()}
             </div>
           </div>
           <footer><button type="button" data-builder-back>Cancel</button><button type="button" class="is-primary" data-builder-save>Save avatar</button></footer>
@@ -388,29 +412,103 @@
     return false;
   }
 
+  const STEP_NAMES = ["Stage", "School", "Field", "Interests", "Years", "Avatar", "Rhythm"];
+  const TOTAL_STEPS = STEP_NAMES.length;
+  let renderedStep = -1;
+  let renderedDirection = 1;
+  let autoAdvanceTimer = 0;
+
+  // The first step that still needs an answer: steps after it cannot be opened yet.
+  function frontier() {
+    const index = [0, 1, 2, 3, 4, 5, 6].find((step) => !isComplete(step));
+    return index == null ? TOTAL_STEPS - 1 : index;
+  }
+
+  function stepHint(index) {
+    if (index === 3) return `${state.interests.length} of 5 picked`;
+    if (index === 4 && state.startYear && state.graduationYear) return `${state.graduationYear - state.startYear} year program`;
+    if (index === 6) return "You can change any of this later in Profile";
+    return "";
+  }
+
+  function recapMarkup() {
+    const school = store.schoolOptionsFor(state.stage, state.institution).find((item) => item.id === state.school);
+    const major = majorOptions.find((item) => item.id === state.major);
+    const parts = [
+      [0, state.stage ? state.stage[0].toUpperCase() + state.stage.slice(1) : ""],
+      [1, school?.label || ""],
+      [2, major?.label || ""],
+      [4, state.startYear && state.graduationYear ? `${state.startYear}–${state.graduationYear}` : ""],
+    ].filter(([, label]) => label);
+    if (!parts.length) return "";
+    return `<div class="profile-recap">${state.avatarConfirmed ? `<img src="${esc(state.avatarUrl)}" alt="" referrerpolicy="no-referrer">` : ""}${parts.map(([step, label]) => `<button type="button" data-profile-goto="${step}">${esc(label)}</button>`).join("")}</div>`;
+  }
+
+  function renderRail(position) {
+    if (!progressRoot) return;
+    const reach = frontier();
+    progressRoot.removeAttribute("aria-hidden");
+    progressRoot.classList.add("has-progress", "is-rail");
+    const schoolLogo = state.institution === "miami" ? "/assets/miami-logo.png" : "/assets/columbia-crown.jpg";
+    progressRoot.innerHTML = `<div class="profile-rail-school"><img src="${schoolLogo}" alt=""><span>${esc(store.institutionLabel(state.institution))}</span></div><div class="profile-rail-count"><b>${esc(STEP_NAMES[state.step])}</b><span>${state.step + 1} / ${TOTAL_STEPS}</span></div><ol class="profile-rail" aria-label="Setup steps">${STEP_NAMES.map((name, index) => {
+      const done = isComplete(index);
+      const current = index === state.step;
+      const open = index <= reach || done;
+      return `<li><button type="button" class="${current ? "is-current" : ""}${done ? (index > reach ? " is-done is-ahead" : " is-done") : ""}" data-profile-goto="${index}" ${open ? "" : "disabled"} aria-current="${current ? "step" : "false"}" title="${esc(name)}" aria-label="${esc(name)}"><i></i></button></li>`;
+    }).join("")}</ol>`;
+    progressRoot.style.setProperty("--rail-progress-n", String(position >= TOTAL_STEPS ? 1 : reach / (TOTAL_STEPS - 1)));
+  }
+
   function render() {
-    const total = 7;
     const allComplete = [0, 1, 2, 3, 4, 5, 6].every(isComplete);
-    const position = allComplete ? total : Math.min(total, state.step);
-    progressFill.style.width = `${Math.min(100, (position / total) * 100)}%`;
-    progressRoot?.classList.toggle("has-progress", position > 0);
-    stepsHost.innerHTML = [0, 1, 2, 3, 4, 5, 6].map((index) => {
-      const complete = isComplete(index);
-      const active = state.step === index;
-      const hidden = index > state.step && !complete;
-      return `<li class="profile-step${active ? " is-active" : ""}${complete && !active ? " is-complete" : ""}${hidden ? " is-pending" : ""}" data-step="${index}">
-        <span class="profile-step-marker" aria-hidden="true"></span>
+    const index = state.step;
+    const position = allComplete ? TOTAL_STEPS : Math.min(TOTAL_STEPS, index);
+    renderRail(position);
+    const entering = renderedStep !== index;
+    const direction = renderedStep < 0 ? 0 : (index > renderedStep ? 1 : -1);
+    if (entering) renderedDirection = direction;
+    renderedStep = index;
+    const complete = isComplete(index);
+    const last = index === TOTAL_STEPS - 1;
+    const builder = index === 5 && state.builderOpen;
+    stepsHost.innerHTML = `<li class="profile-step is-active${entering ? (renderedDirection < 0 ? " is-entering-back" : renderedDirection > 0 ? " is-entering" : "") : ""}" data-step="${index}">
         <div class="profile-step-body">
+          <p class="profile-step-kicker">Step ${index + 1} of ${TOTAL_STEPS}</p>
+          ${last ? recapMarkup() : ""}
           ${activePanel(index)}
+          ${builder ? "" : `<footer class="profile-step-nav">
+            <button type="button" class="profile-nav-back" data-profile-back ${index === 0 ? "hidden" : ""}>Back</button>
+            <span class="profile-step-hint">${esc(stepHint(index))}</span>
+            <button type="button" class="profile-nav-next" data-profile-next ${complete ? "" : "disabled"}>${last ? "Finish setup" : "Continue"}</button>
+          </footer>`}
         </div>
       </li>`;
-    }).join("");
-    stepsHost.querySelector(".profile-step.is-active h2")?.focus({ preventScroll: true });
+    // The progress bar sits at the top of the card, as its header.
+    const cardBody = stepsHost.querySelector(".profile-step-body");
+    if (progressRoot && cardBody) cardBody.prepend(progressRoot);
+    if (entering) stepsHost.querySelector(".profile-step.is-active h2")?.focus({ preventScroll: true });
   }
 
   function advance(index) {
-    state.step = index;
+    clearTimeout(autoAdvanceTimer);
+    if (index > frontier() && !isComplete(index)) index = frontier();
+    state.step = Math.max(0, Math.min(TOTAL_STEPS - 1, index));
+    if (state.step !== 5) state.builderOpen = false;
     render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Single-answer steps move on by themselves, after a beat so the choice is seen.
+  function advanceSoon(index) {
+    render();
+    clearTimeout(autoAdvanceTimer);
+    autoAdvanceTimer = setTimeout(() => advance(index), 280);
+  }
+
+  function goNext() {
+    if (!isComplete(state.step)) return;
+    if (state.step === TOTAL_STEPS - 1) finishProfile();
+    else advance(state.step + 1);
   }
 
   async function finishProfile() {
@@ -442,13 +540,34 @@
     location.assign(next);
   }
 
+  document.addEventListener("click", (event) => {
+    const target = event.target.closest("[data-profile-goto]");
+    if (!target || target.disabled) return;
+    advance(Number(target.dataset.profileGoto));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.closest?.("button, summary, [data-builder-color-input]")) return;
+    if (state.builderOpen) return;
+    event.preventDefault();
+    goNext();
+  });
+
   stepsHost.addEventListener("click", (event) => {
+    if (event.target.closest("[data-profile-back]")) {
+      advance(state.step - 1);
+      return;
+    }
+    if (event.target.closest("[data-profile-next]")) {
+      goNext();
+      return;
+    }
     const stage = event.target.closest("[data-stage]");
     if (stage) {
       state.stage = stage.dataset.stage;
       if (!store.schoolOptionsFor(state.stage, state.institution).some((item) => item.id === state.school)) state.school = "";
       if (state.major && !majorsForSelection().some((item) => item.id === state.major)) state.major = "";
-      advance(1);
+      advanceSoon(1);
       return;
     }
     const school = event.target.closest("[data-school]");
@@ -456,13 +575,13 @@
       state.school = school.dataset.school;
       if (state.major && !majorsForSelection().some((item) => item.id === state.major)) state.major = "";
       state.majorQuery = "";
-      advance(2);
+      advanceSoon(2);
       return;
     }
     const major = event.target.closest("[data-major]");
     if (major) {
       state.major = major.dataset.major;
-      advance(3);
+      advanceSoon(3);
       return;
     }
     const interest = event.target.closest("[data-interest]");
@@ -473,8 +592,6 @@
       state.interests = isSelected
         ? state.interests.filter((value) => value !== id)
         : [...state.interests, id];
-      if (!isSelected && state.step < 4) state.step = 4;
-      if (!state.interests.length) state.step = 3;
       render();
       return;
     }
@@ -483,14 +600,13 @@
       const field = yearOption.dataset.profileYearOption;
       state[field] = Number(yearOption.dataset.profileYearValue);
       if (field === "startYear" && state.graduationYear < state.startYear) state.graduationYear = 0;
-      if (state.startYear && state.graduationYear >= state.startYear) state.step = 5;
       render();
       return;
     }
     const workload = event.target.closest("[data-workload]");
     if (workload) {
       state.workload = workload.dataset.workload;
-      finishProfile();
+      render();
       return;
     }
     if (event.target.closest("[data-open-builder]")) {
@@ -510,6 +626,12 @@
       render();
       return;
     }
+    const colorTab = event.target.closest("[data-builder-color-tab]");
+    if (colorTab) {
+      state.colorTab = colorTab.dataset.builderColorTab;
+      render();
+      return;
+    }
     const builderColor = event.target.closest("[data-builder-color-key]");
     if (builderColor) {
       const key = builderColor.dataset.builderColorKey;
@@ -520,6 +642,7 @@
         swatch.classList.toggle("is-selected", selected);
         swatch.setAttribute("aria-pressed", String(selected));
       });
+      refreshColorTab(key);
       updateBuilderPreview();
       return;
     }
@@ -533,7 +656,7 @@
     if (event.target.closest("[data-builder-flip]")) {
       state.builder.flip = state.builder.flip === "horizontal" ? "none" : "horizontal";
       event.target.closest("[data-builder-flip]").setAttribute("aria-pressed", String(state.builder.flip === "horizontal"));
-      event.target.closest("[data-builder-flip]").textContent = `Mirror ${state.builder.flip === "horizontal" ? "on" : "off"}`;
+      event.target.closest("[data-builder-flip]").setAttribute("aria-pressed", String(state.builder.flip === "horizontal"));
       updateBuilderPreview();
       return;
     }
@@ -541,7 +664,6 @@
       state.avatarUrl = avatarBuilderUrl(state.builder);
       state.avatarConfirmed = true;
       state.builderOpen = false;
-      state.step = 6;
       render();
       return;
     }
@@ -555,7 +677,6 @@
     if (avatar) {
       state.avatarUrl = avatar.dataset.onboardingAvatar;
       state.avatarConfirmed = true;
-      state.step = 6;
       render();
       return;
     }
@@ -570,6 +691,7 @@
         swatch.classList.remove("is-selected");
         swatch.setAttribute("aria-pressed", "false");
       });
+      refreshColorTab(key);
       updateBuilderPreview();
       return;
     }

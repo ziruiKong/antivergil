@@ -7835,3 +7835,964 @@ html body .plaza-updates-dialog .plaza-updates-center > header > button:focus-vi
   background: linear-gradient(180deg, #f28a4f, #e8692a) !important; color: #fff !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 12px -4px rgba(232, 105, 42, .55) !important;
 }
+
+/* ==== Course details as a paper folder, in the site's flat, airy style ====
+   The modal frame disappears; the folder is the object: soft tabs on top, one warm sheet below. */
+html body #modal > .modal:has(.m-folder) {
+  --fd-sheet: #fbfaf7; --fd-tab: #ecebe5; --fd-line: rgba(31, 30, 27, .08); --fd-ink: #1f1e1b; --fd-mute: #8b877d;
+  --fd-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  overflow: visible !important;
+}
+html body #modal.modal-backdrop:has(.m-folder) { background: rgba(40, 36, 28, .22) !important; -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
+html body #modal .m-folder, html body #modal .m-folder :is(h2, h3, p, b, strong, span, a, button, small, th, td, div) { font-family: var(--fd-sans) !important; }
+html body #modal .m-folder { filter: drop-shadow(0 30px 50px rgba(40, 30, 10, .22)) drop-shadow(0 0 .5px rgba(0, 0, 0, .25)); }
+
+/* Tabs: rounded folder tabs; the open one is the same paper as the sheet and joins it. */
+html body #modal .m-folder .m-folder-tabs { display: flex !important; gap: 0 !important; width: auto !important; padding: 0 60px 0 0 !important; align-items: flex-end; }
+html body #modal .m-folder .m-folder-tab {
+  position: relative; flex: 0 0 auto; min-height: 0 !important; height: 40px; margin: 0 -6px 0 0 !important; padding: 0 26px !important;
+  border: 0 !important; border-radius: 14px 14px 0 0 !important; background: var(--fd-tab) !important; color: #6f6b62 !important;
+  font: 500 13.5px/40px var(--fd-sans) !important; letter-spacing: 0 !important; box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .8);
+  transition: background .2s, color .2s, height .2s;
+}
+html body #modal .m-folder .m-folder-tab:not(.active) { height: 36px; line-height: 36px !important; }
+html body #modal .m-folder .m-folder-tab:hover:not(.active) { background: #e4e2db !important; color: var(--fd-ink) !important; }
+html body #modal .m-folder .m-folder-tab.active { z-index: 2; background: var(--fd-sheet) !important; color: var(--fd-ink) !important; font-weight: 600 !important; }
+html body #modal .m-folder .m-folder-tab:nth-child(1) { z-index: 1; }
+html body #modal .m-folder .m-folder-tab.active { z-index: 3; }
+
+/* The sheet: head and panel are one piece of paper. */
+html body #modal .m-folder .m-folder-head, html body #modal .m-folder > .m-folder-panel { background: var(--fd-sheet) !important; border: 0 !important; }
+html body #modal .m-folder .m-folder-head { position: relative; padding: 26px 32px 20px !important; border-radius: 0 18px 0 0 !important; box-shadow: inset 0 -1px 0 var(--fd-line); }
+html body #modal .m-folder:has(.m-folder-tab:not(:first-child).active) .m-folder-head { border-top-left-radius: 18px !important; }
+html body #modal .m-folder > .m-folder-panel { padding: 22px 32px 28px !important; border-radius: 0 0 18px 18px !important; }
+html body #modal .m-folder .course-code-label { margin: 0 0 6px !important; color: var(--fd-mute) !important; font: 500 13px/1.3 var(--fd-sans) !important; letter-spacing: 0 !important; }
+html body #modal .m-folder .m-folder-head h2 { margin: 0 0 12px !important; color: var(--fd-ink) !important; font: 650 clamp(22px, 2.6vw, 28px)/1.15 var(--fd-sans) !important; letter-spacing: -.02em !important; }
+html body #modal .m-folder .m-dept-link {
+  height: 28px; padding: 0 12px !important; border: 0 !important; border-radius: 999px !important; background: #f2f1ee !important; color: #3a3935 !important;
+  font: 500 12.5px/28px var(--fd-sans) !important; box-shadow: none !important;
+}
+html body #modal .m-folder .m-dept-link:hover { background: #e9e7e2 !important; }
+html body #modal .m-folder [data-addcal] {
+  height: 34px; padding: 0 18px !important; border: 0 !important; border-radius: 999px !important; background: var(--fd-ink) !important; color: #fff !important;
+  font: 500 13.5px/34px var(--fd-sans) !important; box-shadow: none !important;
+}
+html body #modal .m-folder [data-addcal]:hover { background: #33312c !important; }
+html body #modal .m-folder .course-intro-open {
+  height: 26px; padding: 0 10px !important; border-radius: 999px !important; background: #f2f1ee !important; color: #6f6b62 !important;
+  font: 500 12px/26px var(--fd-sans) !important; letter-spacing: 0 !important;
+}
+
+/* Labels in the site's quiet grey, sentence case; values in plain ink. */
+html body #modal .m-folder :is(.ov-label, .course-facts b, .course-seat-summary b, .ea-head h3) {
+  color: var(--fd-mute) !important; font: 500 12px/1.3 var(--fd-sans) !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+html body #modal .m-folder .course-facts strong { color: var(--fd-ink) !important; font: 550 14.5px/1.35 var(--fd-sans) !important; text-transform: none !important; }
+html body #modal .m-folder .instructor-link { color: var(--fd-ink) !important; font: 550 14.5px/1.35 var(--fd-sans) !important; text-decoration: underline !important; text-decoration-color: rgba(31, 30, 27, .3) !important; text-underline-offset: 3px; }
+html body #modal .m-folder .m-desc { color: #3a3935 !important; font: 400 15px/1.65 var(--fd-sans) !important; }
+html body #modal .m-folder .course-overview-side { border-color: var(--fd-line) !important; }
+html body #modal .m-folder .course-entry-links :is(a, button), html body #modal .m-folder .course-email-reconnect {
+  height: 34px; padding: 0 14px !important; border: 0 !important; border-radius: 10px !important; background: #f2f1ee !important; color: var(--fd-ink) !important;
+  font: 500 13px/34px var(--fd-sans) !important;
+}
+html body #modal .m-folder .course-entry-links :is(a, button):not(:disabled):hover { background: #e9e7e2 !important; }
+html body #modal .m-folder #course-email-status { color: var(--fd-mute) !important; font-size: 12px !important; }
+html body #modal .m-folder :is(.ov-block, .course-section-details, .course-file-section, .course-disclosure) { border-color: var(--fd-line) !important; }
+html body #modal .m-folder .course-seat-summary strong { color: var(--fd-ink) !important; font: 600 30px/1.1 var(--fd-sans) !important; letter-spacing: -.02em; }
+
+/* Close: a small round button beside the tabs. */
+html body #modal > .modal:has(.m-folder) #modal-close {
+  top: 2px !important; right: 4px !important; width: 32px !important; height: 32px !important; border: 0 !important; border-radius: 50% !important;
+  background: rgba(255, 255, 255, .7) !important; color: #3a3935 !important; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 2px 8px -2px rgba(40, 30, 10, .2) !important;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+html body #modal > .modal:has(.m-folder) #modal-close:hover { background: #fff !important; }
+@media (max-width: 660px) {
+  html body #modal .m-folder .m-folder-tab { padding: 0 14px !important; font-size: 12.5px !important; }
+  html body #modal .m-folder .m-folder-head { padding: 18px 18px 14px !important; }
+  html body #modal .m-folder > .m-folder-panel { padding: 16px 18px 20px !important; }
+}
+/* Materials and Reviews: the same quiet labels and soft controls. */
+html body #modal .m-folder :is(input, textarea, select, label) { font-family: var(--fd-sans) !important; }
+html body #modal .m-folder > .m-folder-panel :is(h3, label, label > span, small, .course-files-header *, th) { text-transform: none !important; letter-spacing: 0 !important; }
+html body #modal .m-folder > .m-folder-panel :is(.course-files-header h3, .course-review-layout h3) { color: var(--fd-ink) !important; font: 600 15px/1.3 var(--fd-sans) !important; }
+html body #modal .m-folder > .m-folder-panel :is(input[type="text"], textarea) { border: 0 !important; border-radius: 10px !important; background: #f2f1ee !important; box-shadow: none !important; }
+html body #modal .m-folder > .m-folder-panel :is(button[type="submit"], .btn) { border-radius: 999px !important; }
+/* Materials, cleaned up: no grey band; one row of soft pill controls; quiet file rows. */
+html body #modal .m-folder .course-files-header { padding-bottom: 12px !important; border-bottom: 0 !important; }
+html body #modal .m-folder .course-files-header > span { color: var(--fd-mute) !important; font: 400 12px/1.3 var(--fd-sans) !important; }
+html body #modal .m-folder .course-files-upload {
+  display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 0 18px !important; padding: 0 !important;
+  border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+}
+html body #modal .m-folder .course-file-title-label { flex: 1 1 auto !important; display: block !important; min-width: 0; margin: 0 !important; }
+html body #modal .m-folder .course-file-title-label > span { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+html body #modal .m-folder .course-file-title-label input {
+  width: 100% !important; height: 36px !important; padding: 0 16px !important; border: 0 !important; border-radius: 999px !important;
+  background: #f2f1ee !important; color: var(--fd-ink) !important; font: 400 14px/36px var(--fd-sans) !important; box-shadow: none !important; outline: 0;
+}
+html body #modal .m-folder .course-file-title-label input:focus { background: #fff !important; box-shadow: 0 0 0 1px rgba(31, 30, 27, .14), 0 0 0 4px rgba(31, 30, 27, .05) !important; }
+html body #modal .m-folder .course-file-picker {
+  flex: none !important; display: inline-flex !important; align-items: center !important; height: 36px !important; margin: 0 !important; padding: 0 16px !important;
+  border: 0 !important; border-radius: 999px !important; background: #f2f1ee !important; color: var(--fd-ink) !important; cursor: pointer; box-shadow: none !important;
+}
+html body #modal .m-folder .course-file-picker:hover { background: #e9e7e2 !important; }
+html body #modal .m-folder .course-file-picker > span { color: inherit !important; font: 500 13px/1 var(--fd-sans) !important; }
+html body #modal .m-folder .course-file-selected:empty { display: none !important; }
+html body #modal .m-folder .course-file-selected { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fd-mute) !important; font: 400 12.5px/1 var(--fd-sans) !important; }
+html body #modal .m-folder .course-files-upload button[type="submit"] {
+  flex: none !important; height: 36px !important; padding: 0 18px !important; border: 0 !important; border-radius: 999px !important;
+  background: var(--fd-ink) !important; color: #fff !important; font: 500 13px/36px var(--fd-sans) !important; opacity: 1 !important; box-shadow: none !important;
+}
+html body #modal .m-folder .course-files-upload button[type="submit"]:disabled { background: #e4e2dc !important; color: #a29e94 !important; cursor: default; }
+html body #modal .m-folder [data-community-list] > li { border-top: 1px solid var(--fd-line) !important; padding: 0 !important; }
+html body #modal .m-folder .course-file-download {
+  display: flex !important; align-items: center !important; gap: 14px !important; width: 100%; padding: 12px 8px !important; margin: 0 -8px; border: 0 !important;
+  border-radius: 12px !important; background: none !important; text-align: left; text-decoration: none !important; cursor: pointer;
+}
+html body #modal .m-folder .course-file-download:hover { background: rgba(40, 36, 28, .04) !important; }
+html body #modal .m-folder .course-file-icon {
+  display: grid !important; place-items: center; flex: none; width: 34px !important; height: 40px !important; border: 0 !important; border-radius: 7px !important;
+  background: #f2f1ee !important; color: #a3402a !important; font: 650 10px/1 var(--fd-sans) !important; letter-spacing: .02em !important;
+}
+html body #modal .m-folder .course-file-copy strong { display: block; color: var(--fd-ink) !important; font: 500 14.5px/1.35 var(--fd-sans) !important; }
+html body #modal .m-folder .course-file-copy small { color: var(--fd-mute) !important; font: 400 12.5px/1.4 var(--fd-sans) !important; }
+/* Guide chip: an aligned play mark. */
+html body #modal .m-folder .course-intro-open { display: inline-flex !important; align-items: center !important; gap: 6px !important; }
+html body #modal .m-folder .course-intro-open > span { display: inline-block; font-size: 8px !important; line-height: 1 !important; transform: none !important; margin: 0 !important; }
+/* Requirements: four soft cards with a small grey label, the rule, and any note below it. */
+html body #modal .m-folder .ov-block .m-grid:has(> .m-prereq-cell) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin: 0 !important; }
+html body #modal .m-folder .m-prereq-cell {
+  display: flex !important; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 16px !important; border: 0 !important; border-radius: 12px !important;
+  background: #f2f1ee !important; box-shadow: none !important; color: var(--fd-ink) !important; font: 400 14px/1.45 var(--fd-sans) !important;
+}
+html body #modal .m-folder .m-prereq-cell > b { margin: 0 !important; color: var(--fd-mute) !important; font: 500 12px/1.3 var(--fd-sans) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body #modal .m-folder .m-prereq-cell > span { color: var(--fd-ink) !important; font: 400 14px/1.45 var(--fd-sans) !important; }
+html body #modal .m-folder .m-prereq-cell > small { margin-top: 4px; color: var(--fd-mute) !important; font: 400 12px/1.4 var(--fd-sans) !important; }
+html body #modal .m-folder .sections-table th { color: var(--fd-mute) !important; font: 500 12px/1.3 var(--fd-sans) !important; text-transform: none !important; letter-spacing: 0 !important; }
+@media (max-width: 660px) { html body #modal .m-folder .ov-block .m-grid:has(> .m-prereq-cell) { grid-template-columns: minmax(0, 1fr) !important; } }
+/* Guide: a clean pill with a small drawn play mark (the ▶ glyph sat off-centre on its own disc). */
+html body #modal .m-folder .course-intro-open { height: 28px !important; padding: 0 12px 0 10px !important; gap: 7px !important; color: #4a4842 !important; font: 500 12.5px/28px var(--fd-sans) !important; }
+html body #modal .m-folder .course-intro-open:hover { background: #e9e7e2 !important; color: var(--fd-ink) !important; }
+html body #modal .m-folder .course-intro-open > span {
+  flex: none; width: 7px !important; height: 8px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; margin-left: 1px !important;
+  background: currentColor !important; box-shadow: none !important; font-size: 0 !important; color: inherit !important;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+html body #modal .m-folder .course-intro-open > span::before, html body #modal .m-folder .course-intro-open > span::after,
+html body #modal .m-folder .course-intro-open::before, html body #modal .m-folder .course-intro-open::after { content: none !important; display: none !important; }
+/* Close: sits in the tab row like one more tab-coloured button, centred on it and flush with the sheet's right edge. */
+html body #modal > .modal:has(.m-folder) #modal-close {
+  top: 6px !important; right: 0 !important; width: 30px !important; height: 30px !important; display: grid !important; place-items: center !important;
+  background: var(--fd-tab) !important; color: #6f6b62 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: background .15s, color .15s;
+}
+html body #modal > .modal:has(.m-folder) #modal-close:hover { background: #e2e0d9 !important; color: var(--fd-ink) !important; }
+html body #modal > .modal:has(.m-folder) #modal-close svg { width: 12px !important; height: 12px !important; stroke-width: 1.8 !important; }
+/* Enrollment: three soft number cards, a thin rounded meter, then the chart without its repeated heading and stats. */
+html body #modal .m-folder .course-seat-summary { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; margin: 0 0 14px !important; }
+html body #modal .m-folder .course-seat-summary > div {
+  padding: 14px 16px !important; border: 0 !important; border-radius: 12px !important; background: #f2f1ee !important; box-shadow: none !important;
+}
+html body #modal .m-folder .course-seat-summary > div::before, html body #modal .m-folder .course-seat-summary > div::after { content: none !important; display: none !important; }
+html body #modal .m-folder .course-seat-summary strong { margin-top: 4px; font: 600 26px/1.1 var(--fd-sans) !important; }
+html body #modal .m-folder .course-seat-meter { display: flex !important; align-items: center !important; gap: 12px !important; margin: 0 0 6px !important; }
+html body #modal .m-folder .course-seat-meter > b { flex: 1 1 auto; height: 6px !important; border: 0 !important; border-radius: 999px !important; background: #ebe9e4 !important; overflow: hidden; }
+html body #modal .m-folder .course-seat-meter > b > i { display: block; height: 100% !important; border-radius: 999px !important; background: #3d6b4f !important; }
+html body #modal .m-folder .course-seat-meter.is-full > b > i { background: #c4581d !important; }
+html body #modal .m-folder .course-seat-meter > span { flex: none; color: var(--fd-mute) !important; font: 500 12px/1 var(--fd-sans) !important; font-variant-numeric: tabular-nums; }
+html body #modal .m-folder .course-overview-history { margin-top: 18px !important; padding-top: 0 !important; border: 0 !important; }
+html body #modal .m-folder .enroll-analysis { padding: 16px 18px 12px !important; border: 0 !important; border-radius: 14px !important; background: #f6f5f1 !important; box-shadow: none !important; }
+html body #modal .m-folder .enroll-analysis .ea-stats { display: none !important; }
+html body #modal .m-folder .enroll-analysis > .ea-head { margin: 0 0 8px !important; padding: 0 !important; border: 0 !important; }
+html body #modal .m-folder .enroll-analysis > .ea-head > h3 { font-size: 0 !important; }
+html body #modal .m-folder .enroll-analysis > .ea-head > h3::before { content: "Over the term"; color: var(--fd-ink); font: 600 14px/1.3 var(--fd-sans); }
+html body #modal .m-folder .enroll-analysis > .ea-head > span { color: var(--fd-mute) !important; font: 400 12px/1.3 var(--fd-sans) !important; }
+html body #modal .m-folder .enroll-analysis > .ea-head > span::before { content: "Updated "; }
+html body #modal .m-folder .enroll-analysis :is(.chart-y span, .chart-x span) { color: #a29e94 !important; font: 400 11px/1 var(--fd-sans) !important; }
+html body #modal .m-folder .enroll-analysis :is(b, h3, h4, small) { text-transform: none !important; letter-spacing: 0 !important; }
+/* The first tab always stands on the sheet's top-left corner, so that corner stays square whichever tab is open. */
+html body #modal .m-folder:has(.m-folder-tab:not(:first-child).active) .m-folder-head { border-top-left-radius: 0 !important; }
+/* Inactive tabs: same top line as the open tab's shoulder, a touch shorter, with a hairline between neighbours. */
+html body #modal .m-folder .m-folder-tab:not(.active) { box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .8), inset -.5px 0 0 rgba(31, 30, 27, .06); }
+
+/* ==== Reviews tab, in the folder's style ==== */
+html body #modal .m-folder .course-review-layout { grid-template-columns: minmax(0, 1fr) 250px !important; gap: 28px !important; }
+html body #modal .m-folder .course-review-head { display: flex !important; align-items: baseline !important; justify-content: space-between !important; margin: 0 0 12px !important; padding: 0 !important; border: 0 !important; }
+html body #modal .m-folder .course-review-head > span { color: var(--fd-mute) !important; font: 400 12.5px/1.3 var(--fd-sans) !important; }
+/* Empty state: a quiet line, not a dashed box. */
+html body #modal .m-folder .course-reviews-empty {
+  display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; margin: 0 0 14px !important; padding: 2px 0 14px !important;
+  border: 0 !important; border-bottom: 1px solid var(--fd-line) !important; border-radius: 0 !important; background: none !important; text-align: left !important;
+}
+html body #modal .m-folder .course-reviews-empty b { color: var(--fd-ink) !important; font: 500 14px/1.4 var(--fd-sans) !important; }
+html body #modal .m-folder .course-reviews-empty span { color: var(--fd-mute) !important; font: 400 13px/1.4 var(--fd-sans) !important; }
+/* Compose: one soft card; stars are plain marks that fill orange; a grey field; small actions. */
+html body #modal .m-folder .course-review-compose {
+  display: grid !important; gap: 12px !important; padding: 16px 18px !important; border: 0 !important; border-radius: 14px !important; background: #f6f5f1 !important; box-shadow: none !important;
+}
+html body #modal .m-folder .course-review-compose-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px; margin: 0 !important; }
+html body #modal .m-folder .course-review-compose-head > b { color: var(--fd-ink) !important; font: 600 14px/1.3 var(--fd-sans) !important; }
+html body #modal .m-folder .course-review-rating { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html body #modal .m-folder .course-review-rating > div { display: flex !important; align-items: center !important; gap: 2px !important; }
+html body #modal .m-folder .course-review-rating label {
+  position: relative; display: grid !important; place-items: center !important; width: 26px !important; height: 26px !important; margin: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; cursor: pointer;
+}
+html body #modal .m-folder .course-review-rating label input { position: absolute; opacity: 0; pointer-events: none; }
+html body #modal .m-folder .course-review-rating label > span { color: #cfccc4 !important; font: 400 17px/1 var(--fd-sans) !important; transition: color .12s; }
+html body #modal .m-folder .course-review-rating label:focus-within { box-shadow: 0 0 0 2px rgba(232, 112, 47, .35) !important; }
+html body #modal .m-folder .course-review-rating .course-rating-none { order: -1; width: auto !important; height: 24px !important; margin-left: 8px !important; padding: 0 10px !important; border-radius: 999px !important; background: #ebe9e4 !important; }
+html body #modal .m-folder .course-review-rating .course-rating-none > span { color: #6f6b62 !important; font: 500 12px/1 var(--fd-sans) !important; }
+html body #modal .m-folder .course-review-rating .course-rating-none:has(input:checked) { background: var(--fd-ink) !important; }
+html body #modal .m-folder .course-review-rating .course-rating-none:has(input:checked) > span { color: #fff !important; }
+html body #modal .m-folder .course-review-compose textarea {
+  min-height: 92px; padding: 12px 14px !important; border: 0 !important; border-radius: 10px !important; background: #fff !important; resize: vertical;
+  color: var(--fd-ink) !important; font: 400 14px/1.5 var(--fd-sans) !important; box-shadow: 0 0 0 .5px rgba(31, 30, 27, .1) !important; outline: 0;
+}
+html body #modal .m-folder .course-review-compose textarea:focus { box-shadow: 0 0 0 1px rgba(31, 30, 27, .2), 0 0 0 4px rgba(31, 30, 27, .05) !important; }
+html body #modal .m-folder .course-review-compose-foot { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px; margin: 0 !important; }
+html body #modal .m-folder .course-review-compose-foot small { color: var(--fd-mute) !important; font: 400 12px/1.4 var(--fd-sans) !important; }
+html body #modal .m-folder .course-review-compose-foot .community-actions { margin: 0 !important; }
+html body #modal .m-folder .course-review-compose-foot .btn {
+  height: 32px !important; min-height: 0 !important; padding: 0 16px !important; border: 0 !important; border-radius: 999px !important; font: 500 13px/32px var(--fd-sans) !important; box-shadow: none !important;
+}
+html body #modal .m-folder .course-review-compose-foot .btn.primary { background: var(--fd-ink) !important; color: #fff !important; }
+html body #modal .m-folder .course-review-compose-foot .btn.ghost { background: #ebe9e4 !important; color: var(--fd-ink) !important; }
+/* Elsewhere: no box-in-a-box; a small label, then the CULPA card as one soft panel. */
+html body #modal .m-folder .course-review-layout > aside { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+html body #modal .m-folder .course-review-aside-title { margin: 0 0 10px !important; color: var(--fd-mute) !important; font: 500 12px/1.3 var(--fd-sans) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body #modal .m-folder .culpa-review-card { margin: 0 !important; padding: 16px !important; border: 0 !important; border-radius: 14px !important; background: #f6f5f1 !important; box-shadow: none !important; }
+html body #modal .m-folder .culpa-kicker { color: var(--fd-mute) !important; font: 500 11.5px/1.3 var(--fd-sans) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body #modal .m-folder .culpa-review-card h3 { margin: 4px 0 12px !important; color: var(--fd-ink) !important; font: 600 15px/1.3 var(--fd-sans) !important; letter-spacing: -.01em !important; }
+html body #modal .m-folder .culpa-review-links { display: grid !important; gap: 6px !important; margin: 0 !important; }
+html body #modal .m-folder .culpa-review-links .review-outlink {
+  display: flex !important; align-items: center; height: 32px !important; padding: 0 12px !important; border: 0 !important; border-radius: 9px !important;
+  background: #fff !important; color: var(--fd-ink) !important; font: 500 13px/32px var(--fd-sans) !important; text-decoration: none !important; box-shadow: 0 0 0 .5px rgba(31, 30, 27, .08) !important;
+}
+html body #modal .m-folder .culpa-review-links .review-outlink:hover { background: #fbfaf7 !important; box-shadow: 0 0 0 .5px rgba(31, 30, 27, .14), 0 1px 3px rgba(40, 30, 10, .06) !important; }
+html body #modal .m-folder .culpa-review-links .review-outlink::after { content: "↗"; margin-left: auto; color: var(--fd-mute); font-size: 12px; }
+html body #modal .m-folder .culpa-review-summary {
+  display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; margin: 12px 0 0 !important; padding: 0 !important; border: 0 !important;
+}
+html body #modal .m-folder .culpa-review-summary > div { display: flex !important; flex-direction: column-reverse !important; gap: 2px; padding: 10px 12px !important; border: 0 !important; border-radius: 10px !important; background: #fff !important; }
+html body #modal .m-folder .culpa-review-summary b { color: var(--fd-ink) !important; font: 600 20px/1.1 var(--fd-sans) !important; }
+html body #modal .m-folder .culpa-review-summary span { color: var(--fd-mute) !important; font: 400 11.5px/1.3 var(--fd-sans) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body #modal .m-folder .culpa-review-summary span::first-letter { text-transform: uppercase; }
+html body #modal .m-folder .culpa-empty { margin: 12px 0 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: #4a4842 !important; font: 400 13px/1.45 var(--fd-sans) !important; }
+html body #modal .m-folder .culpa-disclaimer { margin: 8px 0 0 !important; color: var(--fd-mute) !important; font: 400 11.5px/1.45 var(--fd-sans) !important; }
+@media (max-width: 760px) { html body #modal .m-folder .course-review-layout { grid-template-columns: minmax(0, 1fr) !important; } }
+/* Stars, left to right: a star is lit when it or a later star is chosen; while hovering, the hover decides. */
+html body #modal .m-folder .course-review-rating > div { flex-direction: row !important; }
+html body #modal .m-folder .course-review-rating .course-rating-none { order: 0 !important; }
+html body #modal .m-folder .course-review-rating > div > label:not(.course-rating-none) > span { color: #cfccc4 !important; }
+html body #modal .m-folder .course-review-rating > div > label:not(.course-rating-none):is(:has(input:checked), :has(~ label:not(.course-rating-none) input:checked)) > span { color: #e8702f !important; }
+html body #modal .m-folder .course-review-rating > div:has(> label:not(.course-rating-none):hover) > label:not(.course-rating-none) > span { color: #cfccc4 !important; }
+html body #modal .m-folder .course-review-rating > div:has(> label:not(.course-rating-none):hover) > label:not(.course-rating-none):is(:hover, :has(~ label:not(.course-rating-none):hover)) > span { color: #e8702f !important; }
+html body #modal .m-folder .course-review-rating label > span { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+html body #modal .m-folder .course-review-rating .course-rating-none > span { background: none !important; }
+/* No close button on the course folder: clicking outside it (or Esc) closes it. */
+html body #modal > .modal:has(.m-folder) #modal-close { display: none !important; }
+html body #modal.modal-backdrop:has(.m-folder) { cursor: default; }
+/* Reviews: no "Course reviews" header; the empty state is one quiet line; "None" centred in its pill. */
+html body #modal .m-folder .course-review-head { display: none !important; }
+html body #modal .m-folder #course-discussion > [data-community-list] { margin: 0 !important; }
+html body #modal .m-folder #course-discussion > [data-community-list] > li.course-reviews-empty {
+  flex-direction: row !important; flex-wrap: wrap; align-items: baseline !important; gap: 4px 8px !important; margin: 0 0 14px !important; padding: 0 2px !important;
+  border: 0 !important;
+}
+html body #modal .m-folder .course-reviews-empty b { font: 500 13.5px/1.4 var(--fd-sans) !important; }
+html body #modal .m-folder .course-reviews-empty span { font: 400 13.5px/1.4 var(--fd-sans) !important; }
+html body #modal .m-folder .course-review-rating .course-rating-none { display: inline-flex !important; align-items: center !important; justify-content: center !important; }
+html body #modal .m-folder .course-review-rating .course-rating-none > span { margin: 0 !important; padding: 0 !important; line-height: 24px !important; display: block; transform: none !important; }
+html body #modal .m-folder .course-review-rating .course-rating-none > span { height: auto !important; min-height: 0 !important; min-width: 0 !important; width: auto !important; }
+/* Add to schedule: the site's orange. */
+html body #modal .m-folder [data-addcal] { background: #e8702f !important; color: #fff !important; }
+html body #modal .m-folder [data-addcal]:hover { background: #d9632a !important; }
+/* Term comparison: the same soft card as the chart; years as small headings; each section one quiet line. */
+html body #modal .m-folder .term-compare {
+  margin: 12px 0 0 !important; padding: 16px 18px 8px !important; border: 0 !important; border-radius: 14px !important; background: #f6f5f1 !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #modal .m-folder .term-compare > .ea-head { display: flex !important; align-items: baseline !important; justify-content: space-between !important; margin: 0 0 4px !important; padding: 0 !important; border: 0 !important; }
+html body #modal .m-folder .term-compare > .ea-head h3 { color: var(--fd-ink) !important; font: 600 14px/1.3 var(--fd-sans) !important; }
+html body #modal .m-folder .term-compare > .ea-head span { color: var(--fd-mute) !important; font: 400 12px/1.3 var(--fd-sans) !important; }
+html body #modal .m-folder .cmp-year-group { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html body #modal .m-folder .cmp-year-heading {
+  display: flex !important; align-items: baseline !important; gap: 8px !important; justify-content: flex-start !important; margin: 14px 0 4px !important; padding: 0 !important; border: 0 !important;
+}
+html body #modal .m-folder .cmp-year-heading > span { color: var(--fd-ink) !important; font: 600 13px/1.3 var(--fd-sans) !important; letter-spacing: 0 !important; }
+html body #modal .m-folder .cmp-year-heading > small { color: var(--fd-mute) !important; font: 400 12px/1.3 var(--fd-sans) !important; }
+html body #modal .m-folder .cmp-list { display: block !important; gap: 0 !important; }
+html body #modal .m-folder .cmp-row {
+  display: grid !important; grid-template-columns: 150px minmax(0, 1fr) 130px !important; align-items: center !important; gap: 0 16px !important;
+  min-height: 38px; margin: 0 !important; padding: 0 !important; border: 0 !important; border-top: 1px solid var(--fd-line) !important;
+  border-radius: 0 !important; background: none !important; box-shadow: none !important;
+}
+html body #modal .m-folder .cmp-left { display: flex !important; flex-direction: row-reverse !important; justify-content: flex-end !important; align-items: baseline !important; gap: 6px !important; }
+html body #modal .m-folder .cmp-sec { color: var(--fd-ink) !important; font: 500 13px/1.3 var(--fd-sans) !important; }
+html body #modal .m-folder .cmp-term { color: var(--fd-mute) !important; font: 400 11.5px/1.3 var(--fd-sans) !important; letter-spacing: 0 !important; }
+html body #modal .m-folder .cmp-mid { display: grid !important; grid-template-columns: minmax(0, 1fr) 56px 44px !important; align-items: center !important; gap: 10px !important; }
+html body #modal .m-folder .cmp-bar { height: 4px !important; border: 0 !important; border-radius: 999px !important; background: #e7e5df !important; overflow: hidden; }
+html body #modal .m-folder .cmp-bar > span { display: block; height: 100% !important; border-radius: 999px !important; background: #8fb39b !important; }
+html body #modal .m-folder .cmp-bar.mid > span { background: #d9b26a !important; }
+html body #modal .m-folder .cmp-bar.high > span { background: #e8915c !important; }
+html body #modal .m-folder .cmp-mid > b { color: var(--fd-ink) !important; font: 500 12.5px/1 var(--fd-sans) !important; font-variant-numeric: tabular-nums; text-align: right; }
+html body #modal .m-folder .cmp-drop { color: var(--fd-mute) !important; font: 500 11.5px/1 var(--fd-sans) !important; font-variant-numeric: tabular-nums; }
+html body #modal .m-folder .cmp-drop.mid { color: #b7791f !important; }
+html body #modal .m-folder .cmp-drop.high { color: #c4581d !important; }
+html body #modal .m-folder .cmp-drop.up { color: #3d6b4f !important; }
+html body #modal .m-folder .cmp-inst { overflow: hidden; color: var(--fd-mute) !important; font: 400 12.5px/1.3 var(--fd-sans) !important; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 660px) {
+  html body #modal .m-folder .cmp-row { grid-template-columns: minmax(0, 1fr) auto !important; padding: 6px 0 !important; }
+  html body #modal .m-folder .cmp-mid { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* ==== Department page, in the site's flat, airy style ==== */
+html body #department-page {
+  --dp-ink: #1f1e1b; --dp-mute: #8b877d; --dp-line: rgba(31, 30, 27, .08);
+  --dp-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--dp-ink);
+}
+html body #department-page, html body #department-page :is(h1, h2, h3, p, b, span, small, i, button, div) { font-family: var(--dp-sans) !important; letter-spacing: 0; }
+/* Hero: a quiet kicker, a big clean code, and three soft number cards; no heavy rules. */
+html body #department-page .dept-hero {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) !important; align-items: end !important; gap: 32px !important;
+  margin: 0 0 20px !important; padding: 8px 4px 0 !important; border: 0 !important; box-shadow: none !important;
+}
+html body #department-page .dept-hero::before, html body #department-page .dept-hero::after { content: none !important; display: none !important; }
+html body #department-page .dept-kicker { color: var(--dp-mute) !important; font: 500 12.5px/1.3 var(--dp-sans) !important; text-transform: none !important; }
+html body #department-page .dept-hero h1 { margin: 6px 0 4px !important; color: var(--dp-ink) !important; font: 650 56px/1 var(--dp-sans) !important; letter-spacing: -.03em !important; }
+html body #department-page .dept-hero-main p { margin: 0 !important; color: #6f6b62 !important; font: 400 16px/1.4 var(--dp-sans) !important; }
+html body #department-page .dept-hero-metrics { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html body #department-page .dept-hero-metrics > div {
+  display: flex !important; flex-direction: column !important; gap: 4px !important; padding: 16px 18px !important; border: 0 !important; border-radius: 14px !important;
+  background: rgba(255, 255, 255, .62) !important; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .06) !important;
+}
+html body #department-page .dept-hero-metrics b { color: var(--dp-ink) !important; font: 600 28px/1.1 var(--dp-sans) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums; }
+html body #department-page .dept-hero-metrics span { color: var(--dp-mute) !important; font: 400 12.5px/1.3 var(--dp-sans) !important; text-transform: none !important; }
+html body #department-page .dept-hero-metrics span::first-letter { text-transform: uppercase; }
+/* Panels: white glass cards. */
+html body #department-page :is(.dept-prof-panel, .dept-term-panel) {
+  margin: 0 0 16px !important; padding: 20px 24px 12px !important; border: 0 !important; border-radius: 18px !important;
+  background: linear-gradient(rgba(255, 255, 255, .7), rgba(255, 255, 255, .5)) !important;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .07), 0 12px 32px -18px rgba(70, 55, 30, .22) !important;
+}
+html body #department-page :is(.dept-prof-panel, .dept-term-panel)::before { content: none !important; display: none !important; }
+html body #department-page .dept-section-head { display: flex !important; align-items: flex-end !important; justify-content: space-between !important; gap: 16px; margin: 0 0 8px !important; padding: 0 !important; border: 0 !important; }
+html body #department-page .dept-section-head > div:first-child > span { display: block; color: var(--dp-mute) !important; font: 500 12px/1.3 var(--dp-sans) !important; text-transform: none !important; }
+html body #department-page .dept-section-head h2 { margin: 2px 0 0 !important; color: var(--dp-ink) !important; font: 600 20px/1.2 var(--dp-sans) !important; letter-spacing: -.015em !important; }
+html body #department-page .dept-section-head p, html body #department-page .dept-ranking-actions p { margin: 0 !important; color: var(--dp-mute) !important; font: 400 12.5px/1.3 var(--dp-sans) !important; }
+html body #department-page .dept-ranking-actions { display: flex !important; align-items: center !important; gap: 12px !important; }
+html body #department-page .dept-ranking-toggle {
+  display: inline-flex !important; align-items: center; gap: 4px; height: 30px !important; padding: 0 12px !important; border: 0 !important; border-radius: 999px !important;
+  background: #f2f1ee !important; color: var(--dp-ink) !important; font: 500 12.5px/30px var(--dp-sans) !important; box-shadow: none !important;
+}
+html body #department-page .dept-ranking-toggle:hover { background: #e9e7e2 !important; }
+html body #department-page .dept-ranking-toggle svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+/* Table heads: small grey sentence-case labels on a hairline. */
+html body #department-page :is(.dept-prof-head, .dept-course-table-head) {
+  min-height: 30px !important; margin: 0 !important; border-bottom: 1px solid var(--dp-line) !important;
+  color: var(--dp-mute) !important; font: 500 11.5px/30px var(--dp-sans) !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+/* Ranking rows. */
+html body #department-page .dept-prof-row {
+  min-height: 54px !important; margin: 0 !important; padding: 0 8px !important; border: 0 !important; border-bottom: 1px solid var(--dp-line) !important; border-radius: 0 !important;
+  background: none !important; transition: background .15s; cursor: pointer;
+}
+html body #department-page .dept-prof-head { padding: 0 8px !important; }
+html body #department-page .dept-prof-row:hover { background: rgba(40, 36, 28, .035) !important; }
+html body #department-page .dept-prof-row:last-child { border-bottom: 0 !important; }
+html body #department-page .dept-prof-rank { color: #a29e94 !important; font: 500 12.5px/1 var(--dp-sans) !important; font-variant-numeric: tabular-nums; }
+html body #department-page .dept-prof-identity b { display: block; color: var(--dp-ink) !important; font: 550 14.5px/1.3 var(--dp-sans) !important; }
+html body #department-page .dept-prof-identity > span { color: var(--dp-mute) !important; font: 400 12px/1.4 var(--dp-sans) !important; }
+html body #department-page .dept-prof-scale { display: block !important; height: 4px !important; border: 0 !important; border-radius: 999px !important; background: #ebe9e4 !important; overflow: hidden; }
+html body #department-page .dept-prof-scale > i { display: block; height: 100% !important; border-radius: 999px !important; background: #e8915c !important; }
+html body #department-page .dept-prof-score {
+  display: inline-block !important; width: auto !important; height: auto !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important; color: var(--dp-ink) !important; font: 600 15px/1 var(--dp-sans) !important; text-align: right; font-variant-numeric: tabular-nums;
+}
+html body #department-page .dept-prof-score.excellent { color: #c4581d !important; }
+/* Course rows. */
+html body #department-page .dept-course-row {
+  min-height: 58px !important; margin: 0 !important; padding: 8px 8px !important; border: 0 !important; border-bottom: 1px solid var(--dp-line) !important; border-radius: 0 !important;
+  background: none !important; text-align: left; transition: background .15s; cursor: pointer;
+}
+html body #department-page .dept-course-table-head { padding: 0 8px !important; }
+html body #department-page .dept-course-row:hover { background: rgba(40, 36, 28, .035) !important; }
+html body #department-page .dept-course-row:last-child { border-bottom: 0 !important; }
+html body #department-page .dept-course-code { color: #6f6b62 !important; font: 500 12.5px/1.3 var(--dp-sans) !important; font-variant-numeric: tabular-nums; }
+html body #department-page .dept-course-main b { display: block; color: var(--dp-ink) !important; font: 550 14.5px/1.3 var(--dp-sans) !important; }
+html body #department-page :is(.dept-course-main, .dept-course-schedule, .dept-course-enrollment) > span { color: var(--dp-mute) !important; font: 400 12px/1.4 var(--dp-sans) !important; }
+html body #department-page .dept-course-main > span i { margin-left: 8px; font-style: normal; color: #a29e94 !important; }
+html body #department-page :is(.dept-course-schedule, .dept-course-enrollment) b { display: block; color: var(--dp-ink) !important; font: 500 13px/1.3 var(--dp-sans) !important; font-variant-numeric: tabular-nums; }
+html body #department-page .dept-course-enrollment { text-align: right; }
+@media (max-width: 760px) {
+  html body #department-page .dept-hero { grid-template-columns: minmax(0, 1fr) !important; gap: 16px !important; }
+  html body #department-page .dept-hero h1 { font-size: 44px !important; }
+}
+html body #department-page .dept-course-table { border: 0 !important; box-shadow: none !important; }
+html body #department-page .dept-course-table-head { border-top: 0 !important; border-bottom: 1px solid var(--dp-line) !important; }
+html body #department-page .dept-course-code {
+  display: inline !important; width: auto !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+  justify-self: start; color: #6f6b62 !important;
+}
+html body #department-page .dept-course-main > span i { padding: 0 !important; border: 0 !important; background: none !important; font-weight: 400 !important; }
+html body #department-page .dept-course-main > span i::before { content: "· "; }
+
+/* ==== Instructor page, in the site's flat, airy style ==== */
+html body #instructor-page {
+  --ip-ink: #1f1e1b; --ip-mute: #8b877d; --ip-line: rgba(31, 30, 27, .08);
+  --ip-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+html body #instructor-page, html body #instructor-page :is(h1, h2, h3, p, b, span, small, i, button, div, summary) { font-family: var(--ip-sans) !important; letter-spacing: 0; }
+html body #instructor-page svg text { font-family: var(--ip-sans) !important; letter-spacing: 0 !important; }
+/* Hero. */
+html body #instructor-page .prof-hero { padding: 8px 4px 0 !important; margin: 0 0 18px !important; border: 0 !important; box-shadow: none !important; }
+html body #instructor-page .prof-hero::before, html body #instructor-page .prof-hero::after { content: none !important; }
+html body #instructor-page .prof-department {
+  height: 26px; padding: 0 11px !important; border: 0 !important; border-radius: 999px !important; background: #f2f1ee !important;
+  color: #4a4842 !important; font: 500 12.5px/26px var(--ip-sans) !important; text-transform: none !important; letter-spacing: 0 !important;
+}
+html body #instructor-page .prof-department:hover { background: #e9e7e2 !important; }
+html body #instructor-page .prof-hero h1 { margin: 8px 0 0 !important; color: var(--ip-ink) !important; font: 650 44px/1.05 var(--ip-sans) !important; letter-spacing: -.025em !important; }
+html body #instructor-page .prof-score b { font-family: var(--ip-sans) !important; font-weight: 600 !important; letter-spacing: -.02em !important; }
+/* Summary: soft number cards instead of a ruled strip. */
+html body #instructor-page .prof-identity-tags { gap: 8px !important; margin-top: 18px !important; padding: 0 !important; border: 0 !important; }
+html body #instructor-page .prof-identity-tags > span {
+  flex: 1 1 0; display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; min-width: 0;
+  padding: 14px 16px !important; border: 0 !important; border-radius: 14px !important; background: rgba(255, 255, 255, .62) !important;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .06) !important; text-align: left !important;
+}
+html body #instructor-page .prof-identity-tags > span::before, html body #instructor-page .prof-identity-tags > span::after { content: none !important; }
+html body #instructor-page .prof-identity-tags b { color: var(--ip-ink) !important; font: 600 22px/1.1 var(--ip-sans) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums; }
+html body #instructor-page .prof-identity-tags small { color: var(--ip-mute) !important; font: 400 12px/1.3 var(--ip-sans) !important; text-transform: none !important; letter-spacing: 0 !important; }
+html body #instructor-page .prof-identity-tags .is-drop-high b { color: #c4581d !important; }
+html body #instructor-page .prof-identity-tags .is-drop-good b { color: #3d6b4f !important; }
+/* Panels: white glass cards. */
+html body #instructor-page :is(.prof-panel, .prof-history) {
+  margin: 0 0 16px !important; padding: 20px 24px !important; border: 0 !important; border-radius: 18px !important;
+  background: linear-gradient(rgba(255, 255, 255, .7), rgba(255, 255, 255, .5)) !important;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .07), 0 12px 32px -18px rgba(70, 55, 30, .22) !important;
+}
+html body #instructor-page .prof-dashboard { gap: 16px !important; border: 0 !important; margin: 0 !important; padding: 0 !important; }
+html body #instructor-page .prof-panel-head { display: flex !important; align-items: baseline !important; justify-content: space-between !important; margin: 0 0 12px !important; padding: 0 !important; border: 0 !important; }
+html body #instructor-page .prof-panel-head h2 { margin: 0 !important; color: var(--ip-ink) !important; font: 600 17px/1.25 var(--ip-sans) !important; letter-spacing: -.01em !important; text-transform: none !important; }
+html body #instructor-page .prof-chart-key { display: flex !important; gap: 14px !important; }
+html body #instructor-page .prof-chart-key span { display: inline-flex !important; align-items: center; gap: 6px; color: var(--ip-mute) !important; font: 400 12px/1 var(--ip-sans) !important; text-transform: none !important; letter-spacing: 0 !important; }
+html body #instructor-page .prof-chart-key i.bar { width: 10px !important; height: 10px !important; border-radius: 3px !important; background: #8fb39b !important; }
+html body #instructor-page .prof-chart-key i.line { width: 14px !important; height: 2px !important; border-radius: 2px !important; background: #c4581d !important; }
+/* Chart: a sensible height, soft rounded bars, quiet labels. */
+html body #instructor-page .prof-term-chart { display: block; width: 100% !important; height: 260px !important; max-height: 260px !important; }
+html body #instructor-page .prof-chart-bar { rx: 4px; fill: #8fb39b !important; transition: fill .15s; }
+html body #instructor-page .prof-chart-bar.watch { fill: #d9b26a !important; }
+html body #instructor-page .prof-chart-bar.risk { fill: #e8915c !important; }
+html body #instructor-page .prof-chart-bar.pre { fill: #c9c5bb !important; }
+html body #instructor-page .prof-chart-bar:hover { fill: #6f6b62 !important; }
+html body #instructor-page .prof-chart-grid { stroke: rgba(31, 30, 27, .07) !important; stroke-dasharray: none !important; }
+html body #instructor-page :is(.prof-chart-label, .prof-chart-axis-label) { fill: var(--ip-mute) !important; font-size: 11px !important; font-weight: 400 !important; text-transform: none !important; }
+html body #instructor-page .prof-drop-dot { fill: #fff !important; stroke: #c4581d !important; }
+/* Most-taught courses and the full history. */
+html body #instructor-page :is(.prof-course-bar-head, .prof-term-head) { color: var(--ip-mute) !important; font: 500 12px/1.3 var(--ip-sans) !important; text-transform: none !important; letter-spacing: 0 !important; border-color: var(--ip-line) !important; }
+html body #instructor-page .prof-course-bar-row { border-color: var(--ip-line) !important; }
+html body #instructor-page .prof-course-bar-label { color: var(--ip-ink) !important; font: 500 13px/1.3 var(--ip-sans) !important; }
+html body #instructor-page .prof-course-bar-track { height: 4px !important; border: 0 !important; border-radius: 999px !important; background: #ebe9e4 !important; overflow: hidden; }
+html body #instructor-page .prof-course-bar-track > i { border-radius: 999px !important; background: #8fb39b !important; }
+html body #instructor-page .prof-course-bar-track > i.risk { background: #e8915c !important; }
+html body #instructor-page .prof-course-bar-track > i.pre { background: #c9c5bb !important; }
+html body #instructor-page .prof-course-bar-stat :is(b, span) { font-family: var(--ip-sans) !important; font-size: 12px !important; text-transform: none !important; }
+html body #instructor-page .prof-offering { border: 0 !important; border-bottom: 1px solid var(--ip-line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+html body #instructor-page .prof-offering-summary { padding: 12px 6px !important; }
+html body #instructor-page .prof-offering-code { color: #6f6b62 !important; font: 500 12.5px/1.3 var(--ip-sans) !important; padding: 0 !important; border: 0 !important; background: none !important; }
+html body #instructor-page .prof-offering-main { color: var(--ip-ink) !important; font: 500 14px/1.35 var(--ip-sans) !important; }
+html body #instructor-page .prof-offering-open { height: 30px; padding: 0 12px !important; border: 0 !important; border-radius: 999px !important; background: #f2f1ee !important; color: var(--ip-ink) !important; font: 500 12.5px/30px var(--ip-sans) !important; }
+
+/* Toast: a small frosted pill in the site's sans. */
+html body #toast.toast {
+  padding: 9px 16px !important; border: 0 !important; background: rgba(31, 30, 27, .78) !important; color: #fff !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow: 0 0 0 .5px rgba(255, 255, 255, .12) inset, 0 10px 30px -10px rgba(20, 15, 5, .45) !important;
+  font: 500 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important;
+}
+html body #instructor-page .prof-term-chart { height: auto !important; max-height: none !important; }
+html body #instructor-page :is(.prof-chart-label, .prof-chart-axis-label) { font-size: 12px !important; }
+/* Livelier chart colours: the site's orange for enrollment, clear green / amber / red when drop data says how the term went. */
+html body #instructor-page .prof-chart-bar.pre { fill: #f3a46f !important; }
+html body #instructor-page .prof-chart-bar.stable { fill: #2faa6a !important; }
+html body #instructor-page .prof-chart-bar.watch { fill: #f2b233 !important; }
+html body #instructor-page .prof-chart-bar.risk { fill: #e8553c !important; }
+html body #instructor-page .prof-chart-bar:hover { fill: #e8702f !important; }
+html body #instructor-page .prof-drop-line { stroke: #7a3ff2 !important; stroke-width: 2 !important; fill: none !important; }
+html body #instructor-page .prof-drop-dot { fill: #fff !important; stroke: #7a3ff2 !important; stroke-width: 2 !important; }
+html body #instructor-page .prof-chart-key i.bar { background: #f3a46f !important; }
+html body #instructor-page .prof-chart-key i.line { background: #7a3ff2 !important; }
+html body #instructor-page .prof-course-bar-track > i { background: #2faa6a !important; }
+html body #instructor-page .prof-course-bar-track > i.pre { background: #f3a46f !important; }
+html body #instructor-page .prof-course-bar-track > i.risk { background: #e8553c !important; }
+/* Most-taught courses: one clean grid for head and rows; no boxed cells. */
+html body #instructor-page .prof-course-bars { display: block !important; border: 0 !important; background: none !important; }
+html body #instructor-page :is(.prof-course-bar-head, .prof-course-bar-row) {
+  display: grid !important; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 220px !important; align-items: center !important; gap: 0 24px !important;
+  margin: 0 !important; padding: 0 6px !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+}
+html body #instructor-page .prof-course-bar-head { min-height: 30px; border-bottom: 1px solid var(--ip-line) !important; }
+html body #instructor-page .prof-course-bar-row { min-height: 56px; border-bottom: 1px solid var(--ip-line) !important; }
+html body #instructor-page .prof-course-bar-row:last-child { border-bottom: 0 !important; }
+html body #instructor-page .prof-course-bar-row > *, html body #instructor-page .prof-course-bar-row > * > * { border: 0 !important; background-color: transparent; box-shadow: none !important; }
+html body #instructor-page .prof-course-bar-label { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0; padding: 0 !important; }
+html body #instructor-page .prof-course-bar-label b { color: var(--ip-mute) !important; font: 500 12px/1.3 var(--ip-sans) !important; }
+html body #instructor-page .prof-course-bar-label strong { overflow: hidden; color: var(--ip-ink) !important; font: 500 14px/1.35 var(--ip-sans) !important; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
+html body #instructor-page .prof-course-bar-track { position: static !important; width: auto !important; height: 6px !important; margin: 0 !important; background: #ebe9e4 !important; }
+html body #instructor-page .prof-course-bar-track > i { display: block !important; position: static !important; height: 100% !important; }
+html body #instructor-page :is(.prof-course-bar-stat, .prof-course-bar-head-stats) {
+  display: grid !important; grid-template-columns: 1fr 60px 60px !important; align-items: center; gap: 0 !important; padding: 0 !important; text-align: right;
+}
+html body #instructor-page .prof-course-bar-head-stats i { font-style: normal; }
+html body #instructor-page .prof-course-bar-stat :is(b, span) { padding: 0 !important; color: var(--ip-ink) !important; font: 500 13px/1 var(--ip-sans) !important; font-variant-numeric: tabular-nums; text-align: right; }
+html body #instructor-page .prof-course-bar-stat .prof-stat-term { color: var(--ip-mute) !important; }
+html body #instructor-page .prof-course-bar-stat .prof-stat-drop.stable { color: #2a8f58 !important; }
+html body #instructor-page .prof-course-bar-stat .prof-stat-drop.risk { color: #d9472f !important; }
+html body #instructor-page .prof-course-bar-stat .prof-stat-drop.pending { color: var(--ip-mute) !important; }
+@media (max-width: 760px) {
+  html body #instructor-page :is(.prof-course-bar-head, .prof-course-bar-row) { grid-template-columns: minmax(0, 1fr) 180px !important; }
+  html body #instructor-page .prof-course-bar-track, html body #instructor-page .prof-course-bar-head > span:nth-child(2) { display: none !important; }
+}
+/* Every available course: a timeline. Term on the left, its offerings on the right as soft rows that open into detail cards. */
+html body #instructor-page .prof-term-group {
+  display: grid !important; grid-template-columns: 110px minmax(0, 1fr) !important; align-items: start !important; gap: 0 16px !important;
+  margin: 0 !important; padding: 6px 0 !important; border: 0 !important; border-top: 1px solid var(--ip-line) !important; background: none !important;
+}
+html body #instructor-page .prof-panel-head + .prof-term-group { border-top: 0 !important; }
+html body #instructor-page .prof-term-head {
+  display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 1px !important; margin: 0 !important; padding: 10px 0 0 6px !important; border: 0 !important;
+}
+html body #instructor-page .prof-term-head b { color: var(--ip-ink) !important; font: 600 13px/1.3 var(--ip-sans) !important; font-variant-numeric: tabular-nums; }
+html body #instructor-page .prof-term-head span { color: var(--ip-mute) !important; font: 400 11.5px/1.3 var(--ip-sans) !important; }
+html body #instructor-page .prof-offering-list { display: grid !important; gap: 2px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html body #instructor-page .prof-offering { border: 0 !important; border-radius: 12px !important; background: none !important; transition: background .15s; }
+html body #instructor-page .prof-offering:hover, html body #instructor-page .prof-offering[open] { background: rgba(40, 36, 28, .04) !important; }
+html body #instructor-page .prof-offering-summary {
+  display: grid !important; grid-template-columns: 104px minmax(0, 1fr) 16px !important; align-items: center !important; gap: 12px !important;
+  min-height: 42px; padding: 0 12px !important; border: 0 !important; background: none !important; list-style: none; cursor: pointer;
+}
+html body #instructor-page .prof-offering-summary::-webkit-details-marker { display: none; }
+html body #instructor-page .prof-offering-main b { display: block; overflow: hidden; color: var(--ip-ink) !important; font: 500 13.5px/1.35 var(--ip-sans) !important; letter-spacing: .01em !important; text-overflow: ellipsis; white-space: nowrap; }
+html body #instructor-page .prof-offering.current .prof-offering-code { color: #c4581d !important; }
+html body #instructor-page .prof-offering-chevron { width: 14px !important; height: 14px !important; fill: none; stroke: var(--ip-mute) !important; stroke-width: 1.6; transition: transform .2s; }
+html body #instructor-page .prof-offering[open] .prof-offering-chevron { transform: rotate(180deg); }
+html body #instructor-page .prof-offering-details {
+  display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; margin: 0 !important; padding: 2px 12px 12px !important; border: 0 !important; background: none !important;
+}
+html body #instructor-page .prof-offering-detail {
+  display: flex !important; flex-direction: column !important; gap: 3px !important; padding: 10px 12px !important; border: 0 !important; border-radius: 10px !important; background: #fff !important; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .05) !important;
+}
+html body #instructor-page .prof-offering-detail.is-schedule { grid-column: 1 / -2; }
+html body #instructor-page .prof-offering-detail span { color: var(--ip-mute) !important; font: 400 11.5px/1.3 var(--ip-sans) !important; text-transform: none !important; letter-spacing: 0 !important; }
+html body #instructor-page .prof-offering-detail b { color: var(--ip-ink) !important; font: 500 13px/1.35 var(--ip-sans) !important; font-variant-numeric: tabular-nums; }
+html body #instructor-page .prof-offering-open { align-self: center; justify-self: stretch; height: 36px !important; background: #e8702f !important; color: #fff !important; }
+html body #instructor-page .prof-offering-open:hover { background: #d9632a !important; }
+@media (max-width: 760px) {
+  html body #instructor-page .prof-term-group { grid-template-columns: minmax(0, 1fr) !important; }
+  html body #instructor-page .prof-term-head { flex-direction: row !important; gap: 8px !important; padding: 8px 6px 4px !important; }
+  html body #instructor-page .prof-offering-details { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html body #instructor-page .prof-offering-detail.is-schedule { grid-column: 1 / -1; }
+}
+html body #instructor-page :is(.prof-course-bar-head, .prof-course-bar-row) { grid-template-areas: none !important; grid-template-rows: auto !important; }
+html body #instructor-page :is(.prof-course-bar-head, .prof-course-bar-row) > * { grid-area: auto !important; grid-column: auto !important; grid-row: auto !important; width: auto !important; }
+/* Course name: left-aligned under its code, like every other list on the site. */
+html body #instructor-page .prof-course-bar-label { align-items: flex-start !important; justify-content: center !important; text-align: left !important; }
+html body #instructor-page .prof-course-bar-label :is(b, strong) { width: 100%; margin: 0 !important; text-align: left !important; }
+html body #instructor-page .prof-course-bar-head > span:first-child { padding-left: 0 !important; text-align: left !important; }
+/* Course name: no stray indent. */
+html body #instructor-page .prof-course-bar-label strong { padding: 0 !important; text-indent: 0 !important; }
+
+/* Score ring: thinner, with a bright two-tone sweep; a white centre; the number with a small "/ 100" under it. */
+html body #instructor-page .prof-score {
+  --ring-a: #2faa6a; --ring-b: #8ad8a6;
+  width: 104px !important; height: 104px !important;
+  background: conic-gradient(var(--ring-a) 0%, var(--ring-b) var(--score-progress, 0%), #ebe9e4 0) !important;
+  box-shadow: 0 10px 24px -14px rgba(40, 30, 10, .35) !important;
+}
+html body #instructor-page .prof-score.strong { --ring-a: #e9a21a; --ring-b: #f7d27a; }
+html body #instructor-page .prof-score.steady { --ring-a: #e8702f; --ring-b: #f7b183; }
+html body #instructor-page .prof-score.developing { --ring-a: #e8553c; --ring-b: #f5a394; }
+html body #instructor-page .prof-score.unrated, html body #instructor-page .prof-score.is-unrated { --ring-a: #b9b5ab; --ring-b: #d6d3cb; }
+html body #instructor-page .prof-score::before {
+  content: "" !important; display: block !important; position: absolute !important; inset: 7px !important; z-index: 0;
+  border-radius: 50% !important; background: #fbfaf7 !important; box-shadow: inset 0 1px 2px rgba(40, 30, 10, .06) !important;
+}
+html body #instructor-page .prof-score > b {
+  align-content: center; padding-bottom: 8px; color: var(--ip-ink) !important; font: 600 32px/1 var(--ip-sans) !important; letter-spacing: -.03em !important;
+}
+html body #instructor-page .prof-score::after {
+  content: "/ 100" !important; position: absolute !important; left: 0; right: 0; bottom: 27px; z-index: 1;
+  color: var(--ip-mute) !important; font: 500 11px/1 var(--ip-sans) !important; text-align: center; letter-spacing: 0 !important;
+}
+html body #instructor-page .prof-score.is-unrated::after { content: "" !important; }
+html body #instructor-page .prof-score.is-unrated > b { padding-bottom: 0; font-size: 20px !important; letter-spacing: .02em !important; }
+
+/* Department: a small glass pill with the department code as an orange badge. */
+html body #instructor-page .prof-department {
+  display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 30px !important; padding: 0 12px 0 4px !important;
+  border: 0 !important; border-radius: 999px !important; background: rgba(255, 255, 255, .7) !important; color: #3a3935 !important;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 2px 6px -3px rgba(40, 30, 10, .18) !important; font: 500 13px/30px var(--ip-sans) !important;
+  transition: background .15s, box-shadow .15s;
+}
+html body #instructor-page .prof-department[data-department]:not([data-department=""])::before {
+  content: attr(data-department); display: inline-block; height: 22px; padding: 0 8px; border-radius: 999px; background: rgba(232, 112, 47, .12);
+  color: #c4581d; font: 600 11px/22px var(--ip-sans); letter-spacing: .02em;
+}
+html body #instructor-page .prof-department[data-department=""] { padding-left: 12px !important; }
+html body #instructor-page .prof-department:hover { background: #fff !important; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 4px 12px -4px rgba(40, 30, 10, .22) !important; }
+html body #instructor-page .prof-score::after { bottom: 24px !important; }
+
+/* Score radar popover: a frosted glass card in the ring's own colour. */
+html body #instructor-page .prof-score-popover {
+  top: calc(100% + 12px) !important; right: -8px !important; width: min(300px, calc(100vw - 32px)) !important; padding: 14px 14px 10px !important;
+  border: 0 !important; border-radius: 20px !important; background: rgba(255, 255, 255, .78) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 24px 48px -20px rgba(40, 30, 10, .35) !important;
+  transform: translateY(-6px) scale(.98) !important; transform-origin: top right;
+  transition: opacity .2s ease, transform .28s cubic-bezier(.32, 1.25, .5, 1), visibility .2s !important;
+}
+html body #instructor-page .prof-score:is(:hover, :focus, :focus-within) .prof-score-popover { transform: none !important; }
+html body #instructor-page .prof-score-popover::before {
+  content: "Score breakdown"; display: block; margin: 0 2px 2px; color: var(--ip-ink); font: 600 13px/1.3 var(--ip-sans); text-align: left;
+}
+html body #instructor-page .prof-score-popover .prof-radar-chart { max-width: 272px !important; overflow: visible; }
+html body #instructor-page .prof-radar-grid { fill: none !important; stroke: rgba(31, 30, 27, .08) !important; stroke-width: 1 !important; }
+html body #instructor-page .prof-radar-grid:last-of-type { fill: rgba(255, 255, 255, .5) !important; }
+html body #instructor-page .prof-radar-spoke { stroke: rgba(31, 30, 27, .07) !important; stroke-width: 1 !important; }
+html body #instructor-page .prof-radar-area {
+  fill: var(--ring-a, #2faa6a) !important; fill-opacity: .16 !important; stroke: var(--ring-a, #2faa6a) !important; stroke-width: 2.5 !important; stroke-linejoin: round;
+}
+html body #instructor-page .prof-radar-marker { fill: #fff !important; stroke: var(--ring-a, #2faa6a) !important; stroke-width: 2.5 !important; }
+html body #instructor-page .prof-radar-axis-label { fill: var(--ip-mute) !important; font: 500 15px var(--ip-sans) !important; }
+html body #instructor-page .prof-radar-axis-score { fill: var(--ip-ink) !important; stroke: rgba(255, 255, 255, .9) !important; stroke-width: 5px !important; font: 600 19px var(--ip-sans) !important; }
+
+/* Search dropdown: a frosted glass sheet in the site's sans; quiet column labels, soft hover rows. */
+html body #search-suggest.search-suggest {
+  --ss-ink: #1f1e1b; --ss-mute: #8b877d; --ss-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  padding: 10px !important; border: 0 !important; border-radius: 22px !important; background: rgba(255, 255, 255, .82) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 28px 60px -24px rgba(40, 30, 10, .35) !important;
+}
+html body #search-suggest, html body #search-suggest * { font-family: var(--ss-sans) !important; letter-spacing: 0 !important; }
+html body #search-suggest .search-suggest-grid { gap: 4px !important; }
+html body #search-suggest .search-suggest-col { min-width: 0; padding: 4px 2px 4px !important; border: 0 !important; }
+html body #search-suggest .search-suggest-heading {
+  align-items: baseline !important; justify-content: space-between !important; margin: 0 0 2px !important; padding: 4px 10px 6px !important; border: 0 !important;
+  color: var(--ss-mute) !important; font-size: 12px !important; font-weight: 500 !important; text-transform: none !important;
+}
+html body #search-suggest .search-suggest-heading span { text-transform: none !important; }
+html body #search-suggest .search-suggest-heading small {
+  min-width: 20px; height: 18px; padding: 0 6px; border-radius: 999px; background: rgba(31, 30, 27, .06); color: var(--ss-mute) !important;
+  font-size: 11px !important; line-height: 18px !important; text-align: center; font-variant-numeric: tabular-nums;
+}
+html body #search-suggest .search-suggest-item {
+  display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 1px !important; width: 100%;
+  padding: 7px 10px !important; border: 0 !important; border-radius: 10px !important; background: none !important; text-align: left; transition: background .12s;
+}
+html body #search-suggest .search-suggest-item:is(:hover, .active) { background: rgba(31, 30, 27, .05) !important; }
+html body #search-suggest .search-suggest-item.active { box-shadow: inset 0 0 0 1px rgba(232, 112, 47, .35) !important; }
+html body #search-suggest .ss-main { max-width: 100%; overflow: hidden; color: var(--ss-ink) !important; font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.3 !important; text-overflow: ellipsis; white-space: nowrap; }
+html body #search-suggest .ss-sub {
+  max-width: 100%; overflow: hidden; margin: 0 !important; color: var(--ss-mute) !important; font-size: 12.5px !important; font-weight: 400 !important; line-height: 1.3 !important;
+  text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize;
+}
+html body #search-suggest .search-suggest-item.active :is(.ss-sub, .ss-type) { color: var(--ss-mute) !important; }
+html body #search-suggest .search-suggest-empty { padding: 8px 10px !important; color: #b3afa6 !important; font-size: 13px !important; }
+html body #search-suggest .search-suggest-all {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; width: 100%; margin-top: 6px !important;
+  padding: 10px 12px !important; border: 0 !important; border-top: 0 !important; border-radius: 12px !important; background: rgba(232, 112, 47, .08) !important;
+  color: #c4581d !important; font-size: 13px !important; font-weight: 500 !important; transition: background .12s;
+}
+html body #search-suggest .search-suggest-all:hover, html body #search-suggest .search-suggest-all.active { background: rgba(232, 112, 47, .14) !important; }
+html body #search-suggest .search-suggest-all .ss-type {
+  height: 20px; padding: 0 7px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1); color: var(--ss-mute) !important;
+  font-size: 11px !important; line-height: 20px !important; text-transform: none !important;
+}
+
+/* ==== Site avatar builder (modal), matched to the onboarding builder ==== */
+html body #modal > .modal:has(.avatar-builder) {
+  --ab-ink: #1f1e1b; --ab-mute: #8b877d; --ab-accent: #e8702f; --ab-fill: rgba(31, 30, 27, .055);
+  --ab-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  border: 0 !important; border-radius: 24px !important; background: linear-gradient(160deg, rgba(255, 255, 255, .9), rgba(250, 249, 245, .82)) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.6); backdrop-filter: blur(28px) saturate(1.6);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(0, 0, 0, .08), 0 40px 80px -30px rgba(40, 30, 10, .4) !important;
+}
+html body #modal .avatar-builder, html body #modal .avatar-builder :is(span, button, label, output, summary, a) { font-family: var(--ab-sans) !important; letter-spacing: 0 !important; }
+html body #modal > .modal:has(.avatar-builder) #modal-close { border: 0 !important; background: var(--ab-fill) !important; box-shadow: none !important; }
+/* Back link. */
+html body #modal .avatar-builder-back {
+  height: auto !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: var(--ab-mute) !important; font-size: 13px !important; font-weight: 500 !important;
+}
+html body #modal .avatar-builder-back svg { display: none !important; }
+html body #modal .avatar-builder-back span::before { content: "Back to "; }
+html body #modal .avatar-builder-back:hover { color: var(--ab-ink) !important; }
+/* Preview tile and Surprise me. */
+html body #modal .avatar-builder-preview { gap: 12px !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+html body #modal .avatar-builder-preview-frame { border: 0 !important; border-radius: 22px !important; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .04), 0 12px 28px -18px rgba(40, 30, 10, .4) !important; overflow: hidden; }
+html body #modal .avatar-builder-preview > button {
+  height: 36px !important; border: 0 !important; border-radius: 999px !important; background: var(--ab-fill) !important; box-shadow: none !important;
+  color: var(--ab-ink) !important; font-size: 13px !important; font-weight: 500 !important;
+}
+html body #modal .avatar-builder-preview > button:hover { background: rgba(31, 30, 27, .1) !important; }
+/* Position card. */
+html body #modal .avatar-builder-position { padding: 14px !important; border: 0 !important; border-radius: 16px !important; background: rgba(31, 30, 27, .04) !important; box-shadow: none !important; }
+html body #modal .avatar-builder-position header span { color: var(--ab-ink) !important; font-size: 13px !important; font-weight: 600 !important; }
+html body #modal .avatar-builder-position header button { border: 0 !important; background: none !important; color: var(--ab-mute) !important; font-size: 12px !important; text-decoration: none !important; }
+html body #modal .avatar-builder-position header button:hover { color: var(--ab-accent) !important; }
+html body #modal .avatar-builder-position label > span, html body #modal .avatar-builder-position output { color: var(--ab-mute) !important; font-size: 12px !important; }
+html body #modal .avatar-builder-position input[type="range"] { accent-color: var(--ab-accent); }
+/* Labels and dropdowns. */
+html body #modal .avatar-builder-field > span { color: var(--ab-mute) !important; font-size: 12px !important; font-weight: 500 !important; text-transform: none !important; }
+html body #modal .avatar-builder-picker > summary {
+  min-height: 38px !important; padding: 0 12px !important; border: 0 !important; border-radius: 11px !important; background: var(--ab-fill) !important; box-shadow: none !important;
+  color: var(--ab-ink) !important; font-size: 13px !important; font-weight: 500 !important;
+}
+html body #modal .avatar-builder-picker > summary:hover { background: rgba(31, 30, 27, .09) !important; }
+html body #modal .avatar-builder-picker[open] > summary { background: #fff !important; box-shadow: 0 0 0 2px var(--ab-accent) !important; }
+html body #modal .avatar-picker-menu {
+  padding: 6px !important; border: 0 !important; border-radius: 14px !important; background: rgba(255, 255, 255, .96) !important;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 20px 40px -18px rgba(40, 30, 10, .35) !important;
+}
+html body #modal .avatar-picker-menu button { position: relative; border-radius: 8px !important; padding: 8px 30px 8px 10px !important; color: var(--ab-ink) !important; font-size: 13px !important; font-weight: 400 !important; background: none !important; }
+html body #modal .avatar-picker-menu button:hover { background: rgba(31, 30, 27, .06) !important; color: var(--ab-ink) !important; }
+html body #modal .avatar-picker-menu button.active { background: rgba(232, 112, 47, .1) !important; color: #c4581d !important; font-weight: 600 !important; }
+html body #modal .avatar-picker-menu button.active::after {
+  content: ""; position: absolute; top: 50%; right: 10px; width: 14px; height: 14px; margin-top: -7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.3 2.8 2.8 6.2-6.4' fill='none' stroke='%23e8702f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+/* Mirror switch. */
+html body #modal .avatar-flip-button {
+  display: flex !important; align-items: center; justify-content: space-between; height: 38px !important; padding: 0 8px 0 12px !important;
+  border: 0 !important; border-radius: 11px !important; background: var(--ab-fill) !important; box-shadow: none !important; color: var(--ab-ink) !important; font-size: 13px !important; font-weight: 500 !important;
+}
+html body #modal .avatar-flip-button i { position: relative; width: 34px; height: 20px; border-radius: 999px; background: rgba(31, 30, 27, .18); transition: background .2s; }
+html body #modal .avatar-flip-button i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .22s cubic-bezier(.3, 1.3, .5, 1); }
+html body #modal .avatar-flip-button[aria-pressed="true"] i { background: var(--ab-accent); }
+html body #modal .avatar-flip-button[aria-pressed="true"] i::after { transform: translateX(14px); }
+/* Colour panel: tabs over one swatch row. */
+html body #modal .avatar-color-panel { display: grid; gap: 12px; padding: 12px; border-radius: 16px; background: rgba(31, 30, 27, .04); }
+html body #modal .avatar-color-tabs { display: flex; gap: 2px; width: fit-content; padding: 3px; border-radius: 999px; background: rgba(31, 30, 27, .06); }
+html body #modal .avatar-color-tabs button {
+  display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 13px 0 8px; border: 0; border-radius: 999px; background: none;
+  color: #4a4842; font-size: 12.5px !important; font-weight: 500; cursor: pointer; transition: background .15s, box-shadow .15s;
+}
+html body #modal .avatar-color-tabs button i { width: 14px; height: 14px; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+html body #modal .avatar-color-tabs button.is-active { background: #fff; color: var(--ab-ink); box-shadow: 0 1px 3px rgba(31, 30, 27, .12); }
+html body #modal .avatar-color-panel .avatar-builder-colors { display: none !important; }
+html body #modal .avatar-color-panel[data-avatar-color-panel="hairColor"] .avatar-builder-colors-hairColor,
+html body #modal .avatar-color-panel[data-avatar-color-panel="skinColor"] .avatar-builder-colors-skinColor,
+html body #modal .avatar-color-panel[data-avatar-color-panel="backgroundColor"] .avatar-builder-colors-backgroundColor { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px !important; }
+html body #modal .avatar-color-panel .avatar-builder-colors > span { display: none !important; }
+html body #modal .avatar-builder-swatches { gap: 7px !important; }
+html body #modal :is(.avatar-color-swatch, .avatar-custom-color) {
+  width: 28px !important; height: 28px !important; border: 0 !important; border-radius: 50% !important; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1) !important; outline: 0 !important;
+}
+html body #modal .avatar-color-swatch.is-selected, html body #modal .avatar-custom-color.is-active {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1), 0 0 0 2px #fbfaf7, 0 0 0 4px var(--ab-accent) !important;
+}
+html body #modal .avatar-custom-color { outline: 1.5px dashed rgba(31, 30, 27, .25) !important; outline-offset: 2px; }
+/* Footer. */
+html body #modal .avatar-builder-actions { border-top: 1px solid rgba(31, 30, 27, .08) !important; }
+html body #modal .avatar-builder-actions > div button {
+  height: 40px !important; padding: 0 18px !important; border: 0 !important; border-radius: 999px !important; background: none !important; box-shadow: none !important;
+  color: #4a4842 !important; font-size: 14px !important; font-weight: 500 !important;
+}
+html body #modal .avatar-builder-actions > div button:hover { background: rgba(31, 30, 27, .06) !important; }
+html body #modal .avatar-builder-actions > div button.is-primary { min-width: 120px; background: var(--ab-ink) !important; color: #fff !important; }
+html body #modal .avatar-builder-actions > div button.is-primary:hover { background: #000 !important; }
+html body #modal .avatar-builder-credit { border: 0 !important; background: var(--ab-fill) !important; color: var(--ab-mute) !important; }
+
+/* ==== About this project: a small glass "i" button instead of a ribbon ==== */
+html body.auth-authenticated[data-view="me"] .profile-notice { top: 14px !important; right: 14px !important; width: 32px !important; }
+html body.auth-authenticated[data-view="me"] .profile-notice summary,
+html body.auth-authenticated[data-view="me"] .profile-notice summary:hover,
+html body.auth-authenticated[data-view="me"] .profile-notice[open] summary {
+  display: grid !important; place-items: center; width: 32px !important; height: 32px !important; min-height: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 50% !important; background: rgba(255, 255, 255, .7) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(0, 0, 0, .1), 0 4px 12px -6px rgba(40, 30, 10, .35) !important;
+  transform: none !important; cursor: pointer; transition: background .15s, box-shadow .15s;
+}
+html body.auth-authenticated[data-view="me"] .profile-notice summary:hover { background: #fff !important; }
+html body.auth-authenticated[data-view="me"] .profile-notice[open] summary { box-shadow: 0 0 0 2px #e8702f !important; }
+html body.auth-authenticated[data-view="me"] .profile-notice summary > span { display: none !important; }
+html body.auth-authenticated[data-view="me"] .profile-notice summary::after { display: none !important; }
+html body.auth-authenticated[data-view="me"] .profile-notice summary::before {
+  content: "i" !important; position: static !important; inset: auto !important; border: 0 !important;
+  color: #4a4842; font: 600 italic 15px/1 Georgia, "Times New Roman", serif;
+}
+html body.auth-authenticated[data-view="me"] .profile-notice-content { top: calc(100% + 10px) !important; right: 0 !important; z-index: 3 !important; }
+html body #modal .avatar-builder-actions > div button { white-space: nowrap !important; }
+/* About this project: back to a hanging bookmark tag, slim and wordless. */
+html body.auth-authenticated[data-view="me"] .profile-notice { top: -6px !important; right: 28px !important; width: 28px !important; }
+html body.auth-authenticated[data-view="me"] .profile-notice summary,
+html body.auth-authenticated[data-view="me"] .profile-notice summary:hover,
+html body.auth-authenticated[data-view="me"] .profile-notice[open] summary {
+  width: 28px !important; height: 44px !important; padding: 0 0 8px !important; border-radius: 2px 2px 0 0 !important;
+  background: linear-gradient(180deg, #b23e57, #9c3149) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  box-shadow: none !important; filter: drop-shadow(0 3px 4px rgba(90, 20, 35, .28)); transition: height .2s cubic-bezier(.3, 1.3, .5, 1), background .15s;
+}
+html body.auth-authenticated[data-view="me"] .profile-notice summary:hover { height: 50px !important; background: linear-gradient(180deg, #a5354e, #8a2a40) !important; }
+html body.auth-authenticated[data-view="me"] .profile-notice[open] summary { height: 50px !important; background: linear-gradient(180deg, #8f2c43, #7a2438) !important; }
+html body.auth-authenticated[data-view="me"] .profile-notice summary::before { color: #fff6ea !important; font: 600 italic 14px/1 Georgia, "Times New Roman", serif !important; }
+html body.auth-authenticated[data-view="me"] .profile-notice-content { top: calc(100% + 6px) !important; }
+
+/* ==== Academic record card: big GPA, quiet label, plain meta line ==== */
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-card {
+  --ac-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  position: relative; display: grid !important; align-content: space-between; gap: 14px !important; padding: 20px 22px !important;
+  border: 0 !important; border-radius: 20px !important; background: linear-gradient(160deg, rgba(255, 255, 255, .78), rgba(250, 249, 245, .6)) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(0, 0, 0, .07), 0 16px 34px -26px rgba(40, 30, 10, .4) !important;
+  color: #1f1e1b !important; font-family: var(--ac-sans) !important; text-decoration: none !important; transition: transform .2s, box-shadow .2s;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-card:hover {
+  transform: translateY(-2px); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(0, 0, 0, .08), 0 22px 40px -24px rgba(40, 30, 10, .45) !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-card::after {
+  content: "›"; position: absolute; top: 16px; right: 20px; color: #b3afa5; font: 400 22px/1 var(--ac-sans); transition: transform .2s, color .2s;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-card:hover::after { color: #e8702f; transform: translateX(3px); }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-card > .my-profile-overline {
+  margin: 0 !important; color: #8b877d !important; font: 600 13px/1.3 var(--ac-sans) !important; letter-spacing: 0 !important; text-transform: none !important; background: none !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-main { display: flex !important; align-items: baseline !important; gap: 10px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-main strong {
+  min-width: 0 !important; color: #1f1e1b !important; font: 700 40px/1 var(--ac-sans) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-main > span { display: flex !important; flex-direction: column; gap: 2px; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-main b { color: #1f1e1b !important; font: 600 13px/1.2 var(--ac-sans) !important; letter-spacing: 0 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-main small { color: #8b877d !important; font: 400 12px/1.3 var(--ac-sans) !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-meta {
+  display: flex !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-meta > span {
+  flex: 0 0 auto !important; height: 26px !important; min-height: 0 !important; padding: 0 11px !important; display: inline-flex !important; align-items: center;
+  border: 0 !important; border-radius: 999px !important; background: rgba(31, 30, 27, .055) !important; box-shadow: none !important;
+  color: #4a4842 !important; font: 500 12px/26px var(--ac-sans) !important;
+}
+
+/* ==== Profile page: liquid glass ==== */
+html body.auth-authenticated[data-view="me"] #view-me #my-page {
+  --mg-ink: #1f1e1b; --mg-mute: #8b877d; --mg-fill: rgba(31, 30, 27, .055); --mg-accent: #e8702f;
+  --mg-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  position: relative; font-family: var(--mg-sans) !important;
+}
+/* A faint warm glow behind the cards gives the glass something to refract. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page::before {
+  content: ""; position: absolute; inset: -40px -60px; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 50% at 18% 10%, rgba(255, 196, 150, .3), transparent 70%), radial-gradient(45% 55% at 85% 85%, rgba(190, 205, 255, .22), transparent 70%);
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-hero, .my-academic-summary-card, .my-panel, .my-footer-actions) {
+  border: 0 !important; border-radius: 22px !important;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .74), rgba(250, 249, 245, .52)) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 .5px rgba(255, 255, 255, .6), 0 0 0 .5px rgba(0, 0, 0, .07), 0 18px 40px -28px rgba(40, 30, 10, .4) !important;
+}
+/* Panel titles sit inside the card instead of on side tabs. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel { padding: 18px 20px 20px !important; display: flex !important; flex-direction: column; gap: 12px; overflow: visible !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel > .my-panel-head {
+  position: static !important; inset: auto !important; transform: none !important; display: flex !important; flex-direction: row !important;
+  align-items: baseline; justify-content: space-between; gap: 8px; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; writing-mode: horizontal-tb !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel > .my-panel-head::before,
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel > .my-panel-head::after { display: none !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2 {
+  writing-mode: horizontal-tb !important; transform: none !important; margin: 0 !important;
+  color: var(--mg-ink) !important; font: 600 15px/1.3 var(--mg-sans) !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head > span {
+  padding: 2px 8px; border-radius: 999px; background: var(--mg-fill); color: var(--mg-mute) !important; font: 500 11.5px/1.4 var(--mg-sans) !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-empty, .my-panel-empty) {
+  flex: 1; display: grid !important; place-items: center; min-height: 120px; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: var(--mg-mute) !important; font: 400 13.5px/1.5 var(--mg-sans) !important; text-align: center;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-empty, .my-panel-empty) b { color: var(--mg-mute) !important; font-weight: 500 !important; }
+/* Hero. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-hero { padding: 22px 24px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-name-button {
+  color: var(--mg-ink) !important; font: 700 28px/1.15 var(--mg-sans) !important; letter-spacing: -.02em !important; text-decoration: none !important; border: 0 !important; background: none !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-name-button:hover { color: #000 !important; text-decoration: underline 1.5px rgba(31, 30, 27, .25) !important; text-underline-offset: 5px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-major-chip {
+  height: 22px !important; padding: 0 9px !important; border: 0 !important; border-radius: 999px !important; background: rgba(232, 112, 47, .12) !important; box-shadow: none !important;
+  color: #c4581d !important; font: 600 11px/22px var(--mg-sans) !important; letter-spacing: .02em !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-name-row > :not(h1):not(.my-major-chip) {
+  border: 0 !important; background: var(--mg-fill) !important; box-shadow: none !important; color: #4a4842 !important; font-family: var(--mg-sans) !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-avatar { border: 0 !important; box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 6px 16px -8px rgba(40, 30, 10, .45) !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-meta > span:not([hidden]) {
+  border: 0 !important; border-radius: 999px !important; background: var(--mg-fill) !important; box-shadow: none !important;
+  color: var(--mg-ink) !important; font: 500 12px/1.2 var(--mg-sans) !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-field > span { color: var(--mg-mute) !important; font: 500 12px/1.2 var(--mg-sans) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-field > b { font-weight: 500 !important; }
+/* Footer. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-footer-actions { padding: 10px 12px 10px 20px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .profile-tech-group-label { color: var(--mg-mute) !important; font: 500 11.5px/1 var(--mg-sans) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .profile-tech-item { opacity: .55; transition: opacity .15s; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .profile-tech-item:hover { opacity: 1; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-footer-actions [data-my-signout] {
+  height: 36px !important; min-height: 0 !important; padding: 0 16px !important; border: 0 !important; border-radius: 999px !important;
+  background: var(--mg-fill) !important; box-shadow: none !important; color: #4a4842 !important; font: 500 13px/36px var(--mg-sans) !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-footer-actions [data-my-signout]:hover { background: rgba(214, 60, 50, .1) !important; color: #c0392b !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel[hidden] { display: none !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2[aria-label]::before,
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2::after { display: none !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2 { flex: 0 1 auto !important; text-align: left !important; width: auto !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel > .my-panel-head { justify-content: space-between !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2 a {
+  color: inherit !important; font: inherit !important; letter-spacing: 0 !important; text-transform: none !important; text-decoration: none !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2 a::after { content: " ›"; color: var(--mg-mute); }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel-head h2 a:hover { color: var(--mg-accent) !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-empty, .my-panel-empty) :is(b, p, span) { display: block; width: 100%; text-align: center !important; color: var(--mg-mute) !important; font: 400 13.5px/1.5 var(--mg-sans) !important; }
+
+/* ==== Profile page: relaid out ==== */
+html body.auth-authenticated[data-view="me"] #view-me #my-page { max-width: 1120px !important; margin: 0 auto !important; padding: 8px 20px 24px !important; gap: 16px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page > * { margin-top: 0 !important; }
+/* Panel titles are dropped; each panel's own content says what it is. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel > .my-panel-head {
+  position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap;
+}
+/* Top row: identity wide, record narrow, same height. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-overview-grid { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) !important; gap: 16px !important; align-items: stretch !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-hero { display: flex !important; align-items: center; padding: 26px 28px !important; min-height: 160px; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity { grid-template-columns: 72px minmax(0, 1fr) !important; grid-template-rows: auto auto !important; column-gap: 20px !important; row-gap: 10px !important; align-items: center !important; width: 100%; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-avatar-wrap { grid-row: 1 / 3 !important; align-self: center !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-avatar { width: 72px !important; height: 72px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-copy, html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-meta { grid-column: 2 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-name-row { display: flex !important; align-items: center; flex-wrap: wrap; gap: 8px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-name-row h1 { margin: 0 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-meta { display: flex !important; flex-wrap: wrap; gap: 6px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-meta > span:not([hidden]) { height: 26px; padding: 0 10px !important; display: inline-flex !important; align-items: center; gap: 6px; }
+/* Four panels in an even 2 × 2 grid. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-auto-rows: minmax(190px, auto) !important; gap: 16px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-schedule-panel { grid-area: 1 / 1 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-plan-panel { grid-area: 1 / 2 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-comments-panel { grid-area: 2 / 1 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-ratings-panel { grid-area: 2 / 2 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-panel { padding: 20px 22px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-empty, .my-panel-empty, .my-plaza-activity-list) { flex: 1 1 auto; width: 100% !important; grid-template-columns: minmax(0, 1fr) !important; }
+/* Profile fits the window: no page scroll; long panel content scrolls inside its panel. */
+html body.auth-authenticated[data-view="me"] .main-wrap > main { overflow: hidden !important; overscroll-behavior: none; }
+html body.auth-authenticated[data-view="me"] #view-me { height: 100% !important; min-height: 0 !important; box-sizing: border-box; padding-block: 0 !important; overflow: hidden !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page { display: flex !important; flex-direction: column !important; height: 100% !important; min-height: 0 !important; box-sizing: border-box; padding-bottom: 8px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-grid { flex: 1 1 0 !important; min-height: 0 !important; grid-auto-rows: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-grid > .my-panel { min-height: 0 !important; overflow: hidden !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-grid > .my-panel > :not(.my-panel-head) { min-height: 0 !important; overflow-y: auto; scrollbar-width: none; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-overview-grid, .my-footer-actions, #my-friends-mount) { flex: 0 0 auto !important; }
+html:root body.auth-authenticated[data-view="me"] div.main-wrap > main:not(#av-none) { overflow: hidden !important; }
+/* The notice tag hangs over this corner, so the card drops its chevron. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-card::after { display: none !important; }
