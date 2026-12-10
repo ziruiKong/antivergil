@@ -2872,9 +2872,67 @@
         if (pair) [hs, as] = [Number(pair[1]), Number(pair[2])];
       }
       if (!home || !away || !Number.isFinite(hs) || !Number.isFinite(as)) return null;
-      return { date: item.date || "", comp: item.comp || item.competition || "", home: String(home), away: String(away), hs, as };
+      return { date: item.date || "", comp: item.comp || item.competition || "", home: String(home), away: String(away), hs, as, homeEn: item.homeEn || "", awayEn: item.awayEn || "" };
     }).filter(Boolean);
   }
+  // Team crests from TheSportsDB (free test key, CORS open). It needs English names, so common
+  // Chinese club names are mapped; specs can also pass homeEn / awayEn / teamEn.
+  const TEAM_EN = {
+    阿森纳: "Arsenal", 枪手: "Arsenal", 曼城: "Manchester City", 曼联: "Manchester United", 利物浦: "Liverpool", 切尔西: "Chelsea",
+    热刺: "Tottenham Hotspur", 托特纳姆热刺: "Tottenham Hotspur", 纽卡斯尔: "Newcastle United", 纽卡斯尔联: "Newcastle United", 纽卡: "Newcastle United",
+    阿斯顿维拉: "Aston Villa", 维拉: "Aston Villa", 布莱顿: "Brighton and Hove Albion", 西汉姆: "West Ham United", 西汉姆联: "West Ham United",
+    布伦特福德: "Brentford", 富勒姆: "Fulham", 水晶宫: "Crystal Palace", 埃弗顿: "Everton", 狼队: "Wolverhampton Wanderers", 伯恩茅斯: "AFC Bournemouth",
+    诺丁汉森林: "Nottingham Forest", 森林: "Nottingham Forest", 莱斯特城: "Leicester City", 伊普斯维奇: "Ipswich Town", 南安普顿: "Southampton",
+    利兹联: "Leeds United", 伯恩利: "Burnley", 桑德兰: "Sunderland",
+    皇马: "Real Madrid", 皇家马德里: "Real Madrid", 巴萨: "Barcelona", 巴塞罗那: "Barcelona", 马竞: "Atletico Madrid", 马德里竞技: "Atletico Madrid",
+    塞维利亚: "Sevilla", 比利亚雷亚尔: "Villarreal", 皇家社会: "Real Sociedad", 毕尔巴鄂竞技: "Athletic Bilbao", 赫罗纳: "Girona",
+    拜仁: "Bayern Munich", 拜仁慕尼黑: "Bayern Munich", 多特蒙德: "Borussia Dortmund", 多特: "Borussia Dortmund", 勒沃库森: "Bayer Leverkusen",
+    莱比锡: "RB Leipzig", 莱比锡红牛: "RB Leipzig", 斯图加特: "VfB Stuttgart", 法兰克福: "Eintracht Frankfurt",
+    国际米兰: "Inter Milan", 国米: "Inter Milan", AC米兰: "AC Milan", 米兰: "AC Milan", 尤文图斯: "Juventus", 尤文: "Juventus", 那不勒斯: "Napoli",
+    罗马: "AS Roma", 拉齐奥: "Lazio", 亚特兰大: "Atalanta",
+    巴黎圣日耳曼: "Paris SG", 巴黎: "Paris SG", 摩纳哥: "Monaco", 马赛: "Marseille", 里尔: "Lille",
+    本菲卡: "Benfica", 波尔图: "FC Porto", 葡萄牙体育: "Sporting CP", 阿贾克斯: "Ajax", 埃因霍温: "PSV Eindhoven", 费耶诺德: "Feyenoord",
+    凯尔特人: "Celtic", 流浪者: "Rangers", 布鲁日: "Club Brugge", 加拉塔萨雷: "Galatasaray", 萨尔茨堡: "Red Bull Salzburg", 迈阿密国际: "Inter Miami",
+    上海海港: "Shanghai Port", 上海申花: "Shanghai Shenhua", 山东泰山: "Shandong Taishan", 北京国安: "Beijing Guoan", 成都蓉城: "Chengdu Rongcheng",
+    湖人: "Los Angeles Lakers", 勇士: "Golden State Warriors", 凯尔特人队: "Boston Celtics", 尼克斯: "New York Knicks", 雷霆: "Oklahoma City Thunder",
+    掘金: "Denver Nuggets", 独行侠: "Dallas Mavericks", 热火: "Miami Heat", 雄鹿: "Milwaukee Bucks", 骑士: "Cleveland Cavaliers", 快船: "Los Angeles Clippers",
+  };
+  const CREST_KEY = "antivergil-team-crests-v1";
+  const crestCache = (() => { try { return JSON.parse(localStorage.getItem(CREST_KEY) || "{}") || {}; } catch { return {}; } })();
+  const crestPending = new Map();
+  function crestUrl(english) {
+    if (Object.hasOwn(crestCache, english)) return Promise.resolve(crestCache[english]);
+    if (!crestPending.has(english)) {
+      crestPending.set(english, fetch(`https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=${encodeURIComponent(english)}`, { signal: AbortSignal.timeout(8000) })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          const teams = Array.isArray(data?.teams) ? data.teams : [];
+          const exact = teams.find((t) => String(t.strTeam).toLowerCase() === english.toLowerCase()) || teams[0];
+          const url = exact?.strBadge ? `${exact.strBadge}/tiny` : "";
+          crestCache[english] = url;
+          try { localStorage.setItem(CREST_KEY, JSON.stringify(crestCache)); } catch {}
+          return url;
+        })
+        .catch(() => ""));
+    }
+    return crestPending.get(english);
+  }
+  function genCrest(name, english) {
+    const crest = genEl("span", "av-gen-crest", String(name || "?").trim().charAt(0).toUpperCase());
+    const clean = String(name || "").trim().replace(/(足球俱乐部|俱乐部|队)$/, "");
+    const en = english || TEAM_EN[clean] || TEAM_EN[name] || (/^[\x20-\x7e]+$/.test(clean) ? clean : "");
+    if (!en) return crest;
+    crestUrl(en).then((url) => {
+      if (!url) return;
+      const img = new Image();
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => { crest.textContent = ""; crest.classList.add("has-img"); crest.append(img); };
+      img.src = url;
+    });
+    return crest;
+  }
+
   function genMatches(spec) {
     const items = genMatchItems(spec);
     if (!items.length) return null;
@@ -2908,7 +2966,10 @@
         cell.append(genEl("strong", "", String(tally(r))), genEl("small", "", label));
         record.append(cell);
       });
-      summary.append(strip, record);
+      const teamEn = spec.teamEn || items.map((m) => (m.home === team ? m.homeEn : m.away === team ? m.awayEn : "")).find(Boolean) || "";
+      const who = genEl("div", "av-gen-form-team");
+      who.append(genCrest(team, teamEn), strip);
+      summary.append(who, record);
       wrap.append(summary);
     }
     const list = genEl("div", "av-gen-match-list");
@@ -2920,8 +2981,11 @@
       const home = m.home === team;
       const opponent = team ? (home ? m.away : m.home) : `${m.home} – ${m.away}`;
       const who = genEl("div", "av-gen-match-team");
-      who.append(genEl("span", "", opponent));
-      if (team) who.append(genEl("small", "", zh ? (home ? "主场" : "客场") : (home ? "Home" : "Away")));
+      const names = genEl("div", "");
+      names.append(genEl("span", "", opponent));
+      if (team) names.append(genEl("small", "", zh ? (home ? "主场" : "客场") : (home ? "Home" : "Away")));
+      if (team) who.append(genCrest(opponent, home ? m.awayEn : m.homeEn));
+      who.append(names);
       const score = genEl("strong", "av-gen-match-score", team ? `${home ? m.hs : m.as}–${home ? m.as : m.hs}` : `${m.hs}–${m.as}`);
       row.append(meta, who, score);
       if (results[index]) row.append(genEl("span", `av-gen-form-dot is-${results[index].toLowerCase()}`, word[results[index]]));
@@ -7563,7 +7627,7 @@ Specs (optional fields in brackets):
 - {"type":"callout","tone":"key"|"tip"|"warning","title":"...","text":"markdown"}
 - {"type":"choice","title":"...","options":[{"label":"...","content":"markdown",["blocks":[nested spec]]}]}
 - {"type":"calculator","title":"...","inputs":[{"id":"price","label":"Price","min":0,"max":100,"step":1,"value":20,"unit":"$"}],"outputs":[{"label":"Total","expr":"price*qty*(1+tax/100)","unit":"$","digits":2,"primary":true}]}  (expr: + - * / ^ % ( ), comparisons, a ? b : c, min max round floor ceil abs sqrt pow log exp; input ids only)
-- {"type":"matches","title":"阿森纳近6场不胜","team":"阿森纳","items":[{"date":"12月10日","comp":"欧冠","home":"阿森纳","away":"皇家马德里","score":"2-4"}]}  (newest first; team = the side the user asked about; scores as home-away)
+- {"type":"matches","title":"阿森纳近6场不胜","team":"阿森纳","teamEn":"Arsenal","items":[{"date":"12月10日","comp":"欧冠","home":"阿森纳","away":"皇家马德里","homeEn":"Arsenal","awayEn":"Real Madrid","score":"2-4"}]}  (newest first; team = the side the user asked about; scores as home-away; homeEn/awayEn/teamEn = each club's official English name, used to show its crest)
 Sources: when you used web results, end the message with one line "来源：" (or "Sources:" in English) followed by a bullet list of [Publisher](url) links. The link text is only the publisher or site name (e.g. [The Athletic](url)), never the headline; no other text in those bullets. Never put links in a table.
 Example reply message:
 Your GPA has risen every term since your first year.
