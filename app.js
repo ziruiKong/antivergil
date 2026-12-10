@@ -1794,8 +1794,24 @@ function renderTermSwitch() {
   }
   const menu = $("#term-menu");
   if (menu) {
-    menu.innerHTML = selectTerms.map((t) =>
-      `<button type="button" role="option" data-term-option="${esc(t)}" class="${state.term === t ? "active" : ""}" aria-selected="${state.term === t}">${esc(labelText(t))}</button>`).join("");
+    // One row per year, newest first; seasons in calendar order. Terms without data leave a gap.
+    const SEASONS = ["Winter", "Spring", "Summer", "Fall"];
+    const years = new Map();
+    for (const t of selectTerms) {
+      const m = String(t).match(/^(\d{4})-(Spring|Summer|Fall|Winter)$/);
+      if (!m) continue;
+      if (!years.has(m[1])) years.set(m[1], new Map());
+      years.get(m[1]).set(m[2], t);
+    }
+    const used = SEASONS.filter((x) => [...years.values()].some((y) => y.has(x)));
+    menu.style.setProperty("--term-cols", used.length);
+    menu.innerHTML = [...years.entries()].sort((a, b) => b[0] - a[0]).map(([year, seasons]) =>
+      `<div class="term-year" role="group" aria-label="${year}"><span class="term-year-label">${year}</span>${used.map((season) => {
+        const t = seasons.get(season);
+        return t
+          ? `<button type="button" role="option" data-term-option="${esc(t)}" class="${state.term === t ? "active" : ""}" aria-selected="${state.term === t}" aria-label="${esc(labelText(t))}">${season}</button>`
+          : `<span class="term-gap" aria-hidden="true"></span>`;
+      }).join("")}</div>`).join("");
   }
 }
 

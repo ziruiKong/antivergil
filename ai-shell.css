@@ -7755,3 +7755,83 @@ html body .plaza-updates-dialog .plaza-updates-center > header > button:focus-vi
 .course-research-link:hover { background: #fff; }
 .course-research-link b { font-size: 13.5px; font-weight: 590; }
 .course-research-link span { font-size: 11.5px; color: #8f8a80; }
+
+/* Slash-command menu: the site's liquid glass card, interface font throughout (no typewriter monospace). */
+#antivergil-ai .av-ai-composer .av-ai-slash {
+  padding: 6px !important; border: 0 !important; border-radius: 20px !important;
+  background: linear-gradient(rgba(255, 255, 255, .86), rgba(252, 251, 248, .74)) !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 .5px rgba(255, 255, 255, .6), 0 0 0 .5px rgba(0, 0, 0, .08), 0 18px 40px -20px rgba(60, 45, 20, .32) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7);
+}
+#antivergil-ai .av-ai-composer .av-ai-slash-head {
+  padding: 6px 10px 4px !important; font: 600 11px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important;
+  letter-spacing: .02em; color: #9a958b !important;
+}
+#antivergil-ai .av-ai-composer .av-ai-slash-item {
+  display: grid !important; grid-template-columns: 22px auto minmax(0, 1fr) !important; align-items: center; gap: 10px !important;
+  min-height: 34px !important; padding: 5px 10px !important; border: 0 !important; border-radius: 12px !important;
+  background: transparent; text-align: left; cursor: pointer;
+  font: 400 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important; color: #1f1e1b;
+}
+#antivergil-ai .av-ai-composer .av-ai-slash-item:hover,
+#antivergil-ai .av-ai-composer .av-ai-slash-item.is-active { background: rgba(255, 255, 255, .9) !important; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .06), 0 2px 6px -3px rgba(40, 30, 10, .18); }
+#antivergil-ai .av-ai-composer .av-ai-slash-icon { font-size: 16px !important; line-height: 1; text-align: center; }
+#antivergil-ai .av-ai-composer .av-ai-slash-item b {
+  font: 600 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important; color: #1f1e1b; letter-spacing: -.005em;
+}
+#antivergil-ai .av-ai-composer .av-ai-slash-desc { font-size: 12.5px !important; color: #8a867c !important; }
+#antivergil-ai .av-ai-composer .av-ai-slash { background: linear-gradient(rgba(255, 255, 255, .97), rgba(250, 249, 246, .95)) !important; }
+
+/* Term menu: opens rightward from the term button so it never runs off the left edge; same glass card as the other menus. */
+.topbar-term .term-menu {
+  left: 0 !important; right: auto !important; transform-origin: 0 0;
+  max-height: min(523px, calc(100vh - 70px)) !important; overflow-y: auto;
+  border: 0 !important; border-radius: 20px !important;
+  background: linear-gradient(rgba(255, 255, 255, .97), rgba(250, 249, 246, .95)) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(0, 0, 0, .08), 0 18px 40px -20px rgba(60, 45, 20, .32) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7);
+}
+
+/* Term menu as a year × season grid: one compact row per year, newest at the top. */
+.topbar-term #term-menu.term-menu { width: auto !important; min-width: 0 !important; padding: 8px !important; display: grid !important; gap: 2px; }
+.topbar-term #term-menu .term-year {
+  display: grid; grid-template-columns: 46px repeat(var(--term-cols, 3), minmax(66px, 1fr)); align-items: center; gap: 4px;
+  padding: 2px 0;
+}
+.topbar-term #term-menu .term-year + .term-year { box-shadow: 0 -.5px 0 rgba(0, 0, 0, .06); padding-top: 4px; }
+.topbar-term #term-menu .term-year-label {
+  padding-left: 8px; font: 600 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  color: #9a958b; font-variant-numeric: tabular-nums;
+}
+.topbar-term #term-menu .term-year button {
+  width: auto !important; height: 30px !important; min-height: 0 !important; margin: 0 !important; padding: 0 10px !important;
+  display: flex !important; align-items: center; justify-content: center;
+  border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
+  font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important; color: #4a4740 !important;
+  transform: none !important; animation: none !important;
+}
+.topbar-term #term-menu .term-year button:hover { background: rgba(0, 0, 0, .05) !important; color: #1f1e1b !important; }
+.topbar-term #term-menu .term-year button.active { background: #1f1e1b !important; color: #fff !important; font-weight: 600 !important; }
+.topbar-term #term-menu .term-year button::after, .topbar-term #term-menu .term-year button::before { content: none !important; display: none !important; }
+.topbar-term #term-menu .term-gap { height: 30px; }
+
+/* Term menu: translucent liquid glass with the orange accent. */
+.topbar-term #term-menu.term-menu {
+  border: 0 !important; border-radius: 22px !important;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .62), rgba(255, 250, 244, .38)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 0 0 .5px rgba(255, 255, 255, .55),
+    inset 0 -10px 24px -18px rgba(238, 111, 45, .18),
+    0 0 0 .5px rgba(0, 0, 0, .07),
+    0 22px 48px -22px rgba(120, 60, 20, .35) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.9) !important; backdrop-filter: blur(28px) saturate(1.9) !important;
+}
+.topbar-term #term-menu .term-year + .term-year { box-shadow: 0 -.5px 0 rgba(120, 80, 40, .09); }
+.topbar-term #term-menu .term-year-label { color: rgba(110, 100, 88, .75); }
+.topbar-term #term-menu .term-year button { color: rgba(40, 36, 30, .82) !important; transition: background .15s, color .15s, box-shadow .15s; }
+.topbar-term #term-menu .term-year button:hover { background: rgba(238, 111, 45, .1) !important; color: #c2551c !important; }
+.topbar-term #term-menu .term-year button.active {
+  background: linear-gradient(180deg, #f28a4f, #e8692a) !important; color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 12px -4px rgba(232, 105, 42, .55) !important;
+}
