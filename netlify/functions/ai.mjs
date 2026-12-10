@@ -306,7 +306,7 @@ function lastUserQuery(messages) {
     .slice(-600);
 }
 
-const TIMELY_TOPIC = /(战绩|比分|赛果|赛程|赛况|积分榜|排名|首发|转会|伤病|最新|最近|近期|今天|昨天|本周|这周|新闻|消息|股价|汇率|价格|天气|发布|score|results?|fixtures?|standings|table|transfer|injur|latest|recent|today|yesterday|this week|news|price|stock|weather|release)/i;
+const TIMELY_TOPIC = /(赛季|本季|表现|状态|战况|积分榜|战绩|比分|赛果|赛程|赛况|积分榜|排名|首发|转会|伤病|最新|最近|近期|今天|昨天|本周|这周|新闻|消息|股价|汇率|价格|天气|发布|score|results?|fixtures?|standings|table|transfer|injur|latest|recent|today|yesterday|this week|this season|season|form|news|price|stock|weather|release)/i;
 
 // Time-sensitive answers need the page itself, not a one-line snippet: read the top results.
 async function readTopResults(results, count = 2) {

@@ -10552,3 +10552,31 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
   html[data-look="flat"] body .app-shell .topbar #nav:is(#nav, #av-none) button { padding-inline: 6px !important; font-size: 12px !important; }
 }
 #antivergil-ai .av-gen-donut-legend > div.is-pct { grid-template-columns: 8px minmax(0, 1fr) auto; }
+
+/* Answer style pill (Efficient / Visual) in the AI header, and its two-option menu */
+#antivergil-ai .av-ai-side-head { position: relative; }
+#antivergil-ai .av-ai-panel .av-ai-side-actions button.av-ai-style:is(.av-ai-style, #av-none) {
+  width: auto; height: 26px; margin-right: 4px; padding: 0 10px; border-radius: 13px;
+  background: rgb(118 118 128 / 10%); color: #3a3a3c;
+  font: 600 11.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: 0;
+}
+#antivergil-ai .av-ai-panel .av-ai-side-actions button.av-ai-style:hover,
+#antivergil-ai .av-ai-panel .av-ai-side-actions button.av-ai-style[aria-expanded="true"] { background: rgb(118 118 128 / 16%); color: #1d1d1f; }
+#antivergil-ai .av-ai-style-menu {
+  position: absolute; z-index: 40; top: calc(100% + 4px); right: 10px; display: grid; gap: 2px; width: min(236px, calc(100% - 20px)); padding: 5px;
+  border-radius: 14px; background: rgb(255 255 255 / 94%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 0 0 .5px rgb(40 36 28 / 12%), 0 14px 32px -12px rgb(40 36 28 / 30%);
+  animation: av-gen-in .18s cubic-bezier(.2, .8, .2, 1) both;
+}
+#antivergil-ai .av-ai-style-menu[hidden] { display: none; }
+#antivergil-ai .av-ai-style-menu button {
+  position: relative; display: grid; gap: 2px; width: 100%; padding: 8px 10px 8px 28px; border: 0; border-radius: 10px; cursor: pointer;
+  background: transparent; color: #1d1d1f; text-align: left; font: 400 12px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+#antivergil-ai .av-ai-style-menu button:hover { background: rgb(118 118 128 / 9%); }
+#antivergil-ai .av-ai-style-menu b { font-size: 13px; font-weight: 600; }
+#antivergil-ai .av-ai-style-menu small { color: #86868b; font-size: 11.5px; }
+#antivergil-ai .av-ai-style-menu button[aria-checked="true"]::before {
+  content: ""; position: absolute; left: 11px; top: 13px; width: 8px; height: 4px;
+  border: solid #257de0; border-width: 0 0 1.75px 1.75px; transform: rotate(-45deg);
+}

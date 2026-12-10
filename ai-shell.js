@@ -578,10 +578,25 @@
 })();
 (function () {
   if (window.AntivergilAI?.version) return;
-  if (location.pathname.replace(/\/+$/, "") === "/about") return;
+  if (["/about", "/lobby"].includes(location.pathname.replace(/\/+$/, ""))) return;
 
   const VERSION = "1.9.2";
   const SETTINGS_KEY = "antivergil-ai-settings-v1";
+  // Answer style: "efficient" (short, a visual only when it carries the answer) or "visual"
+  // (detailed, several components). Kept per browser; the prompt and the roomy column follow it.
+  const STYLE_KEY = "antivergil-ai-style";
+  function answerStyle() {
+    try { return localStorage.getItem(STYLE_KEY) === "efficient" ? "efficient" : "visual"; } catch { return "visual"; }
+  }
+  function setAnswerStyle(value) {
+    try { localStorage.setItem(STYLE_KEY, value === "efficient" ? "efficient" : "visual"); } catch {}
+    document.dispatchEvent(new CustomEvent("antivergil-ai-style"));
+  }
+  function answerStyleRule() {
+    return answerStyle() === "efficient"
+      ? `ANSWER MODE: Efficient (chosen by the user; it overrides the visual defaults below). Put the answer in the first sentence. Keep the reply short: about 120 words or up to 5 bullets, no preamble, no recap, no closing offer. Use at most one ui block, and only when the answer is mainly numbers that read faster as a visual (one key figure: hero; a few figures: stats; a ranking or trend: chart). No decorative or explanatory visuals.`
+      : `ANSWER MODE: Visual and detailed (chosen by the user). Give a fuller, well-structured answer: a one-line verdict, the detail, then the takeaway or next step. Substantive answers use two or three complementary ui blocks (for example hero or stats for the headline, a chart or compare for the detail, steps, timeline or a callout for what to do). Still use real data only.`;
+  }
   const KEY_CACHE_KEY = "antivergil-ai-secure-key-v1";
   const KEY_DB_NAME = "antivergil-ai-crypto-v1";
   const KEY_DB_STORE = "device-keys";
@@ -720,7 +735,7 @@
   };
 
   const PAGE_PATHS = {
-    home: "/about/",
+    home: "/lobby/",
     browse: "/browse/",
     rankings: "/rankings/",
     instructor: "/instructor/",
@@ -3343,7 +3358,8 @@
   function announceRoom(body) {
     const blocks = [...body.querySelectorAll(".av-gen:not(.av-gen-pending)")];
     const weight = blocks.reduce((sum, block) => sum + (block.matches(".av-gen-chart, .av-gen-donut, .av-gen-calc, .av-gen-compare, .av-gen-choice") ? 2 : 1), 0);
-    document.dispatchEvent(new CustomEvent("antivergil-ai-roomy", { detail: { heavy: weight >= 4, weight } }));
+    // Efficient answers never widen the column.
+    document.dispatchEvent(new CustomEvent("antivergil-ai-roomy", { detail: { heavy: weight >= 4 && answerStyle() !== "efficient", weight } }));
   }
 
   function typeMessageBody(body, text, onComplete = () => {}) {
@@ -3513,10 +3529,15 @@
           <span class="av-ai-side-mark" aria-hidden="true"><img data-ai-side-avatar alt=""></span>
           <span class="av-ai-side-copy"><b>Antivergil Assistant</b></span>
           <span class="av-ai-side-actions">
+            <button type="button" class="av-ai-style" data-ai-style aria-haspopup="menu" aria-expanded="false" title="Answer style">Visual</button>
             <button type="button" data-ai-side-new aria-label="New chat" title="New chat"><svg viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
             <button type="button" data-ai-side-history aria-label="Chat history" title="Chat history"><svg viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 4.5v3.2h3.2M10 7v3.4l2.3 1.4"/></svg></button>
             <button type="button" data-ai-side-close aria-label="Close assistant" title="Close assistant"><svg viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button>
           </span>
+          <div class="av-ai-style-menu" data-ai-style-menu role="menu" aria-label="Answer style" hidden>
+            <button type="button" role="menuitemradio" data-style="efficient"><b>Efficient</b><small>Short, direct answers. A visual only when it carries the answer.</small></button>
+            <button type="button" role="menuitemradio" data-style="visual"><b>Visual</b><small>Detailed answers with charts, comparisons and steps.</small></button>
+          </div>
         </header>
         <div class="av-ai-side-context">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2 2.2 2.9 4.5 2.9 7s-.9 4.8-2.9 7c-2-2.2-2.9-4.5-2.9-7S8 5.2 10 3z"/></svg>
@@ -7424,6 +7445,7 @@ Language policy: use English by default. If the latest user message contains Chi
 Never reject a normal request with a generic "cannot understand" or "cannot process" response. Restate the concrete goal in one short sentence and either take the smallest useful tool action, answer from available evidence, or ask one specific question about the single missing detail (for example the course, term, post, or date). Do not ask for details already present in the conversation or page context.
 
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
+${answerStyleRule()}
 Generative UI (visual answers): Antivergil draws fenced blocks with language "ui" (strict JSON: one spec, or an array of up to 3) as native, animated components woven into the reply. Treat them as part of how you speak, not an add-on.
 - Default to a visual. Any substantive answer that has numbers, a comparison, options, a sequence, dates, a plan, a trade-off, a status or a key figure gets one well-chosen block; rich answers may use two or three. Plain text only for greetings, one-line facts, small talk, and writing/coding/translation output.
 - Weave it in: one or two sentences of lead-in, the block, then the takeaway or next step. Never restate every number of the block in prose, never announce it ("here is a chart").
@@ -7701,6 +7723,8 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   //  4. a short follow-up to an answer that searched searches again.
   let lastAnswerSearched = false;
   const PROMISED_LOOKUP = /(我(?:来|先|再|这就|马上)?(?:帮你)?(?:查|搜|检索)(?:一下|一查|询|找)|让我(?:来)?(?:查|搜|找)|正在(?:查|搜|检索)|稍等|去(?:查|搜)一下|\b(?:let me|i'll|i will|i'm going to) (?:look|search|check|find)|one moment|checking (?:the )?latest)/i;
+  // The model saying it lacks current or outside information means a search should have run.
+  const NO_LIVE_DATA = /(没有(?:可用的|任何)?(?:实时|最新|联网|外部|网页|网络)|无法(?:给出|提供|获取|访问|查到|确认)(?:可靠|准确|实时|最新|具体)?|(?:实时|外部|最新)(?:的)?(?:数据|信息|资讯|检索|搜索结果|战绩|比分)|检索结果|知识截止|训练数据|不能(?:联网|上网|访问网络)|无法联网|\b(?:i )?(?:don't|do not) have (?:access to )?(?:real-time|current|live|up-to-date|recent)|can(?:'t|not) (?:browse|access the (?:web|internet)|look up)|no (?:live|real-time|current) (?:web|search|data|results)|knowledge cutoff|as of my (?:last|training))/i;
   function shouldUseWebSearch() {
     if (!state.settings.allowWebSearch) return false;
     const latest = String(latestUserText() || "").replace(/\s+/g, " ").trim();
@@ -7712,8 +7736,10 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     const external = /(官网|新闻|外部|网上评价|网上的|报道|news|official (?:site|website|page)|reddit|知乎|小红书|微博)/i;
     if (site.test(latest) && !external.test(latest)) return (lastAnswerSearched = false);
     if (/(查询|查一下|查查|查找|搜)/.test(latest)) return (lastAnswerSearched = true);
-    const timely = /(今天|今晚|明天|昨天|昨晚|前天|本周|这周|上周|下周|本月|这个月|今年|现在|目前|当前|最新|实时|刚刚|近期|最近(?:的)?(?:新闻|消息|动态|比赛|情况)|20[2-3]\d年?|today|tonight|tomorrow|yesterday|this (?:week|month|year)|right now|currently|latest|recent(?:ly)?|breaking|live|this season)/i;
-    const world = /(新闻|消息|发生了什么|怎么回事|比分|赛果|战绩|赛况|积分榜|转会|伤病|首发|谁赢|输赢|冠军|决赛|赛程|世界杯|奥运|欧冠|nba|nfl|f1|选举|大选|总统|首相|股价|股票|市值|汇率|币价|比特币|价格|多少钱|天气|气温|台风|地震|发布|新款|新品|上市|上映|票房|演唱会|巡演|航班|政策|法规|签证|是谁|哪家公司|官网|地址|营业时间|排名|score|who won|results?|standings|election|stock|price|exchange rate|weather|forecast|release(?:d| date)|box office|concert|tour dates|flight|visa|policy|who is|what happened|ranking|open(?:ing)? hours|address)/i;
+    // Tables, fixtures and scores are always about now.
+    if (/(积分榜|排行榜|赛程|比分|赛果|战绩|赛况|standings|fixtures|league table|live score)/i.test(latest)) return (lastAnswerSearched = true);
+    const timely = /(这赛季|本赛季|这个赛季|上赛季|这季|今季|本季|今天|今晚|明天|昨天|昨晚|前天|本周|这周|上周|下周|本月|这个月|今年|现在|目前|当前|最新|实时|刚刚|近期|最近(?:的)?(?:新闻|消息|动态|比赛|情况)|20[2-3]\d年?|today|tonight|tomorrow|yesterday|this (?:week|month|year)|right now|currently|latest|recent(?:ly)?|breaking|live|this season)/i;
+    const world = /(新闻|消息|发生了什么|怎么回事|比分|赛果|战绩|赛况|积分榜|转会|伤病|首发|赛季|球队|球员|俱乐部|联赛|英超|西甲|德甲|意甲|法甲|中超|欧冠|cba|阿森纳|曼城|曼联|利物浦|切尔西|热刺|皇马|巴萨|拜仁|湖人|勇士|表现|状态|战况|谁赢|输赢|冠军|决赛|赛程|世界杯|奥运|欧冠|nba|nfl|f1|选举|大选|总统|首相|股价|股票|市值|汇率|币价|比特币|价格|多少钱|天气|气温|台风|地震|发布|新款|新品|上市|上映|票房|演唱会|巡演|航班|政策|法规|签证|是谁|哪家公司|官网|地址|营业时间|排名|score|who won|results?|standings|election|stock|price|exchange rate|weather|forecast|release(?:d| date)|box office|concert|tour dates|flight|visa|policy|who is|what happened|ranking|open(?:ing)? hours|address)/i;
     if (timely.test(latest) && world.test(latest)) return (lastAnswerSearched = true);
     if (world.test(latest) && /[?？吗呢么]|谁|什么|哪|怎么|多少|几[个号点时]|\b(?:when|who|what|which|where|how)\b/i.test(latest)) return (lastAnswerSearched = true);
     if (timely.test(latest) && /[?？吗呢么]/.test(latest) && latest.length <= 60) return (lastAnswerSearched = true);
@@ -7829,8 +7855,9 @@ Do not mention that you are an AI model.`,
     const notes = [];
     state.lastWebSearch = null;
     let lastReply = { message: "", actions: [] };
+    let searchRetried = false;
     for (let step = 0; step < 4; step += 1) {
-      showActivity(step === 0 && useWebSearch
+      showActivity((step === 0 || searchRetried) && useWebSearch
         ? "Searching the web"
         : step === 0
           ? "Reading your request"
@@ -7863,10 +7890,13 @@ Do not mention that you are an AI model.`,
       }
       const reply = parseModelReply(raw);
       lastReply = reply;
-      // "我查一下最新结果" with no search behind it: run the search now and answer again.
-      if (!useWebSearch && step === 0 && state.settings.allowWebSearch !== false && !reply.actions.length
-        && PROMISED_LOOKUP.test(String(reply.message || "").slice(0, 400))) {
+      // A final reply that promises a lookup ("我查一下") or says it has no live/external data,
+      // when nothing was searched this turn: search now and answer again (once, at any step).
+      const finalText = String(reply.message || "").slice(0, 600);
+      if (!useWebSearch && !searchRetried && state.settings.allowWebSearch !== false && !reply.actions.length
+        && (PROMISED_LOOKUP.test(finalText) || NO_LIVE_DATA.test(finalText))) {
         useWebSearch = true;
+        searchRetried = true;
         lastAnswerSearched = true;
         step -= 1;
         continue;
@@ -8085,6 +8115,32 @@ Do not mention that you are an AI model.`,
     submitMessage(input.value);
   });
   host.querySelector("[data-ai-attach]").addEventListener("click", () => fileInput.click());
+  {
+    const button = host.querySelector("[data-ai-style]");
+    const menu = host.querySelector("[data-ai-style-menu]");
+    const close = () => { menu.hidden = true; button.setAttribute("aria-expanded", "false"); };
+    const paint = () => {
+      const value = answerStyle();
+      button.textContent = value === "efficient" ? "Efficient" : "Visual";
+      button.dataset.style = value;
+      menu.querySelectorAll("[data-style]").forEach((option) => option.setAttribute("aria-checked", String(option.dataset.style === value)));
+    };
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      menu.hidden = !menu.hidden;
+      button.setAttribute("aria-expanded", String(!menu.hidden));
+    });
+    menu.addEventListener("click", (event) => {
+      const option = event.target.closest("[data-style]");
+      if (!option) return;
+      setAnswerStyle(option.dataset.style);
+      close();
+    });
+    document.addEventListener("click", (event) => { if (!menu.hidden && !menu.contains(event.target) && event.target !== button) close(); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !menu.hidden) close(); });
+    document.addEventListener("antivergil-ai-style", paint);
+    paint();
+  }
   fileInput.addEventListener("change", async () => {
     await addAttachments(fileInput.files);
     fileInput.value = "";
@@ -9091,6 +9147,7 @@ document.addEventListener("mouseover", (event) => {
       <p class="av-me-heading">General</p>
       <div class="av-me-settings">
         ${termOptions.length > 1 ? `<label class="av-me-setting"><span>Term</span>${select("term", currentTerm(), termOptions)}</label>` : ""}
+        <label class="av-me-setting"><span>AI answers</span>${select("aistyle", store.get("antivergil-ai-style") === "efficient" ? "efficient" : "visual", [["visual", "Visual"], ["efficient", "Efficient"]])}</label>
         ${toggle("ai", "Open AI on start", aiOn)}
         ${toggle("typing", "Typing sound on sign-in", store.get(TYPING_KEY) !== "1")}
         ${action("tips", "Show page tips again", "Reset")}
@@ -9116,6 +9173,10 @@ document.addEventListener("mouseover", (event) => {
     const field = event.target.closest("[data-me-setting]");
     if (!field) return;
     if (field.dataset.meSetting === "term" && typeof setTerm === "function") setTerm(field.value);
+    if (field.dataset.meSetting === "aistyle") {
+      store.set("antivergil-ai-style", field.value === "efficient" ? "efficient" : "visual");
+      document.dispatchEvent(new CustomEvent("antivergil-ai-style"));
+    }
     if (field.dataset.meSetting === "reminder") {
       store.set(REMINDER_KEY, field.value);
       if (typeof renderCalendarReminders === "function") renderCalendarReminders();
