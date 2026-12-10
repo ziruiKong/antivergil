@@ -2565,9 +2565,88 @@
     return fragment;
   }
 
+  // "来源：" / "Sources:" followed by a list of links becomes one pill: the first source's
+  // icon and name plus "+N"; clicking it opens the full list.
+  const SOURCE_LABEL = /^\s*(?:\*\*)?\s*(?:来源|資料來源|资料来源|参考来源|参考资料|参考|引用|出处|信息来源|sources?|references?|citations?)\s*(?:\*\*)?\s*[:：]?\s*(?:\*\*)?\s*$/i;
+  const sourceName = (link) => {
+    let host = "";
+    try { host = new URL(link.href).hostname.replace(/^www\./, ""); } catch {}
+    const text = link.textContent.trim();
+    const looksLikeUrl = /^https?:|^www\.|\.[a-z]{2,}(?:\/|$)/i.test(text);
+    const name = text && !looksLikeUrl && text.length <= 28 ? text : host.split(".").slice(-2, -1)[0] || host;
+    return { name: name.charAt(0).toUpperCase() + name.slice(1), host, title: text || host, href: link.href };
+  };
+  function sourceIcon(host) {
+    const icon = document.createElement("span");
+    icon.className = "av-src-icon";
+    icon.textContent = (host || "?").charAt(0).toUpperCase();
+    if (host) {
+      const img = new Image();
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => { if (img.naturalWidth > 1) { icon.textContent = ""; icon.append(img); } };
+      img.src = `https://${host}/favicon.ico`;
+    }
+    return icon;
+  }
+  function collapseSources(root) {
+    const blocks = [...root.children];
+    for (let i = 0; i < blocks.length; i += 1) {
+      const label = blocks[i];
+      const list = blocks[i + 1];
+      if (!/^(P|H3|H4|H5|H6)$/.test(label.tagName) || !SOURCE_LABEL.test(label.textContent)) continue;
+      if (!list || !/^(UL|OL)$/.test(list.tagName)) continue;
+      const links = [...list.querySelectorAll("li")].map((li) => li.querySelector("a[href]")).filter(Boolean);
+      if (!links.length || links.length < list.children.length / 2) continue;
+      const sources = links.map(sourceName);
+      const wrap = document.createElement("div");
+      wrap.className = "av-src";
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "av-src-pill";
+      pill.setAttribute("aria-expanded", "false");
+      const name = document.createElement("span");
+      name.className = "av-src-name";
+      name.textContent = sources[0].name;
+      pill.append(sourceIcon(sources[0].host), name);
+      if (sources.length > 1) {
+        const more = document.createElement("span");
+        more.className = "av-src-more";
+        more.textContent = `+${sources.length - 1}`;
+        pill.append(more);
+      }
+      const menu = document.createElement("div");
+      menu.className = "av-src-list";
+      menu.hidden = true;
+      for (const source of sources) {
+        const a = document.createElement("a");
+        a.href = source.href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        const text = document.createElement("span");
+        const b = document.createElement("b");
+        b.textContent = source.title;
+        const small = document.createElement("small");
+        small.textContent = source.host;
+        text.append(b, small);
+        a.append(sourceIcon(source.host), text);
+        menu.append(a);
+      }
+      pill.addEventListener("click", () => {
+        menu.hidden = !menu.hidden;
+        pill.setAttribute("aria-expanded", String(!menu.hidden));
+      });
+      wrap.append(pill, menu);
+      label.replaceWith(wrap);
+      list.remove();
+      i += 1;
+    }
+  }
+
   function setMessageBody(body, text) {
     const cleaned = parseDsmlCalls(String(text || "")).message;
     body.replaceChildren(renderMarkdown(cleaned));
+    collapseSources(body);
     return cleaned;
   }
 
@@ -6856,25 +6935,33 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     return [...state.messages].reverse().find((message) => message.role === "user")?.content || "";
   }
 
+  // Decides per message whether to search the web. In order:
+  //  1. an explicit request to search always wins;
+  //  2. questions about this site (courses, sections, Plaza, schedule) stay on site data;
+  //  3. time-sensitive or real-world questions (news, scores, prices, weather, "who is") search;
+  //  4. a short follow-up to an answer that searched searches again.
+  let lastAnswerSearched = false;
   function shouldUseWebSearch() {
     if (!state.settings.allowWebSearch) return false;
     const latest = String(latestUserText() || "").replace(/\s+/g, " ").trim();
-    const explicit = /(联网|上网|网上搜|网页搜索|搜索|搜一下|查一下|查询|最新|实时|最近|新闻|天气|汇率|学费|截止日期|校历|排名|招生|录取|公告|官网|网址|演出|演唱会|行程|赛程|比赛结果|上映|票房|外部资料|外部评价|课程评价|口碑|政策更新|抖音|小红书|微博|哔哩哔哩|b站|博主|up主|网红|账号|百科|是谁|search (?:the )?web|web search|internet|online sources?|latest|current|today|weather|exchange rate|tuition|deadline|academic calendar|ranking|admissions|concert|tour dates?|schedule|sports results?|box office|official (?:website|page)|news|external reviews?|policy update)/i
-      .test(latest);
-    if (/(课程|选课|课表|教授|教师|老师|学期|专业|项目|购物车|成绩单|绩点)/i.test(latest)) return false;
-    if (explicit) return true;
-    if (latest.length > 80 || !/^(?:他|她|它|这个|那个|其实|所以|那|再|继续|还有|不是)/i.test(latest)) {
-      return false;
-    }
-    const recentUserText = state.messages
-      .filter((message) => message.role === "user")
-      .slice(-4, -1)
-      .map((message) => typeof message.content === "string"
-        ? message.content
-        : (Array.isArray(message.content) ? message.content.map((part) => part?.text || "").join(" ") : ""))
-      .join(" ");
-    return /(抖音|小红书|微博|哔哩哔哩|b站|博主|up主|网红|账号|新闻|官网|网址|查询|搜索|联网|演出|演唱会|行程)/i.test(recentUserText);
+    if (!latest) return false;
+    const explicit = /(联网|上网|网上(?:搜|查|找)|网页搜索|搜(?:一下|一搜|索一下)|帮我(?:搜|查)|谷歌|百度一下|search (?:the )?(?:web|internet|online)|web search|look (?:it )?up online|google (?:it|this|for)|on the internet|check online)/i;
+    if (explicit.test(latest)) return (lastAnswerSearched = true);
+    // Site scope: course codes, sections and the site's own features answer from site data.
+    const site = /(\b[A-Z]{3,4}\s?[A-Z]{1,2}\d{4}\b|课程|选课|课表|这门课|的课|上课|学期|学分|section|syllabus|教授评价|老师评价|plaza|广场|帖子|日程|calendar|schedule|\blab\b|scholar|antivergil|我的(?:课|计划|成绩|绩点)|绩点|gpa|成绩单|购物车)/i;
+    const external = /(官网|新闻|外部|网上评价|网上的|报道|news|official (?:site|website|page)|reddit|知乎|小红书|微博)/i;
+    if (site.test(latest) && !external.test(latest)) return (lastAnswerSearched = false);
+    const timely = /(今天|今晚|明天|昨天|昨晚|前天|本周|这周|上周|下周|本月|这个月|今年|现在|目前|当前|最新|实时|刚刚|近期|最近(?:的)?(?:新闻|消息|动态|比赛|情况)|20[2-3]\d年?|today|tonight|tomorrow|yesterday|this (?:week|month|year)|right now|currently|latest|recent(?:ly)?|breaking|live|this season)/i;
+    const world = /(新闻|消息|发生了什么|怎么回事|比分|赛果|谁赢|输赢|冠军|决赛|赛程|世界杯|奥运|欧冠|nba|nfl|f1|选举|大选|总统|首相|股价|股票|市值|汇率|币价|比特币|价格|多少钱|天气|气温|台风|地震|发布|新款|新品|上市|上映|票房|演唱会|巡演|航班|政策|法规|签证|是谁|哪家公司|官网|地址|营业时间|排名|score|who won|results?|standings|election|stock|price|exchange rate|weather|forecast|release(?:d| date)|box office|concert|tour dates|flight|visa|policy|who is|what happened|ranking|open(?:ing)? hours|address)/i;
+    if (timely.test(latest) && world.test(latest)) return (lastAnswerSearched = true);
+    if (world.test(latest) && /[?？吗呢么]|谁|什么|哪|怎么|多少|几[个号点时]|\b(?:when|who|what|which|where|how)\b/i.test(latest)) return (lastAnswerSearched = true);
+    if (timely.test(latest) && /[?？吗呢么]/.test(latest) && latest.length <= 60) return (lastAnswerSearched = true);
+    // A short follow-up ("那上一场呢", "and last year?") keeps searching if the last answer did.
+    const followUp = latest.length <= 40 && /^(?:那|这|他|她|它|还有|另外|再|继续|所以|为什么|怎么|and|what about|how about|why|then|so)/i.test(latest);
+    if (followUp && lastAnswerSearched) return true;
+    return (lastAnswerSearched = false);
   }
+
 
   {
     const requestChatCore = requestChat;

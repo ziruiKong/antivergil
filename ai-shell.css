@@ -10296,3 +10296,43 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
   ):is(*, #av-none) { visibility: hidden !important; }
   html body:has(#modal:not([hidden])) .browse-tour:is(.browse-tour, #av-none) { clip-path: none !important; }
 }
+/* Points pop-over in the AI panel: anchored to the panel header and centred, so the panel's
+   rounded edge never clips it (the ring sits too close to the left edge for a 168px card). */
+#antivergil-ai .av-ai-side-actions > .topbar-points-chip.is-in-ai:is(.topbar-points-chip, #av-none) { position: static !important; }
+#antivergil-ai .topbar-points-chip.is-in-ai .av-pts-tip:is(.av-pts-tip, #av-none) {
+  top: calc(100% - 6px); left: 50%; right: auto; translate: -50% 0;
+}
+
+/* ===== AI answers: sources as one pill (icon, first source, +N), the full list on click ===== */
+#antivergil-ai .av-src { margin: 10px 0 2px; }
+#antivergil-ai .av-src-pill {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 6px;
+  border: 0; border-radius: 16px; cursor: pointer;
+  background: rgb(118 118 128 / 9%); color: #3a3a3c;
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  transition: background .15s ease;
+}
+#antivergil-ai .av-src-pill:hover, #antivergil-ai .av-src-pill[aria-expanded="true"] { background: rgb(118 118 128 / 15%); }
+#antivergil-ai .av-src-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#antivergil-ai .av-src-more { color: #8e8e93; font-weight: 600; }
+#antivergil-ai .av-src-icon {
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; overflow: hidden; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 .5px rgb(40 36 28 / 12%);
+  color: #6e6e73; font: 700 11px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+#antivergil-ai .av-src-icon img { width: 16px; height: 16px; object-fit: contain; }
+#antivergil-ai .av-src-list {
+  display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding: 6px;
+  border-radius: 14px; background: #fffefb; box-shadow: 0 0 0 .5px rgb(40 36 28 / 10%), 0 8px 22px -10px rgb(40 36 28 / 25%);
+}
+#antivergil-ai .av-src-list[hidden] { display: none; }
+#antivergil-ai .av-ai-message-body .av-src-list a {
+  display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px;
+  color: #1d1d1f; text-decoration: none !important;
+}
+#antivergil-ai .av-ai-message-body .av-src-list a:hover { background: rgb(118 118 128 / 8%); }
+#antivergil-ai .av-src-list a > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#antivergil-ai .av-src-list b { font: 500 13px/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#antivergil-ai .av-src-list small { font-size: 11.5px; color: #8e8e93; }
+#antivergil-ai .av-ai-panel .av-ai-message .av-ai-message-body .av-src-list a:is(a, #av-none) { color: #1d1d1f !important; text-decoration: none !important; border: 0 !important; background-image: none !important; }
+#antivergil-ai .av-ai-panel .av-ai-message .av-ai-message-body .av-src-list a:hover { background: rgb(118 118 128 / 8%) !important; }
