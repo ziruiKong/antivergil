@@ -1608,7 +1608,7 @@ html:has(.profile-shell):not(#ob-none) body { margin: 0 !important; padding: 0 !
 /* Builder and year pickers: flat field, frosted menu that fades in, a check on the chosen item. */
 .profile-builder-picker > summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-builder-picker > div, .profile-year-dropdown > div {
-  top: calc(100% + 6px) !important; max-height: 260px !important; padding: 6px !important; scrollbar-width: thin;
+  top: calc(100% + 6px) !important; bottom: auto !important; max-height: 260px !important; padding: 6px !important; scrollbar-width: thin;
   animation: ob-menu-in .16s cubic-bezier(.2, .8, .3, 1) both;
 }
 @keyframes ob-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -1698,3 +1698,17 @@ html:has(.profile-shell):not(#ob-none) body { margin: 0 !important; padding: 0 !
 }
 .profile-avatar-builder-preview > button:not(#ob-none):hover { background: rgba(31, 30, 27, .1) !important; }
 .profile-avatar-builder-preview > button:not(#ob-none):active { transform: scale(.98); }
+/* Year pickers: the years as a compact grid, so the whole range shows at once with no scrollbar. */
+.profile-year-dropdown > div:not(#ob-none) {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
+  max-height: none !important; overflow: visible; padding: 8px !important; border-radius: 14px !important;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 18px 40px -16px rgba(40, 30, 10, .3) !important;
+}
+.profile-year-dropdown > div:not(#ob-none) button {
+  min-height: 38px !important; padding: 0 !important; border-radius: 9px !important;
+  font: 500 14px/38px var(--ob-sans, system-ui, sans-serif) !important; text-align: center; color: #3b3a35 !important;
+  font-variant-numeric: tabular-nums; transition: background .12s ease, color .12s ease;
+}
+.profile-year-dropdown > div:not(#ob-none) button:hover { background: rgba(31, 30, 27, .06) !important; color: #121212 !important; }
+.profile-year-dropdown > div:not(#ob-none) button.active { background: var(--ob-accent, #e8702f) !important; color: #fff !important; font-weight: 600 !important; }
+.profile-year-dropdown > div:not(#ob-none) button.active::after { display: none; }
