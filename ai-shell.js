@@ -749,6 +749,20 @@
     community: "/community/",
     scholar: "/scholar/",
     plaza: "/plaza/",
+    lab: "/lab/",
+    lobby: "/lobby/",
+    about: "/about/",
+    membership: "/membership/",
+    features: "/features/",
+    skills: "/skills/",
+    posts: "/posts/",
+    devlog: "/devlog/",
+    academic: "/academic/",
+    guidelines: "/guidelines/",
+    privacy: "/privacy/",
+    contact: "/contact/",
+    extension: "/extension/",
+    "api-docs": "/api-docs/",
   };
 
   const tools = new Map();
@@ -1570,7 +1584,7 @@
   }
 
   registerTool("navigate", {
-    description: "Open a top-level Antivergil page. Use search_courses for course data without leaving the conversation.",
+    description: "Open a top-level Antivergil page: home/lobby (start page), about (the story of Antivergil), browse, rankings, instructor, lab/enrollment, planner, calendar, map, history, profile, points, community, scholar, plaza, membership, features, skills, posts, devlog (changelog), academic, guidelines, privacy, contact, extension (browser extension), api-docs. Match the user's words to the closest page (关于/介绍 → about, 会员 → membership, 更新日志 → devlog, 插件 → extension) and open it instead of saying it does not exist. Use search_courses for course data without leaving the conversation.",
     input: { type: "object", properties: { page: { type: "string", enum: Object.keys(PAGE_PATHS) } }, required: ["page"] },
   }, async ({ page }) => {
     const path = PAGE_PATHS[String(page || "")];
@@ -2600,6 +2614,11 @@
     let raw = Array.isArray(spec.series) ? spec.series : (Array.isArray(spec.data) ? [{ name: spec.title || "", data: spec.data }] : []);
     // {labels, values} or [{label, value}] shapes are accepted too.
     if (!raw.length && Array.isArray(spec.values)) raw = [{ name: spec.title || "", data: spec.values }];
+    // "data":[{"label":"2022-23","value":84}] is the items shape under another name.
+    if (!labels.length && !Array.isArray(spec.items) && Array.isArray(spec.data) && spec.data.some((d) => d && typeof d === "object")) {
+      spec = { ...spec, items: spec.data };
+      raw = [];
+    }
     if (!labels.length && Array.isArray(spec.items)) {
       spec.items.slice(0, 24).forEach((item) => labels.push(String(item?.label ?? item?.name ?? "")));
       raw = [{ name: spec.title || "", data: spec.items.map((item) => item?.value) }];
@@ -3356,9 +3375,58 @@
     while (cursor) { const after = cursor.nextSibling; cursor.remove(); cursor = after; }
   }
 
+  // Models sometimes drop the fences: a line "ui" then the JSON, or a bare {"type":"chart",…}
+  // block. Wrap those in ```ui fences so they draw instead of showing as text.
+  const GEN_TYPES = /^\s*[[{]\s*\{?\s*"(?:type|kind)"\s*:\s*"(?:chart|bar|line|area|hbar|donut|pie|hero|metric|kpi|stats|compare|cards|matches|results|fixtures|scores|list|items|people|ranking|steps|flow|timeline|progress|meters|callout|note|takeaway|choice|tabs|calculator|calc)"/i;
+  function fenceBareUI(source) {
+    const lines = source.split("\n");
+    const out = [];
+    let inFence = false;
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      // Leave existing fenced blocks (```ui or code) exactly as written.
+      if (/^\s*```/.test(line)) { inFence = !inFence; out.push(line); continue; }
+      if (inFence) { out.push(line); continue; }
+      const label = /^\s*(?:ui|genui)\s*:?\s*$/i.test(line);
+      const startLine = label ? i + 1 : i;
+      const start = lines[startLine] ?? "";
+      if (!(label ? /^\s*[[{]/.test(start) : GEN_TYPES.test(start))) { out.push(line); continue; }
+      // Read the JSON to its matching bracket, aware of strings.
+      const rest = lines.slice(startLine).join("\n");
+      let depth = 0;
+      let quoted = false;
+      let escaped = false;
+      let end = -1;
+      for (let k = 0; k < rest.length; k += 1) {
+        const ch = rest[k];
+        if (quoted) {
+          if (escaped) escaped = false;
+          else if (ch === "\\") escaped = true;
+          else if (ch === "\"") quoted = false;
+          continue;
+        }
+        if (ch === "\"") quoted = true;
+        else if (ch === "{" || ch === "[") depth += 1;
+        else if (ch === "}" || ch === "]") { depth -= 1; if (depth === 0) { end = k + 1; break; } }
+      }
+      if (end < 0) {
+        // Still being typed: show the pending placeholder rather than raw JSON.
+        out.push("```ui", rest);
+        return out.join("\n");
+      }
+      const json = rest.slice(0, end);
+      const used = json.split("\n").length;
+      out.push("```ui", json, "```");
+      const tail = (lines[startLine + used - 1] || "").slice((json.split("\n").pop() || "").length);
+      if (tail.trim()) out.push(tail);
+      i = startLine + used - 1;
+    }
+    return out.join("\n");
+  }
+
   function renderMarkdown(text) {
     const fragment = document.createDocumentFragment();
-    let source = stripDsmlMarkup(String(text || ""));
+    let source = fenceBareUI(stripDsmlMarkup(String(text || "")));
     // A ui block still being typed: hide its half-written JSON behind a placeholder.
     let pendingUI = false;
     source = source.replace(/```(?:ui|genui)[ \t]*\n(?:(?!```)[\s\S])*$/i, () => { pendingUI = true; return ""; });
@@ -7693,7 +7761,17 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     }[toolName] || `Calling site capability: ${toolName}…`;
   }
 
+  // Efficient mode swaps the long visual guide for a few lines: a shorter prompt answers faster
+  // and does not pull the model toward several blocks.
   function systemPrompt() {
+    const full = systemPromptFull();
+    if (answerStyle() !== "efficient") return full;
+    const start = full.indexOf("Generative UI (visual answers):");
+    const end = full.indexOf("Sources: when you used web results");
+    if (start < 0 || end < start) return full;
+    return `${full.slice(0, start)}Visual blocks (Efficient mode): at most one fenced \`\`\`ui block (strict JSON), only when the answer is mainly figures or results: {"type":"stats","items":[{"label":"...","value":"..."}]} or {"type":"matches","team":"...","items":[{"date":"...","comp":"...","home":"...","away":"...","score":"2-1"}]}. Otherwise plain, short text.\n${full.slice(end)}`;
+  }
+  function systemPromptFull() {
     const responseLanguage = assistantResponseLanguage();
     return `You are Antivergil's global site intelligence. You are the only assistant interface across the entire site.
 Your name is Antivergil AI. You are the assistant behind the user's selected floating profile avatar. When the user asks who you are or what you can do, answer concretely from assistant.capabilities and the registered tools: page-aware guidance, course discovery, saved academic-record and GPA use, schedule and calendar planning, Browse filters and term switching, Lab enrollment history and forecasts, CULPA reviews, the campus map, Plaza actions, Scholar research roadmaps, paper and journal search, and research tools, navigation, and theme customization. Do not claim you are merely a generic chatbot or say that you have no awareness of the site.
@@ -7847,6 +7925,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         tools: action === "chat" && options.tools !== false ? toolDescriptors() : [],
         locale: assistantResponseLanguage() === "Simplified Chinese" ? "zh-CN" : "en",
         useWebSearch: options.webSearch === true,
+        answerStyle: answerStyle(),
         ...(options.official === true ? {
           useOfficial: true,
           officialRequestId: String(options.officialRequestId || ""),
