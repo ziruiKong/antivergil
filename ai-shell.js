@@ -2867,7 +2867,8 @@
         const up = item.trend ? item.trend === "up" : !/^[-−–]/.test(String(item.change).trim());
         tile.append(genEl("span", `av-gen-delta ${up ? "is-up" : "is-down"}`, `${up ? "↑" : "↓"} ${String(item.change).replace(/^[+\-−–]/, "")}`));
       }
-      if (item.note) tile.append(genEl("small", "", item.note));
+      const note = item.note || item.hint || item.sub || item.detail || item.desc;
+      if (note) tile.append(genEl("small", "", note));
       grid.append(tile);
     });
     wrap.append(grid);
@@ -3067,7 +3068,13 @@
       const clean = String(sub).trim();
       const known = clean && (TEAM_EN[clean] || item.teamEn);
       const english = item.nameEn || item.en || "";
-      if (english || known) {
+      // The item is a club itself (a league table): its crest is the picture, not a photo.
+      const club = TEAM_EN[name.trim()] || (english && Object.values(TEAM_EN).includes(english) ? english : "");
+      if (club) {
+        const media = genEl("div", "av-gen-list-media is-club");
+        media.append(genCrest(name, club));
+        row.append(media);
+      } else if (english || known) {
         // Photo (when the AI gave an English name) with the club crest as a small badge.
         const media = genEl("div", "av-gen-list-media");
         if (known) media.append(genCrest(clean, item.teamEn));
@@ -3080,7 +3087,8 @@
       for (const tag of genList(Array.isArray(item.tags) ? item.tags : item.tag ? [item.tag] : [], 3)) top.append(genEl("span", "av-gen-tag", tag));
       main.append(top);
       if (clean) main.append(genEl("small", "av-gen-list-sub", clean));
-      if (item.text || item.detail || item.note) main.append(genEl("p", "", item.text || item.detail || item.note));
+      const line = item.text || item.detail || item.note || item.desc || item.description || item.meta || item.hint;
+      if (line) main.append(genEl("p", "", line));
       row.append(main);
       if (item.value != null && item.value !== "") row.append(genEl("span", "av-gen-list-value", item.value));
       wrap.append(row);
@@ -5715,7 +5723,8 @@ Story: ${story.title}. ${story.summary}`,
           const vy = (event.clientY - lastMove.y) / dt;
           const speed = Math.hypot(vx, vy);
           const toward = -(vx * dx + vy * dy) / (speed * dist || 1);
-          if (speed > 2.2 && toward > .8 && free() && ready("flinch", 3500)) {
+          // A card being dragged in is food, not a threat: no flinch.
+          if (speed > 2.2 && toward > .8 && free() && ready("flinch", 3500) && !document.documentElement.classList.contains("av-eat-dragging")) {
             orb.style.setProperty("--dodge-x", `${(-dx / dist * 12).toFixed(1)}px`);
             orb.style.setProperty("--dodge-y", `${(-dy / dist * 8).toFixed(1)}px`);
             move("is-dodge", 700);
@@ -8912,6 +8921,7 @@ ${userText}` }],
     applyTheme,
     resetTheme,
     presets: () => Object.keys(THEME_PRESETS),
+    language: () => assistantResponseLanguage(),
   };
   document.dispatchEvent(new CustomEvent("antivergil-ai-ready"));
 })();
@@ -9627,4 +9637,341 @@ document.addEventListener("mouseover", (event) => {
     measure();
   };
   if (document.body) start(); else addEventListener("DOMContentLoaded", start, { once: true });
+})();
+
+// Drag a Plaza news card onto the orb: near it the card is sucked toward the mouth (it leans,
+// stretches and shrinks, with wind streaks flowing in); let go and it spirals in, the orb gulps
+// and analyses the story. The article's URL goes in the message, so the backend reads the page.
+(() => {
+  const CARD = ".plaza-news-card, .plaza-news-hero-slide.is-active";
+  const PULL_RADIUS = 230;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let drag = null;
+
+  const visibleOrb = () => [...document.querySelectorAll("#antivergil-ai .av-ai-intro .av-ai-orb, #antivergil-ai .av-launcher-orb")]
+    .find((orb) => { const r = orb.getBoundingClientRect(); return r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < innerHeight; });
+  const panelRect = () => {
+    const r = document.querySelector("#antivergil-ai .av-ai-panel:not([hidden])")?.getBoundingClientRect();
+    return r && r.width > 40 ? r : null;
+  };
+  const text = (node) => node?.textContent.replace(/\s+/g, " ").trim() || "";
+  const articleOf = (card) => {
+    // A Board course card: code, title, section, instructor, term, credits, seats.
+    if (card.matches(".course-card")) {
+      const code = card.dataset.code || text(card.querySelector(".cc-code"));
+      return {
+        kind: "course",
+        code,
+        title: card.querySelector(".cc-title")?.dataset.fullTitle || text(card.querySelector(".cc-title")),
+        section: text(card.querySelector(".section-chip")).replace(/^Section\s*/i, ""),
+        instructor: text(card.querySelector(".instructor-pill:not(.is-missing)")),
+        term: text(card.querySelector(".chip.term")),
+        credits: text(card.querySelector(".chip.credits")),
+        seats: text(card.querySelector(".enroll-combo")),
+        source: code,
+        url: code ? "course" : "",
+      };
+    }
+    const link = card.querySelector("h2 a[href]");
+    return {
+      kind: "news",
+      title: link?.textContent.trim() || "",
+      url: link?.href || "",
+      source: card.querySelector(".plaza-news-source, .plaza-news-hero-source")?.textContent.trim() || "",
+      image: card.querySelector(".plaza-news-thumb img, .plaza-news-hero-media img")?.currentSrc || "",
+    };
+  };
+  const promptFor = (item) => {
+    const lang = window.AntivergilAI?.language?.() || "";
+    const zh = lang ? /chinese/i.test(lang) : /^zh/i.test(navigator.language || "");
+    if (item.kind === "course") {
+      // "—/15" means the count is unknown: say only how many seats there are.
+      const seats = /^[—-]\s*\/\s*(\d+)/.exec(item.seats || "");
+      const seatText = seats ? `${seats[1]} seats` : item.seats && /\d/.test(item.seats) ? `${item.seats} enrolled` : "";
+      const facts = [item.section && `Section ${item.section}`, item.instructor, item.term, item.credits, seatText].filter(Boolean).join(" · ");
+      return zh
+        ? `帮我分析这门课：${item.code} ${item.title}${facts ? `（${facts}）` : ""}\n用网站的课程数据讲清楚：难度和作业量、学生评价、选课热度和满员速度、适合什么样的学生，以及选课/抢课建议。`
+        : `Analyze this course: ${item.code} ${item.title}${facts ? ` (${facts})` : ""}\nUsing the site's course data: difficulty and workload, student reviews, demand and how fast it fills, who it suits, and registration advice.`;
+    }
+    return zh
+      ? `帮我分析这篇新闻：《${item.title}》（${item.source}）\n${item.url}\n讲清楚发生了什么、关键数据和各方观点、为什么重要，以及接下来值得关注什么。`
+      : `Analyze this article: "${item.title}" (${item.source})\n${item.url}\nWhat happened, the key figures and viewpoints, why it matters, and what to watch next.`;
+  };
+
+  // Everything that flies goes in one layer in the browser's top layer, above the AI column.
+  function makeLayer() {
+    const layer = document.createElement("div");
+    layer.className = "av-eat-layer";
+    document.body.append(layer);
+    if (typeof layer.showPopover === "function") {
+      layer.popover = "manual";
+      try { layer.showPopover(); } catch {}
+    }
+    return layer;
+  }
+  function ghostFor(article, layer) {
+    const ghost = document.createElement("div");
+    ghost.className = "av-eat-ghost";
+    if (article.image) {
+      const img = new Image();
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.src = article.image;
+      ghost.append(img);
+    }
+    const source = document.createElement("small");
+    source.textContent = article.source;
+    const title = document.createElement("b");
+    title.textContent = article.title;
+    ghost.append(source, title);
+    layer.append(ghost);
+    return ghost;
+  }
+
+  // Where the mouth is and how hard it pulls (0 … 1) at this point.
+  function suction(x, y, state = drag) {
+    const orb = state?.orb?.getBoundingClientRect();
+    if (!orb || !orb.width) return null;
+    const mx = orb.left + orb.width / 2;
+    const my = orb.top + orb.height * 0.6;
+    const d = Math.hypot(x - mx, y - my);
+    const panel = panelRect();
+    const inPanel = panel && x >= panel.left && x <= panel.right && y >= panel.top && y <= panel.bottom;
+    const pull = Math.max(0, Math.min(1, 1 - d / PULL_RADIUS));
+    if (pull <= 0 && !inPanel) return null;
+    return { mx, my, d, pull: Math.max(pull, inPanel ? 0.2 : 0) };
+  }
+
+  function draw(x, y, s) {
+    const pull = s ? s.pull : 0;
+    // Pulled off the pointer toward the mouth, leaning and stretching along the pull.
+    const px = s ? x + (s.mx - x) * pull * 0.55 : x;
+    const py = s ? y + (s.my - y) * pull * 0.55 : y;
+    const angle = s ? Math.atan2(s.my - py, s.mx - px) * 180 / Math.PI : 0;
+    const scale = 1 - 0.62 * pull;
+    const stretch = 1 + 0.55 * pull;
+    const squash = 1 - 0.35 * pull;
+    drag.ghost.style.transform = s
+      ? `translate(${px - 90}px, ${py - 50}px) rotate(${angle}deg) scale(${(scale * stretch).toFixed(3)}, ${(scale * squash).toFixed(3)}) rotate(${-angle * 0.6}deg)`
+      : `translate(${x - 90}px, ${y - 50}px) rotate(-4deg)`;
+    drag.orb?.style.setProperty("--suck", pull.toFixed(3));
+    drag.orb?.classList.toggle("is-gaping", Boolean(s));
+    drag.pull = pull;
+  }
+
+  // Wind streaks drawn into the mouth while it pulls.
+  function streak(state = drag) {
+    if (!state?.started || !state.pull || still) return;
+    const orb = state.orb?.getBoundingClientRect();
+    if (!orb) return;
+    const mx = orb.left + orb.width / 2;
+    const my = orb.top + orb.height * 0.6;
+    const count = 1 + Math.round(state.pull * 2);
+    for (let i = 0; i < count; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 46 + Math.random() * (60 + state.pull * 70);
+      const sx = mx + Math.cos(a) * r;
+      const sy = my + Math.sin(a) * r;
+      const line = document.createElement("i");
+      line.className = "av-eat-streak";
+      const deg = Math.atan2(my - sy, mx - sx) * 180 / Math.PI;
+      state.layer.append(line);
+      line.animate([
+        { transform: `translate(${sx}px, ${sy}px) rotate(${deg}deg) scaleX(.4)`, opacity: 0 },
+        { transform: `translate(${sx + (mx - sx) * 0.45}px, ${sy + (my - sy) * 0.45}px) rotate(${deg}deg) scaleX(1)`, opacity: 0.9, offset: 0.45 },
+        { transform: `translate(${mx}px, ${my}px) rotate(${deg}deg) scaleX(.15)`, opacity: 0 },
+      ], { duration: 420 + Math.random() * 180, easing: "cubic-bezier(.5, 0, .9, .4)" }).onfinish = () => line.remove();
+    }
+  }
+
+  function start(event) {
+    const article = articleOf(drag.card);
+    if (!article.url) { drag = null; return; }
+    drag.started = true;
+    drag.article = article;
+    drag.layer = makeLayer();
+    drag.ghost = ghostFor(article, drag.layer);
+    drag.card.classList.add("is-being-eaten");
+    drag.orb = visibleOrb();
+    drag.orb?.classList.add("is-hungry");
+    drag.timer = setInterval(streak, 70);
+    document.documentElement.classList.add("av-eat-dragging");
+    draw(event.clientX, event.clientY, null);
+  }
+
+  function cleanup(state) {
+    clearInterval(state.timer);
+    document.documentElement.classList.remove("av-eat-dragging");
+    state.orb?.style.removeProperty("--suck");
+  }
+
+  function finish(event) {
+    const state = drag;
+    const s = suction(event.clientX, event.clientY);
+    drag = null;
+    cleanup(state);
+    const { ghost, card, orb, article, layer } = state;
+    const removeLayer = () => { try { layer.hidePopover?.(); } catch {} layer.remove(); };
+    if (!s) {
+      // Missed: the card flies home.
+      const home = card.getBoundingClientRect();
+      ghost.classList.add("is-returning");
+      ghost.style.transform = `translate(${home.left + home.width / 2 - 90}px, ${home.top + 20}px) rotate(0deg) scale(.7)`;
+      ghost.style.opacity = "0";
+      orb?.classList.remove("is-hungry", "is-gaping");
+      setTimeout(() => { removeLayer(); card.classList.remove("is-being-eaten"); }, 380);
+      return;
+    }
+    // Sucked in: a quick spiral down the mouth, a gulp, then the analysis.
+    orb?.style.setProperty("--suck", "1");
+    const from = ghost.style.transform;
+    const to = (turn, k) => `translate(${s.mx - 90}px, ${s.my - 50}px) rotate(${turn}deg) scale(${k})`;
+    const spiral = still ? null : ghost.animate([
+      { transform: from, opacity: 1 },
+      { transform: `translate(${(s.mx + (event.clientX - s.mx) * 0.35) - 90}px, ${(s.my + (event.clientY - s.my) * 0.35) - 50}px) rotate(160deg) scale(.32, .22)`, opacity: 1, offset: 0.5 },
+      { transform: to(320, 0.08), opacity: 0.9, offset: 0.85 },
+      { transform: to(380, 0.01), opacity: 0 },
+    ], { duration: 460, easing: "cubic-bezier(.55, 0, .85, .35)", fill: "forwards" });
+    const done = () => {
+      removeLayer();
+      card.classList.remove("is-being-eaten");
+      gulp(orb);
+      const prompt = promptFor(article);
+      window.AntivergilAI?.open?.();
+      setTimeout(() => window.AntivergilAI?.ask?.(prompt), 120);
+    };
+    if (spiral) spiral.onfinish = done; else done();
+  }
+
+  // Board course tickets: Board already drags the real paper ticket (in its own portal),
+  // so the orb pulls on that one: the portal shrinks toward the mouth, then spirals in.
+  let ticket = null;
+  const gulp = (orb) => {
+    if (!orb) return;
+    orb.classList.remove("is-hungry", "is-gaping");
+    orb.style.removeProperty("--suck");
+    orb.classList.add("is-chomping");
+    const mood = orb.dataset.mood;
+    orb.dataset.mood = "happy";
+    setTimeout(() => { orb.classList.remove("is-chomping"); if (orb.dataset.mood === "happy") orb.dataset.mood = mood || "idle"; }, still ? 300 : 1300);
+    setTimeout(() => burp(orb), still ? 350 : 1050);
+  };
+  // A satisfied little burp: the orb hops and a "嗝～" bubble floats up from its mouth.
+  function burp(orb) {
+    const r = orb.getBoundingClientRect();
+    if (!r.width) return;
+    orb.classList.add("is-burping");
+    setTimeout(() => orb.classList.remove("is-burping"), 520);
+    const zh = /chinese/i.test(window.AntivergilAI?.language?.() || "") || (!window.AntivergilAI?.language && /^zh/i.test(navigator.language || ""));
+    const layer = makeLayer();
+    const bubble = document.createElement("span");
+    bubble.className = "av-eat-burp";
+    bubble.textContent = zh ? "嗝～" : "burp!";
+    bubble.style.left = `${r.right - r.width * 0.18}px`;
+    bubble.style.top = `${r.top + r.height * 0.45}px`;
+    layer.append(bubble);
+    setTimeout(() => { try { layer.hidePopover?.(); } catch {} layer.remove(); }, 1500);
+  }
+  const ask = (item) => {
+    window.AntivergilAI?.open?.();
+    setTimeout(() => window.AntivergilAI?.ask?.(promptFor(item)), 120);
+  };
+  window.addEventListener("antivergil-ticket-grab", () => {
+    const portal = [...document.querySelectorAll(".ticket-drag-portal:not(.ticket-drop-layer)")].pop();
+    const orb = visibleOrb();
+    if (!portal || !orb) return;
+    orb.classList.add("is-hungry");
+    document.documentElement.classList.add("av-eat-dragging");
+    ticket = { portal, orb, pull: 0, started: true, layer: makeLayer() };
+    ticket.timer = setInterval(() => streak(ticket), 70);
+  });
+  window.addEventListener("pointermove", (event) => {
+    if (!ticket || ticket.eating) return;
+    const s = suction(event.clientX, event.clientY, ticket);
+    const pull = s ? s.pull : 0;
+    ticket.pull = pull;
+    ticket.orb.style.setProperty("--suck", pull.toFixed(3));
+    ticket.orb.classList.toggle("is-gaping", Boolean(s));
+    // Scaling the portal about the mouth pulls the ticket toward it and shrinks it.
+    if (s) {
+      ticket.portal.style.transformOrigin = `${s.mx}px ${s.my}px`;
+      ticket.portal.style.transition = "transform .08s linear";
+      ticket.portal.style.transform = `scale(${(1 - 0.6 * pull).toFixed(3)})`;
+    } else ticket.portal.style.transform = "none";
+  });
+  window.addEventListener("antivergil-ticket-drop", (event) => {
+    if (!ticket || event.defaultPrevented) return;
+    const { x, y, paper, finish } = event.detail || {};
+    const s = suction(x, y, ticket);
+    if (!s || !paper) return;
+    event.preventDefault();
+    const state = ticket;
+    state.eating = true;
+    const item = articleOf(paper);
+    const portal = state.portal;
+    const k = 1 - 0.6 * s.pull;
+    portal.style.transformOrigin = `${s.mx}px ${s.my}px`;
+    portal.style.transition = "none";
+    const done = () => { finish?.(); gulp(state.orb); ask(item); };
+    if (still) { done(); return; }
+    portal.animate([
+      { transform: `rotate(0deg) scale(${k})`, opacity: 1 },
+      { transform: `rotate(150deg) scale(${(k * 0.35).toFixed(3)})`, opacity: 1, offset: 0.5 },
+      { transform: "rotate(330deg) scale(.06)", opacity: 0.9, offset: 0.85 },
+      { transform: "rotate(380deg) scale(.01)", opacity: 0 },
+    ], { duration: 480, easing: "cubic-bezier(.55, 0, .85, .35)", fill: "forwards" }).onfinish = done;
+  });
+  window.addEventListener("antivergil-ticket-release", () => {
+    if (!ticket) return;
+    const state = ticket;
+    ticket = null;
+    clearInterval(state.timer);
+    document.documentElement.classList.remove("av-eat-dragging");
+    try { state.layer.hidePopover?.(); } catch {}
+    state.layer.remove();
+    if (state.eating) return;
+    state.portal.style.transition = "transform .3s cubic-bezier(.2, .8, .2, 1)";
+    state.portal.style.transform = "none";
+    state.orb.classList.remove("is-hungry", "is-gaping");
+    state.orb.style.removeProperty("--suck");
+  });
+
+  // Native link and image dragging would fight the custom drag.
+  document.addEventListener("dragstart", (event) => { if (event.target.closest?.(CARD)) event.preventDefault(); }, true);
+  document.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || event.pointerType === "touch") return;
+    const card = event.target.closest?.(CARD);
+    if (!card || event.target.closest("button, input, [role='button']")) return;
+    drag = { card, x: event.clientX, y: event.clientY, started: false };
+  });
+  document.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    if (!drag.started) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 8) return;
+      start(event);
+      if (!drag) return;
+    }
+    event.preventDefault();
+    draw(event.clientX, event.clientY, suction(event.clientX, event.clientY));
+  }, { passive: false });
+  document.addEventListener("pointerup", (event) => {
+    if (!drag) return;
+    if (drag.started) {
+      finish(event);
+      // The click that follows a drag must not open the article.
+      const swallow = (click) => { click.preventDefault(); click.stopPropagation(); };
+      document.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener("click", swallow, true), 50);
+    } else drag = null;
+  });
+  document.addEventListener("pointercancel", () => {
+    if (!drag) return;
+    const state = drag;
+    drag = null;
+    cleanup(state);
+    try { state.layer?.hidePopover?.(); } catch {}
+    state.layer?.remove();
+    state.card?.classList.remove("is-being-eaten");
+    state.orb?.classList.remove("is-hungry", "is-gaping");
+  });
 })();
