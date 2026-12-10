@@ -10555,13 +10555,7 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
 
 /* Answer style pill (Efficient / Visual) in the AI header, and its two-option menu */
 #antivergil-ai .av-ai-side-head { position: relative; }
-#antivergil-ai .av-ai-panel .av-ai-side-actions button.av-ai-style:is(.av-ai-style, #av-none) {
-  width: auto; height: 26px; margin-right: 4px; padding: 0 10px; border-radius: 13px;
-  background: rgb(118 118 128 / 10%); color: #3a3a3c;
-  font: 600 11.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: 0;
-}
-#antivergil-ai .av-ai-panel .av-ai-side-actions button.av-ai-style:hover,
-#antivergil-ai .av-ai-panel .av-ai-side-actions button.av-ai-style[aria-expanded="true"] { background: rgb(118 118 128 / 16%); color: #1d1d1f; }
+#antivergil-ai .av-ai-panel .av-ai-side-actions button.av-ai-style[aria-expanded="true"] { background: rgb(118 118 128 / 12%); color: #1d1d1f; }
 #antivergil-ai .av-ai-style-menu {
   position: absolute; z-index: 40; top: calc(100% + 4px); right: 10px; display: grid; gap: 2px; width: min(236px, calc(100% - 20px)); padding: 5px;
   border-radius: 14px; background: rgb(255 255 255 / 94%); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
@@ -10580,3 +10574,31 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
   content: ""; position: absolute; left: 11px; top: 13px; width: 8px; height: 4px;
   border: solid #257de0; border-width: 0 0 1.75px 1.75px; transform: rotate(-45deg);
 }
+
+/* Match results: form strip + record, then one hairline row per match */
+#antivergil-ai .av-gen-form { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 4px 0 12px; }
+#antivergil-ai .av-gen-form-strip { display: flex; gap: 5px; }
+#antivergil-ai .av-gen-form-dot {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; flex: none;
+  font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1;
+}
+#antivergil-ai .av-gen-form-dot.is-w { color: #0b7a29; background: rgb(10 172 35 / 12%); }
+#antivergil-ai .av-gen-form-dot.is-d { color: #6e6e73; background: rgb(118 118 128 / 12%); }
+#antivergil-ai .av-gen-form-dot.is-l { color: #c23333; background: rgb(220 60 61 / 11%); }
+#antivergil-ai .av-gen-group.is-enter .av-gen-form-strip .av-gen-form-dot { animation: av-gen-in .42s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--k, 0) * 60ms + 120ms); }
+#antivergil-ai .av-gen-form-record { display: flex; gap: 16px; }
+#antivergil-ai .av-gen-form-record span { display: grid; justify-items: center; gap: 1px; }
+#antivergil-ai .av-gen-form-record strong { font-size: 19px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; color: #1d1d1f; }
+#antivergil-ai .av-gen-form-record small { font-size: 11px; color: #86868b; }
+#antivergil-ai .av-gen-match-list { display: grid; }
+#antivergil-ai .av-gen-match {
+  display: grid; grid-template-columns: minmax(52px, auto) minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
+  padding: 9px 0; border-top: .5px solid rgb(60 60 67 / 14%);
+}
+#antivergil-ai .av-gen-match-meta { display: grid; gap: 1px; font-variant-numeric: tabular-nums; }
+#antivergil-ai .av-gen-match-meta span { font-size: 12.5px; color: #3a3a3c; white-space: nowrap; }
+#antivergil-ai .av-gen-match-meta small, #antivergil-ai .av-gen-match-team small { font-size: 11px; color: #86868b; }
+#antivergil-ai .av-gen-match-team { display: grid; gap: 1px; min-width: 0; }
+#antivergil-ai .av-gen-match-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 550; color: #1d1d1f; }
+#antivergil-ai .av-gen-match-score { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: .02em; color: #1d1d1f; }
+#antivergil-ai .av-gen-group.is-enter .av-gen-match { animation: av-gen-in .42s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--k, 0) * 45ms); }

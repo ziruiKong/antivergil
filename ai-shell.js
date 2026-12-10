@@ -2856,6 +2856,82 @@
     return wrap;
   }
 
+  // Match results: a form strip (W/D/L), the record, then one row per match.
+  // Items: {date, comp, home, away, score:"2-4"} (or hs/as), optionally with spec.team.
+  const GEN_SCORE = /^(.+?)\s*(\d{1,2})\s*[-–—:：]\s*(\d{1,2})\s*(.+)$/;
+  function genMatchItems(spec) {
+    return genList(spec.items || spec.matches, 12).map((item) => {
+      let { home, away } = item;
+      let hs = genNum(item.hs ?? item.homeScore);
+      let as = genNum(item.as ?? item.awayScore);
+      const score = String(item.score ?? item.result ?? "");
+      const full = !home && score.match(GEN_SCORE);
+      if (full) [, home, hs, as, away] = [null, full[1].trim(), Number(full[2]), Number(full[3]), full[4].trim()];
+      else if (!Number.isFinite(hs)) {
+        const pair = score.match(/(\d{1,2})\s*[-–—:：]\s*(\d{1,2})/);
+        if (pair) [hs, as] = [Number(pair[1]), Number(pair[2])];
+      }
+      if (!home || !away || !Number.isFinite(hs) || !Number.isFinite(as)) return null;
+      return { date: item.date || "", comp: item.comp || item.competition || "", home: String(home), away: String(away), hs, as };
+    }).filter(Boolean);
+  }
+  function genMatches(spec) {
+    const items = genMatchItems(spec);
+    if (!items.length) return null;
+    const zh = assistantResponseLanguage() === "Simplified Chinese";
+    const counts = new Map();
+    items.forEach((m) => [m.home, m.away].forEach((name) => counts.set(name, (counts.get(name) || 0) + 1)));
+    const team = spec.team && counts.has(spec.team) ? spec.team
+      : [...counts].sort((a, b) => b[1] - a[1]).find(([, n]) => n >= Math.max(2, Math.ceil(items.length * 0.6)))?.[0] || "";
+    const wrap = genEl("div", "av-gen av-gen-matches");
+    genHead(spec, wrap);
+    const word = { W: zh ? "胜" : "W", D: zh ? "平" : "D", L: zh ? "负" : "L" };
+    const results = items.map((m) => {
+      if (!team) return "";
+      const mine = m.home === team ? m.hs : m.as;
+      const theirs = m.home === team ? m.as : m.hs;
+      return mine > theirs ? "W" : mine < theirs ? "L" : "D";
+    });
+    if (team) {
+      const summary = genEl("div", "av-gen-form");
+      const strip = genEl("div", "av-gen-form-strip");
+      // Oldest to newest, left to right, like a form guide.
+      [...results].reverse().forEach((r, index) => {
+        const dot = genEl("span", `av-gen-form-dot is-${r.toLowerCase()}`, word[r]);
+        genStagger(dot, index);
+        strip.append(dot);
+      });
+      const tally = (r) => results.filter((x) => x === r).length;
+      const record = genEl("div", "av-gen-form-record");
+      [["W", zh ? "胜" : "Won"], ["D", zh ? "平" : "Drawn"], ["L", zh ? "负" : "Lost"]].forEach(([r, label]) => {
+        const cell = genEl("span", "");
+        cell.append(genEl("strong", "", String(tally(r))), genEl("small", "", label));
+        record.append(cell);
+      });
+      summary.append(strip, record);
+      wrap.append(summary);
+    }
+    const list = genEl("div", "av-gen-match-list");
+    items.forEach((m, index) => {
+      const row = genEl("div", "av-gen-match");
+      genStagger(row, index + 1);
+      const meta = genEl("div", "av-gen-match-meta");
+      meta.append(genEl("span", "", m.date), genEl("small", "", m.comp));
+      const home = m.home === team;
+      const opponent = team ? (home ? m.away : m.home) : `${m.home} – ${m.away}`;
+      const who = genEl("div", "av-gen-match-team");
+      who.append(genEl("span", "", opponent));
+      if (team) who.append(genEl("small", "", zh ? (home ? "主场" : "客场") : (home ? "Home" : "Away")));
+      const score = genEl("strong", "av-gen-match-score", team ? `${home ? m.hs : m.as}–${home ? m.as : m.hs}` : `${m.hs}–${m.as}`);
+      row.append(meta, who, score);
+      if (results[index]) row.append(genEl("span", `av-gen-form-dot is-${results[index].toLowerCase()}`, word[results[index]]));
+      list.append(row);
+    });
+    wrap.append(list);
+    genNote(spec, wrap);
+    return wrap;
+  }
+
   function genCompare(spec) {
     const items = genList(spec.items, 4);
     if (!items.length) return null;
@@ -3025,6 +3101,7 @@
       donut: genDonut, pie: genDonut,
       hero: genHero, metric: genHero, kpi: genHero,
       stats: genStats, compare: genCompare, cards: genCompare,
+      matches: genMatches, results: genMatches, fixtures: genMatches, scores: genMatches,
       steps: (s) => genSteps(s), flow: (s) => genSteps(s), timeline: (s) => genSteps(s, true),
       progress: genProgress, meters: genProgress,
       callout: genCallout, note: genCallout, takeaway: genCallout,
@@ -3055,10 +3132,37 @@
   }
 
   // Markdown tables of numbers get a chart view: one measure across 3-12 rows.
+  // A visual that replaces a markdown table keeps the table one tap away.
+  function genTableToggle(table, visual) {
+    visual.classList.add("is-auto");
+    const wrap = genEl("div", "av-gen-tablechart");
+    const seg = genEl("div", "av-gen-seg is-mini");
+    const views = [["Chart", visual], ["Table", table]];
+    const show = (index) => views.forEach(([, node], k) => { node.hidden = k !== index; seg.children[k].setAttribute("aria-selected", String(k === index)); });
+    views.forEach(([label], index) => {
+      const button = genEl("button", "", assistantResponseLanguage() === "Simplified Chinese" ? (index ? "表格" : "图表") : label);
+      button.type = "button";
+      button.addEventListener("click", () => show(index));
+      seg.append(button);
+    });
+    table.replaceWith(wrap);
+    wrap.append(seg, visual, table);
+    show(0);
+  }
+
   function enhanceTables(root) {
     for (const table of root.querySelectorAll(":scope > table")) {
       const head = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
       const rows = [...table.querySelectorAll("tbody tr")].map((tr) => [...tr.children].map((td) => td.textContent.trim()));
+      // A results table ("阿森纳 2-4 皇家马德里" in one column) becomes a form guide.
+      const scoreCol = head.findIndex((_, c) => rows.length >= 2 && rows.every((row) => GEN_SCORE.test(row[c] || "") && !/^\d{4}/.test(row[c])));
+      if (scoreCol >= 0) {
+        const dateCol = head.findIndex((h, c) => c !== scoreCol && /日期|时间|date|when/i.test(h));
+        const compCol = head.findIndex((h, c) => c !== scoreCol && c !== dateCol && /赛事|比赛|联赛|competition|comp|league|tournament/i.test(h));
+        const fallbackDate = dateCol >= 0 ? dateCol : scoreCol === 0 ? -1 : 0;
+        const matches = genMatches({ items: rows.map((row) => ({ date: fallbackDate >= 0 ? row[fallbackDate] : "", comp: compCol >= 0 ? row[compCol] : "", score: row[scoreCol] })) });
+        if (matches) { genTableToggle(table, matches); continue; }
+      }
       if (rows.length < 3 || rows.length > 12 || head.length < 2) continue;
       const numericCols = head.map((_, c) => c).filter((c) => c > 0 && rows.every((row) => row[c] != null && /^[-+]?[$€£¥]?\s*[\d,.]+\s*(?:%|[kKmMbB]|分|元|万|亿|h|pts)?$/.test(row[c]) && Number.isFinite(genNum(row[c]))));
       if (!numericCols.length || numericCols.length > 3) continue;
@@ -3072,20 +3176,7 @@
         sort: !timeAxis,
       });
       if (!chart) continue;
-      chart.classList.add("is-auto");
-      const wrap = genEl("div", "av-gen-tablechart");
-      const seg = genEl("div", "av-gen-seg is-mini");
-      const views = [["Chart", chart], ["Table", table]];
-      const show = (index) => views.forEach(([, node], k) => { node.hidden = k !== index; seg.children[k].setAttribute("aria-selected", String(k === index)); });
-      views.forEach(([label], index) => {
-        const button = genEl("button", "", assistantResponseLanguage() === "Simplified Chinese" ? (index ? "表格" : "图表") : label);
-        button.type = "button";
-        button.addEventListener("click", () => show(index));
-        seg.append(button);
-      });
-      table.replaceWith(wrap);
-      wrap.append(seg, chart, table);
-      show(0);
+      genTableToggle(table, chart);
     }
   }
 
@@ -3256,15 +3347,24 @@
 
   // "来源：" / "Sources:" followed by a list of links becomes one pill: the first source's
   // icon and name plus "+N"; clicking it opens the full list.
-  const SOURCE_LABEL = /^\s*(?:\*\*)?\s*(?:来源|資料來源|资料来源|参考来源|参考资料|参考|引用|出处|信息来源|sources?|references?|citations?)\s*(?:\*\*)?\s*[:：]?\s*(?:\*\*)?\s*$/i;
+  // A short line that names sources ("来源：", "📰 参考来源", "Sources", "信息来源（点击查看）").
+  const SOURCE_LABEL = /^[\s\p{Extended_Pictographic}*#>·•-]*(?:以上|本文|主要|相关|数据|新闻|信息|资料|參考|参考|資料)?\s*(?:来源|來源|资料来源|参考来源|参考资料|参考链接|参考|引用|出处|链接|sources?|references?|citations?|further reading|read more)[^\n]{0,14}$/iu;
   const sourceName = (link) => {
     let host = "";
     try { host = new URL(link.href).hostname.replace(/^www\./, ""); } catch {}
     const text = link.textContent.trim();
     const looksLikeUrl = /^https?:|^www\.|\.[a-z]{2,}(?:\/|$)/i.test(text);
-    const name = text && !looksLikeUrl && text.length <= 28 ? text : host.split(".").slice(-2, -1)[0] || host;
-    return { name: name.charAt(0).toUpperCase() + name.slice(1), host, title: text || host, href: link.href };
+    // "PP体育：近6场5平1负" / "The Athletic — headline": the part before the colon is the publisher.
+    const split = !looksLikeUrl && text.match(/^([^:：|｜—–]{1,18}?)\s*[:：|｜—–]\s*(.+)$/);
+    const name = split ? split[1] : text && !looksLikeUrl && text.length <= 20 ? text : host.split(".").slice(-2, -1)[0] || host;
+    return { name: name.charAt(0).toUpperCase() + name.slice(1), host, title: split ? split[2] : text || host, href: link.href };
   };
+  // A list whose every item is just a link (nothing else of substance).
+  const isLinkList = (list) => /^(UL|OL)$/.test(list?.tagName || "") && list.children.length > 0
+    && [...list.children].every((li) => {
+      const a = li.querySelector("a[href^='http']");
+      return a && a.textContent.trim().length >= li.textContent.trim().replace(/[\s:：·•\-–—()（）]/g, "").length * 0.6;
+    });
   function sourceIcon(host) {
     const icon = document.createElement("span");
     icon.className = "av-src-icon";
@@ -3281,10 +3381,13 @@
   function collapseSources(root) {
     const blocks = [...root.children];
     for (let i = 0; i < blocks.length; i += 1) {
-      const label = blocks[i];
-      const list = blocks[i + 1];
-      if (!/^(P|H3|H4|H5|H6)$/.test(label.tagName) || !SOURCE_LABEL.test(label.textContent)) continue;
-      if (!list || !/^(UL|OL)$/.test(list.tagName)) continue;
+      let label = blocks[i];
+      let list = blocks[i + 1];
+      const labelled = /^(P|H2|H3|H4|H5|H6)$/.test(label.tagName) && SOURCE_LABEL.test(label.textContent.trim()) && /^(UL|OL)$/.test(list?.tagName || "");
+      // Also an unlabelled list of bare links at the end of the answer.
+      const trailing = !labelled && isLinkList(label) && blocks.slice(i + 1).every((node) => !/^(UL|OL|TABLE)$/.test(node.tagName) && node.textContent.trim().length < 80);
+      if (!labelled && !trailing) continue;
+      if (trailing) { list = label; label = null; }
       const links = [...list.querySelectorAll("li")].map((li) => li.querySelector("a[href]")).filter(Boolean);
       if (!links.length || links.length < list.children.length / 2) continue;
       const sources = links.map(sourceName);
@@ -3326,9 +3429,7 @@
         pill.setAttribute("aria-expanded", String(!menu.hidden));
       });
       wrap.append(pill, menu);
-      label.replaceWith(wrap);
-      list.remove();
-      i += 1;
+      if (label) { label.replaceWith(wrap); list.remove(); i += 1; } else list.replaceWith(wrap);
     }
   }
 
@@ -3529,7 +3630,7 @@
           <span class="av-ai-side-mark" aria-hidden="true"><img data-ai-side-avatar alt=""></span>
           <span class="av-ai-side-copy"><b>Antivergil Assistant</b></span>
           <span class="av-ai-side-actions">
-            <button type="button" class="av-ai-style" data-ai-style aria-haspopup="menu" aria-expanded="false" title="Answer style">Visual</button>
+            <button type="button" class="av-ai-style" data-ai-style aria-haspopup="menu" aria-expanded="false" aria-label="Answer style" title="Answer style"></button>
             <button type="button" data-ai-side-new aria-label="New chat" title="New chat"><svg viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
             <button type="button" data-ai-side-history aria-label="Chat history" title="Chat history"><svg viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 4.5v3.2h3.2M10 7v3.4l2.3 1.4"/></svg></button>
             <button type="button" data-ai-side-close aria-label="Close assistant" title="Close assistant"><svg viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button>
@@ -7450,7 +7551,7 @@ Generative UI (visual answers): Antivergil draws fenced blocks with language "ui
 - Default to a visual. Any substantive answer that has numbers, a comparison, options, a sequence, dates, a plan, a trade-off, a status or a key figure gets one well-chosen block; rich answers may use two or three. Plain text only for greetings, one-line facts, small talk, and writing/coding/translation output.
 - Weave it in: one or two sentences of lead-in, the block, then the takeaway or next step. Never restate every number of the block in prose, never announce it ("here is a chart").
 - Make it premium: a title that states the insight ("Arsenal have improved three seasons running"), not a label ("Points"); short labels (≤ 10 characters when possible); at most 8 categories (group the rest as "Other"); rounded numbers with a unit; one idea per block; the best option marked with highlight or tag. Use only real figures from evidence or the user; if exact data is missing, use a non-numeric block (compare, steps, timeline, callout) rather than inventing numbers.
-- Pick the form by the job: one headline number → hero; 2-6 figures → stats; change over time → chart kind line (area for one cumulative series); ranking or categories → chart kind hbar (bar for ≤ 6 short labels); parts of a whole → donut; options side by side → compare; how-to → steps; dated events or a plan → timeline; progress toward goals or requirements → progress; scenarios to switch between → choice; anything the user would tweak and recompute → calculator; one key warning or verdict → callout.
+- Pick the form by the job: one headline number → hero; 2-6 figures → stats; change over time → chart kind line (area for one cumulative series); ranking or categories → chart kind hbar (bar for ≤ 6 short labels); parts of a whole → donut; options side by side → compare; match results, scores or a team's form → matches (never a markdown table of scores); how-to → steps; dated events or a plan → timeline; progress toward goals or requirements → progress; scenarios to switch between → choice; anything the user would tweak and recompute → calculator; one key warning or verdict → callout.
 Specs (optional fields in brackets):
 - {"type":"hero","label":"...","value":"3.84","change":"+0.12","trend":"up"|"down",["text":"...","note":"..."]}
 - {"type":"stats","title":"...","items":[{"label":"...","value":"...",["change":"+4%","note":"..."]}]}
@@ -7462,6 +7563,8 @@ Specs (optional fields in brackets):
 - {"type":"callout","tone":"key"|"tip"|"warning","title":"...","text":"markdown"}
 - {"type":"choice","title":"...","options":[{"label":"...","content":"markdown",["blocks":[nested spec]]}]}
 - {"type":"calculator","title":"...","inputs":[{"id":"price","label":"Price","min":0,"max":100,"step":1,"value":20,"unit":"$"}],"outputs":[{"label":"Total","expr":"price*qty*(1+tax/100)","unit":"$","digits":2,"primary":true}]}  (expr: + - * / ^ % ( ), comparisons, a ? b : c, min max round floor ceil abs sqrt pow log exp; input ids only)
+- {"type":"matches","title":"阿森纳近6场不胜","team":"阿森纳","items":[{"date":"12月10日","comp":"欧冠","home":"阿森纳","away":"皇家马德里","score":"2-4"}]}  (newest first; team = the side the user asked about; scores as home-away)
+Sources: when you used web results, end the message with one line "来源：" (or "Sources:" in English) followed by a bullet list of [Publisher](url) links. The link text is only the publisher or site name (e.g. [The Athletic](url)), never the headline; no other text in those bullets. Never put links in a table.
 Example reply message:
 Your GPA has risen every term since your first year.
 \`\`\`ui
@@ -8121,7 +8224,11 @@ Do not mention that you are an AI model.`,
     const close = () => { menu.hidden = true; button.setAttribute("aria-expanded", "false"); };
     const paint = () => {
       const value = answerStyle();
-      button.textContent = value === "efficient" ? "Efficient" : "Visual";
+      // Same quiet stroke icons as the rest of the header: a bolt for Efficient, bars for Visual.
+      button.innerHTML = value === "efficient"
+        ? '<svg viewBox="0 0 20 20"><path d="M11 3.5 5.5 11H10l-1 5.5L14.5 9H10z"/></svg>'
+        : '<svg viewBox="0 0 20 20"><path d="M5 15.5V11M10 15.5V5M15 15.5V8.5"/></svg>';
+      button.title = value === "efficient" ? "Answer style: Efficient" : "Answer style: Visual";
       button.dataset.style = value;
       menu.querySelectorAll("[data-style]").forEach((option) => option.setAttribute("aria-checked", String(option.dataset.style === value)));
     };
