@@ -311,15 +311,15 @@
   let loading = false;
   let loaded = false;
   let activeTopic = "all";
-  let activeScope = "all";
+  // Plaza opens on News; the other lists are a click away in the sidebar.
+  let activeScope = "news";
   let composeCategory = "";
   let activeSort = "new";
   let query = "";
-  // The selected list (sidebar entry), sort, and news channel/source survive a reload.
+  // The sort and the news channel/source survive a reload; the list always starts on News.
   const plazaViewKey = "antivergil-plaza-view";
   let plazaSavedView = {};
   try { plazaSavedView = JSON.parse(localStorage.getItem(plazaViewKey) || "{}") || {}; } catch {}
-  if (typeof plazaSavedView.scope === "string" && plazaSavedView.scope) activeScope = plazaSavedView.scope;
   if (["new", "top", "unanswered"].includes(plazaSavedView.sort)) activeSort = plazaSavedView.sort;
   const savePlazaView = () => {
     try {
@@ -1397,7 +1397,7 @@
       <section class="plaza-updates-center">
         <header><div><h2>Updates</h2><span>Replies, new posts and votes</span></div><button type="button" data-plaza-close aria-label="Close updates"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></header>
         <div class="plaza-updates-list" data-plaza-updates-list></div>
-        <footer><button type="button" data-plaza-updates-read>Mark All as Read</button></footer>
+        <footer><button type="button" data-plaza-updates-read>Mark all as read</button></footer>
       </section>
     </dialog>
     <div class="plaza-toast" data-plaza-toast role="status" aria-live="polite" hidden></div>`;

@@ -4,6 +4,7 @@ import {
   createHash,
   randomBytes,
   randomUUID,
+  timingSafeEqual,
 } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { extractPdfTextFromBase64, PdfTextError } from "./lib/pdf-text.mjs";
@@ -876,6 +877,16 @@ function publicProfile(row) {
   };
 }
 
+// Local development: serve.mjs signs its forwarded requests with ANTIVERGIL_AI_DEV_KEY (kept in
+// .local-ai-dev-key on the developer's machine). Official AI is free and unlimited for those requests.
+// Browsers never send this header (it isn't in the CORS allow-list), so the live site is unaffected.
+function devUnlimited(request) {
+  const expected = String(process.env.ANTIVERGIL_AI_DEV_KEY || "").trim();
+  const given = String(request.headers.get("x-antivergil-dev-key") || "").trim();
+  if (expected.length < 32 || given.length !== expected.length) return false;
+  return timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+}
+
 function officialAiConfig() {
   const provider = cleanProvider(process.env.ANTIVERGIL_AI_PROVIDER || "deepseek");
   const model = cleanModel(process.env.ANTIVERGIL_AI_MODEL || "deepseek-flash");
@@ -955,6 +966,7 @@ export default async function ai(request) {
     const { sql } = getDatabase();
     const subject = await authenticatedSubject(request, sql);
     if (!subject) return send({ error: "Sign in again to use AI." }, 401);
+    const unlimited = devUnlimited(request);
 
     if (request.method === "GET") {
       const [row] = await sql`SELECT provider, model, custom_endpoint AS "customEndpoint",
@@ -991,6 +1003,7 @@ export default async function ai(request) {
           available: official.available,
           costPoints: official.costPoints,
           points: Number(account?.points) || 0,
+          ...(unlimited ? { unlimited: true } : {}),
         },
       });
     }
@@ -1111,7 +1124,7 @@ export default async function ai(request) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
         return send({ error: "Official AI needs a valid request ID." }, 400);
       }
-      const charge = ["moderate", "overview"].includes(action)
+      const charge = unlimited || ["moderate", "overview"].includes(action)
         ? await sql`SELECT campus_usable_points(${subject}) AS points`
           .then(([account]) => ({
             ok: true,
@@ -1132,7 +1145,7 @@ export default async function ai(request) {
           points: charge.pointsRemaining,
         }, 402);
       }
-      official = { ...config, requestId, pointsRemaining: charge.pointsRemaining };
+      official = { ...config, requestId, pointsRemaining: charge.pointsRemaining, unlimited };
       providerId = config.provider;
       modelId = config.model;
       endpoint = config.customEndpoint;
@@ -1263,7 +1276,8 @@ export default async function ai(request) {
       ...(official ? {
         official: {
           pointsRemaining: official.pointsRemaining,
-          costPoints: action === "chat" ? 1 : 0,
+          costPoints: action === "chat" && !official.unlimited ? 1 : 0,
+          ...(official.unlimited ? { unlimited: true } : {}),
         },
       } : {}),
       ...(moderation ? { moderation } : {}),

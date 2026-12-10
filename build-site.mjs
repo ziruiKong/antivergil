@@ -90,6 +90,7 @@ const appRoutes = [
   "scholar",
   "scholar/stacks",
   "scholar/resources",
+  "scholar/library",
   "scholar/journals",
   "scholar/archive",
   "plan",

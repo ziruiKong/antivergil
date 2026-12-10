@@ -1524,3 +1524,298 @@ body[data-view="scholar"] #data-as-of { display: none !important; }
 /* Paper pages: rows keep their natural height inside the full-height card (the grid was stretching them). */
 .sch-body > .sch-topic { align-content: start; }
 .sch-body > .sch-topic > .sch-topic-chips { justify-self: start; align-items: center; height: auto; max-width: 100%; }
+
+/* ===== The orb's tantrum on Scholar ===== */
+/* Globe: everything has fallen in a heap; nothing is clickable until the orb is soothed. */
+.sch-net.is-orb-prank .sch-node, .sch-net.is-orb-prank [data-sch-net-info] { pointer-events: none !important; }
+.sch-net.is-orb-prank [data-sch-net-info] { opacity: 0 !important; }
+.sch-net.is-orb-prank .sch-grats { opacity: .25; transition: opacity .6s; }
+
+/* Reviewer 2: rubber stamps slam onto the papers. */
+.sch-paper.is-r2 { position: relative; animation: sch-r2-thud .32s ease-out both; animation-delay: calc(var(--d, 0ms) + 120ms); }
+.sch-r2-stamp {
+  position: absolute; top: 50%; right: 10px; z-index: 2;
+  padding: 4px 10px 3px; border: 2.5px solid currentColor; border-radius: 6px;
+  color: #c8372d; background: rgba(255, 250, 248, .55);
+  font: 800 12.5px/1.1 "Arial Black", "Helvetica Neue", Arial, sans-serif; letter-spacing: .08em; white-space: nowrap;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .7), 0 0 0 1px rgba(200, 55, 45, .25);
+  opacity: .88; mix-blend-mode: multiply; pointer-events: none;
+  transform: translateY(-50%) rotate(var(--r, -8deg));
+  animation: sch-r2-slam .42s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: var(--d, 0ms);
+}
+.sch-r2-strike { text-decoration: line-through; text-decoration-color: #c8372d; text-decoration-thickness: 2px; }
+.sch-r2-note {
+  display: inline-block; margin: 0 4px; padding: 0 2px;
+  color: #c8372d; font: italic 500 13px/1 "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  transform: rotate(-5deg) translateY(-3px); white-space: nowrap;
+  animation: sch-r2-ink .5s ease-out both; animation-delay: var(--d, 0ms);
+}
+.sch-paper-f .is-r2-cite { color: #c8372d !important; font-weight: 600; }
+@keyframes sch-r2-slam {
+  0% { opacity: 0; transform: translateY(-50%) rotate(var(--r, -8deg)) scale(2.6); }
+  70% { opacity: .95; transform: translateY(-50%) rotate(var(--r, -8deg)) scale(.92); }
+  100% { opacity: .88; transform: translateY(-50%) rotate(var(--r, -8deg)) scale(1); }
+}
+@keyframes sch-r2-thud { 0%, 100% { transform: none; } 35% { transform: translateY(2px) scale(.995); } 70% { transform: translateY(-1px); } }
+@keyframes sch-r2-ink { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+
+/* Roadmap: the ladder's contents crumble to the bottom of each column. */
+.sch-crumble { position: relative; z-index: 1; will-change: transform; }
+.sch-ladder:has(.sch-crumble) .sch-rung { overflow: visible !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sch-r2-stamp, .sch-r2-note, .sch-paper.is-r2 { animation: none !important; }
+}
+.sch-net.is-orb-prank .sch-dnode { pointer-events: none !important; }
+.sch-net.is-orb-prank .sch-ring { opacity: .3; transition: opacity .6s; }
+
+/* The page scroller keeps its rounded corners, so the card's bottom edge is never cut square. */
+.sch-layout > .sch-page:has(> .sch-body > .sch-topic) { border-radius: 18px !important; }
+
+/* Paper lists read like a reference list: numbered, serif titles, then Author. Venue, Year. */
+.sch-topic .sch-topic-col ol { counter-reset: ref; }
+.sch-topic .sch-topic-col li.sch-paper {
+  display: flex !important; flex-wrap: wrap; align-items: baseline; column-gap: 0; row-gap: 3px;
+  position: relative; counter-increment: ref; padding: 12px 12px 12px 40px !important;
+}
+.sch-topic .sch-topic-col li.sch-paper::before {
+  display: block !important; content: counter(ref) "."; position: absolute; left: 6px; top: 13px; width: 24px;
+  text-align: right; font: 400 13.5px/1.38 "Iowan Old Style", Charter, "Palatino Linotype", Georgia, serif; color: #a9a499;
+}
+.sch-topic .sch-topic-col li.sch-paper a.sch-paper-t {
+  flex: 0 0 100%; margin-bottom: 2px;
+  font: 500 15.5px/1.38 "Iowan Old Style", Charter, "Palatino Linotype", Georgia, serif !important; letter-spacing: 0;
+}
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-m,
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-f { display: contents; }
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-m > *,
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-f > * {
+  font: 400 12.5px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sch-sans); color: #6d695f;
+  background: none; border: 0; padding: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-m > *::before,
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-f > *::before { content: none !important; }
+.sch-topic .sch-topic-col li.sch-paper em.sch-venue { display: none; }
+/* Author, then Venue (italic), then year; citations sit at the right. */
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-m > span:not(.sch-paper-v) { order: 1; max-width: 45%; color: #4a4740; }
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-v { order: 2; max-width: 50%; font-style: italic !important; }
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-v::before { content: ". " !important; font-style: normal; white-space: pre; }
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-f > span:first-child { order: 3; flex: 0 0 auto; }
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-f > span:first-child::before { content: ", " !important; white-space: pre; }
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-f > span:last-child:not(:first-child) {
+  order: 4; margin-left: auto; padding-left: 12px; flex: 0 0 auto; color: #9b968b; font-variant-numeric: tabular-nums;
+}
+/* Keep author, venue and year on one line with the citation count pinned at the right. */
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-m > span:not(.sch-paper-v) { max-width: calc(45% - 40px); }
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-v { max-width: calc(55% - 76px); }
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-f > span:last-child:not(:first-child) { position: absolute; right: 12px; bottom: 12px; margin: 0; padding: 0; }
+
+/* Real courses this term, inside roadmap levels and on topic pages. */
+.sch-courses { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sch-courses.is-row { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 10px; }
+.sch-course { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sch-course-open {
+  flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; column-gap: 8px;
+  padding: 7px 8px; border: 0; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; color: inherit; font: inherit;
+  transition: background .15s;
+}
+.sch-course-open:hover { background: rgba(255, 255, 255, .8); }
+.sch-course-code { font: 600 11.5px/1.3 ui-monospace, "SF Mono", monospace; color: var(--sch-ink, #1f1e1b); white-space: nowrap; }
+.sch-course-t { font-size: 13px; line-height: 1.35; color: #4a4740; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sch-course-seat { font-size: 11.5px; color: #8f8a80; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sch-course.is-full .sch-course-seat { color: #b0aba1; }
+.sch-course-add {
+  flex: 0 0 26px; height: 26px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .1); color: #4a4740; font: 500 15px/1 -apple-system, sans-serif;
+  transition: background .15s, transform .15s;
+}
+.sch-course-add:hover:not(:disabled) { background: #fff; transform: scale(1.06); }
+.sch-course-add.is-added { background: transparent; box-shadow: none; color: #8f8a80; cursor: default; }
+/* Narrow ladder columns: code and seats on top, the title underneath. */
+.sch-course-open { grid-template-columns: 1fr auto; row-gap: 2px; }
+.sch-course-t { grid-column: 1 / -1; grid-row: 2; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sch-block:has(> .sch-courses) { margin-top: 4px; padding-top: 10px; box-shadow: 0 -.5px 0 rgba(0, 0, 0, .07); }
+.sch-block:has(> .sch-courses) > .sch-block-label { display: flex !important; padding-left: 8px; }
+
+/* Page path: on topic and roadmap pages the crumbs read as a quiet text path above the title, not a floating pill. */
+.sch-drill-bar.is-static .sch-drill-crumbs, .sch-drill-crumbs.is-hero {
+  background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  height: auto !important; padding: 0 !important; gap: 0 !important; border-radius: 0 !important;
+  font: 500 12.5px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sch-sans) !important; color: #9a958b !important;
+}
+.sch-drill-bar.is-static .sch-drill-crumbs button, .sch-drill-crumbs.is-hero button {
+  background: none !important; box-shadow: none !important; padding: 2px 0 !important; border-radius: 4px !important;
+  color: #8a867c !important; font: inherit !important;
+}
+.sch-drill-bar.is-static .sch-drill-crumbs button:hover, .sch-drill-crumbs.is-hero button:hover { color: var(--sch-ink, #1f1e1b) !important; background: none !important; }
+.sch-drill-bar.is-static .sch-drill-crumbs i, .sch-drill-crumbs.is-hero i {
+  width: auto !important; height: auto !important; border: 0 !important; transform: none !important; margin: 0 7px !important;
+}
+.sch-drill-bar.is-static .sch-drill-crumbs i::before, .sch-drill-crumbs.is-hero i::before { content: "/"; font-style: normal; color: #c9c5bb; }
+/* The current page is already the title, so the path stops at its parent. */
+.sch-drill-bar.is-static .sch-drill-crumbs b, .sch-drill-bar.is-static .sch-drill-crumbs i:has(+ b) { display: none !important; }
+.sch-drill-bar.is-static { margin-bottom: 2px; }
+/* Columns follow the page width: nothing inside may force a column wider than its share. */
+.sch-topic .sch-topic-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .sch-topic .sch-topic-cols { grid-template-columns: minmax(0, 1fr); } }
+.sch-topic .sch-topic-col, .sch-topic .sch-topic-col > div, .sch-topic .sch-topic-col ol, .sch-topic .sch-topic-col li.sch-paper { min-width: 0; max-width: 100%; }
+.sch-topic, .sch-topic > * { min-width: 0; }
+.sch-topic { grid-template-columns: minmax(0, 1fr) !important; }
+.sch-topic .sch-topic-chips { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.sch-topic .sch-topic-chips::-webkit-scrollbar { display: none; }
+/* Two columns while each can be at least 320px wide, otherwise one: follows the page, not the window. */
+.sch-topic .sch-topic-cols { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)) !important; }
+
+/* Topic footer: courses get a full-width row of their own; related majors and outside search share the row below. */
+.sch-topic .sch-topic-foot { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)) !important; gap: 18px 28px !important; padding: 18px 20px 20px !important; }
+.sch-topic .sch-topic-foot > div:has(> .sch-courses) {
+  grid-column: 1 / -1; order: -1; padding-bottom: 16px; box-shadow: 0 .5px 0 rgba(0, 0, 0, .07);
+}
+.sch-topic .sch-topic-foot h4 { margin: 0 0 10px; }
+.sch-courses.is-row { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)) !important; gap: 6px !important; }
+.sch-courses.is-row .sch-course {
+  padding: 4px 6px 4px 2px; border-radius: 14px; background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .06);
+}
+.sch-courses.is-row .sch-course-open { padding: 6px 8px; }
+.sch-courses.is-row .sch-course-open:hover { background: transparent; }
+.sch-courses.is-row .sch-course:hover { background: #fff; }
+.sch-courses.is-row .sch-course-t { -webkit-line-clamp: 1; }
+/* Course codes in the interface sans, not a typewriter monospace. */
+.sch-course-code { font: 600 12px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sch-sans) !important; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.sch-course-add { align-self: center; }
+
+/* ===== Research tools ===== */
+.sch-net-open { white-space: nowrap; }
+
+/* Paper actions: Cite · Save · Ask, shown on hover or keyboard focus at the top right of each entry. */
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-acts {
+  position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; gap: 2px; padding: 2px;
+  border-radius: 10px; background: rgba(255, 255, 255, .92); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 4px 12px -6px rgba(40, 30, 10, .25);
+  opacity: 0; pointer-events: none; transition: opacity .15s;
+}
+.sch-topic .sch-topic-col li.sch-paper:hover .sch-paper-acts,
+.sch-topic .sch-topic-col li.sch-paper:focus-within .sch-paper-acts,
+.sch-topic .sch-topic-col li.sch-paper .sch-paper-acts:has(.is-on) { opacity: 1; pointer-events: auto; }
+.sch-topic .sch-topic-col li.sch-paper:not(:hover):not(:focus-within) .sch-paper-acts:has(.is-on) button:not(.is-on) { display: none; }
+.sch-paper-acts button {
+  border: 0; background: transparent; padding: 4px 9px; border-radius: 8px; cursor: pointer;
+  font: 500 12px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sch-sans); color: #4a4740;
+}
+.sch-paper-acts button:hover { background: rgba(0, 0, 0, .05); color: var(--sch-ink, #1f1e1b); }
+.sch-paper-acts button.is-on { color: var(--sch-ink, #1f1e1b); font-weight: 600; }
+
+/* Citation popover */
+.sch-cite-pop {
+  position: fixed; z-index: 9000; padding: 12px; border-radius: 18px;
+  background: linear-gradient(rgba(255, 255, 255, .94), rgba(252, 251, 248, .9));
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(0, 0, 0, .1), 0 18px 40px -18px rgba(40, 30, 10, .35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; color: #1f1e1b;
+}
+.sch-cite-tabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(0, 0, 0, .05); margin-bottom: 10px; }
+.sch-cite-tabs button { border: 0; background: transparent; padding: 4px 12px; border-radius: 999px; font: 500 12px/1.3 inherit; font-family: inherit; color: #6d695f; cursor: pointer; }
+.sch-cite-tabs button[aria-selected="true"] { background: #fff; color: #1f1e1b; box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+.sch-cite-text {
+  margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .08);
+  font: 13px/1.5 "Iowan Old Style", Charter, "Palatino Linotype", Georgia, serif; color: #1f1e1b;
+}
+.sch-cite-pop:has([data-cite-fmt="BibTeX"][aria-selected="true"]) .sch-cite-text { font: 12px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.sch-cite-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.sch-cite-src { font-size: 11.5px; color: #8f8a80; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sch-cite-src a { color: #6d695f; text-decoration: none; }
+.sch-cite-src a:hover { color: #1f1e1b; text-decoration: underline; }
+.sch-cite-copy { flex: none; border: 0; border-radius: 999px; padding: 6px 14px; background: #1f1e1b; color: #fff; font: 600 12px/1.2 inherit; font-family: inherit; cursor: pointer; }
+
+/* Ask chips on concepts and courses: quiet until hover. */
+.sch-concepts li { position: relative; }
+.sch-ask-chip {
+  border: 0; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 1px; cursor: pointer;
+  background: rgba(255, 255, 255, .9); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .1);
+  font: 500 11px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sch-sans); color: #4a4740;
+  opacity: 0; transition: opacity .15s;
+}
+.sch-concepts li:hover .sch-ask-chip, .sch-ask-chip:focus-visible, .sch-course:hover .sch-ask-chip { opacity: 1; }
+.sch-ask-chip:hover { background: #fff; color: #1f1e1b; }
+.sch-ask-chip.is-course { margin: 0; flex: none; align-self: center; }
+
+/* Follow a field */
+.sch-follow {
+  border: 0; border-radius: 999px; padding: 5px 14px; cursor: pointer; flex: none;
+  background: rgba(255, 255, 255, .75); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .1);
+  font: 590 12.5px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sch-sans); color: #1f1e1b;
+}
+.sch-follow:hover { background: #fff; }
+.sch-follow.is-on { background: #1f1e1b; color: #fff; box-shadow: none; }
+
+/* Field-specific outside search */
+.sch-topic-foot h4 small { font-weight: 500; color: #9a958b; margin-left: 4px; }
+
+/* Globe front door */
+.sch-net.is-globe .sch-net-intro {
+  position: absolute; top: 18px; left: 20px; z-index: 3; width: min(330px, 46%);
+  display: grid; gap: 10px;
+}
+.sch-net-intro h2 { margin: 0; font: 650 19px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--sch-sans); letter-spacing: -.01em; color: #1f1e1b; text-wrap: balance; }
+.sch-usecases { display: flex; flex-wrap: wrap; gap: 6px; }
+.sch-usecases button {
+  border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer;
+  background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .09);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  font: 500 12.5px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sch-sans); color: #4a4740;
+}
+.sch-usecases button:hover { background: #fff; color: #1f1e1b; }
+.sch-usecases button[aria-pressed="true"] { background: #1f1e1b; color: #fff; box-shadow: none; }
+.sch-usecase-card {
+  display: grid; gap: 10px; justify-items: start; padding: 14px 16px; border-radius: 18px;
+  background: linear-gradient(rgba(255, 255, 255, .85), rgba(255, 255, 255, .65));
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(0, 0, 0, .07), 0 12px 28px -18px rgba(40, 30, 10, .3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+}
+.sch-usecase-card ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; color: #4a4740; }
+
+/* Saved */
+.sch-lib { display: grid; gap: 22px; padding: 18px 26px 28px; min-width: 0; }
+.sch-lib-head h2 { margin: 0 0 4px; font: 700 30px/1.15 -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--sch-sans); letter-spacing: -.02em; }
+.sch-lib-head p { margin: 0; color: #8a867c; font-size: 14px; }
+.sch-lib-block { display: grid; gap: 10px; min-width: 0; }
+.sch-lib-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sch-lib-bar h3 { margin: 0; font: 650 15px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sch-sans); }
+.sch-lib-bar h3 small { color: #9a958b; font-weight: 500; margin-left: 4px; }
+.sch-lib-export { border: 0; border-radius: 999px; padding: 6px 14px; background: rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .1); font: 590 12.5px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.sch-lib-export:hover { background: #fff; }
+.sch-lib-empty { margin: 0; padding: 16px 18px; border-radius: 16px; background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .06); color: #6d695f; font-size: 13.5px; }
+.sch-lib-field {
+  display: grid; gap: 12px; padding: 16px 18px; border-radius: 18px; min-width: 0;
+  background: rgba(255, 255, 255, .62); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 .5px rgba(0, 0, 0, .06);
+}
+.sch-lib-field > header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sch-lib-name { border: 0; background: none; padding: 0; cursor: pointer; font: 650 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--sch-sans); color: #1f1e1b; }
+.sch-lib-name:hover { color: var(--c); }
+.sch-lib-field > header small { color: #9a958b; font-size: 12px; margin-right: auto; }
+.sch-lib-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 22px; min-width: 0; }
+.sch-lib-cols h4 { margin: 0 0 6px; font: 600 12.5px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sch-sans); color: #4a4740; }
+.sch-lib-cols h4 small { font-weight: 500; color: #9a958b; margin-left: 4px; }
+.sch-lib .sch-topic { display: block; padding: 0 !important; background: none !important; box-shadow: none !important; }
+.sch-lib .sch-topic-col { padding: 4px !important; }
+.sch-lib-block > .sch-topic .sch-topic-col { border-radius: 18px; background: rgba(255, 255, 255, .62); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 .5px rgba(0, 0, 0, .06); }
+
+/* Fact check tags beside links in assistant answers */
+.sch-fact {
+  display: inline-block; margin-left: 5px; padding: 0 7px; border-radius: 999px; vertical-align: 1px;
+  font: 600 10.5px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; letter-spacing: .01em;
+  background: rgba(46, 125, 80, .1); color: #2e6b47; cursor: help;
+}
+.sch-fact.is-warn { background: rgba(200, 140, 20, .14); color: #8a5a00; }
+.sch-fact.is-bad { background: rgba(200, 55, 45, .12); color: #a5291f; }
+.sch-lib-field .sch-topic-col { background: none !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+.sch-lib-field .sch-topic-col li.sch-paper { padding-left: 30px !important; }
+.sch-lib-field .sch-topic-col li.sch-paper::before { left: 0 !important; }
+.sch-lib-cols { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.sch-uc-go {
+  display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 7px 12px 7px 14px; cursor: pointer;
+  background: #1f1e1b; color: #fff; font: 590 12.5px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sch-sans); white-space: nowrap;
+}
+.sch-uc-go svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.sch-net.is-globe .sch-net-intro { width: min(300px, 42%); }
+.sch-net-intro h2 { font-size: 17px; text-shadow: 0 0 12px #f7f6f2, 0 0 4px #f7f6f2; }

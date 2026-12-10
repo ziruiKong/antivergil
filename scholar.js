@@ -7,6 +7,7 @@
   const SECTIONS = [
     { id: "stacks", slug: "stacks", label: "Research stacks" },
     { id: "resources", slug: "resources", label: "Resources" },
+    { id: "library", slug: "library", label: "Saved" },
     { id: "journals", slug: "journals", label: "Journal finder" },
     { id: "archive", slug: "archive", label: "Student archive" },
   ];
@@ -545,17 +546,205 @@
     return out.join("");
   }
 
-  function rung(level, index) {
+  /* ===== Real courses: each field's roadmap lists this term's Columbia courses =====
+     Courses come from the app's catalog for the current term (window.AntivergilCatalog). A field
+     matches a course by keywords in its title (strong) or description (weak), helped by the
+     departments that usually teach it. The course number places it on a level of the ladder:
+     1000–2000 Foundations, 3000 Core, 4000–5000 Graduate, 6000+ Frontier. */
+  const COURSE_RULES = {
+    foundations: ["MATH STAT COMS", "linear algebra|probability|calculus|discrete math|optimization|real analysis|mathematics for machine learning|numerical"],
+    llm: ["COMS QMSS LING", "language model|natural language|\\bnlp\\b|artificial intelligence|machine learning|deep learning"],
+    generative: ["COMS", "generative|computer vision|deep learning|image|\\bvision\\b"],
+    rl: ["COMS IEOR DROM", "reinforcement|dynamic programming|decision making|artificial intelligence|\\bagents?\\b"],
+    robotics: ["COMS", "robot|control|artificial intelligence|embodied"],
+    safety: ["COMS PHIL", "responsible ai|ethic.{0,20}\\bai\\b|\\bai\\b.{0,20}ethic|safety|interpretab|fairness|alignment"],
+    systems: ["COMS", "operating system|distributed|parallel|cloud|compiler|computer architecture|systems"],
+    bio: ["BINF BIOL CHEM COMS", "computational biology|bioinformatic|genom|protein|machine learning for health"],
+    quantum: ["PHYS CHEM COMS", "quantum"],
+    causal: ["STAT QMSS ECON", "causal|statistic|econometric|regression|probability|inference|bayesian"],
+    crypto: ["COMS", "security|cryptograph|privacy"],
+    neuro: ["NBHV NSBV PSYC BIOL", "neuro|brain|neural"],
+    econ: ["ECON BUEC", "econom"],
+    psych: ["PSYC COGS", "psycholog|cognit|behavio"],
+    polisci: ["POLS", "politic|government|democra|election"],
+    sociology: ["SOCI QMSS", "sociolog|social network|inequal|computational social|society"],
+    history: ["HIST", "histor"],
+    philosophy: ["PHIL", "philosoph|ethics|logic|metaphysic|epistemolog"],
+    literature: ["ENGL CPLS LING FREN SPAN GERM ITAL", "literature|linguistic|poetry|novel|syntax|semantic"],
+    art: ["AHIS", "\\bart\\b|visual|painting"],
+    design: ["COMS", "user interface|interaction design|human.computer|\\bhci\\b|user experience|visualization"],
+    "computer-vision": ["COMS", "computer vision|image|\\bvision\\b"],
+    "speech-and-audio": ["COMS LING MUSI", "speech|audio|sound|phonetic"],
+    "algorithms-and-theory": ["COMS MATH", "algorithm|complexity|theory of computation|discrete math|computability"],
+    "programming-languages": ["COMS", "programming language|compiler|functional programming"],
+    databases: ["COMS", "database|data management|\\bsql\\b"],
+    "networks-and-distributed": ["COMS", "network|distributed|cloud"],
+    "computer-graphics": ["COMS", "graphics|animation|rendering"],
+    "recommender-systems": ["COMS", "recommend|information retrieval|search engine|personaliz"],
+    "autonomous-vehicles": ["COMS", "autonomous|vehicle"],
+    "pure-mathematics": ["MATH", "algebra|topology|analysis|number theory|geometry|\\blogic\\b"],
+    "applied-mathematics": ["MATH", "differential equation|applied math|numerical|dynamical system"],
+    "operations-research": ["IEOR DROM", "optimization|operations research|stochastic|supply chain|queue|simulation"],
+    physics: ["PHYS", "physics|mechanics|electromagnet|thermodynamic"],
+    astrophysics: ["ASTR PHYS", "astro|cosmolog|galax|stellar|planet"],
+    chemistry: ["CHEM", "chemistry"],
+    "materials-science": ["CHEM PHYS", "material|polymer|solid state"],
+    genomics: ["BIOL BINF", "genom|genetic|sequenc"],
+    "ecology-and-evolution": ["EEEB BIOL", "ecolog|evolution|biodiversity|conservation"],
+    "public-health": ["BINF NUTR SDEV", "public health|epidemiolog|nutrition|global health"],
+    "climate-science": ["EESC SDEV", "climate|atmospher|carbon"],
+    "earth-science": ["EESC", "earth|geolog|seismo|hydrolog"],
+    oceanography: ["EESC", "ocean|marine"],
+    "electrical-engineering": ["", "circuit|electrical|embedded"],
+    "signal-processing": ["", "signal processing|image processing"],
+    semiconductors: ["", "semiconductor|device physics"],
+    "mechanical-engineering": ["", "mechanical|fluid mechanics|thermodynamic"],
+    "civil-engineering": ["", "civil engineering|structural|infrastructure"],
+    aerospace: ["", "aerospace|aerodynamic|orbital"],
+    "energy-systems": ["SDEV EESC", "energy|renewable"],
+    "biomedical-engineering": ["", "biomedical|medical device|biomechanic|tissue engineering"],
+    "chemical-engineering": ["", "chemical engineering|process design"],
+    finance: ["FINC BUEC", "financ|asset pricing|investment|banking"],
+    management: ["DROM BUSI", "management|strategy|leadership|organization"],
+    marketing: ["", "marketing|consumer|brand"],
+    "cognitive-science": ["COGS PSYC LING", "cognit|\\bmind\\b|perception"],
+    education: ["EDUC", "educat|teaching|schools?\\b"],
+    anthropology: ["ANTH", "anthropolog|ethnograph"],
+    law: ["POLS", "\\blaw\\b|legal|constitution|human rights"],
+    "public-policy": ["POLS SDEV", "public policy|policy analysis|\\bpolicy\\b"],
+    "urban-studies": ["URBS", "urban|\\bcit(y|ies)\\b|housing"],
+    "intl-relations": ["POLS", "international|foreign policy|\\bwar\\b|global"],
+    archaeology: ["ANTH CLCV", "archaeolog"],
+    classics: ["CLCV GREK LATN CLEN", "greek|latin|classic|ancient|roman"],
+    "religious-studies": ["RELI", "religio|buddhis|christian|islam|jewish|sacred"],
+    "comparative-lit": ["CPLS", "comparative|world literature"],
+    "translation-studies": ["CPLS LING", "translation"],
+    "east-asian-studies": ["EAAS HSEA CHNS JPNS KORN TIBT", "china|chinese|japan|korea|east asia|tibet"],
+    "studio-art": ["", "studio|painting|drawing|sculpture"],
+    photography: ["", "photograph"],
+    "film-and-media": ["", "\\bfilm|cinema|\\bmedia\\b|television"],
+    architecture: ["AHIS", "architect"],
+    "graphic-design": ["", "graphic design|typograph|visual design"],
+    "game-design": ["COMS", "\\bgames?\\b"],
+    music: ["MUSI", "music|composition|harmony"],
+    "theatre-and-dance": ["", "theat(re|er)|\\bdance|perform"],
+  };
+  const SKIP_TYPES = /RECITATION|LABORATORY|INDEPENDENT|TEACHING|STUDENT TEAC|INTERNSHIP|TUTORIAL|DISCUSSION|FIELD WORK|CONVERSATION|PRACTICA/;
+  const LEVEL_NAMES = ["Foundations", "Core", "Graduate", "Frontier"];
+  const courseLevel = (code) => {
+    const m = String(code).match(/\b([A-Z]{1,2})(\d)\d{2,3}\b/);
+    if (!m) return 1;
+    const d = Number(m[2]);
+    if (m[1] === "B") return d >= 9 ? 3 : 2;
+    return d <= 2 ? 0 : d === 3 ? 1 : d <= 5 ? 2 : 3;
+  };
+  const courseCache = { src: null, uniq: [], byField: new Map(), byCourse: null };
+  function catalogCourses() {
+    const cat = window.AntivergilCatalog?.();
+    const list = Array.isArray(cat?.courses) ? cat.courses : [];
+    if (list !== courseCache.src) {
+      courseCache.src = list;
+      courseCache.byField = new Map();
+      courseCache.byCourse = null;
+      // One entry per course code; prefer a lecture with open seats.
+      const by = new Map();
+      for (const c of list) {
+        if (!c?.code || SKIP_TYPES.test(c.type || "")) continue;
+        const prev = by.get(c.code);
+        const open = (x) => Number(x.capacity) > 0 && Number(x.enrolled) < Number(x.capacity);
+        if (!prev) by.set(c.code, { ...c, sections: 1 });
+        else { prev.sections++; if (!open(prev) && open(c)) by.set(c.code, { ...c, sections: prev.sections }); }
+      }
+      courseCache.uniq = [...by.values()];
+    }
+    // The catalog may still be loading when Scholar first draws: redraw once it arrives.
+    if (!courseCache.uniq.length && !courseCache.wait) {
+      let tries = 0;
+      courseCache.wait = setInterval(() => {
+        const ready = (window.AntivergilCatalog?.()?.courses || []).length;
+        if (!ready && ++tries < 40) return;
+        clearInterval(courseCache.wait);
+        if (ready && host && current === "stacks") renderBody();
+      }, 750);
+    }
+    return { term: cat?.term || "", list: courseCache.uniq };
+  }
+  const reWords = (name) => String(name).toLowerCase().replace(/&/g, " ").split(/[^a-z]+/).filter((w) => w.length > 3).map((w) => w.replace(/s$/, "")).join("|");
+  function coursesFor(id, name) {
+    const { list } = catalogCourses();
+    if (!list.length) return [];
+    const key = id || name;
+    if (courseCache.byField.has(key)) return courseCache.byField.get(key);
+    const [depts, words] = COURSE_RULES[id] || ["", reWords(name)];
+    const out = [];
+    if (words) {
+      const re = new RegExp(words, "i"), home = new Set(depts.split(" ").filter(Boolean));
+      for (const c of list) {
+        const inTitle = re.test(c.title + " " + (c.subtitle || "")), inDesc = !inTitle && re.test(c.desc || ""), inDept = home.has(c.deptCode);
+        if (!inTitle && !(inDesc && inDept)) continue;
+        out.push({ c, score: (inTitle ? 3 : 1) + (inDept ? 2 : 0), level: courseLevel(c.code) });
+      }
+      const seats = (x) => Number(x.c.capacity) - Number(x.c.enrolled) || 0;
+      out.sort((a, b) => b.score - a.score || seats(b) - seats(a) || a.c.code.localeCompare(b.c.code));
+    }
+    courseCache.byField.set(key, out);
+    return out;
+  }
+  // Which research fields a course leads into (for the course card), strongest first.
+  function fieldsForCourse(code) {
+    const { list } = catalogCourses();
+    if (!list.length) return [];
+    if (!courseCache.byCourse) {
+      courseCache.byCourse = new Map();
+      for (const f of STACKS()) for (const m of coursesFor(f.id, f.name)) {
+        if (m.score < 3) continue;
+        const arr = courseCache.byCourse.get(m.c.code) || [];
+        arr.push({ id: f.id, name: f.name, level: LEVEL_NAMES[m.level], score: m.score });
+        courseCache.byCourse.set(m.c.code, arr);
+      }
+      for (const arr of courseCache.byCourse.values()) arr.sort((a, b) => b.score - a.score);
+    }
+    return (courseCache.byCourse.get(code) || []).slice(0, 4);
+  }
+  const niceTitle = (t) => {
+    t = String(t || "").trim();
+    if (t !== t.toUpperCase()) return t;
+    const small = /^(a|an|and|as|at|by|for|in|of|on|or|the|to|vs?)$/;
+    return t.toLowerCase().replace(/\b[a-z][a-z']*/g, (w, i) => (i && small.test(w) ? w : w[0].toUpperCase() + w.slice(1))).replace(/\b(Ai|Nlp|Ml|Hci|Us|Uk|Ii|Iii|Iv)\b/g, (w) => w.toUpperCase());
+  };
+  const inSchedule = (code) => (window.AntivergilCatalog?.()?.schedule || []).some((x) => x.code === code);
+  function courseRow(m) {
+    const c = m.c, cap = Number(c.capacity), enr = Number(c.enrolled);
+    const seat = cap > 0 ? (enr >= cap ? "Full" : cap - enr + " open") : "";
+    const added = inSchedule(c.code);
+    return '<li class="sch-course' + (seat === "Full" ? " is-full" : "") + '">'
+      + '<button type="button" class="sch-course-open" data-sch-course-open="' + esc(c.code) + '" title="Open ' + esc(c.code) + '">'
+      + '<span class="sch-course-code">' + esc(c.code) + "</span>"
+      + '<span class="sch-course-t">' + esc(niceTitle(c.title)) + "</span>"
+      + (seat ? '<small class="sch-course-seat">' + seat + "</small>" : "") + "</button>"
+      + '<button type="button" class="sch-ask-chip is-course" data-sch-ask-course="' + esc(c.code) + '" data-title="' + esc(niceTitle(c.title)) + '" aria-label="Ask about ' + esc(c.code) + '">Ask</button>'
+      + '<button type="button" class="sch-course-add' + (added ? " is-added" : "") + '" data-sch-course-add="' + esc(c.code) + '"' + (added ? " disabled" : "")
+      + ' aria-label="' + (added ? "In your schedule" : "Add " + esc(c.code) + " to your schedule") + '" title="' + (added ? "In your schedule" : "Add to schedule") + '">' + (added ? "✓" : "+") + "</button></li>";
+  }
+  function rungCourses(field, index) {
+    const rows = coursesFor(field.id, field.name).filter((m) => m.level === index).slice(0, 3);
+    if (!rows.length) return "";
+    const { term } = catalogCourses();
+    return block("calendar", "At Columbia" + (term ? " · " + esc(term.replace(/^(\d{4})-(\w+)$/, "$2 $1")) : ""), '<ul class="sch-courses">' + rows.map(courseRow).join("") + "</ul>");
+  }
+
+  function rung(level, index, field) {
     const [key, name, who] = LEVELS[index];
     const stack = level.s.split(",").map((s) => s.trim()).filter(Boolean);
     return `
       <article class="sch-rung is-l${index + 1}">
         <header><span class="sch-rung-badge">${key}</span><b>${name}</b><small>${who}</small></header>
-        ${block("bulb", "Concepts", `<ul class="sch-concepts">${level.c.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`)}
+        ${block("bulb", "Concepts", `<ul class="sch-concepts">${level.c.map((c) => `<li>${esc(c)}${field ? `<button type="button" class="sch-ask-chip" data-sch-ask-concept="${esc(c)}" data-field="${esc(field.name)}" data-level="${name}" aria-label="Ask about ${esc(c)}">Ask</button>` : ""}</li>`).join("")}</ul>`)}
         ${block("code", "Stack", `<div class="sch-stack-chips">${stack.map(toolChip).join("")}</div>`)}
         ${level.r.length ? block("book", "Read", `<ul class="sch-reads">${level.r.map(([t, meta, ref]) => `
           <li>${logo(refDomain(ref), t, "is-xs")}<div>${ext(refUrl(ref, t), `${esc(t)}${arrow}`)}<small>${esc(meta)}${ref.startsWith("arxiv:") ? ` · arXiv:${esc(ref.slice(6))}` : ref.startsWith("doi:") ? " · DOI" : !ref ? " · search" : ""}</small></div></li>`).join("")}</ul>`) : ""}
         ${level.k.length ? block("play", "Learn", `<ul class="sch-learn">${level.k.map(([t, url]) => `<li>${logo(url ? hostOf(url) : "", t, "is-xs")}<span>${url ? ext(url, `${esc(t)}${arrow}`) : esc(t)}</span></li>`).join("")}</ul>`) : ""}
+        ${field ? rungCourses(field, index) : ""}
         ${level.o ? block("flag", "Open problems", `<ul class="sch-open">${level.o.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>`) : ""}
       </article>`;
   }
@@ -613,11 +802,12 @@
             ${heroCrumbs(field)}
             <span class="sch-hero-code">${esc(field.code)}</span>
             <span class="sch-hero-arxiv">${fieldSources(field)}</span>
+            ${followButton(field)}
           </div>
           <div class="sch-hero-main">
             <div><p class="sch-hero-area">${esc(areaOf(field))}</p><h3>${esc(field.name)}</h3>${field.short ? `<p class="sch-hero-short">${esc(field.short)}</p>` : ""}</div>
           </div>
-          <div class="sch-hero-stats">${stat(4, "Levels")}${stat(concepts, "Concepts")}${stat(tools.length, "Tools")}${stat(papers, "Papers")}</div>
+          <div class="sch-hero-stats">${stat(4, "Levels")}${stat(concepts, "Concepts")}${stat(tools.length, "Tools")}${stat(papers, "Papers")}${coursesFor(field.id, field.name).length ? stat(coursesFor(field.id, field.name).length, "Courses this term") : ""}</div>
           ${heroSubs(field)}
         </div>`;
   }
@@ -763,7 +953,7 @@
       ? (n.field ? `<span><b>${n.field.levels.reduce((k, l) => k + l.c.length, 0)}</b>concepts</span><span><b>${paperCount(n.field)}</b>papers</span>` : "") + `<span><b>${links}</b>links</span>`
       : `<span><b>${majors(n)}</b>majors</span><span><b>${roadmaps(n)}</b>roadmaps</span>`;
     const action = n.kind !== "major" ? ""
-      : n.field ? `<button type="button" class="sch-net-open" data-sch-stack="${esc(n.field.id)}">Open roadmap<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>`
+      : n.field ? `<button type="button" class="sch-net-open" data-sch-stack="${esc(n.field.id)}">Roadmap<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>`
         : `<a class="sch-net-open is-ghost" href="https://scholar.google.com/scholar?q=${encodeURIComponent(n.name)}" target="_blank" rel="noopener noreferrer">Search papers<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2h6v6M10 2 3 9"/></svg></a>`;
     return `
       <div class="sch-net-card" style="--c:${n.color}">
@@ -815,6 +1005,7 @@
     const majors = nodes.filter((n) => n.kind === "major");
     return `
       <section class="sch-net is-globe" data-sch-net>
+        ${introMarkup()}
         <div class="sch-net-info" data-sch-net-info></div>
         <div class="sch-net-stage"><svg class="sch-net-svg" viewBox="40 10 920 920" role="img" aria-label="Research globe: ${majors.length} majors in ${areas.length} areas">
           <defs>
@@ -853,6 +1044,39 @@
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let vel = reduce ? 0 : 0.0012, drag = null, moved = false, hovering = false, frame = 0, dirty = true, goto = null;
     const anim = { fade: 0, prog: 1, fid: null, near: null, live: false };
+    // The orb's tantrum: everything on the globe drops to the floor and piles up in a tangle (lines
+    // follow their points, so they stretch into knots). Soothing the orb floats it all back.
+    // mode 0 = off, 1 = falling/fallen, 2 = rising back.
+    const prank = { mode: 0, t0: 0, now: 0 };
+    const seedOf = (p) => { const v = Math.sin(p[0] * 127.1 + p[1] * 311.7 + p[2] * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const bounce = (u) => { const n = 7.5625, d = 2.75; if (u < 1 / d) return n * u * u; if (u < 2 / d) return n * (u -= 1.5 / d) * u + 0.75; if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + 0.9375; return n * (u -= 2.625 / d) * u + 0.984375; };
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const prankG = (sd) => {
+      if (!prank.mode) return 0;
+      if (reduce) return prank.mode === 1 ? 1 : 0;
+      const t = (prank.now - prank.t0) / 1000;
+      if (prank.mode === 1) return bounce(clamp01((t - sd * 0.8) / 0.9));
+      const u = clamp01((t - (1 - sd) * 0.45) / 0.8);
+      return 1 - (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
+    };
+    const FLOOR = CY + R * 1.02;
+    const fallTo = (x, y, sd) => {
+      const g = prankG(sd);
+      if (!g) return [x, y, 0];
+      const a = (sd * 7.13) % 1, b = (sd * 13.7) % 1;
+      const tx = CX + (x - CX) * 1.08 + (a - 0.5) * 70;
+      const heap = 190 * Math.max(0, 1 - ((tx - CX) / (R * 1.15)) ** 2);
+      const ty = FLOOR - heap * b * b - 4;
+      return [x + (tx - x) * g, y + (ty - y) * g, g];
+    };
+    net._prank = (on) => {
+      if (on ? prank.mode === 1 : !prank.mode) return;
+      prank.mode = on ? 1 : 2; prank.t0 = performance.now();
+      if (on) { goto = null; netPinned = null; netFocus(net, null); }
+      net.classList.toggle("is-orb-prank", on);
+      dirty = true;
+      if (reduce) { if (!on) prank.mode = 0; draw(); }
+    };
     // Turn the globe so a field faces the viewer.
     net._goto = (id) => {
       const n = MAP.byId[id]; if (!n) return;
@@ -925,13 +1149,13 @@
         const land = Boolean(c);
         ctx.fillStyle = land ? c : "#8b8170";
         const bins = Array.from({ length: BINS }, () => []);
-        for (const p of pts) { const q = rot(p); if (q[2] < 0.03) continue; bins[Math.min(BINS - 1, Math.floor(q[2] * BINS))].push(q); }
+        for (const p of pts) { const q = rot(p); if (q[2] < 0.03) continue; if (prank.mode) q.push(p.sd ??= seedOf(p)); bins[Math.min(BINS - 1, Math.floor(q[2] * BINS))].push(q); }
         bins.forEach((qs, bi) => {
           if (!qs.length) return;
           const z = (bi + 0.5) / BINS, rad = (land ? 2.6 : 1.7) * (0.65 + 0.35 * z);
           ctx.globalAlpha = (land ? 0.16 + 0.5 * z : 0.07 + 0.13 * z) * lerp(1, 0.55, f);
           ctx.beginPath();
-          for (const q of qs) { const x = CX + R * q[0], y = CY - R * q[1]; ctx.moveTo(x + rad, y); ctx.arc(x, y, rad, 0, 6.2832); }
+          for (const q of qs) { let x = CX + R * q[0], y = CY - R * q[1]; if (prank.mode) [x, y] = fallTo(x, y, q[3]); ctx.moveTo(x + rad, y); ctx.arc(x, y, rad, 0, 6.2832); }
           ctx.fill();
         });
       }
@@ -950,9 +1174,9 @@
     const seg = (pts) => { let d = "", z = 0, zmin = 1; for (let k = 0; k < pts.length; k++) { const q = rot(pts[k]); z += q[2]; if (q[2] < zmin) zmin = q[2]; d += (k ? "L" : "M") + (CX + R * q[0]).toFixed(0) + " " + (CY - R * q[1]).toFixed(0); } return [d, z / pts.length, zmin]; };
     function draw() {
       for (const e of els) {
-        const q = rot(e.n.p), x = CX + R * q[0], y = CY - R * q[1];
+        const q = rot(e.n.p), sd = prank.mode ? seedOf(e.n.p) : 0, [x, y, g] = prank.mode ? fallTo(CX + R * q[0], CY - R * q[1], sd) : [CX + R * q[0], CY - R * q[1], 0];
         e.z = q[2];
-        e.el.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(0.75 + 0.25 * q[2]).toFixed(2)})`);
+        e.el.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})${g ? ` rotate(${((sd - 0.5) * 80 * g).toFixed(1)})` : ""} scale(${(0.75 + 0.25 * q[2]).toFixed(2)})`);
         const dep = Math.round((0.12 + 0.88 * Math.max(0, (q[2] + 0.35) / 1.35)) * 20) / 20;
         if (dep !== e.dep) { e.dep = dep; e.el.style.setProperty("--dep", dep); }
         const back = q[2] < -0.05;
@@ -967,8 +1191,12 @@
       anim.fade += ((liveNear ? 1 : 0) - anim.fade) * 0.16;
       if (liveFid) anim.prog = Math.min(1, anim.prog + 0.04);
       anim.live = Math.abs((liveNear ? 1 : 0) - anim.fade) > 0.008 || Boolean(liveFid && anim.prog < 1);
-      const near = anim.fade > 0.01 ? anim.near : null, fid = anim.fid, fkind = near && MAP.byId[fid]?.kind;
-      const proj = (pts) => pts.map((p) => { const q = rot(p); return [CX + R * q[0], CY - R * q[1], q[2]]; });
+      prank.now = performance.now();
+      if (prank.mode === 2 && (reduce || prank.now - prank.t0 > 1400)) { prank.mode = 0; }
+      const near = anim.fade > 0.01 && !prank.mode ? anim.near : null, fid = anim.fid, fkind = near && MAP.byId[fid]?.kind;
+      const proj = prank.mode
+        ? (pts) => pts.map((p) => { const q = rot(p), [x, y] = fallTo(CX + R * q[0], CY - R * q[1], seedOf(p)); return [x, y, q[2]]; })
+        : (pts) => pts.map((p) => { const q = rot(p); return [CX + R * q[0], CY - R * q[1], q[2]]; });
       const tf = {}, xs = {}, back = {}, hi = [];
       for (const e of treeEdges) {
         const P = proj(e.pts); let z = 0; for (const p of P) z += p[2];
@@ -990,12 +1218,14 @@
         const dy = goto.yaw - globeRot.yaw, dp = goto.pitch - globeRot.pitch;
         globeRot.yaw += dy * 0.09; globeRot.pitch += dp * 0.09; dirty = true;
         if (Math.abs(dy) < 0.002 && Math.abs(dp) < 0.002) { const id = goto.id; goto = null; draw(); if (netPinned === id) netFocus(net, id); }
+      } else if (prank.mode) {
+        if (prank.mode === 2 || performance.now() - prank.t0 < 2200) dirty = true;
       } else if (!drag && !hovering && !netPinned) { globeRot.yaw += vel; if (!reduce) vel += (0.0012 - vel) * 0.02; dirty = true; }
       if (anim.live) dirty = true;
       if (dirty || drag) { draw(); dirty = false; }
       if (!reduce || drag) requestAnimationFrame(tick);
     }
-    svg.addEventListener("pointerdown", (ev) => { goto = null; if (netPinned) { netPinned = null; netFocus(net, null); } drag = { x: ev.clientX, y: ev.clientY, yaw: globeRot.yaw, pitch: globeRot.pitch, t: performance.now() }; moved = false; });
+    svg.addEventListener("pointerdown", (ev) => { if (prank.mode) return; goto = null; if (netPinned) { netPinned = null; netFocus(net, null); } drag = { x: ev.clientX, y: ev.clientY, yaw: globeRot.yaw, pitch: globeRot.pitch, t: performance.now() }; moved = false; });
     window.addEventListener("pointermove", (ev) => {
       if (!drag || !net.isConnected) return;
       const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
@@ -1027,7 +1257,7 @@
     };
     let surf = null;
     svg.addEventListener("pointermove", (ev) => {
-      if (drag && moved) return;
+      if (prank.mode || (drag && moved)) return;
       if (ev.target.closest?.(".sch-node")) { surf = null; return; }
       const n = surfaceNode(ev);
       if ((n?.id || null) === surf) return;
@@ -1118,7 +1348,7 @@
     for (let p = n.parent; p; p = p.parent) crumbs.unshift(p);
     const w = n.name.length * 11.5 + 48;
     const actions = n.kind !== "major" ? ""
-      : (n.field ? `<button type="button" class="sch-net-open" data-sch-stack="${esc(n.field.id)}">Open roadmap<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>` : "")
+      : (n.field ? `<button type="button" class="sch-net-open" data-sch-stack="${esc(n.field.id)}">Roadmap<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>` : "")
         + `<button type="button" class="sch-net-open is-ghost" data-sch-topic="${esc(n.name)}" data-m="${n.id}">Papers</button>`;
     return `
       <section class="sch-net is-drill" data-sch-net style="--c:${n.color}">
@@ -1193,6 +1423,313 @@
     return "";
   }
   const compact = (n) => n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/.0$/, "") + "k" : String(n);
+  /* ===== Research tools: sources and citations, saving, asking, outside search, use cases ===== */
+  const LIB_KEY = "antivergil-scholar-library";
+  const lib = (() => { try { const v = JSON.parse(localStorage.getItem(LIB_KEY) || "{}"); return { papers: Array.isArray(v.papers) ? v.papers : [], fields: Array.isArray(v.fields) ? v.fields : [] }; } catch { return { papers: [], fields: [] }; } })();
+  const saveLib = () => { try { localStorage.setItem(LIB_KEY, JSON.stringify(lib)); } catch {} };
+  const PAPERS = new Map();
+
+  // A compact record of a paper: what citations and the Saved list need.
+  function paperRecord(w) {
+    const b = w.biblio || {};
+    return {
+      id: w.id, title: w.display_name || w.title || "", year: w.publication_year || "",
+      date: w.publication_date || "", type: w.type || "",
+      authors: (w.authorships || []).map((a) => a.author?.display_name).filter(Boolean).slice(0, 25),
+      venue: w.primary_location?.source?.display_name || "",
+      doi: String(w.doi || "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, ""),
+      url: w.primary_location?.landing_page_url || w.id || "",
+      volume: b.volume || "", issue: b.issue || "", pages: b.first_page ? b.first_page + (b.last_page && b.last_page !== b.first_page ? "–" + b.last_page : "") : "",
+      cites: w.cited_by_count || 0, savedAt: Date.now(),
+    };
+  }
+  const recordOf = (id) => lib.papers.find((p) => p.id === id) || (PAPERS.has(id) ? paperRecord(PAPERS.get(id)) : null);
+  const splitName = (n) => { const parts = String(n).trim().split(/\s+/); const last = parts.pop() || ""; return { last, first: parts }; };
+  const initials = (first) => first.map((f) => f.replace(/[^A-Za-zÀ-ÿ-]/g, "").split("-").map((x) => x[0] ? x[0].toUpperCase() + "." : "").join("-")).filter(Boolean).join(" ");
+  const doiUrl = (d) => d.doi ? "https://doi.org/" + d.doi : d.url;
+  function citeAPA(d) {
+    const names = d.authors.map((a) => { const { last, first } = splitName(a); return last + (first.length ? ", " + initials(first) : ""); });
+    const who = names.length === 0 ? "" : names.length === 1 ? names[0] : names.length <= 20 ? names.slice(0, -1).join(", ") + ", & " + names.at(-1) : names.slice(0, 19).join(", ") + ", … " + names.at(-1);
+    const src = d.venue ? " " + d.venue + (d.volume ? ", " + d.volume : "") + (d.issue ? "(" + d.issue + ")" : "") + (d.pages ? ", " + d.pages : "") + "." : "";
+    return (who ? who + " " : "") + "(" + (d.year || "n.d.") + "). " + d.title.replace(/\.$/, "") + "." + src + (doiUrl(d) ? " " + doiUrl(d) : "");
+  }
+  function citeMLA(d) {
+    const a = d.authors.map(splitName);
+    const full = (x) => x.first.join(" ") + " " + x.last;
+    const who = !a.length ? "" : a.length === 1 ? a[0].last + ", " + a[0].first.join(" ") : a.length === 2 ? a[0].last + ", " + a[0].first.join(" ") + ", and " + full(a[1]) : a[0].last + ", " + a[0].first.join(" ") + ", et al";
+    const parts = [d.venue, d.volume && "vol. " + d.volume, d.issue && "no. " + d.issue, d.year, d.pages && "pp. " + d.pages].filter(Boolean).join(", ");
+    return (who ? who.replace(/\.$/, "") + ". " : "") + "“" + d.title.replace(/\.$/, "") + ".” " + (parts ? parts + ". " : "") + (d.doi ? "https://doi.org/" + d.doi + "." : d.url ? d.url + "." : "");
+  }
+  function bibKey(d) {
+    const last = (splitName(d.authors[0] || "anon").last || "anon").normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase();
+    const word = (d.title.toLowerCase().match(/[a-z]{4,}/g) || ["paper"]).find((w) => !/^(with|from|that|this|into|over|under|their|about)$/.test(w)) || "paper";
+    return last + (d.year || "") + word;
+  }
+  function citeBib(d) {
+    const kind = /book-chapter/.test(d.type) ? "incollection" : /book/.test(d.type) ? "book" : /preprint|posted/.test(d.type) ? "misc" : /proceedings|conference/.test(d.type) ? "inproceedings" : "article";
+    const f = (k, v) => v ? "  " + k + " = {" + String(v).replace(/[{}]/g, "") + "},\n" : "";
+    return "@" + kind + "{" + bibKey(d) + ",\n" + f("title", d.title) + f("author", d.authors.join(" and ")) + f(kind === "inproceedings" ? "booktitle" : "journal", d.venue)
+      + f("year", d.year) + f("volume", d.volume) + f("number", d.issue) + f("pages", String(d.pages).replace("–", "--")) + f("doi", d.doi) + (d.doi ? "" : f("url", d.url)) + "}";
+  }
+  const CITE_FORMATS = [["APA", citeAPA], ["MLA", citeMLA], ["BibTeX", citeBib]];
+  let citeFormat = "APA";
+  function closeCite() { document.querySelector(".sch-cite-pop")?.remove(); document.removeEventListener("keydown", citeKey); }
+  function citeKey(e) { if (e.key === "Escape") closeCite(); }
+  function openCite(button, d) {
+    closeCite();
+    const pop = document.createElement("div");
+    pop.className = "sch-cite-pop";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", "Cite this paper");
+    const paint = () => {
+      const fn = CITE_FORMATS.find(([k]) => k === citeFormat)[1];
+      pop.innerHTML = '<div class="sch-cite-tabs" role="tablist">' + CITE_FORMATS.map(([k]) => '<button type="button" role="tab" data-cite-fmt="' + k + '" aria-selected="' + (k === citeFormat) + '">' + k + "</button>").join("") + "</div>"
+        + '<pre class="sch-cite-text">' + esc(fn(d)) + "</pre>"
+        + '<div class="sch-cite-foot"><span class="sch-cite-src">Source: ' + (d.doi ? '<a href="https://doi.org/' + esc(d.doi) + '" target="_blank" rel="noopener noreferrer">DOI ' + esc(d.doi) + "</a> · " : "")
+        + '<a href="' + esc(String(d.id).replace("https://openalex.org/", "https://openalex.org/works/")) + '" target="_blank" rel="noopener noreferrer">OpenAlex record</a></span>'
+        + '<button type="button" class="sch-cite-copy" data-cite-copy>Copy</button></div>';
+    };
+    paint();
+    pop.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-cite-fmt]");
+      if (t) { citeFormat = t.dataset.citeFmt; paint(); return; }
+      const c = e.target.closest("[data-cite-copy]");
+      if (c) navigator.clipboard?.writeText(pop.querySelector(".sch-cite-text").textContent).then(() => { c.textContent = "Copied"; setTimeout(() => { if (c.isConnected) c.textContent = "Copy"; }, 1400); });
+    });
+    document.body.append(pop);
+    const r = button.getBoundingClientRect(), w = Math.min(420, innerWidth - 24);
+    pop.style.width = w + "px";
+    pop.style.left = Math.max(12, Math.min(r.right - w, innerWidth - w - 12)) + "px";
+    const below = r.bottom + 8, h = pop.offsetHeight;
+    pop.style.top = (below + h > innerHeight - 12 ? Math.max(12, r.top - h - 8) : below) + "px";
+    setTimeout(() => document.addEventListener("keydown", citeKey));
+  }
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest?.(".sch-cite-pop, [data-sch-cite]")) closeCite(); }, true);
+  document.addEventListener("scroll", (e) => { if (!e.target.closest?.(".sch-cite-pop")) closeCite(); }, { capture: true, passive: true });
+
+  function askAssistant(text) {
+    const ai = window.AntivergilAI;
+    if (!ai?.ask) return false;
+    ai.open?.({ focus: false });
+    setTimeout(() => ai.ask(text), 60);
+    return true;
+  }
+  function toggleSave(id) {
+    const i = lib.papers.findIndex((p) => p.id === id);
+    if (i >= 0) lib.papers.splice(i, 1);
+    else { const d = recordOf(id); if (!d) return; lib.papers.unshift(d); }
+    saveLib();
+    const on = i < 0;
+    host.querySelectorAll('[data-sch-save="' + CSS.escape(id) + '"]').forEach((b) => { b.classList.toggle("is-on", on); b.textContent = on ? "Saved" : "Save"; b.setAttribute("aria-pressed", on); });
+    paintSide();
+    if (current === "library" && !on) renderBody();
+  }
+  const followed = (id) => lib.fields.some((f) => f.id === id);
+  function followButton(field) {
+    const on = followed(field.id);
+    return '<button type="button" class="sch-follow' + (on ? " is-on" : "") + '" data-sch-follow="' + esc(field.id) + '" aria-pressed="' + on + '">' + (on ? "Following" : "Follow") + "</button>";
+  }
+  function toggleFollow(id) {
+    const f = STACKS().find((x) => x.id === id);
+    if (!f) return;
+    const i = lib.fields.findIndex((x) => x.id === id);
+    const today = new Date().toISOString().slice(0, 10);
+    if (i >= 0) lib.fields.splice(i, 1);
+    else lib.fields.unshift({ id: f.id, name: f.name, since: today, seen: today });
+    saveLib();
+    host.querySelectorAll('[data-sch-follow="' + CSS.escape(id) + '"]').forEach((b) => { b.outerHTML = followButton(f); });
+    paintSide();
+  }
+  function downloadBib() {
+    const text = lib.papers.map(citeBib).join("\n\n") + "\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "application/x-bibtex" }));
+    a.download = "antivergil-saved.bib";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function handleResearchClick(event) {
+    const t = event.target;
+    const cite = t.closest("[data-sch-cite]");
+    if (cite) { const d = recordOf(cite.dataset.schCite); if (d) openCite(cite, d); return true; }
+    const save = t.closest("[data-sch-save]");
+    if (save) { toggleSave(save.dataset.schSave); return true; }
+    const rm = t.closest("[data-sch-unsave]");
+    if (rm) { toggleSave(rm.dataset.schUnsave); return true; }
+    const ap = t.closest("[data-sch-ask-paper]");
+    if (ap) {
+      const d = recordOf(ap.dataset.schAskPaper);
+      if (d) askAssistant("Explain this paper for a student: “" + d.title + "” (" + [d.authors.slice(0, 3).join(", ") + (d.authors.length > 3 ? " et al." : ""), d.venue, d.year].filter(Boolean).join(", ") + (d.doi ? ", https://doi.org/" + d.doi : "") + "). What question does it answer, what did it find, and what should I read first to follow it? Cite only sources you can link.");
+      return true;
+    }
+    const ac = t.closest("[data-sch-ask-concept]");
+    if (ac) { askAssistant("In " + ac.dataset.field + " (" + ac.dataset.level + " level), explain “" + ac.dataset.schAskConcept + "” for a student: the core idea, one worked example, and one paper or textbook chapter to read, with a link."); return true; }
+    const ak = t.closest("[data-sch-ask-course]");
+    if (ak) { askAssistant("How does " + ak.dataset.schAskCourse + " (" + ak.dataset.title + ") prepare me for research? Read its course details, then tell me which Scholar fields it leads into and what to take before and after it."); return true; }
+    const fol = t.closest("[data-sch-follow]");
+    if (fol) { toggleFollow(fol.dataset.schFollow); return true; }
+    const uc = t.closest("[data-sch-usecase]");
+    if (uc) { const i = Number(uc.dataset.schUsecase); useCase = useCase === i ? -1 : i; const box = host.querySelector(".sch-net-intro"); if (box) box.outerHTML = introMarkup(); return true; }
+    const go2 = t.closest("[data-sch-uc-go]");
+    if (go2) {
+      const k = go2.dataset.schUcGo;
+      if (k === "search") { const input = host.querySelector("[data-sch-search]"); input?.focus(); }
+      else if (k === "library") go("library");
+      else if (k === "area") { netDrill = MAP?.areas?.[0]?.id || null; renderBody(); }
+      return true;
+    }
+    if (t.closest("[data-sch-bib]")) { downloadBib(); return true; }
+    return false;
+  }
+
+  /* Outside search that fits the field: PubMed for biology, NBER and SSRN for economics, PhilPapers for philosophy … */
+  const SRC = {
+    arxiv: ["arXiv", (q) => "https://arxiv.org/search/?searchtype=all&query=" + q],
+    s2: ["Semantic Scholar", (q) => "https://www.semanticscholar.org/search?q=" + q],
+    gs: ["Google Scholar", (q) => "https://scholar.google.com/scholar?q=" + q],
+    oa: ["OpenAlex", (q) => "https://openalex.org/works?search=" + q],
+    pubmed: ["PubMed", (q) => "https://pubmed.ncbi.nlm.nih.gov/?term=" + q],
+    biorxiv: ["bioRxiv", (q) => "https://www.biorxiv.org/search/" + q],
+    medrxiv: ["medRxiv", (q) => "https://www.medrxiv.org/search/" + q],
+    nber: ["NBER", (q) => "https://www.nber.org/search?q=" + q],
+    ssrn: ["SSRN", (q) => "https://papers.ssrn.com/sol3/results.cfm?txtKey_Words=" + q],
+    repec: ["IDEAS/RePEc", (q) => "https://ideas.repec.org/cgi-bin/htsearch?q=" + q],
+    phil: ["PhilPapers", (q) => "https://philpapers.org/s/" + q],
+    acl: ["ACL Anthology", (q) => "https://www.google.com/search?q=site%3Aaclanthology.org+" + q],
+    dblp: ["dblp", (q) => "https://dblp.org/search?q=" + q],
+    ads: ["NASA ADS", (q) => "https://ui.adsabs.harvard.edu/search/q=" + q],
+    inspire: ["INSPIRE-HEP", (q) => "https://inspirehep.net/literature?q=" + q],
+    chemrxiv: ["ChemRxiv", (q) => "https://chemrxiv.org/engage/chemrxiv/search-dashboard?text=" + q],
+    zbmath: ["zbMATH", (q) => "https://zbmath.org/?q=" + q],
+    jstor: ["JSTOR", (q) => "https://www.jstor.org/action/doBasicSearch?Query=" + q],
+    muse: ["Project MUSE", (q) => "https://muse.jhu.edu/search?action=search&query=content:" + q],
+    eric: ["ERIC", (q) => "https://eric.ed.gov/?q=" + q],
+    psyarxiv: ["PsyArXiv", (q) => "https://osf.io/preprints/psyarxiv/discover?q=" + q],
+    socarxiv: ["SocArXiv", (q) => "https://osf.io/preprints/socarxiv/discover?q=" + q],
+    ieee: ["IEEE Xplore", (q) => "https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=" + q],
+  };
+  const FIELD_SRC = {
+    llm: "acl arxiv s2", "speech-and-audio": "acl arxiv ieee", literature: "jstor muse acl",
+    generative: "arxiv s2 dblp", "computer-vision": "arxiv s2 dblp", rl: "arxiv s2 dblp", robotics: "arxiv ieee s2", safety: "arxiv s2",
+    systems: "dblp arxiv s2", crypto: "dblp arxiv", "algorithms-and-theory": "dblp arxiv", "programming-languages": "dblp arxiv", databases: "dblp arxiv",
+    "networks-and-distributed": "dblp ieee arxiv", "computer-graphics": "dblp arxiv", "recommender-systems": "dblp arxiv", "autonomous-vehicles": "arxiv ieee", design: "dblp arxiv",
+    bio: "pubmed biorxiv arxiv", genomics: "pubmed biorxiv", neuro: "pubmed biorxiv psyarxiv", "public-health": "pubmed medrxiv", "biomedical-engineering": "pubmed ieee",
+    "ecology-and-evolution": "biorxiv pubmed", quantum: "arxiv inspire", physics: "arxiv inspire ads", astrophysics: "ads arxiv",
+    chemistry: "chemrxiv pubmed", "materials-science": "arxiv chemrxiv", "chemical-engineering": "chemrxiv", "climate-science": "ads arxiv", "earth-science": "ads arxiv", oceanography: "ads",
+    "pure-mathematics": "arxiv zbmath", "applied-mathematics": "arxiv zbmath", foundations: "arxiv zbmath", causal: "arxiv ssrn", "operations-research": "arxiv ssrn",
+    "electrical-engineering": "ieee arxiv", "signal-processing": "ieee arxiv", semiconductors: "ieee arxiv", "energy-systems": "ieee arxiv", aerospace: "ieee arxiv",
+    econ: "nber ssrn repec", finance: "ssrn nber repec", management: "ssrn", marketing: "ssrn", law: "ssrn jstor", "public-policy": "ssrn nber", "intl-relations": "ssrn jstor",
+    polisci: "ssrn socarxiv jstor", sociology: "socarxiv jstor ssrn", "urban-studies": "ssrn jstor", anthropology: "jstor socarxiv",
+    psych: "psyarxiv pubmed", "cognitive-science": "psyarxiv arxiv", education: "eric ssrn",
+    philosophy: "phil jstor", history: "jstor muse", art: "jstor muse", classics: "jstor muse", "religious-studies": "jstor muse", archaeology: "jstor",
+    "comparative-lit": "jstor muse", "translation-studies": "jstor muse", "east-asian-studies": "jstor muse", music: "jstor muse", "film-and-media": "jstor muse",
+    "theatre-and-dance": "jstor muse", "studio-art": "jstor muse", photography: "jstor", architecture: "jstor", "graphic-design": "jstor", "game-design": "dblp jstor",
+  };
+  function extSources(id, band, q) {
+    const keys = (FIELD_SRC[id] || (band === "hum" ? "jstor muse" : band === "social" ? "ssrn jstor" : "arxiv s2")).split(" ");
+    for (const k of ["gs", "oa"]) if (!keys.includes(k)) keys.push(k);
+    return keys.slice(0, 5).map((k) => [SRC[k][0], SRC[k][1](encodeURIComponent(q))]);
+  }
+
+  /* The globe's front door: one line on what Scholar is for, then four ways in. */
+  let useCase = -1;
+  const USE_CASES = [
+    ["Get into a field", ["Pick an area on the globe.", "Open its roadmap: four levels, foundations to frontier.", "Follow it to collect new papers in Saved."], ["area", "Browse areas"]],
+    ["Find papers", ["Search Scholar for a topic.", "Each paper shows its source and a ready citation.", "Save the ones you mean to read."], ["search", "Search papers"]],
+    ["Pick courses", ["Each roadmap level lists this term's courses.", "Add one to your schedule with +.", "Course cards show the fields they lead into."], ["library", "Courses for my fields"]],
+    ["Write a literature review", ["Save papers as you read.", "Export them all as BibTeX.", "Ask the assistant to compare them."], ["library", "Open Saved"]],
+  ];
+  // The globe home stays clean: no intro overlay.
+  function introMarkup() {
+    return "";
+  }
+
+
+  /* Saved: papers you kept, fields you follow (with new papers since you last looked) and the courses that lead there. */
+  const fmtDay = (iso) => iso ? new Date(iso + "T00:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }) : "";
+  function savedPaper(d) {
+    return '<li class="sch-paper is-saved">'
+      + '<span class="sch-paper-acts"><button type="button" data-sch-cite="' + esc(d.id) + '">Cite</button><button type="button" data-sch-ask-paper="' + esc(d.id) + '">Ask</button><button type="button" data-sch-unsave="' + esc(d.id) + '">Remove</button></span>'
+      + '<a class="sch-paper-t" href="' + esc(doiUrl(d)) + '" target="_blank" rel="noopener noreferrer">' + esc(d.title) + "</a>"
+      + '<span class="sch-paper-m">' + (d.venue ? '<span class="sch-paper-v">' + esc(d.venue) + "</span>" : "") + (d.authors[0] ? "<span>" + esc(d.authors[0] + (d.authors.length > 1 ? " et al." : "")) + "</span>" : "") + "</span>"
+      + '<span class="sch-paper-f"><span>' + esc(d.year) + "</span>" + (d.cites ? "<span>" + compact(d.cites) + " cited</span>" : "") + "</span></li>";
+  }
+  function renderLibrary() {
+    const fields = lib.fields.map((f) => {
+      const cs = coursesFor(f.id, f.name).filter((m) => m.score >= 3).slice(0, 4);
+      return '<article class="sch-lib-field" style="--c:' + mapColorOf(f.id) + '">'
+        + '<header><button type="button" class="sch-lib-name" data-sch-stack="' + esc(f.id) + '">' + esc(f.name) + "</button><small>Following since " + fmtDay(f.since) + "</small>" + followButton(f) + "</header>"
+        + '<div class="sch-lib-cols"><div><h4>New papers <small data-sch-lib-count="' + esc(f.id) + '"></small></h4><div data-sch-lib-new="' + esc(f.id) + '"><div class="sch-paper-skel"><i></i><i></i></div></div></div>'
+        + (cs.length ? '<div><h4>Courses this term</h4><ul class="sch-courses">' + cs.map(courseRow).join("") + "</ul></div>" : "") + "</div></article>";
+    }).join("");
+    return '<section class="sch-lib">'
+      + '<header class="sch-lib-head"><h2>Saved</h2><p>Papers you kept, fields you follow, and the courses that lead there. Saved on this device.</p></header>'
+      + '<section class="sch-lib-block"><div class="sch-lib-bar"><h3>Fields</h3></div>'
+      + (fields || '<p class="sch-lib-empty">Open any roadmap and press <b>Follow</b>. New papers in that field will collect here.</p>') + "</section>"
+      + '<section class="sch-lib-block"><div class="sch-lib-bar"><h3>Papers <small>' + (lib.papers.length || "") + "</small></h3>"
+      + (lib.papers.length ? '<button type="button" class="sch-lib-export" data-sch-bib>Export BibTeX</button>' : "") + "</div>"
+      + (lib.papers.length ? '<div class="sch-topic"><div class="sch-topic-col"><ol>' + lib.papers.map(savedPaper).join("") + "</ol></div></div>"
+        : '<p class="sch-lib-empty">Press <b>Save</b> on any paper. Saved papers can be cited one by one or exported together as BibTeX.</p>') + "</section></section>";
+  }
+  function loadLibrary() {
+    const today = new Date().toISOString().slice(0, 10);
+    lib.fields.forEach((f) => {
+      const box = host.querySelector('[data-sch-lib-new="' + CSS.escape(f.id) + '"]');
+      if (!box) return;
+      fetchPapers("new", f.name).then((list) => {
+        if (!box.isConnected) return;
+        list.forEach((w) => { w._fresh = true; });
+        const fresh = list.filter((w) => (w.publication_date || "") > (f.seen || ""));
+        const count = host.querySelector('[data-sch-lib-count="' + CSS.escape(f.id) + '"]');
+        if (count) count.textContent = fresh.length ? fresh.length + " since " + fmtDay(f.seen) : "nothing new since " + fmtDay(f.seen);
+        const show = (fresh.length ? fresh : list).slice(0, 4);
+        box.innerHTML = show.length ? '<div class="sch-topic"><div class="sch-topic-col"><ol>' + show.map((w) => paperItem(w, "stem")).join("") + "</ol></div></div>" : '<p class="sch-j-state">No recent papers.</p>';
+        f.seen = today; saveLib();
+      }, () => { if (box.isConnected) box.innerHTML = '<p class="sch-j-state">Couldn’t reach the paper index.</p>'; });
+    });
+  }
+
+  /* Fact check: links in the assistant's answers are looked up in OpenAlex. A DOI or arXiv id that
+     doesn't exist, or that points to a different paper than the link text names, is marked. */
+  const checked = new Map();
+  function lookupWork(href) {
+    let doi = (href.match(/doi\.org\/(10\.[^\s?#]+)/i) || [])[1];
+    const ax = (href.match(/arxiv\.org\/(?:abs|pdf)\/([\w.\-\/]+?)(?:v\d+)?(?:\.pdf)?(?:[?#]|$)/i) || [])[1];
+    if (!doi && ax) doi = "10.48550/arXiv." + ax;
+    if (!doi) return null;
+    doi = decodeURIComponent(doi).replace(/[).,;]+$/, "");
+    const key = doi.toLowerCase();
+    if (!checked.has(key)) checked.set(key, fetch("https://api.openalex.org/works/doi:" + encodeURIComponent(doi) + "?select=id,display_name,publication_year")
+      .then((r) => r.status === 404 ? { missing: true } : r.ok ? r.json() : { unknown: true }).catch(() => ({ unknown: true })));
+    return checked.get(key);
+  }
+  const words = (t) => new Set(String(t).toLowerCase().match(/[a-z0-9]{4,}/g) || []);
+  function markLink(a) {
+    if (a.dataset.schChecked) return;
+    const p = lookupWork(a.href);
+    if (!p) return;
+    a.dataset.schChecked = "1";
+    p.then((w) => {
+      if (!a.isConnected || w.unknown) return;
+      const tag = document.createElement("span");
+      tag.className = "sch-fact";
+      const text = a.textContent.trim();
+      const mismatch = !w.missing && text.length > 24 && !/^https?:/.test(text) && (() => { const A = words(text), B = words(w.display_name); let hit = 0; A.forEach((x) => { if (B.has(x)) hit++; }); return A.size > 2 && hit / A.size < 0.3; })();
+      if (w.missing) { tag.classList.add("is-bad"); tag.textContent = "Not found"; tag.title = "This identifier isn't in OpenAlex. The citation may be wrong."; }
+      else if (mismatch) { tag.classList.add("is-warn"); tag.textContent = "Different paper"; tag.title = "This link points to: " + w.display_name + (w.publication_year ? " (" + w.publication_year + ")" : ""); }
+      else { tag.textContent = "Verified"; tag.title = w.display_name + (w.publication_year ? " (" + w.publication_year + ")" : "") + ", found in OpenAlex"; }
+      a.after(tag);
+    });
+  }
+  let factTimer = 0;
+  new MutationObserver(() => {
+    clearTimeout(factTimer);
+    factTimer = setTimeout(() => {
+      document.querySelectorAll('#antivergil-ai a[href*="doi.org/10."]:not([data-sch-checked]), #antivergil-ai a[href*="arxiv.org/abs/"]:not([data-sch-checked]), #antivergil-ai a[href*="arxiv.org/pdf/"]:not([data-sch-checked])').forEach(markLink);
+    }, 700);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
   function paperItem(w, band) {
     const authors = (w.authorships || []).map((a) => a.author?.display_name).filter(Boolean);
     const who = authors.length ? authors[0] + (authors.length > 1 ? " et al." : "") : "";
@@ -1201,7 +1738,10 @@
     const pdf = w.open_access?.oa_url;
     const date = w._fresh && w.publication_date ? new Date(w.publication_date + "T00:00:00").toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" }) : w.publication_year || "";
     const cites = w.cited_by_count || 0;
-    return `<li class="sch-paper">
+    if (w.id) PAPERS.set(w.id, w);
+    const saved = lib.papers.some((p) => p.id === w.id);
+    const acts = w.id ? `<span class="sch-paper-acts"><button type="button" data-sch-cite="${esc(w.id)}">Cite</button><button type="button" data-sch-save="${esc(w.id)}" class="${saved ? "is-on" : ""}" aria-pressed="${saved}">${saved ? "Saved" : "Save"}</button><button type="button" data-sch-ask-paper="${esc(w.id)}">Ask</button></span>` : "";
+    return `<li class="sch-paper">${acts}
       <a class="sch-paper-t" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(w.display_name)}">${esc(w.display_name)}</a>
       <span class="sch-paper-m">${venueBadge(w, band)}${venue ? `<span class="sch-paper-v">${esc(venue)}</span>` : ""}${who ? `<span>${esc(who)}</span>` : ""}</span>
       <span class="sch-paper-f"><span>${date}</span>${cites ? `<span>${compact(cites)} cited</span>` : ""}${pdf ? `<a href="${esc(pdf)}" target="_blank" rel="noopener noreferrer">PDF</a>` : ""}</span>
@@ -1231,7 +1771,7 @@
     const crumbs = [];
     for (let p = n.parent; p; p = p.parent) crumbs.unshift(p);
     const related = MAP.links.filter(([a, b]) => a === n || b === n).map(([a, b]) => a === n ? b : a);
-    const ext = [["arXiv", `https://arxiv.org/search/?searchtype=all&query=${encodeURIComponent(q)}`], ["Semantic Scholar", `https://www.semanticscholar.org/search?q=${encodeURIComponent(q)}`], ["Google Scholar", scholarUrl(q)], ["OpenAlex", `https://openalex.org/works?search=${encodeURIComponent(q)}`]];
+    const ext = extSources(n.field?.id || n.id, band, q);
     const skeleton = `<div class="sch-paper-skel"><i></i><i></i><i></i><i></i></div>`;
     return `
       <section class="sch-topic" style="--c:${n.color}">
@@ -1242,7 +1782,7 @@
             <i aria-hidden="true"></i><button type="button" data-sch-drill="${n.id}">${esc(n.name)}</button>
             <i aria-hidden="true"></i><b>${esc(isMajor ? "Papers" : t)}</b>
           </div>
-          <div class="sch-drill-actions">${n.field ? `<button type="button" class="sch-net-open" data-sch-stack="${esc(n.field.id)}">Open roadmap<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>` : ""}</div>
+          <div class="sch-drill-actions">${n.field ? `<button type="button" class="sch-net-open" data-sch-stack="${esc(n.field.id)}">Roadmap<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>` : ""}</div>
         </nav>
         <header class="sch-topic-head">
           <h3>${esc(isMajor ? n.name : t)}<span>${isMajor ? "Papers" : `in ${esc(n.name)}`}</span></h3>
@@ -1254,7 +1794,8 @@
         </div>
         <footer class="sch-topic-foot">
           ${related.length ? `<div><h4>Related majors</h4><div class="sch-topic-chips is-related">${related.map((r) => `<button type="button" data-sch-drill="${r.id}" style="--c:${r.color}">${esc(r.name)}</button>`).join("")}</div></div>` : ""}
-          <div><h4>Search elsewhere</h4><div class="sch-topic-ext">${ext.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join("")}</div></div>
+          ${(() => { const cs = coursesFor(n.field?.id || n.id, n.name).filter((m) => m.score >= 3).slice(0, 6); return cs.length ? `<div><h4>Take it at Columbia</h4><ul class="sch-courses is-row">${cs.map(courseRow).join("")}</ul></div>` : ""; })()}
+          <div><h4>Search elsewhere <small>for ${esc(n.name)}</small></h4><div class="sch-topic-ext">${ext.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join("")}</div></div>
         </footer>
         <p class="sch-topic-note">Papers from OpenAlex, an open index of scholarly work. Journal quartiles are estimates from citation rates, not official JCR or SJR rankings.</p>
       </section>`;
@@ -1348,7 +1889,7 @@
           </div>
         </header>
         ${stackTabs(field)}
-        ${stackTab === "papers" ? papersDrawer(field) : `<div class="sch-ladder">${field.levels.map(rung).join("")}</div>`}
+        ${stackTab === "papers" ? papersDrawer(field) : `<div class="sch-ladder">${field.levels.map((l, i) => rung(l, i, field)).join("")}</div>`}
       </section>`;
   }
 
@@ -1600,6 +2141,7 @@
     stacks: ICON("M10 3l7 3.5-7 3.5-7-3.5zM3 10l7 3.5 7-3.5M3 13.5L10 17l7-3.5"),
     overview: ICON("M3.5 4.5h13v11h-13zM3.5 8h13M8 8v7.5"),
     resources: ICON("M4.5 3.5h8l3 3v10h-11zM12.5 3.5v3h3M7.5 10h5M7.5 13h5"),
+    library: ICON("M5.5 3.5h9v13l-4.5-3.2-4.5 3.2z"),
     methods: ICON("M10 3.5a4.5 4.5 0 0 1 2.6 8.2V14h-5.2v-2.3A4.5 4.5 0 0 1 10 3.5zM8 16.5h4"),
     tutorials: ICON("M3.5 5c2.4-.8 4.6-.6 6.5.8 1.9-1.4 4.1-1.6 6.5-.8v10.5c-2.4-.8-4.6-.6-6.5.8-1.9-1.4-4.1-1.6-6.5-.8zM10 5.8v10.5"),
     journals: ICON("M8.5 3.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12.2 12.2l4.3 4.3"),
@@ -1612,6 +2154,7 @@
     methods: METHODS.length,
     tutorials: TUTORIALS.length,
     guidelines: GUIDELINES.length,
+    get library() { return lib.papers.length + lib.fields.length || ""; },
   };
 
   function pageAnchors() {
@@ -1623,7 +2166,7 @@
   }
 
   /* Two modes: Explore (learn a field) and Publish (share and place your work). */
-  const MODE_SECTIONS = { stacks: "explore", resources: "explore", journals: "publish", archive: "publish" };
+  const MODE_SECTIONS = { stacks: "explore", resources: "explore", library: "explore", journals: "publish", archive: "publish" };
   const modeOf = (id) => MODE_SECTIONS[id] || "explore";
   const MODES = [
     ["explore", "Explore", "Fields & tools", "stacks", '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>'],
@@ -1690,7 +2233,7 @@
     }
   }
 
-  const RENDER = { overview: renderOverview, stacks: renderStacks, resources: renderResources, methods: renderMethods, tutorials: renderTutorials, journals: renderJournals, archive: renderArchive, guidelines: renderGuidelines };
+  const RENDER = { overview: renderOverview, library: renderLibrary, stacks: renderStacks, resources: renderResources, methods: renderMethods, tutorials: renderTutorials, journals: renderJournals, archive: renderArchive, guidelines: renderGuidelines };
 
   function renderBody() {
     if (!host) return;
@@ -1703,6 +2246,7 @@
     });
     paintSide();
     host.querySelectorAll("[data-sch-search]").forEach((input) => { if (input !== document.activeElement) input.value = query; });
+    if (current === "library") loadLibrary();
     if (current === "stacks") { loadTopicPapers(); syncStackUrl(); startGlobe(host.querySelector(".sch-net.is-globe")); const on = host.querySelector(".sch-topic > .sch-topic-chips .is-on"); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.clientWidth / 2 + on.offsetWidth / 2; }
   }
 
@@ -1794,6 +2338,19 @@
       if (drill && !event.target.closest(".sch-net-open")) { if (current !== "stacks") go("stacks"); netDrill = drill.dataset.schDrill || null; stackTopic = null; stackField = null; renderBody(); return; }
       const topic = event.target.closest("[data-sch-topic]");
       if (topic) { event.preventDefault(); if (current !== "stacks") go("stacks"); stackTopic = { m: topic.dataset.m, t: topic.dataset.schTopic }; stackField = null; renderBody(); scroller()?.scrollTo?.({ top: 0 }); return; }
+      if (handleResearchClick(event)) return;
+      const courseOpen = event.target.closest("[data-sch-course-open]");
+      if (courseOpen) { window.AntivergilCourseActions?.open(courseOpen.dataset.schCourseOpen); return; }
+      const courseAdd = event.target.closest("[data-sch-course-add]");
+      if (courseAdd) {
+        const code = courseAdd.dataset.schCourseAdd;
+        courseAdd.disabled = true;
+        Promise.resolve(window.AntivergilCourseActions?.add(code)).then(() => {
+          courseAdd.classList.add("is-added"); courseAdd.textContent = "✓"; courseAdd.title = "In your schedule";
+          courseAdd.setAttribute("aria-label", "In your schedule");
+        }).catch((err) => { courseAdd.disabled = false; courseAdd.title = String(err?.message || err); });
+        return;
+      }
       const stackTabBtn = event.target.closest("[data-sch-stack-tab]");
       if (stackTabBtn) { stackTab = stackTabBtn.dataset.schStackTab; renderBody(); return; }
       const stack = event.target.closest("[data-sch-stack]");
@@ -2072,7 +2629,168 @@
   if (window.AntivergilAI) registerScholarAI();
   else document.addEventListener("antivergil-ai-ready", registerScholarAI, { once: true });
 
+  /* ===== The orb's tantrum on Scholar =====
+     Pull the orb until it's angry and let go. What it does depends on the view:
+     - the globe: every dot, line and label drops to the floor and piles up in a tangle;
+     - paper lists: "Reviewer 2" stamps rejections on the papers, strikes words in the titles and
+       scribbles notes, and the citation counts spin and land on silly numbers;
+     - a roadmap: everything on the ladder crumbles to the bottom of its column.
+     Soothing the orb, leaving the view, or a minute and a half puts it all back.
+     Returns false when none of these is on screen, so the orb falls back to its ordinary grumble. */
+  const R2_STAMPS = ["REJECTED", "MAJOR REVISIONS", "DESK REJECT", "RESUBMIT", "REVIEWER 2: NO"];
+  const R2_NOTES = ["citation needed", "unclear", "so what?", "overclaimed", "[sic]", "weak", "who says?"];
+  const R2_CITES = ["0 cited", "404 cited", "−3 cited", "1 cited (self)", "NaN cited"];
+  const tantrum = { on: false, undo: [], safety: 0, watch: 0, body: null };
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function reviewerTwo(papers) {
+    papers.forEach((li, i) => {
+      const title = li.querySelector(".sch-paper-t");
+      const stamp = document.createElement("span");
+      stamp.className = "sch-r2-stamp";
+      stamp.textContent = pick(R2_STAMPS);
+      stamp.style.setProperty("--r", (Math.random() * 22 - 14).toFixed(1) + "deg");
+      stamp.style.setProperty("--d", i * 140 + "ms");
+      li.classList.add("is-r2");
+      li.appendChild(stamp);
+      tantrum.undo.push(() => {
+        if (calm() || !stamp.animate) { stamp.remove(); li.classList.remove("is-r2"); return; }
+        stamp.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-14px) rotate(var(--r)) scale(1.2)" }], { duration: 380, easing: "ease-in", fill: "forwards" })
+          .finished.then(() => { stamp.remove(); li.classList.remove("is-r2"); }, () => stamp.remove());
+      });
+      if (title) {
+        const html = title.innerHTML;
+        const words = title.textContent.split(/(\s+)/);
+        const idx = words.map((w, k) => (w.trim().length > 3 ? k : -1)).filter((k) => k >= 0);
+        if (idx.length) {
+          const k = pick(idx);
+          const escHtml = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+          title.innerHTML = words.map((w, j) => j === k ? '<s class="sch-r2-strike">' + escHtml(w) + '</s><i class="sch-r2-note">' + pick(R2_NOTES) + "</i>" : escHtml(w)).join("");
+          title.style.setProperty("--d", i * 140 + 260 + "ms");
+          tantrum.undo.push(() => { title.innerHTML = html; });
+        }
+      }
+      const cite = [...li.querySelectorAll(".sch-paper-f span")].find((x) => / cited$/.test(x.textContent));
+      if (cite) {
+        const text = cite.textContent, land = pick(R2_CITES);
+        let n = 0;
+        const roll = setInterval(() => {
+          cite.textContent = ++n > 14 || calm() ? land : Math.floor(Math.random() * 99999).toLocaleString() + " cited";
+          if (n > 14 || calm()) { clearInterval(roll); cite.classList.add("is-r2-cite"); }
+        }, 70);
+        tantrum.undo.push(() => { clearInterval(roll); cite.textContent = text; cite.classList.remove("is-r2-cite"); });
+      }
+    });
+  }
+
+  function crumbleLadder(ladder) {
+    for (const rung of ladder.querySelectorAll(".sch-rung")) {
+      const floor = rung.getBoundingClientRect().bottom - 10;
+      const parts = [...rung.querySelectorAll(":scope > header, .sch-block-label, .sch-block li, .sch-stack-chips > *")]
+        .filter((el) => el.offsetParent && !el.closest(".sch-block li li"));
+      // Pile from the bottom up: the lowest pieces land first and the rest stack on top of them.
+      parts.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom);
+      let pile = 0;
+      parts.forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        const dy = Math.max(0, floor - pile - r.bottom);
+        pile += Math.min(r.height, 30) * 0.95;
+        const rot = (Math.random() * 34 - 17).toFixed(1), dx = (Math.random() * 24 - 12).toFixed(0);
+        const to = "translate(" + dx + "px, " + dy.toFixed(0) + "px) rotate(" + rot + "deg)";
+        el.classList.add("sch-crumble");
+        if (calm() || !el.animate) { el.style.transform = to; }
+        else {
+          el.animate([
+            { transform: "none" },
+            { transform: to, offset: 0.62, easing: "cubic-bezier(.5,0,1,.6)" },
+            { transform: "translate(" + dx + "px, " + (dy - Math.min(28, dy * 0.12)).toFixed(0) + "px) rotate(" + (rot * 0.8).toFixed(1) + "deg)", offset: 0.8 },
+            { transform: to },
+          ], { duration: 900, delay: 60 + (parts.length - i) * 22 + Math.random() * 120, easing: "linear", fill: "forwards" });
+        }
+        tantrum.undo.push(() => {
+          el.getAnimations?.().forEach((a) => a.cancel());
+          if (calm() || !el.animate) { el.style.transform = ""; el.classList.remove("sch-crumble"); return; }
+          el.style.transform = "";
+          el.animate([{ transform: to }, { transform: "none" }], { duration: 750, delay: Math.random() * 260, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" })
+            .finished.then(() => el.classList.remove("sch-crumble"), () => el.classList.remove("sch-crumble"));
+        });
+      });
+    }
+  }
+
+  // The sub-field map (an SVG network): nodes and lines drop to the bottom of the map.
+  // CSS transforms on SVG children are in the SVG's own units, so screen distances are scaled back.
+  function dropDrill(net) {
+    const svg = net.querySelector("svg.sch-net-svg");
+    const vb = svg?.viewBox?.baseVal;
+    const box = svg?.getBoundingClientRect();
+    if (!vb?.height || !box?.height) return false;
+    const k = box.height / vb.height, floor = Math.min(box.bottom, net.getBoundingClientRect().bottom) - 18;
+    const items = [...net.querySelectorAll(".sch-node > *, .sch-edge, .sch-dnode > *, .sch-dedge, .sch-dcore > *")].filter((el) => { const r = el.getBoundingClientRect(); return r.width || r.height; });
+    if (!items.length) return false;
+    net.classList.add("is-orb-prank");
+    tantrum.undo.push(() => net.classList.remove("is-orb-prank"));
+    items.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const dy = Math.max(0, floor - r.bottom - Math.random() * Math.random() * 110) / k;
+      const dx = (Math.random() * 40 - 20) / k, rot = (Math.random() * 60 - 30).toFixed(1);
+      const to = "translate(" + dx.toFixed(0) + "px, " + dy.toFixed(0) + "px) rotate(" + rot + "deg)";
+      el.style.transformBox = "fill-box"; el.style.transformOrigin = "center";
+      if (calm() || !el.animate) el.style.transform = to;
+      else el.animate([
+        { transform: "none" },
+        { transform: to, offset: 0.62, easing: "cubic-bezier(.5,0,1,.6)" },
+        { transform: "translate(" + dx.toFixed(0) + "px, " + (dy - Math.min(30 / k, dy * 0.12)).toFixed(0) + "px) rotate(" + (rot * 0.8).toFixed(1) + "deg)", offset: 0.8 },
+        { transform: to },
+      ], { duration: 950, delay: Math.random() * 700, easing: "linear", fill: "forwards" });
+      tantrum.undo.push(() => {
+        el.getAnimations?.().forEach((a) => a.cancel());
+        el.style.transform = "";
+        if (!calm() && el.animate) el.animate([{ transform: to }, { transform: "none" }], { duration: 800, delay: Math.random() * 300, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+      });
+    });
+    return true;
+  }
+
+  const scholarOnScreen = () => Boolean(host?.isConnected && host.getClientRects().length && !host.closest("[hidden]"));
+  window.AntivergilScholarPrank = () => {
+    if (tantrum.on || !scholarOnScreen()) return false;
+    const body = host.querySelector("[data-sch-body]");
+    const globe = body?.querySelector(".sch-net.is-globe[data-live]");
+    const papers = [...(body?.querySelectorAll(".sch-topic .sch-paper") || [])];
+    const ladder = body?.querySelector("#sch-stack-detail .sch-ladder");
+    const drill = body?.querySelector(".sch-net:not(.is-globe)");
+    if (!globe?._prank && !papers.length && !ladder && !drill) return false;
+    tantrum.on = true;
+    tantrum.body = body.innerHTML.length;
+    if (globe?._prank) { globe._prank(true); tantrum.undo.push(() => globe._prank(false)); }
+    if (papers.length) reviewerTwo(papers);
+    if (ladder) crumbleLadder(ladder);
+    if (drill && !dropDrill(drill) && !globe?._prank && !papers.length && !ladder) { tantrum.on = false; return false; }
+    tantrum.safety = setTimeout(() => window.AntivergilScholarRestore(), 90000);
+    // Leaving Scholar or moving to another view ends the sulk too.
+    tantrum.watch = setInterval(() => {
+      if (!scholarOnScreen() || (globe && !globe.isConnected) || (ladder && !ladder.isConnected) || (drill && !drill.isConnected) || (papers[0] && !papers[0].isConnected)) window.AntivergilScholarRestore();
+    }, 700);
+    return true;
+  };
+  window.AntivergilScholarRestore = () => {
+    if (!tantrum.on) return false;
+    tantrum.on = false;
+    clearTimeout(tantrum.safety);
+    clearInterval(tantrum.watch);
+    const undo = tantrum.undo;
+    tantrum.undo = [];
+    undo.forEach((fn) => { try { fn(); } catch {} });
+    document.dispatchEvent(new CustomEvent("antivergil-board-restored"));
+    return true;
+  };
+
   // Keep the field query (?f= / ?m= / ?t=) when the app asks for the current path, so deep links survive start-up.
   const currentPath = () => pathOf(current) + (current === "stacks" && location.pathname === pathOf("stacks") ? location.search : "");
-  window.AntivergilScholar = { mount, path: currentPath, title, tools: scholarTools };
+  window.AntivergilScholar = {
+    mount, path: currentPath, title, tools: scholarTools, fieldsForCourse,
+    openField: (id) => { showScholar(); return openStacks(() => { stackField = id; }); },
+  };
 })();

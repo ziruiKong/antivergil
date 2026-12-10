@@ -381,6 +381,13 @@ window.AntivergilMyCourses = () => {
   return [...codes];
 };
 
+// Scholar reads this term's catalog to list real courses under each research field.
+window.AntivergilCatalog = () => (state.school === "miami" ? null : { term: state.term, courses: state.courses, schedule: state.schedule });
+window.AntivergilCourseActions = {
+  open: (code) => openCourse(normCode(code)),
+  add: (code) => aiAddCourse({ code }),
+};
+
 window.importCommunitySchedule = async ({term,sections}) => {
   const account = authUser;
   const previous = savedCourseSchedules()[term] || [];
@@ -4541,6 +4548,13 @@ function openCourse(code, sectionId = "") {
             <div class="m-prereq-cell"><b>Approvals required</b><span>${esc(approvalText)}</span></div>
           </div>
         </section>
+        ${(() => {
+          const fields = window.AntivergilScholar?.fieldsForCourse?.(c.code) || [];
+          return fields.length ? `<section class="ov-block" aria-label="Research fields">
+          <h3 class="ov-label">Leads into research</h3>
+          <div class="ov-block-body course-research">${fields.map((f) => `<button type="button" class="course-research-link" data-scholar-field="${esc(f.id)}"><b>${esc(f.name)}</b><span>${esc(f.level)} level</span></button>`).join("")}</div>
+        </section>` : "";
+        })()}
         <section class="ov-block" aria-label="All sections">
           <h3 class="ov-label">All sections</h3>
           <div class="ov-block-body course-sections-scroll"><table class="sections-table">
@@ -18380,6 +18394,12 @@ function bindGlobal() {
     if (!e.target.closest(".card-add-wrap")) closeCardAddMenus();
   });
   $("#modal-close").addEventListener("click", closeModal);
+  $("#modal-body")?.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-scholar-field]");
+    if (!link) return;
+    closeModal({ restoreCoursePath: false });
+    window.AntivergilScholar?.openField?.(link.dataset.scholarField);
+  });
   $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { closeModal(); closeAccount(); }

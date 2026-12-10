@@ -790,12 +790,23 @@
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
   }
 
+  // Local preview: the test account on localhost reaches the real Official AI through serve.mjs,
+  // which signs each request with the developer's own antivergil.cc session (.local-ai-session).
+  const localAiBridge = ["localhost", "127.0.0.1"].includes(location.hostname) && user?.provider === "local";
+
   function sessionToken() {
+    if (localAiBridge) return "local-ai-bridge";
     const session = readJson("antivergil-schedule-session", null);
     return user?.sub && session?.sub === user.sub ? String(session.token || "") : "";
   }
 
+  // "Unlimited" for the local test account (see serve.mjs), otherwise the point balance.
+  function pointsText(official) {
+    return official?.unlimited ? "Unlimited" : Number(official?.points || 0).toLocaleString();
+  }
+
   function aiEndpoint() {
+    if (localAiBridge) return "/api/preview/ai";
     return window.COLUMBIA_AUTH?.aiApi
       || "https://antivergil-schedule.netlify.app/api/ai";
   }
@@ -1074,7 +1085,8 @@
         state.official = {
           available: result.official.available === true,
           costPoints: Number(result.official.costPoints) || 1,
-          points: Number(result.official.points) || 0,
+          points: result.official.unlimited ? Infinity : Number(result.official.points) || 0,
+          unlimited: result.official.unlimited === true,
         };
       }
       state.dailyUsage = Array.isArray(result.dailyUsage) ? result.dailyUsage : [];
@@ -3721,6 +3733,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       release: ["Hmph. Don't do that again.", "Rude. I'm still mad.", "I'm telling the admin."],
       overwork: ["WORK!!! WORK!!! WORK!!!", "Your schedule is MINE now!", "Hope you like overtime!"],
       glitch: ["Hmph! Read THAT!", "Oops, did I break the news?", "Fake news! All of it!"],
+      scholar: ["Gravity wins! Hmph!", "Reviewer 2 has entered the chat.", "REJECTED. All of it!", "Peer review THIS!"],
       tantrum: ["That's it! Everything off the board!", "Hmph! See how YOU like it!", "Grr! Down they go!"],
       sorry: ["Fine… I put them back.", "Okay, okay. All pinned again.", "Sorry. They're back on their pins."],
       sulk: ["Hmph. Pet me and maybe I'll put them back.", "Not until you say sorry. Gently.", "I'm still mad. Try petting me."],
@@ -4156,7 +4169,7 @@ Story: ${story.title}. ${story.summary}`,
         setMood("love", 2800);
         window.AntivergilOrbPlay?.("heart", 14);
         speak(pick(LINES.sorry));
-        if (!window.AntivergilNewsRestore?.() && !window.AntivergilCalendarRestore?.()) window.AntivergilBoardRestore?.();
+        if (!window.AntivergilNewsRestore?.() && !window.AntivergilCalendarRestore?.() && !window.AntivergilScholarRestore?.()) window.AntivergilBoardRestore?.();
       }, 2200);
     });
     orb.addEventListener("pointerleave", () => {
@@ -4228,12 +4241,12 @@ Story: ${story.title}. ${story.summary}`,
       }
       // On News the tantrum glitches the stories instead.
       const pranked = performance.now() - lastTantrum > 20000
-        && (window.AntivergilNewsGlitch?.() ? "news" : window.AntivergilCalendarPrank?.() ? "calendar" : "");
+        && (window.AntivergilNewsGlitch?.() ? "news" : window.AntivergilCalendarPrank?.() ? "calendar" : window.AntivergilScholarPrank?.() ? "scholar" : "");
       if (pranked) {
         lastTantrum = performance.now();
         sulking = true;
         setMood("angry");
-        speak(pick(pranked === "calendar" ? LINES.overwork : LINES.glitch));
+        speak(pick(pranked === "calendar" ? LINES.overwork : pranked === "scholar" ? LINES.scholar : LINES.glitch));
         setTimeout(() => { if (orb.isConnected && sulking) speak(pick(LINES.sulk)); }, 2600);
         // Soothing, leaving News or the safety timeout all end the sulk.
         document.addEventListener("antivergil-board-restored", () => {
@@ -5606,7 +5619,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       && Number(official.points) >= Number(official.costPoints));
     const isConnected = isOfficial ? officialReady : Boolean(state.hasServerKey || state.apiKey);
     const storageCopy = isOfficial
-      ? `Managed by Antivergil. ${Number(official.points).toLocaleString()} points available · ${Number(official.costPoints)} point per message.`
+      ? `Managed by Antivergil. ${pointsText(official)} points available · ${Number(official.costPoints)} point per message.`
       : sessionToken()
         ? "Encrypted in your AI profile and routed through the protected gateway. Usage is recorded automatically."
         : "Encrypted for this tab only. Sign in to save the key to your profile and record usage.";
@@ -5626,14 +5639,16 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       <section class="profile-ai-activity is-settings-card" data-ai-usage-activity aria-label="API usage activity" hidden></section>
       <section class="av-ai-official-panel" data-ai-official-panel${isOfficial ? "" : " hidden"}>
         <div class="av-off-row">
-          <div class="av-off-balance"><b>${Number(official.points).toLocaleString()}</b><span>points</span></div>
+          <div class="av-off-balance"><b>${pointsText(official)}</b><span>points</span></div>
           <a class="av-off-link" href="/points/add/?history=1">History ↗</a>
         </div>
         <p class="av-off-meta">${Number(official.costPoints)} point per message · no API key needed</p>
         ${!sessionToken()
           ? '<p class="av-ai-official-warning">Sign in to use Official AI.</p>'
           : !official.available
-            ? '<p class="av-ai-official-warning">Official AI is not configured yet.</p>'
+            ? localAiBridge && !state.official
+              ? '<p class="av-ai-official-warning">Local preview: put your antivergil.cc session token in .local-ai-session, then reload.</p>'
+              : '<p class="av-ai-official-warning">Official AI is not configured yet.</p>'
             : Number(official.points) < Number(official.costPoints)
               ? '<p class="av-ai-official-warning">Not enough points for another message.</p>'
               : ""}
@@ -5659,7 +5674,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           <i class="av-ai-status-dot${isConnected ? " is-ready" : ""}" aria-hidden="true"></i>
           <span class="av-ai-status" data-ai-status-copy>${escapeHtml(message || (isOfficial
             ? official.available
-              ? `${Number(official.points).toLocaleString()} points available.`
+              ? `${pointsText(official)} points available.`
               : "Official AI is not available."
             : state.hasServerKey
               ? "Key saved to your profile."
@@ -5700,7 +5715,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       const copy = transcript.querySelector("[data-ai-gateway-copy]");
       if (copy) {
         copy.textContent = officialMode
-          ? `Managed by Antivergil. ${Number(currentOfficial.points).toLocaleString()} points available · ${Number(currentOfficial.costPoints)} point per message.`
+          ? `Managed by Antivergil. ${pointsText(currentOfficial)} points available · ${Number(currentOfficial.costPoints)} point per message.`
           : sessionToken()
             ? "Encrypted in your AI profile and routed through the protected gateway. Usage is recorded automatically."
             : "Encrypted for this tab only. Sign in to save the key to your profile and record usage.";
@@ -5709,7 +5724,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       if (status) {
         status.textContent = officialMode
           ? currentOfficial.available
-            ? `${Number(currentOfficial.points).toLocaleString()} points available.`
+            ? `${pointsText(currentOfficial)} points available.`
             : "Official AI is not available."
           : state.hasServerKey
             ? "Key saved to your profile."
@@ -5750,7 +5765,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         panel.classList.remove("is-settings-only");
         clearTranscript();
         addWelcome();
-        addMessage("assistant", `Official AI is enabled. Each message costs ${Number(state.official.costPoints || 1)} point; you currently have ${Number(state.official.points).toLocaleString()} points.`);
+        addMessage("assistant", `Official AI is enabled. Each message costs ${Number(state.official.costPoints || 1)} point; you currently have ${pointsText(state.official)} points.`);
         input.focus();
         return;
       }
@@ -6550,7 +6565,8 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         state.official = {
           ...(state.official || {}),
           costPoints: Number(result.official.costPoints) || 1,
-          points: Number(result.official.pointsRemaining) || 0,
+          points: result.official.unlimited ? Infinity : Number(result.official.pointsRemaining) || 0,
+          unlimited: result.official.unlimited === true,
           available: true,
         };
       }
