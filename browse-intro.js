@@ -358,8 +358,11 @@
   document.addEventListener("click", (event) => {
     if (event.target.closest("#browse-intro-open")) open();
   });
-  new MutationObserver(() => setTimeout(maybeAutoplay, 900))
-    .observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+  // Leaving Browse ends the tour there and then; it belongs to the course list only.
+  new MutationObserver(() => {
+    if (tour && document.body.dataset.view !== "browse") close();
+    setTimeout(maybeAutoplay, 900);
+  }).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
   const list = document.querySelector("#course-list");
   if (list) {
     const watch = new MutationObserver(() => {

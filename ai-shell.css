@@ -9167,7 +9167,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
     :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
+    :has(#view-me:not([hidden]) > .av-me-side)
   ) {
     margin-left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
     transition: margin 220ms cubic-bezier(.2, .8, .2, 1);
@@ -9209,7 +9210,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
     :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
+    :has(#view-me:not([hidden]) > .av-me-side)
   ) .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none):is(.topbar, #av-none) {
     left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
     width: auto !important;
@@ -9223,7 +9225,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
     :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
+    :has(#view-me:not([hidden]) > .av-me-side)
   ) .app-shell .topbar .topbar-search:is(.topbar-search, #av-none):is(.topbar-search, #av-none) {
     /* The bar is narrower here: the search pill takes the slack so nothing spills past the card edges. */
     flex: 1 1 auto !important; width: auto !important; min-width: 120px !important;
@@ -9238,7 +9241,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
     :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
+    :has(#view-me:not([hidden]) > .av-me-side)
   )::after { left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important; }
   html body #community-plaza-root .plaza-layout > .plaza-rail,
   html body #view-scholar .sch-layout > .sch-side,
@@ -9251,7 +9255,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
     :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
+    :has(#view-me:not([hidden]) > .av-me-side)
   ) .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none):is(.topbar, #av-none) { right: calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)) !important; }
 }
 /* The AI panel is as wide as the left panel. */
@@ -9345,7 +9350,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
     :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
+    :has(#view-me:not([hidden]) > .av-me-side)
   ) body .av-inbox:is(.av-inbox, #av-none) {
     left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
     z-index: 2147483647 !important;
@@ -9358,14 +9364,16 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
     :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
+    :has(#view-me:not([hidden]) > .av-me-side)
   ) body .av-inbox:is(.av-inbox, #av-none) { max-width: calc(100vw - var(--av-left-w) - var(--av-left-gap) * 3) !important; }
   html.av-ai-side-open:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
     :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
+    :has(#view-me:not([hidden]) > .av-me-side)
   ) body .av-inbox:is(.av-inbox, #av-none) { max-width: calc(100vw - var(--av-left-w) - var(--av-left-gap) * 2 - var(--av-ai-side-w) - var(--av-ai-gap) - var(--av-ai-mid-gap)) !important; }
 }
 
@@ -10113,3 +10121,178 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
 .plaza-news-dot.is-film { background: var(--news-film); } .plaza-news-source.is-film { --chip: var(--news-film); }
 .plaza-news-dot.is-games { background: var(--news-games); } .plaza-news-source.is-games { --chip: var(--news-games); }
 .plaza-news-dot.is-travel { background: var(--news-travel); } .plaza-news-source.is-travel { --chip: var(--news-travel); }
+
+/* ===== Profile left panel ===== */
+.av-me-side { display: none; }
+@media (min-width: 900px) {
+  html body #view-me > .av-me-side {
+    position: fixed; top: var(--av-left-gap); bottom: var(--av-left-gap); left: var(--av-left-gap); z-index: 2147483647; /* above the page frame, like the other panels */
+    display: flex; flex-direction: column; width: var(--av-left-w); box-sizing: border-box; padding: 14px 12px;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: 18px;
+    background-image: linear-gradient(rgb(255 255 255 / 50%), rgb(255 255 255 / 32%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(255 255 255 / 45%), inset 1px 0 0 rgb(255 255 255 / 55%), inset -1px 0 0 rgb(255 255 255 / 55%), inset 0 0 24px rgb(255 255 255 / 45%), inset 0 -10px 20px -14px rgb(40 36 28 / 10%);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #1d1d1f;
+  }
+  html body #view-me > .av-me-side::-webkit-scrollbar { display: none; }
+  .av-me-side .av-me-who { display: flex; align-items: center; gap: 10px; padding: 4px 4px 14px; margin-bottom: 8px; border-bottom: .5px solid rgb(40 36 28 / 10%); }
+  .av-me-side .av-me-avatar { flex: none; padding: 0; border: 0; cursor: pointer; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background-color: #fff; background-size: cover; background-position: center; box-shadow: 0 0 0 .5px rgb(40 36 28 / 12%), 0 3px 8px -4px rgb(40 30 15 / 25%); }
+  .av-me-side .av-me-avatar :is(img, svg) { width: 100%; height: 100%; object-fit: cover; }
+  .av-me-side .av-me-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .av-me-side .av-me-name b { font: 650 15px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .av-me-side .av-me-name small { font-size: 12px; color: #8e8e93; }
+  .av-me-side .av-me-nav { display: flex; flex-direction: column; gap: 2px; }
+  .av-me-side .av-me-nav > :is(button, a) {
+    display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 12px; box-sizing: border-box;
+    border: 0; border-radius: 11px; background: transparent; cursor: pointer; text-decoration: none; text-align: left;
+    color: #3a3a3c; font: 500 13.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+  .av-me-side .av-me-nav > :is(button, a) svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+  .av-me-side .av-me-nav > :is(button, a) span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .av-me-side .av-me-nav > :is(button, a) em { font-style: normal; font-size: 12px; color: #8e8e93; font-variant-numeric: tabular-nums; }
+  .av-me-side .av-me-nav > :is(button, a):hover:not([aria-current="true"]) { background: rgb(40 36 28 / 5%); }
+  .av-me-side .av-me-nav > button[aria-current="true"] {
+    color: #1d1d1f; font-weight: 600;
+    background:
+      radial-gradient(90% 120% at 15% -30%, rgb(255 255 255 / 70%), rgb(255 255 255 / 0%) 55%),
+      linear-gradient(180deg, rgb(255 255 255 / 34%) 0%, rgb(255 255 255 / 10%) 55%, rgb(255 255 255 / 22%) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(255 255 255 / 45%),
+      inset 2px 0 3px -1px rgb(255 140 170 / 28%), inset -2px 0 3px -1px rgb(110 170 255 / 30%),
+      inset 0 -5px 8px -6px rgb(120 100 70 / 14%),
+      0 0 0 .5px rgb(40 36 28 / 9%), 0 5px 12px -5px rgb(40 30 15 / 18%), 0 1px 2px rgb(40 30 15 / 6%);
+  }
+  .av-me-side .av-me-nav > button[aria-current="true"] svg { opacity: 1; color: #e8702f; }
+  .av-me-side .av-me-heading { margin: 14px 12px 6px; padding-top: 12px; border-top: .5px solid rgb(40 36 28 / 10%); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8e8e93; }
+  .av-me-side .av-me-signout {
+    margin-top: auto; height: 34px; border: 0; border-radius: 11px; cursor: pointer;
+    background: rgb(118 118 128 / 8%); color: #3a3a3c; font: 600 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+  .av-me-side .av-me-signout:hover { background: rgb(255 59 48 / 10%); color: #d70015; }
+  /* The page's own Sign out moves to the panel. */
+  html body:has(#view-me:not([hidden]) > .av-me-side) #my-page .my-footer-actions [data-my-signout] { display: none !important; }
+}
+@media (min-width: 900px) {
+  /* The avatar lives in the left panel; the profile card shows only the name and details. */
+  html body:has(#view-me:not([hidden]) > .av-me-side) #my-page .my-hero .my-avatar-wrap { display: none !important; }
+}
+@media (min-width: 900px) {
+  .av-me-side .av-me-switch {
+    position: relative; flex: none; width: 30px; height: 18px; border-radius: 9px;
+    background: rgb(118 118 128 / 20%); transition: background 180ms ease;
+  }
+  .av-me-side .av-me-switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 22%); transition: transform 180ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .av-me-side [aria-checked="true"] .av-me-switch { background: #34c759; }
+  .av-me-side [aria-checked="true"] .av-me-switch::after { transform: translateX(12px); }
+  .av-me-side .av-me-heading { margin-top: 10px; }
+  .av-me-side .av-me-signout { flex: none; }
+  .av-me-side .av-me-nav:last-of-type { margin-bottom: 14px; }
+}
+@media (min-width: 900px) {
+  /* Settings rows are a touch tighter than the section rows; Sign out stays pinned at the foot. */
+  .av-me-side .av-me-heading ~ .av-me-nav > :is(button, a) { height: 30px; font-size: 13px; }
+  .av-me-side .av-me-heading { margin: 8px 12px 4px; padding-top: 10px; }
+  .av-me-side .av-me-signout {
+    position: sticky; bottom: 0; z-index: 1;
+    background: rgb(236 235 231 / 92%); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    box-shadow: 0 -8px 14px -6px rgb(243 243 240 / 90%);
+  }
+}
+@media (min-width: 900px) {
+  /* No avatar in the card: one left-aligned column, name on top, details below. */
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity {
+    grid-template-columns: minmax(0, 1fr) !important; row-gap: 14px !important; justify-items: start;
+  }
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page :is(.my-identity-copy, .my-identity-meta) { grid-column: 1 !important; }
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-name-row { row-gap: 10px !important; }
+  /* One type scale for the detail chips: small grey label, regular value. */
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta > span:not([hidden]) {
+    height: 28px; font: 500 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
+  }
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta .my-identity-field > span { font-size: 12px !important; font-weight: 500 !important; color: #8e8e93 !important; }
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta .my-identity-field > b { font-size: 12.5px !important; font-weight: 500 !important; color: #1d1d1f !important; }
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta .my-friend-code :is(button, code) { font: inherit !important; color: #6e6e73 !important; }
+}
+@media (min-width: 900px) {
+  /* Settings rows: label on the left, its value on the right. */
+  .av-me-side .av-me-settings { display: flex; flex-direction: column; gap: 2px; }
+  .av-me-side .av-me-setting {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-height: 34px; padding: 0 8px 0 12px; box-sizing: border-box;
+    border: 0; border-radius: 11px; background: transparent; cursor: pointer; text-align: left;
+    color: #3a3a3c; font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+  .av-me-side .av-me-setting:hover { background: rgb(40 36 28 / 5%); }
+  .av-me-side .av-me-setting > span { white-space: nowrap; }
+  .av-me-side .av-me-setting em { font-style: normal; font-size: 12px; color: #8e8e93; }
+  .av-me-side .av-me-setting select {
+    max-width: 118px; height: 26px; padding: 0 22px 0 10px; border: 0; border-radius: 8px; cursor: pointer;
+    -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
+    background: rgb(118 118 128 / 10%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 4 5 6.5 7.5 4' fill='none' stroke='%238e8e93' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 7px center / 10px no-repeat;
+    color: #1d1d1f; font: 500 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+  .av-me-side .av-me-setting select:focus-visible { outline: 2px solid rgb(10 132 255 / 45%); outline-offset: 1px; }
+  .av-me-side .av-me-who + .av-me-heading { margin-top: 2px; padding-top: 0; border-top: 0; }
+}
+@media (min-width: 900px) {
+  /* Room for descenders (g, y, p) in the panel's labels. */
+  .av-me-side :is(.av-me-nav > :is(a, button), .av-me-setting, .av-me-signout) { line-height: 1.3 !important; }
+  .av-me-side :is(.av-me-nav > :is(a, button), .av-me-setting) > span { line-height: 1.3; padding-block: 2px; }
+  .av-me-side .av-me-name b { line-height: 1.3; padding-bottom: 1px; }
+}
+@media (min-width: 900px) {
+  /* Groups sit closer together now that there are more of them. */
+  .av-me-side .av-me-heading { margin: 6px 12px 3px !important; padding-top: 8px !important; }
+  .av-me-side .av-me-setting { min-height: 31px; }
+  .av-me-side [data-me-action="notify"] em { color: #1d1d1f; }
+}
+@media (min-width: 900px) {
+  /* The validator sits just inside the main card, clear of the Filters panel,
+     and the course list moves right by the validator's full width. */
+  html body[data-view="browse"] #course-validator:is(#course-validator, #av-none) {
+    left: calc(var(--av-left-w) + var(--av-left-gap) * 2 + 16px) !important;
+  }
+  /* The board slides (it does not reflow): tickets keep their size, the far column runs off the card. */
+  html body[data-view="browse"] #course-list:is(#course-list, #av-none) {
+    transform: translateX(var(--av-validator-shift, 0px));
+    transition: transform 620ms cubic-bezier(.22, 1, .36, 1);
+  }
+}
+/* Tours (Browse, course pop-up, ATM) dim only the main card: the left panel stays as it is.
+   Clipped rather than moved, so the tip and spotlight keep their window coordinates. */
+@media (min-width: 900px) {
+  html:is(
+    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
+    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
+    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
+    :has(#view-me:not([hidden]) > .av-me-side)
+  ) body .browse-tour {
+    clip-path: inset(0 0 0 calc(var(--av-left-w) + var(--av-left-gap) * 2));
+  }
+}
+
+/* A pop-up takes the whole page: the left panel hides, the page frame runs from the window edge
+   again (so it no longer cuts the pop-up off), and tours dim the full width. */
+@media (min-width: 900px) {
+  html:is(
+    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
+    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
+    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
+    :has(#view-me:not([hidden]) > .av-me-side)
+  ):has(#modal:not([hidden]))::after { left: var(--av-ai-gap) !important; }
+  html body:has(#modal:not([hidden])) :is(
+    #community-plaza-root .plaza-layout > .plaza-rail,
+    #view-scholar .sch-layout > .sch-side,
+    #view-calendar #calendar-app > #calendar-sidebar,
+    #community-enrollment-root .dc-toolbar,
+    #view-me > .av-me-side,
+    #filter-panel
+  ):is(*, #av-none) { visibility: hidden !important; }
+  html body:has(#modal:not([hidden])) .browse-tour:is(.browse-tour, #av-none) { clip-path: none !important; }
+}

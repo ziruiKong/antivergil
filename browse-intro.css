@@ -241,7 +241,8 @@ body:has(.browse-tour) .browse-intro-open { display: none; }
 .av-atm .atm-intro-open span { font-size: 7px; }
 .av-atm .atm-intro-open:hover { border-color: rgba(60, 64, 70, .6); color: #111; }
 .atm-tour .bt-spot { border-radius: 14px; }
-body:has(.browse-tour) #antivergil-ai { visibility: hidden !important; }
+/* The tour leaves the AI panel alone: its dimmed layer stops at the panel's edge. */
+html.av-ai-side-open .browse-tour { right: calc(var(--av-ai-side-w) + var(--av-ai-gap, 8px) + var(--av-ai-mid-gap, 4px)); }
 @media (max-width: 760px) { .atm-tour .bt-skip { top: 12px; bottom: auto; right: 12px; } }
 
 /* Apple-style caption card: white sheet, soft shadow, system type, pill controls. */

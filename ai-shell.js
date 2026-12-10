@@ -8172,3 +8172,170 @@ document.addEventListener("mouseover", (event) => {
   addEventListener("input", later, true);
   addEventListener("keydown", later, true);
 })();
+
+// Profile (/account/): a left panel like the other pages: who you are, the site's settings,
+// help pages, and Sign out at the bottom. Settings reuse the site's own storage and functions.
+(() => {
+  const icon = (d) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg>`;
+  const store = {
+    get: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
+    set: (key, value) => { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch {} },
+  };
+  const REMINDER_KEY = "cu-calendar-class-reminder";
+  const AI_CLOSED_KEY = "antivergil-ai-side-closed";
+  const TYPING_KEY = "antivergil-typewriter-muted";
+  const SCHOLAR_RECENT_KEY = "sch-recent";
+  const privacy = () => window.AntivergilPrivacy?.read?.() || null;
+  const notifyState = () => ("Notification" in window ? Notification.permission : "unsupported");
+  const notifyLabel = { granted: "On", denied: "Blocked", default: "Allow", unsupported: "Unavailable" };
+  const toggle = (key, label, on) => `<button type="button" class="av-me-setting" role="switch" data-me-switch="${key}" aria-checked="${on}"><span>${label}</span><i class="av-me-switch" aria-hidden="true"></i></button>`;
+  const action = (key, label, value) => `<button type="button" class="av-me-setting" data-me-action="${key}"><span>${label}</span><em>${value}</em></button>`;
+  const TIP_KEYS = ["antivergil-browse-intro-v2", "antivergil-course-intro-v1", "antivergil-atm-intro-v1"];
+  // app.js is a classic script, so its top-level names are shared; guard in case it has not loaded.
+  const terms = () => (typeof TERM_DATA === "object" && TERM_DATA ? Object.keys(TERM_DATA).filter((t) => TERM_DATA[t]?.length) : []);
+  const currentTerm = () => (typeof state === "object" && state?.term) || "";
+  const termName = (t) => (typeof termLabel === "function" ? termLabel(t) : t);
+  const reminders = () => (typeof CALENDAR_REMINDER_OPTIONS !== "undefined" ? CALENDAR_REMINDER_OPTIONS : [["", "No reminder"]]);
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const select = (key, value, options) => `<select data-me-setting="${key}">${options.map(([v, label]) =>
+    `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
+  const HELP = [
+    ["Browser extension", "/extension/", "M8 3.5h4v2.5a1.5 1.5 0 0 0 3 0V5.5h1.5v4H14a1.5 1.5 0 0 0 0 3h2.5v4h-13v-13H8z"],
+    ["Guidelines", "/guidelines/", "M5 3.5h10v13H5zM8 7h4M8 10h4M8 13h2"],
+    ["Privacy", "/privacy/", "M10 3.5 15.5 5.5v4.2c0 3.3-2.3 5.8-5.5 6.8-3.2-1-5.5-3.5-5.5-6.8V5.5z"],
+    ["Contact", "/contact/", "M3.5 5.5h13v9h-13zM3.5 6l6.5 5 6.5-5"],
+    ["Devlog", "/devlog/", "M10 4v6l3.5 2M10 16.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z"],
+  ];
+  let side = null;
+  const page = () => document.getElementById("my-page");
+  function build() {
+    const view = document.getElementById("view-me");
+    const host = page();
+    if (!view || !host || !host.querySelector(".my-overview-grid")) { side?.remove(); side = null; return; }
+    if (side && view.contains(side) && side.contains(document.activeElement) && document.activeElement.matches("select")) return;
+    if (!side || !view.contains(side)) {
+      side = document.createElement("aside");
+      side.className = "av-me-side";
+      side.setAttribute("aria-label", "Settings");
+      view.prepend(side);
+      side.addEventListener("click", onClick);
+      side.addEventListener("change", onChange);
+    }
+    const name = host.querySelector(".my-name-button")?.textContent.trim() || "Profile";
+    const level = host.querySelector("[data-profile-level] span")?.textContent.trim() || "";
+    const avatar = host.querySelector(".my-avatar");
+    const termOptions = terms().map((t) => [t, termName(t)]);
+    const aiOn = store.get(AI_CLOSED_KEY) !== "1";
+    const pv = privacy();
+    side.innerHTML = `
+      <div class="av-me-who">
+        <button type="button" class="av-me-avatar" data-me-avatar aria-label="Edit profile avatar" title="Edit profile avatar"${avatar?.getAttribute("style") ? ` style="${esc(avatar.getAttribute("style"))}"` : ""}>${avatar?.innerHTML || ""}</button>
+        <span class="av-me-name"><b></b><small></small></span>
+      </div>
+      <p class="av-me-heading">General</p>
+      <div class="av-me-settings">
+        ${termOptions.length > 1 ? `<label class="av-me-setting"><span>Term</span>${select("term", currentTerm(), termOptions)}</label>` : ""}
+        ${toggle("ai", "Open AI on start", aiOn)}
+        ${toggle("typing", "Typing sound on sign-in", store.get(TYPING_KEY) !== "1")}
+        ${action("tips", "Show page tips again", "Reset")}
+        ${action("scholar", "Clear Scholar history", "Clear")}
+      </div>
+      <p class="av-me-heading">Notifications</p>
+      <div class="av-me-settings">
+        ${action("notify", "Browser notifications", notifyLabel[notifyState()] || "Allow")}
+        <label class="av-me-setting"><span>Class reminders</span>${select("reminder", store.get(REMINDER_KEY) ?? "", reminders())}</label>
+      </div>
+      ${pv ? `<p class="av-me-heading">Privacy</p>
+      <div class="av-me-settings">
+        ${toggle("prefs", "Remember preferences", pv.preferences)}
+        ${toggle("stats", "Usage statistics", pv.statistics)}
+      </div>` : ""}
+      <p class="av-me-heading">Help</p>
+      <nav class="av-me-nav" aria-label="Help">${HELP.map(([label, href, d]) => `<a href="${href}">${icon(d)}<span>${label}</span></a>`).join("")}</nav>
+      <button type="button" class="av-me-signout" data-me-signout>Sign out</button>`;
+    side.querySelector(".av-me-name b").textContent = name;
+    side.querySelector(".av-me-name small").textContent = level;
+  }
+  function onChange(event) {
+    const field = event.target.closest("[data-me-setting]");
+    if (!field) return;
+    if (field.dataset.meSetting === "term" && typeof setTerm === "function") setTerm(field.value);
+    if (field.dataset.meSetting === "reminder") {
+      store.set(REMINDER_KEY, field.value);
+      if (typeof renderCalendarReminders === "function") renderCalendarReminders();
+      if (typeof queueGoogleCourseSync === "function") queueGoogleCourseSync();
+    }
+  }
+  function onClick(event) {
+    if (event.target.closest("[data-me-avatar]")) { page()?.querySelector("[data-open-avatar-builder]")?.click(); return; }
+    const sw = event.target.closest("[data-me-switch]");
+    if (sw) {
+      const on = sw.getAttribute("aria-checked") !== "true";
+      const key = sw.dataset.meSwitch;
+      if (key === "ai") store.set(AI_CLOSED_KEY, on ? null : "1");
+      if (key === "typing") store.set(TYPING_KEY, on ? "0" : "1");
+      if (key === "prefs" || key === "stats") {
+        const current = privacy() || {};
+        window.AntivergilPrivacy?.save?.({ ...current, [key === "prefs" ? "preferences" : "statistics"]: on });
+      }
+      sw.setAttribute("aria-checked", String(on));
+      return;
+    }
+    const act = event.target.closest("[data-me-action]");
+    if (act) {
+      const em = act.querySelector("em");
+      const flash = (text, back) => { em.textContent = text; setTimeout(() => { em.textContent = back; }, 1600); };
+      const kind = act.dataset.meAction;
+      if (kind === "tips") { TIP_KEYS.forEach((key) => store.set(key, null)); flash("Done", "Reset"); }
+      if (kind === "scholar") { store.set(SCHOLAR_RECENT_KEY, null); flash("Cleared", "Clear"); }
+      if (kind === "notify" && notifyState() === "default") {
+        Promise.resolve(Notification.requestPermission()).catch(() => {}).then(() => { em.textContent = notifyLabel[notifyState()]; });
+      }
+      return;
+    }
+    if (event.target.closest("[data-me-signout]")) page()?.querySelector("[data-my-signout]")?.click();
+  }
+  let queued = false;
+  const later = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; build(); }); };
+  const start = () => {
+    const host = page();
+    if (!host) return setTimeout(start, 500);
+    new MutationObserver(later).observe(host, { childList: true, subtree: true });
+    later();
+  };
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", start, { once: true }); else start();
+})();
+
+// Browse: while the validator is out, the board slides right until it clears the validator.
+// The validator's width follows the lifted ticket, so it is measured rather than guessed.
+(() => {
+  const root = document.documentElement;
+  let frame = 0;
+  let shift = 0;
+  function measure() {
+    frame = 0;
+    const open = document.body?.classList.contains("validator-open");
+    const v = document.getElementById("course-validator");
+    const list = document.getElementById("course-list");
+    if (!open || !v || !list) {
+      shift = 0;
+      root.style.setProperty("--av-validator-shift", "0px");
+      return;
+    }
+    // Where the list sits without the slide: its box minus the slide applied right now.
+    const t = getComputedStyle(list).transform;
+    const applied = t && t !== "none" ? new DOMMatrixReadOnly(t).m41 : 0;
+    const restLeft = list.getBoundingClientRect().left - applied;
+    const next = Math.max(0, Math.round(v.getBoundingClientRect().right + 24 - restLeft));
+    if (next !== shift) {
+      shift = next;
+      root.style.setProperty("--av-validator-shift", next + "px");
+    }
+    frame = requestAnimationFrame(measure); // follows the validator while it resizes
+  }
+  const start = () => {
+    new MutationObserver(() => { if (!frame) measure(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    measure();
+  };
+  if (document.body) start(); else addEventListener("DOMContentLoaded", start, { once: true });
+})();

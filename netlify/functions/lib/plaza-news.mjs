@@ -531,10 +531,11 @@ export async function refreshNewsStore(sql) {
   return { count: items.length, sources, posts };
 }
 
+// Every channel's own limit added up (about 1,070 with 21 channels), with room to spare.
 export async function readNewsStore(sql) {
   const rows = await sql`SELECT id, channel, source_id, source_name, title, summary, url, image, author,
       discussion_url, score, published_at, first_seen_at
-    FROM plaza_news ORDER BY COALESCE(published_at, first_seen_at) DESC LIMIT 800`;
+    FROM plaza_news ORDER BY COALESCE(published_at, first_seen_at) DESC LIMIT 1200`;
   const [meta] = await sql`SELECT refreshed_at FROM plaza_news_meta WHERE key = 'all'`;
   return {
     refreshedAt: meta?.refreshed_at ? new Date(meta.refreshed_at).toISOString() : null,
