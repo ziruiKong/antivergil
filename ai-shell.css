@@ -10087,3 +10087,29 @@ html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has
     position: absolute !important; top: 7px !important; left: 18px !important; margin: 0 !important;
   }
 }
+
+/* ===== Plaza news channels: brighter sidebar icons, and colours for the new channels ===== */
+/* Sidebar icons: saturated system-style colours (card labels keep the deeper text tones below). */
+html body #community-plaza-root .plaza-topics:is(.plaza-topics, #av-none) {
+  --news-columbia: #0a7cff; --news-nyc: #ff7a00; --news-world: #00b2a9; --news-chinese: #ff3b30; --news-politics: #4f46ff;
+  --news-opinion: #b24dff; --news-tech: #8b3dff; --news-science: #22c55e; --news-space: #3b5bff; --news-climate: #10b981;
+  --news-research: #f25c05; --news-education: #0ea5ff; --news-health: #ff2d55; --news-food: #ff9500; --news-business: #f2b200;
+  --news-money: #00b86b; --news-culture: #ff2d92; --news-film: #f4365a; --news-games: #7ac70c; --news-travel: #06b6d4; --news-sports: #16a34a;
+}
+html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-none) { stroke-width: 1.7 !important; }
+.plaza-channel-icon.is-opinion { color: var(--news-opinion) !important; } .plaza-channel-icon.is-space { color: var(--news-space) !important; }
+.plaza-channel-icon.is-climate { color: var(--news-climate) !important; } .plaza-channel-icon.is-education { color: var(--news-education) !important; }
+.plaza-channel-icon.is-food { color: var(--news-food) !important; } .plaza-channel-icon.is-money { color: var(--news-money) !important; }
+.plaza-channel-icon.is-film { color: var(--news-film) !important; } .plaza-channel-icon.is-games { color: var(--news-games) !important; }
+.plaza-channel-icon.is-travel { color: var(--news-travel) !important; }
+/* New channels on cards and chips: deeper tones that read as text. */
+#community-plaza-root, .plaza-topics, body { --news-opinion: #7e22ce; --news-space: #3730a3; --news-climate: #047857; --news-education: #0369a1; --news-food: #c2410c; --news-money: #15803d; --news-film: #be123c; --news-games: #4d7c0f; --news-travel: #0e7490; }
+.plaza-news-dot.is-opinion { background: var(--news-opinion); } .plaza-news-source.is-opinion { --chip: var(--news-opinion); }
+.plaza-news-dot.is-space { background: var(--news-space); } .plaza-news-source.is-space { --chip: var(--news-space); }
+.plaza-news-dot.is-climate { background: var(--news-climate); } .plaza-news-source.is-climate { --chip: var(--news-climate); }
+.plaza-news-dot.is-education { background: var(--news-education); } .plaza-news-source.is-education { --chip: var(--news-education); }
+.plaza-news-dot.is-food { background: var(--news-food); } .plaza-news-source.is-food { --chip: var(--news-food); }
+.plaza-news-dot.is-money { background: var(--news-money); } .plaza-news-source.is-money { --chip: var(--news-money); }
+.plaza-news-dot.is-film { background: var(--news-film); } .plaza-news-source.is-film { --chip: var(--news-film); }
+.plaza-news-dot.is-games { background: var(--news-games); } .plaza-news-source.is-games { --chip: var(--news-games); }
+.plaza-news-dot.is-travel { background: var(--news-travel); } .plaza-news-source.is-travel { --chip: var(--news-travel); }
