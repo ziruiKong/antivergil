@@ -851,6 +851,8 @@
     window.AntivergilScheduleCloud?.social(user, { action: "plaza-notifications-read" }).catch(() => {});
   }
 
+  window.AntivergilPlazaUpdates = { render: () => renderPlazaNotificationCenter(), markRead: () => markPlazaNotificationsRead() };
+
   function openPlazaNotifications() {
     const dialog = host.querySelector(".plaza-updates-dialog");
     if (!dialog) return;

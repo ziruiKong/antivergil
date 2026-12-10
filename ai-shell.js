@@ -193,22 +193,168 @@
       bell.setAttribute("aria-label", "Plaza updates");
       bell.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a5.5 5.5 0 0 0-5.5 5.5v3.2c0 .9-.3 1.8-.9 2.5l-.8 1a.9.9 0 0 0 .7 1.5h13a.9.9 0 0 0 .7-1.5l-.8-1c-.6-.7-.9-1.6-.9-2.5V9A5.5 5.5 0 0 0 12 3.5z"/><path d="M9.8 19.8a2.4 2.4 0 0 0 4.4 0"/></svg><b class="av-id-bell-count" hidden></b>';
       term.append(bell);
-      const openUpdates = (tries = 0) => {
-        const entry = document.querySelector("#community-plaza-root .plaza-updates-entry");
-        if (entry && document.body.dataset.view === "community") { entry.click(); return; }
-        if (tries < 40) setTimeout(() => openUpdates(tries + 1), 100);
+      // Inbox drawer: Updates (a pinned note about the project, then Plaza updates) and Messages
+      // (the Board chat, moved into the drawer while it is open and put back when it closes).
+      const inbox = document.createElement("aside");
+      inbox.className = "av-inbox";
+      inbox.hidden = true;
+      inbox.setAttribute("role", "dialog");
+      inbox.setAttribute("aria-label", "Inbox");
+      inbox.innerHTML = `
+        <header class="av-inbox-head">
+          <nav class="av-inbox-tabs" role="tablist">
+            <button type="button" role="tab" data-inbox-tab="updates" aria-selected="true">Updates<b class="av-inbox-count" hidden></b></button>
+            <button type="button" role="tab" data-inbox-tab="messages" aria-selected="false">Messages</button>
+          </nav>
+          <button type="button" class="av-inbox-close" aria-label="Close inbox"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
+        </header>
+        <section class="av-inbox-panel" data-inbox-panel="updates">
+          <button type="button" class="av-inbox-pin" data-inbox-note>
+            <i aria-hidden="true"></i>
+            <span><b>A note about Antivergil</b><small>Pinned · about this project</small></span>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>
+          </button>
+          <div class="av-inbox-updates" data-inbox-updates></div>
+        </section>
+        <section class="av-inbox-panel av-inbox-chat" id="av-inbox-messages" data-inbox-panel="messages" hidden></section>`;
+      document.body.append(inbox);
+      const chatHome = { parent: null, next: null, hidden: false };
+      const chatRoot = () => document.getElementById("community-chat-root");
+      const borrowChat = () => {
+        const root = chatRoot();
+        const slot = inbox.querySelector('[data-inbox-panel="messages"]');
+        if (!root || root.parentElement === slot) return;
+        chatHome.parent = root.parentElement;
+        chatHome.next = root.nextSibling;
+        chatHome.hidden = root.hidden;
+        slot.append(root);
+        root.hidden = false;
+        document.documentElement.classList.add("av-inbox-chat-open");
+        window.dispatchEvent(new Event("pageshow"));
       };
-      bell.addEventListener("click", () => {
-        const onPlaza = document.body.dataset.view === "community" && document.querySelector("#community-plaza-root .plaza-rail");
-        if (!onPlaza) document.querySelector('#nav > button[data-view="plaza"]')?.click();
-        openUpdates();
+      const returnChat = () => {
+        const root = chatRoot();
+        document.documentElement.classList.remove("av-inbox-chat-open");
+        if (!root || !chatHome.parent || root.parentElement === chatHome.parent) return;
+        chatHome.parent.insertBefore(root, chatHome.next && chatHome.next.parentNode === chatHome.parent ? chatHome.next : null);
+        root.hidden = chatHome.hidden;
+      };
+      const showTab = (name) => {
+        inbox.querySelectorAll("[data-inbox-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.inboxTab === name)));
+        inbox.querySelectorAll("[data-inbox-panel]").forEach((p) => { p.hidden = p.dataset.inboxPanel !== name; });
+        inbox.dataset.tab = name;
+        if (name === "messages") borrowChat(); else returnChat();
+      };
+      const fillUpdates = () => {
+        const src = document.querySelector("#community-plaza-root [data-plaza-updates-list]");
+        const box = inbox.querySelector("[data-inbox-updates]");
+        box.innerHTML = src && src.innerHTML.trim()
+          ? src.innerHTML
+          : '<div class="plaza-updates-empty"><b>No updates yet</b><span>Replies and votes on your discussions will show up here.</span></div>';
+      };
+      const onOutside = (event) => {
+        if (inbox.contains(event.target) || bell.contains(event.target) || event.target.closest?.(".av-note-layer")) return;
+        if (event.target.closest?.("#modal, .modal-backdrop, dialog[open]")) return;
+        closeInbox();
+      };
+      const onKey = (event) => { if (event.key === "Escape") closeInbox(); };
+      const openInbox = (tab) => {
+        window.AntivergilPlazaUpdates?.render?.();
+        fillUpdates();
+        inbox.hidden = false;
+        void inbox.offsetWidth;
+        inbox.classList.add("is-open");
+        bell.setAttribute("aria-expanded", "true");
+        showTab(tab || inbox.dataset.tab || "updates");
+        window.AntivergilPlazaUpdates?.markRead?.();
+        document.addEventListener("pointerdown", onOutside, true);
+        document.addEventListener("keydown", onKey);
+      };
+      const closeInbox = () => {
+        if (inbox.hidden) return;
+        returnChat();
+        inbox.classList.remove("is-open");
+        bell.setAttribute("aria-expanded", "false");
+        document.removeEventListener("pointerdown", onOutside, true);
+        document.removeEventListener("keydown", onKey);
+        setTimeout(() => { if (!inbox.classList.contains("is-open")) inbox.hidden = true; }, 220);
+      };
+      bell.setAttribute("aria-haspopup", "dialog");
+      bell.setAttribute("aria-expanded", "false");
+      bell.title = "Inbox";
+      bell.setAttribute("aria-label", "Inbox");
+      bell.addEventListener("click", () => (inbox.hidden || !inbox.classList.contains("is-open") ? openInbox() : closeInbox()));
+      inbox.querySelector(".av-inbox-close").addEventListener("click", closeInbox);
+      inbox.querySelectorAll("[data-inbox-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.inboxTab)));
+      const noteLayer = document.createElement("div");
+      noteLayer.className = "av-note-layer";
+      noteLayer.hidden = true;
+      noteLayer.innerHTML = `<div class="av-note-card" role="dialog" aria-modal="true" aria-label="A note about Antivergil">
+          <h2>A note about Antivergil</h2>
+          <p>Antivergil is an independent student project created to help students explore courses and organize their studies while respecting academic integrity and university policies. Please use official university resources for registration and academic requirements.</p>
+          <p>This is a personal, independent, non-profit vibe coding learning project. It is not an official university service.</p>
+          <p>The “anti” in Antivergil is intended to suggest a contrast with the more formal experience of Vergil: a lighter, more relaxed way to explore course information. It is not intended to express opposition to the university. The name was also chosen with the logo and visual design in mind; if it causes any offense, we hope you will understand the intention behind it.</p>
+        </div>`;
+      document.body.append(noteLayer);
+      const noteCard = noteLayer.querySelector(".av-note-card");
+      let spinX = 0, spinY = 0, spinVX = 0, spinVY = 0, spinFrame = 0;
+      const paintSpin = () => { noteCard.style.setProperty("--spin-x", `${spinX}deg`); noteCard.style.setProperty("--spin-y", `${spinY}deg`); };
+      const coastSpin = () => {
+        spinVX *= 0.94; spinVY *= 0.94; spinX += spinVX; spinY += spinVY; paintSpin();
+        spinFrame = Math.abs(spinVX) + Math.abs(spinVY) > 0.05 ? requestAnimationFrame(coastSpin) : 0;
+      };
+      noteCard.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        cancelAnimationFrame(spinFrame);
+        let lastX = event.clientX, lastY = event.clientY;
+        spinVX = 0; spinVY = 0;
+        noteCard.setPointerCapture?.(event.pointerId);
+        noteCard.classList.add("is-spinning");
+        const move = (e) => {
+          const dx = e.clientX - lastX, dy = e.clientY - lastY;
+          lastX = e.clientX; lastY = e.clientY;
+          spinVY = Math.max(-18, Math.min(18, dx * 0.5)); spinVX = Math.max(-18, Math.min(18, -dy * 0.5));
+          spinY += spinVY; spinX += spinVX; paintSpin();
+        };
+        const up = () => {
+          noteCard.removeEventListener("pointermove", move);
+          noteCard.removeEventListener("pointerup", up);
+          noteCard.removeEventListener("pointercancel", up);
+          noteCard.classList.remove("is-spinning");
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) spinFrame = requestAnimationFrame(coastSpin);
+        };
+        noteCard.addEventListener("pointermove", move);
+        noteCard.addEventListener("pointerup", up);
+        noteCard.addEventListener("pointercancel", up);
       });
+      const closeNote = () => {
+        if (noteLayer.hidden) return;
+        cancelAnimationFrame(spinFrame);
+        noteLayer.hidden = true;
+        document.removeEventListener("keydown", onNoteKey, true);
+      };
+      const onNoteKey = (event) => { if (event.key === "Escape") { event.stopPropagation(); closeNote(); } };
+      noteLayer.addEventListener("pointerdown", (event) => { if (!noteCard.contains(event.target)) closeNote(); });
+      inbox.querySelector("[data-inbox-note]").addEventListener("click", () => {
+        spinX = 0; spinY = 0; spinVX = 0; spinVY = 0; paintSpin();
+        noteLayer.hidden = false;
+        document.addEventListener("keydown", onNoteKey, true);
+      });
+      inbox.querySelector("[data-inbox-updates]").addEventListener("click", (event) => {
+        if (event.target.closest("a[href]")) closeInbox();
+      });
+      // Going to the Board page puts the chat back where it lives.
+      new MutationObserver(() => { if (document.body.dataset.view === "community" && inbox.dataset.tab === "messages") closeInbox(); })
+        .observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+      window.AntivergilInbox = { open: openInbox, close: closeInbox };
       const syncCount = () => {
         const src = document.querySelector("#community-plaza-root [data-plaza-updates-count]");
         const badge = bell.querySelector(".av-id-bell-count");
         const n = src && !src.hidden ? src.textContent.trim() : "";
         badge.hidden = !n || n === "0";
         badge.textContent = n;
+        const tabCount = document.querySelector(".av-inbox .av-inbox-count");
+        if (tabCount) { tabCount.hidden = badge.hidden; tabCount.textContent = n; }
       };
       const plazaHost = document.getElementById("community-plaza-root");
       if (plazaHost) new MutationObserver(syncCount).observe(plazaHost, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
@@ -407,6 +553,22 @@
     new MutationObserver((list) => {
       if (list.some((m) => m.target !== lens && !(m.type === "childList" && [...m.addedNodes, ...m.removedNodes].every((n) => n === lens)))) place(false);
     }).observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+    // Start the slide on press: switching pages renders for ~70ms on click, which would stall the move.
+    nav.addEventListener("pointerdown", (event) => {
+      const target = event.button === 0 && event.target.closest?.("#nav > button");
+      if (!target || target === last || !lens.isConnected || root.dataset.look !== "flat") return;
+      lens.classList.remove("is-instant", "is-moving");
+      void lens.offsetWidth;
+      lens.classList.add("is-moving");
+      setTimeout(() => lens.classList.remove("is-moving"), 420);
+      lens.style.transform = `translateX(${target.offsetLeft}px)`;
+      lens.style.width = `${target.offsetWidth}px`;
+      last = target;
+      // A press that does not end in a click (dragged away) slides back to the real active tab.
+      const settle = () => setTimeout(() => place(false), 300);
+      window.addEventListener("pointerup", settle, { once: true });
+      window.addEventListener("pointercancel", settle, { once: true });
+    });
     new ResizeObserver(() => place(true)).observe(nav);
     window.addEventListener("antivergil-look", () => place(true));
     place(true);
@@ -7565,6 +7727,24 @@ document.addEventListener("mouseover", (event) => {
   const root = document.documentElement;
   let backdrop = null, closer = null;
   const detail = () => document.getElementById("lab-detail");
+  // Desktop with side panels: the middle card can be as narrow as a small screen.
+  // With the list in the left panel (av-lab-list) the detail has the content area: no sheet.
+  const isNarrow = () => narrow.matches || (root.classList.contains("av-lab-narrow") && !root.classList.contains("av-lab-list"));
+  const card = () => document.querySelector(".main-wrap > main");
+  const syncNarrow = () => {
+    const main = card();
+    const on = !narrow.matches && Boolean(main) && main.clientWidth > 0 && (main.clientWidth < 1012 || root.classList.contains("av-lab-list"));
+    if (root.classList.contains("av-lab-narrow") !== on) {
+      root.classList.toggle("av-lab-narrow", on);
+      // The prerequisite network is drawn at its panel's measured width: redraw it for the new layout.
+      const bn = document.querySelector("#community-enrollment-root .bn-detail");
+      if (bn && bn.getBoundingClientRect().width > 0 && typeof window.renderLabBottlenecks === "function") requestAnimationFrame(() => window.renderLabBottlenecks());
+    }
+    if (!isNarrow()) root.classList.remove("av-lab-sheet");
+  };
+  const watch = () => { const main = card(); if (main && "ResizeObserver" in window) new ResizeObserver(syncNarrow).observe(main); syncNarrow(); };
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", watch, { once: true }); else watch();
+  addEventListener("resize", syncNarrow, { passive: true });
   const isOpen = () => root.classList.contains("av-lab-sheet");
   function close(resetDetail = true) {
     if (!isOpen()) return;
@@ -7586,7 +7766,7 @@ document.addEventListener("mouseover", (event) => {
     const d = detail(); if (d) d.scrollTop = 0;
   }
   document.addEventListener("click", (event) => {
-    if (!narrow.matches) return;
+    if (!isNarrow()) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     // The detail's own "Overview" button ends the popup.
@@ -7597,7 +7777,7 @@ document.addEventListener("mouseover", (event) => {
     setTimeout(() => { if (detail()?.querySelector("[data-lab-overview]")) open(); }, 60);
   });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && isOpen()) close(); });
-  narrow.addEventListener?.("change", () => { if (!narrow.matches) close(false); });
+  narrow.addEventListener?.("change", syncNarrow);
   // Leaving the Lab (or switching tabs) closes it.
   new MutationObserver(() => { if (isOpen() && (!detail() || document.body.dataset.view !== "enrollment" && !detail().isConnected)) close(false); })
     .observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
@@ -7865,4 +8045,130 @@ document.addEventListener("mouseover", (event) => {
     seek.observe(document.documentElement, { childList: true, subtree: true });
   };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start, { once: true }); else start();
+})();
+
+// Lab on desktop: picking a view that has a course list (Courses, Fill speed, Instructors, Bottlenecks)
+// turns the left panel into that view's second page: a back button, then the list itself. The list
+// stays the app's own .dc-main (moved by CSS into a slot in the panel), so rows, sorting, search and
+// selection keep working; the content area is left to the charts and the selected row's details.
+(() => {
+  const LIST_TABS = new Set(["courses", "fill", "instructors", "bottle"]);
+  const desktop = matchMedia("(min-width: 900px)");
+  const root = document.documentElement;
+  let views = false; // the user went back to the list of views
+  let back = null, slot = null;
+  const toolbar = () => document.querySelector("#community-enrollment-root .dc-toolbar");
+  const activeTab = () => document.querySelector("#community-enrollment-root .dc-tabs [aria-selected=\"true\"]");
+  const onLab = () => {
+    const r = document.getElementById("community-enrollment-root");
+    return Boolean(r && !r.hidden && r.getBoundingClientRect().width > 0);
+  };
+  function ensure(bar) {
+    if (back && bar.contains(back)) return;
+    back = document.createElement("button");
+    back.type = "button";
+    back.className = "av-lab-back";
+    back.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg><span></span>';
+    back.addEventListener("click", () => { views = true; sync(); });
+    slot = document.createElement("div");
+    slot.className = "av-lab-list-slot";
+    bar.prepend(back);
+    bar.append(slot);
+    bar.querySelector(".dc-tabs")?.addEventListener("click", (e) => { if (e.target.closest("[data-dc-tab]")) { views = false; setTimeout(sync, 0); } });
+  }
+  function place() {
+    if (!slot || !root.classList.contains("av-lab-list")) return;
+    const r = slot.getBoundingClientRect();
+    // "Fixed" is measured from the nearest transformed ancestor when there is one, not the viewport:
+    // place the list, see where it landed, and correct by the difference.
+    const list = [...document.querySelectorAll("#community-enrollment-root .dc-console > .dc-body > .dc-main")].find((el) => el.getClientRects().length);
+    let top = r.top, left = r.left;
+    if (list) {
+      const now = list.getBoundingClientRect();
+      const curTop = parseFloat(root.style.getPropertyValue("--lab-list-top")) || 0;
+      const curLeft = parseFloat(root.style.getPropertyValue("--lab-list-left")) || 0;
+      top = curTop + (r.top - now.top);
+      left = curLeft + (r.left - now.left);
+    }
+    root.style.setProperty("--lab-list-top", `${Math.round(top)}px`);
+    root.style.setProperty("--lab-list-left", `${Math.round(left)}px`);
+    root.style.setProperty("--lab-list-w", `${Math.round(r.width)}px`);
+    root.style.setProperty("--lab-list-h", `${Math.max(120, Math.round(r.height))}px`);
+  }
+  // Export sits at the top right of the content card, not in the panel (desktop only).
+  function moveExport(bar) {
+    const content = bar.parentElement;
+    const fresh = bar.querySelector(".dc-export");
+    if (!desktop.matches || !fresh || !content) return;
+    content.querySelectorAll(":scope > .dc-export").forEach((old) => old.remove());
+    fresh.classList.add("av-lab-export");
+    content.prepend(fresh);
+  }
+  // The list is pinned over the slot with fixed coordinates; the panel can move (the page shifts when
+  // the AI panel opens, layouts settle), so track the slot every frame while the second page is up.
+  let following = false;
+  let last = "";
+  function follow() {
+    if (following) return;
+    following = true;
+    const tick = () => {
+      if (!root.classList.contains("av-lab-list")) { following = false; last = ""; return; }
+      const r = slot?.getBoundingClientRect();
+      const l = [...document.querySelectorAll("#community-enrollment-root .dc-console > .dc-body > .dc-main")].find((el) => el.getClientRects().length)?.getBoundingClientRect();
+      const key = r ? `${Math.round(r.top)},${Math.round(r.left)},${Math.round(r.width)},${Math.round(r.height)}|${l ? `${Math.round(l.top)},${Math.round(l.left)}` : ""}` : "";
+      if (key !== last) { last = key; place(); }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  function sync() {
+    const bar = toolbar();
+    const tab = activeTab();
+    if (bar) moveExport(bar);
+    const on = Boolean(desktop.matches && bar && tab && onLab() && LIST_TABS.has(tab.dataset.dcTab) && !views);
+    if (bar) ensure(bar);
+    if (back) back.querySelector("span").textContent = tab ? tab.textContent.trim() : "";
+    if (root.classList.contains("av-lab-list") !== on) {
+      root.classList.toggle("av-lab-list", on);
+      // Let the Lab layout watcher (av-lab-narrow) re-measure for the new mode.
+      setTimeout(() => dispatchEvent(new Event("resize")), 0);
+    }
+    root.classList.toggle("av-lab-views", Boolean(desktop.matches && onLab() && views));
+    if (on) { place(); follow(); }
+  }
+  const start = () => {
+    sync();
+    new MutationObserver(() => sync()).observe(document.body, { attributes: true, attributeFilter: ["data-view"], subtree: false });
+    const watchTabs = () => {
+      const tabs = document.querySelector("#community-enrollment-root .dc-tabs");
+      if (!tabs) return setTimeout(watchTabs, 500);
+      new MutationObserver(() => sync()).observe(tabs, { attributes: true, subtree: true, attributeFilter: ["aria-selected"] });
+      const bar = toolbar();
+      if (bar && "ResizeObserver" in window) new ResizeObserver(place).observe(bar);
+      sync();
+    };
+    watchTabs();
+    addEventListener("resize", () => { sync(); place(); }, { passive: true });
+    addEventListener("popstate", () => setTimeout(sync, 0));
+    desktop.addEventListener?.("change", sync);
+  };
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", start, { once: true }); else start();
+})();
+
+// Lab second page: the department menu opens over the course list. Both sit at the top layer and the
+// list would paint over it, so the list is clipped where the open menu covers it (--lab-menu-cut).
+(() => {
+  const root = document.documentElement;
+  const measure = () => {
+    const menu = document.querySelector("#community-enrollment-root .dc-toolbar .filter-dd.open .filter-dd-menu");
+    // The list showing now (each list view has its own .dc-main; the others are hidden).
+    const list = [...document.querySelectorAll("#community-enrollment-root .dc-console > .dc-body > .dc-main")].find((el) => el.getClientRects().length);
+    if (!menu || !list || !root.classList.contains("av-lab-list")) return root.style.removeProperty("--lab-menu-cut");
+    const cut = menu.getBoundingClientRect().bottom - list.getBoundingClientRect().top + 6;
+    root.style.setProperty("--lab-menu-cut", `${Math.max(0, Math.round(cut))}px`);
+  };
+  const later = () => { requestAnimationFrame(measure); setTimeout(measure, 60); };
+  addEventListener("click", later, true);
+  addEventListener("input", later, true);
+  addEventListener("keydown", later, true);
 })();

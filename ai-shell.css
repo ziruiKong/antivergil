@@ -8796,3 +8796,1294 @@ html body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-overview-
 html:root body.auth-authenticated[data-view="me"] div.main-wrap > main:not(#av-none) { overflow: hidden !important; }
 /* The notice tag hangs over this corner, so the card drops its chevron. */
 html body.auth-authenticated[data-view="me"] #view-me #my-page .my-academic-summary-card::after { display: none !important; }
+
+/* Notice tag: hangs from the Academic record card's top-right corner */
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice { top: 8px !important; right: 42px !important; z-index: 4 !important; }
+
+/* Notice popup: centred off-white grain card with a small orange mark */
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content {
+  position: fixed !important;
+  inset: 50% auto auto 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 1000 !important;
+  width: min(460px, calc(100vw - 48px)) !important;
+  max-height: min(78vh, 620px) !important;
+  overflow: auto !important;
+  scrollbar-width: none !important;
+  box-sizing: border-box !important;
+  padding: 30px 32px 28px !important;
+  border: 1px solid rgb(255 255 255 / 70%) !important;
+  border-radius: 24px !important;
+  background-color: #f7f4ec !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .27 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(180deg, #fbf9f4, #f3efe5) !important;
+  background-attachment: scroll !important;
+  color: #4a4640 !important;
+  font: 400 14.5px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  text-align: left !important;
+  box-shadow: 0 0 0 100vmax rgb(30 26 20 / 28%), 0 24px 60px -18px rgb(40 30 15 / 45%), inset 0 1px 0 rgb(255 255 255 / 80%) !important;
+  animation: av-notice-pop .22s cubic-bezier(.2,.8,.2,1) both !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content::-webkit-scrollbar { display: none !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content::before {
+  content: "" !important;
+  display: block !important;
+  width: 26px !important;
+  height: 26px !important;
+  margin: 0 0 16px !important;
+  background: #e8702f !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0c.9 6.6 4.8 10.6 12 12-7.2 1.4-11.1 5.4-12 12-.9-6.6-4.8-10.6-12-12 7.2-1.4 11.1-5.4 12-12z'/%3E%3C/svg%3E") center / contain no-repeat !important;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0c.9 6.6 4.8 10.6 12 12-7.2 1.4-11.1 5.4-12 12-.9-6.6-4.8-10.6-12-12 7.2-1.4 11.1-5.4 12-12z'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content h2 {
+  margin: 0 0 12px !important;
+  color: #23211d !important;
+  font: 650 19px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  letter-spacing: -.01em !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content p { margin: 0 0 12px !important; font: inherit !important; color: inherit !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content p:last-child { margin-bottom: 0 !important; }
+@keyframes av-notice-pop { from { opacity: 0; transform: translate(-50%, -48%) scale(.97); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+/* Notice popup v2: realistic square paper sheet, Antivergil V/A mark in orange */
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content {
+  padding: 34px 38px 34px !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background-color: #faf7f0 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .37 0 0 0 0 .3 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 50% 35%, rgb(255 255 255 / 55%), transparent 70%),
+    linear-gradient(180deg, #fcfaf5 0%, #f6f2e8 100%) !important;
+  box-shadow:
+    0 0 0 100vmax rgb(30 26 20 / 30%),
+    inset 0 0 0 1px rgb(120 100 70 / 10%),
+    inset 0 -18px 30px -24px rgb(110 90 60 / 22%),
+    0 1px 1px rgb(60 45 25 / 18%),
+    0 4px 8px -2px rgb(60 45 25 / 16%),
+    0 22px 40px -14px rgb(40 30 15 / 42%) !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content::before {
+  width: 34px !important;
+  height: 34px !important;
+  margin: 0 0 14px -3px !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 280 1050 660'%3E%3Cpath d='M110 618H248L376 822 718 289H933L1140 597H1022L877 384H776L425 932H326Z'/%3E%3C/svg%3E") left center / contain no-repeat !important;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 280 1050 660'%3E%3Cpath d='M110 618H248L376 822 718 289H933L1140 597H1022L877 384H776L425 932H326Z'/%3E%3C/svg%3E") left center / contain no-repeat !important;
+  height: 22px !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content h2 { color: #2a2620 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content { color: #4d473e !important; }
+
+/* Notice popup v3: handwritten note that can be dragged to spin in 3D */
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice[open]::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 999 !important;
+  background: rgb(30 26 20 / 30%) !important;
+  animation: av-notice-fade .2s ease both !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content {
+  --note-hand: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+  transform: translate(-50%, -50%) perspective(1400px) rotateX(var(--spin-x, 0deg)) rotateY(var(--spin-y, 0deg)) !important;
+  transform-style: preserve-3d !important;
+  overflow: visible !important;
+  max-height: none !important;
+  cursor: grab !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  touch-action: none !important;
+  animation: av-notice-fade .22s ease both !important;
+  font: 400 15px/1.7 var(--note-hand) !important;
+  box-shadow:
+    inset 0 0 0 1px rgb(120 100 70 / 10%),
+    inset 0 -18px 30px -24px rgb(110 90 60 / 22%),
+    0 1px 1px rgb(60 45 25 / 18%),
+    0 4px 8px -2px rgb(60 45 25 / 16%),
+    0 22px 40px -14px rgb(40 30 15 / 42%) !important;
+}
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content.is-spinning { cursor: grabbing !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content h2 { font: 600 22px/1.35 var(--note-hand) !important; letter-spacing: 0 !important; }
+/* Back of the sheet: same paper, the orange mark in the middle */
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: 2px !important;
+  transform: rotateY(180deg) translateZ(1px) !important;
+  backface-visibility: hidden !important;
+  -webkit-backface-visibility: hidden !important;
+  background-color: #f6f2e8 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 280 1050 660'%3E%3Cpath fill='%23e8702f' d='M110 618H248L376 822 718 289H933L1140 597H1022L877 384H776L425 932H326Z'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .37 0 0 0 0 .3 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #f8f5ee, #f1ece1) !important;
+  background-repeat: no-repeat, repeat, no-repeat !important;
+  background-position: center, 0 0, 0 0 !important;
+  background-size: 96px auto, auto, 100% 100% !important;
+  box-shadow: inset 0 0 0 1px rgb(120 100 70 / 12%) !important;
+}
+@keyframes av-notice-fade { from { opacity: 0; } to { opacity: 1; } }
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content { transform-origin: 50% 50% !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content > *,
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content::before {
+  transform: translateZ(1px) !important;
+  backface-visibility: hidden !important;
+  -webkit-backface-visibility: hidden !important;
+}
+/* An opacity animation flattens preserve-3d, which hides the back; only the backdrop fades. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice .profile-notice-content { animation: none !important; }
+
+/* Profile fills the main glass card with an even 20px inset on every side */
+html:root body.auth-authenticated[data-view="me"] div.main-wrap > main:not(#av-none) { padding: 12px 20px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page { max-width: none !important; width: auto !important; margin: 0 !important; padding: 8px 0 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice { right: 22px !important; }
+
+/* Profile rhythm: one 16px gap everywhere, and the top cards line up with the 2x2 grid. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page > #my-friends-mount:empty { display: none !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-overview-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 16px !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-grid > .my-panel { display: flex !important; flex-direction: column !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page > #my-friends-mount:not(:has(> :not([hidden]))) { display: none !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-plaza-activity-list:has(> .my-panel-empty:only-child) { display: flex !important; align-items: center !important; justify-content: center !important; }
+
+/* Top bar glass pills: a crisp light rim and a soft lift, no muddy inner rings. */
+html body .topbar .av-id-glass,
+html body .topbar .av-search-glass,
+html body .topbar .av-dock-glass {
+  background-color: rgb(255 255 255 / 58%) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 92%),
+    inset 0 0 0 .5px rgb(255 255 255 / 70%),
+    0 0 0 .5px rgb(40 36 28 / 7%),
+    0 1px 2px rgb(40 36 28 / 5%),
+    0 8px 18px -10px rgb(40 36 28 / 22%) !important;
+}
+
+/* With a pop-up open, the top bar stays under the backdrop so the dim and blur cover the full page height. */
+html body:has(#modal:not([hidden])) .topbar { visibility: visible !important; opacity: 1 !important; z-index: 1 !important; pointer-events: none !important; }
+
+/* Term button hover: a full soft pill, not a half pill with a flat edge. */
+html body.auth-authenticated .topbar-term .term-menu-btn:hover,
+html body.auth-authenticated .topbar-term .term-menu-btn:focus-visible,
+html body.auth-authenticated .topbar-term .term-menu-btn[aria-expanded="true"] { border-radius: 999px !important; background: rgb(40 36 28 / 6%) !important; box-shadow: none !important; }
+html body.auth-authenticated .av-id-bell:hover { background: rgb(40 36 28 / 6%) !important; border-radius: 999px !important; }
+
+/* The project note now lives pinned in the inbox; no bookmark on the profile. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page > .profile-notice { display: none !important; }
+
+/* ===== Inbox drawer (bell): Updates + Messages, opens on any page ===== */
+.av-inbox {
+  position: fixed; z-index: 2147483000; top: 62px; left: 8px; bottom: 8px;
+  width: min(440px, calc(100vw - 16px));
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 86%), rgb(249 248 244 / 82%));
+  -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), 0 0 0 .5px rgb(40 36 28 / 9%), 0 24px 60px -20px rgb(40 30 15 / 35%), 0 2px 8px rgb(40 36 28 / 6%);
+  color: #23211d; font: 400 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  opacity: 0; transform: translateY(-6px) scale(.985); transform-origin: top left;
+  transition: opacity .2s ease, transform .22s cubic-bezier(.2,.8,.2,1), width .25s cubic-bezier(.2,.8,.2,1);
+}
+.av-inbox.is-open { opacity: 1; transform: none; }
+.av-inbox[hidden] { display: none !important; }
+.av-inbox[data-tab="messages"] { width: min(860px, calc(100vw - 16px)); }
+.av-inbox-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 10px 16px; }
+.av-inbox-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(40 36 28 / 6%); }
+.av-inbox-tabs button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: #6f6b62; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; transition: background .15s, color .15s; }
+.av-inbox-tabs button[aria-selected="true"] { background: #fff; color: #1f1d19; box-shadow: 0 1px 2px rgb(40 36 28 / 10%), 0 0 0 .5px rgb(40 36 28 / 6%); }
+.av-inbox-count { min-width: 16px; height: 16px; padding: 0 5px; border-radius: 999px; background: #e8702f; color: #fff; font: 700 10px/16px inherit; font-family: inherit; text-align: center; }
+.av-inbox-close { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgb(40 36 28 / 6%); color: #5d5950; cursor: pointer; }
+.av-inbox-close:hover { background: rgb(40 36 28 / 10%); color: #1f1d19; }
+.av-inbox-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.av-inbox-panel { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; padding: 4px 14px 14px; }
+.av-inbox-panel[hidden] { display: none !important; }
+/* Pinned project note */
+.av-inbox-pin { position: relative; margin: 4px 0 14px; padding: 16px 18px 12px; border-radius: 4px;
+  background-color: #faf7f0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .37 0 0 0 0 .3 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(180deg, #fcfaf5, #f5f1e7);
+  box-shadow: inset 0 0 0 1px rgb(120 100 70 / 10%), 0 1px 1px rgb(60 45 25 / 12%), 0 8px 18px -12px rgb(40 30 15 / 35%);
+  font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive; color: #4d473e; }
+.av-inbox-pin > header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font: 600 11.5px/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: #9a958a; }
+.av-inbox-pin > header i { width: 22px; height: 14px; background: #e8702f;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 280 1050 660'%3E%3Cpath d='M110 618H248L376 822 718 289H933L1140 597H1022L877 384H776L425 932H326Z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 280 1050 660'%3E%3Cpath d='M110 618H248L376 822 718 289H933L1140 597H1022L877 384H776L425 932H326Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.av-inbox-pin h3 { margin: 0 0 6px; font: 600 17px/1.35 inherit; font-family: inherit; color: #2a2620; }
+.av-inbox-pin-body { position: relative; max-height: 4.9em; overflow: hidden; font-size: 13.5px; line-height: 1.65; transition: max-height .3s ease; }
+.av-inbox-pin-body::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.2em; background: linear-gradient(180deg, transparent, #f6f2e9); pointer-events: none; transition: opacity .2s; }
+.av-inbox-pin.is-expanded .av-inbox-pin-body { max-height: 40em; }
+.av-inbox-pin.is-expanded .av-inbox-pin-body::after { opacity: 0; }
+.av-inbox-pin-body p { margin: 0 0 8px; }
+.av-inbox-pin-more { margin-top: 4px; padding: 0; border: 0; background: none; color: #b4501b; font: 600 12.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
+.av-inbox-pin-more:hover { color: #8f3d12; }
+/* Plaza updates list */
+.av-inbox-updates { display: grid; gap: 2px; }
+.av-inbox-updates .community-plaza-notification { display: grid; grid-template-columns: 34px 1fr auto; align-items: start; gap: 10px; padding: 10px; border-radius: 12px; color: inherit; text-decoration: none; }
+.av-inbox-updates .community-plaza-notification:hover { background: rgb(40 36 28 / 5%); }
+.av-inbox-updates .community-plaza-notification.is-unread { background: rgb(232 112 47 / 7%); }
+.av-inbox-updates .community-plaza-notification > :first-child { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; }
+.av-inbox-updates .community-plaza-notification > span { display: grid; gap: 2px; min-width: 0; }
+.av-inbox-updates .community-plaza-notification b { font-weight: 500; color: #6f6b62; font-size: 12.5px; }
+.av-inbox-updates .community-plaza-notification strong { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-inbox-updates .community-plaza-notification time { font-size: 11.5px; color: #a19d92; white-space: nowrap; }
+.av-inbox-updates .plaza-updates-empty { display: grid; justify-items: center; gap: 4px; padding: 36px 12px; text-align: center; color: #8e8a80; }
+.av-inbox-updates .plaza-updates-empty svg { display: none; }
+.av-inbox-updates .plaza-updates-empty b { color: #3a3833; font-size: 14.5px; font-weight: 600; }
+.av-inbox-updates .plaza-updates-empty span { font-size: 13px; }
+/* Messages: the Board chat fills the drawer */
+.av-inbox-chat { padding: 0 8px 8px; display: flex; flex-direction: column; }
+html body .av-inbox-chat #community-chat-root { flex: 1; min-height: 0; height: 100% !important; max-height: none !important; margin: 0 !important; display: flex; flex-direction: column; }
+html body .av-inbox-chat #community-chat-root > * { flex: 1; min-height: 0; }
+/* The chat's welcome article, scaled for the drawer. */
+html body .av-inbox-chat #community-chat-root .community-release-article { padding: 26px 28px 32px !important; }
+html body .av-inbox-chat #community-chat-root .community-article-header h1 { margin: 12px 0 12px !important; font-size: 28px !important; line-height: 1.15 !important; letter-spacing: -.02em !important; }
+html body .av-inbox-chat #community-chat-root .community-article-dek { font-size: 16px !important; line-height: 1.5 !important; }
+html body .av-inbox-chat #community-chat-root .community-article-byline { padding-top: 14px !important; font-size: 12.5px !important; }
+html body .av-inbox-chat #community-chat-root .community-article-body { padding-top: 22px !important; }
+html body .av-inbox-chat #community-chat-root .community-article-body > p,
+html body .av-inbox-chat #community-chat-root .community-article-body > .community-article-lead { margin-bottom: 14px !important; font-size: 14.5px !important; line-height: 1.65 !important; }
+html body .av-inbox-chat #community-chat-root .community-article-body h2 { font-size: 18px !important; }
+html body .av-inbox-chat #community-chat-root .community-article-hero { margin-top: 18px !important; }
+
+/* Pinned note: a compact row; it opens the paper card. */
+.av-inbox button.av-inbox-pin {
+  display: grid; grid-template-columns: 34px 1fr 16px; align-items: center; gap: 12px; width: 100%;
+  margin: 2px 0 12px; padding: 10px 12px; border: 0; border-radius: 14px; text-align: left; cursor: pointer;
+  background: rgb(255 255 255 / 70%); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgb(40 36 28 / 8%), 0 4px 12px -8px rgb(40 30 15 / 25%);
+  font: inherit; color: inherit; transition: background .15s, transform .15s;
+}
+.av-inbox button.av-inbox-pin:hover { background: #fff; }
+.av-inbox button.av-inbox-pin:active { transform: scale(.99); }
+.av-inbox button.av-inbox-pin > i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgb(232 112 47 / 12%); }
+.av-inbox button.av-inbox-pin > i::before { content: ""; width: 20px; height: 13px; background: #e8702f;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 280 1050 660'%3E%3Cpath d='M110 618H248L376 822 718 289H933L1140 597H1022L877 384H776L425 932H326Z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 280 1050 660'%3E%3Cpath d='M110 618H248L376 822 718 289H933L1140 597H1022L877 384H776L425 932H326Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.av-inbox button.av-inbox-pin > span { display: grid; gap: 2px; min-width: 0; }
+.av-inbox button.av-inbox-pin b { font: 600 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #23211d; }
+.av-inbox button.av-inbox-pin small { font: 400 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #8e8a80; }
+.av-inbox button.av-inbox-pin > svg { width: 14px; height: 14px; fill: none; stroke: #a19d92; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Note card: centred handwritten paper sheet that can be dragged to spin. */
+.av-note-layer { position: fixed; inset: 0; z-index: 2147483600; display: grid; place-items: center; background: rgb(30 26 20 / 30%); animation: av-notice-fade .2s ease both; }
+.av-note-layer[hidden] { display: none; }
+.av-note-card {
+  --note-hand: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+  position: relative; box-sizing: border-box; width: min(460px, calc(100vw - 48px)); padding: 34px 38px;
+  border-radius: 2px; color: #4d473e; font: 400 15px/1.7 var(--note-hand);
+  background-color: #faf7f0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .37 0 0 0 0 .3 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 50% 35%, rgb(255 255 255 / 55%), transparent 70%),
+    linear-gradient(180deg, #fcfaf5 0%, #f6f2e8 100%);
+  box-shadow: inset 0 0 0 1px rgb(120 100 70 / 10%), inset 0 -18px 30px -24px rgb(110 90 60 / 22%), 0 1px 1px rgb(60 45 25 / 18%), 0 4px 8px -2px rgb(60 45 25 / 16%), 0 22px 40px -14px rgb(40 30 15 / 42%);
+  transform: perspective(1400px) rotateX(var(--spin-x, 0deg)) rotateY(var(--spin-y, 0deg));
+  transform-style: preserve-3d; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
+}
+.av-note-card.is-spinning { cursor: grabbing; }
+.av-note-card::before { content: ""; display: block; width: 34px; height: 22px; margin: 0 0 14px -3px; background: #e8702f;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 280 1050 660'%3E%3Cpath d='M110 618H248L376 822 718 289H933L1140 597H1022L877 384H776L425 932H326Z'/%3E%3C/svg%3E") left center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 280 1050 660'%3E%3Cpath d='M110 618H248L376 822 718 289H933L1140 597H1022L877 384H776L425 932H326Z'/%3E%3C/svg%3E") left center / contain no-repeat; }
+.av-note-card > *, .av-note-card::before { transform: translateZ(1px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.av-note-card h2 { margin: 0 0 12px; color: #2a2620; font: 600 22px/1.35 var(--note-hand); }
+.av-note-card p { margin: 0 0 12px; }
+.av-note-card p:last-child { margin-bottom: 0; }
+.av-note-card::after { content: ""; position: absolute; inset: 0; border-radius: 2px; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background-color: #f6f2e8;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 280 1050 660'%3E%3Cpath fill='%23e8702f' d='M110 618H248L376 822 718 289H933L1140 597H1022L877 384H776L425 932H326Z'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .37 0 0 0 0 .3 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #f8f5ee, #f1ece1);
+  background-repeat: no-repeat, repeat, no-repeat; background-position: center, 0 0, 0 0; background-size: 96px auto, auto, 100% 100%;
+  box-shadow: inset 0 0 0 1px rgb(120 100 70 / 12%); }
+
+/* Inbox: stronger liquid glass shell. */
+.av-inbox {
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgb(255 255 255 / 55%), transparent 60%),
+    linear-gradient(180deg, rgb(255 255 255 / 52%), rgb(246 244 238 / 44%)) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(1.8) brightness(1.04) !important;
+          backdrop-filter: blur(34px) saturate(1.8) brightness(1.04) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    inset 1px 0 0 rgb(255 255 255 / 55%),
+    inset -1px 0 0 rgb(255 255 255 / 40%),
+    inset 0 -1px 0 rgb(255 255 255 / 35%),
+    inset 0 0 24px rgb(255 255 255 / 35%),
+    0 0 0 .5px rgb(40 36 28 / 10%),
+    0 30px 70px -24px rgb(40 30 15 / 38%),
+    0 2px 8px rgb(40 36 28 / 6%) !important;
+}
+.av-inbox-tabs { background: rgb(255 255 255 / 38%) !important; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 70%), inset 0 1px 2px rgb(40 36 28 / 6%); }
+.av-inbox-close { background: rgb(255 255 255 / 45%) !important; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 80%); }
+.av-inbox-chat #community-chat-root { border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 .5px rgb(40 36 28 / 8%); }
+
+/* Pinned note row: flat and simple. */
+.av-inbox button.av-inbox-pin {
+  grid-template-columns: 22px 1fr 14px !important; gap: 12px !important;
+  margin: 0 0 6px !important; padding: 12px 10px !important; border-radius: 12px !important;
+  background: transparent !important; box-shadow: none !important;
+}
+.av-inbox button.av-inbox-pin:hover { background: rgb(40 36 28 / 5%) !important; }
+.av-inbox button.av-inbox-pin > i { width: 22px !important; height: 22px !important; border-radius: 0 !important; background: none !important; }
+.av-inbox button.av-inbox-pin > i::before { width: 22px !important; height: 14px !important; }
+.av-inbox button.av-inbox-pin b { font-weight: 600 !important; }
+.av-inbox button.av-inbox-pin small { color: #9a968c !important; }
+.av-inbox button.av-inbox-pin > svg { stroke: #b6b2a8 !important; }
+.av-inbox-updates { border-top: .5px solid rgb(40 36 28 / 10%); padding-top: 6px; }
+
+/* Messages in the drawer: a tidy two-pane layout on glass. */
+html body #av-inbox-messages.av-inbox-chat { padding: 0 10px 10px !important; }
+html body #av-inbox-messages #community-chat-root { border-radius: 16px !important; background: rgb(255 255 255 / 40%) !important; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 70%), 0 0 0 .5px rgb(40 36 28 / 8%) !important; }
+html body #av-inbox-messages #community-chat-root #community-panel-chats { height: 100% !important; }
+html body #av-inbox-messages #community-chat-root .community-layout { height: 100% !important; min-height: 0 !important; grid-template-columns: 220px minmax(0, 1fr) !important; background: transparent !important; }
+html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-collapsed { grid-template-columns: 34px minmax(0, 1fr) !important; }
+html body #av-inbox-messages #community-chat-root .community-sidebar { padding: 48px 10px 12px !important; background: rgb(255 255 255 / 28%) !important; border-right: .5px solid rgb(40 36 28 / 9%) !important; }
+html body #av-inbox-messages #community-chat-root .community-sidebar-toggle { top: 12px !important; left: 196px !important; }
+html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle { left: 17px !important; }
+html body #av-inbox-messages #community-chat-root .community-search input { height: 34px !important; border-radius: 10px !important; background: rgb(255 255 255 / 60%) !important; border: 0 !important; box-shadow: inset 0 0 0 .5px rgb(40 36 28 / 9%) !important; font-size: 13px !important; }
+html body #av-inbox-messages #community-chat-root .community-conversations { grid-template-columns: minmax(0, 1fr) !important; }
+html body #av-inbox-messages #community-chat-root .community-announcement-entry { min-height: 48px !important; padding: 8px 10px !important; border-radius: 10px !important; font-size: 13.5px !important; }
+html body #av-inbox-messages #community-chat-root .community-announcement-entry.is-active { background: rgb(255 255 255 / 70%) !important; box-shadow: 0 0 0 .5px rgb(40 36 28 / 8%) !important; }
+html body #av-inbox-messages #community-chat-root .community-chat { background: rgb(255 255 255 / 45%) !important; scrollbar-width: thin; }
+html body #av-inbox-messages #community-chat-root .community-release-article { margin: 0 auto !important; max-width: 560px !important; padding: 28px 32px 40px !important; }
+html body #av-inbox-messages #community-chat-root .community-article-lead::first-letter { font-size: 3.2em !important; }
+/* No sidebar toggle inside the drawer; the list starts at the top. */
+html body #av-inbox-messages #community-chat-root .community-sidebar-toggle { display: none !important; }
+html body #av-inbox-messages #community-chat-root .community-sidebar { padding-top: 12px !important; }
+html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-collapsed { grid-template-columns: 220px minmax(0, 1fr) !important; }
+html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar { width: auto !important; padding: 12px 10px !important; opacity: 1 !important; pointer-events: auto !important; }
+/* Inbox scrollbars: a slim orange bar, no track or arrows. */
+.av-inbox *, .av-inbox { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+.av-inbox ::-webkit-scrollbar, .av-inbox::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+.av-inbox ::-webkit-scrollbar-track { background: transparent; }
+.av-inbox ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.av-inbox ::-webkit-scrollbar-thumb { border: 3.5px solid transparent; border-radius: 999px; background: rgb(232 112 47 / 55%) padding-box; min-height: 36px; }
+.av-inbox ::-webkit-scrollbar-thumb:hover { background-color: #e8702f; }
+.av-inbox ::-webkit-scrollbar-corner { background: transparent; }
+
+/* Left side panel: each page's own sidebar stands apart on the left, mirroring the AI panel on the right. */
+:root { --av-left-w: 260px; --av-left-gap: 8px; }
+@media (min-width: 900px) {
+  html body:is(
+    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
+    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
+    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+  ) {
+    margin-left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
+    transition: margin 220ms cubic-bezier(.2, .8, .2, 1);
+  }
+  html body #community-plaza-root .plaza-layout,
+  html body #view-scholar .sch-layout,
+  html body #view-calendar #calendar-app { grid-template-columns: minmax(0, 1fr) !important; column-gap: 0 !important; }
+  html body #community-plaza-root .plaza-layout > .plaza-rail,
+  html body #view-scholar .sch-layout > .sch-side,
+  html body #view-calendar #calendar-app > #calendar-sidebar {
+    position: fixed !important;
+    top: var(--av-left-gap) !important; bottom: var(--av-left-gap) !important; left: var(--av-left-gap) !important; right: auto !important;
+    z-index: 30;
+    width: var(--av-left-w) !important; height: auto !important; max-height: none !important;
+    margin: 0 !important; padding: 14px 12px !important;
+    box-sizing: border-box;
+    overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain;
+    border: 0 !important; border-radius: 18px !important;
+    background-color: transparent !important;
+    background-image: linear-gradient(rgb(255 255 255 / 50%), rgb(255 255 255 / 32%)) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 95%),
+      inset 0 -1px 0 rgb(255 255 255 / 45%),
+      inset 1px 0 0 rgb(255 255 255 / 55%),
+      inset -1px 0 0 rgb(255 255 255 / 55%),
+      inset 0 0 24px rgb(255 255 255 / 45%),
+      inset 0 -10px 20px -14px rgb(40 36 28 / 10%) !important;
+    scrollbar-width: none;
+  }
+  html body #community-plaza-root .plaza-layout > .plaza-rail::-webkit-scrollbar,
+  html body #view-scholar .sch-layout > .sch-side::-webkit-scrollbar,
+  html body #view-calendar #calendar-app > #calendar-sidebar::-webkit-scrollbar { display: none; }
+}
+/* With a left panel, the fixed top bar sits only above the middle card. */
+@media (min-width: 900px) {
+  /* Only while the AI panel is open is the flat top bar pinned (position: fixed); otherwise it flows with the body margin. */
+  html.av-ai-side-open body:is(
+    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
+    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
+    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+  ) .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none):is(.topbar, #av-none) {
+    left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
+    width: auto !important;
+    margin-left: 0 !important;
+    /* Pills line up with the middle card: id pill on its left edge, nav dock on its right edge. */
+    padding-left: 4.6px !important; /* the id pill glass reaches 4.6px left of the avatar */
+    padding-right: 0 !important;
+  }
+  html body:is(
+    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
+    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
+    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+  ) .app-shell .topbar .topbar-search:is(.topbar-search, #av-none):is(.topbar-search, #av-none) {
+    /* The bar is narrower here: the search pill takes the slack so nothing spills past the card edges. */
+    flex: 1 1 auto !important; width: auto !important; min-width: 120px !important;
+  }
+}
+/* The page frame (html::after) paints the backdrop over everything outside the middle card:
+   start it after the left panel and lift the panel above it, exactly like the AI panel. */
+@media (min-width: 900px) {
+  /* :has() cannot nest, so the conditions sit directly on <html>. */
+  html:is(
+    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
+    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
+    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+  )::after { left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important; }
+  html body #community-plaza-root .plaza-layout > .plaza-rail,
+  html body #view-scholar .sch-layout > .sch-side,
+  html body #view-calendar #calendar-app > #calendar-sidebar { z-index: 2147483647 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+/* Right edge of the narrowed top bar: the window edge, or the AI panel when it is open. */
+@media (min-width: 900px) {
+  html.av-ai-side-open body:is(
+    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
+    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
+    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+  ) .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none):is(.topbar, #av-none) { right: calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)) !important; }
+}
+/* The AI panel is as wide as the left panel. */
+:root:not(.av-ai-side-full) { --av-ai-side-w: var(--av-left-w); }
+/* Inside the wider left panel, Plaza's search row and topic list fill the panel like the sort bar. */
+@media (min-width: 900px) {
+  html body #community-plaza-root .plaza-layout > .plaza-rail > :is(.plaza-rail-tools, .plaza-topics, .plaza-sortbar) { width: auto !important; max-width: none !important; align-self: stretch !important; }
+}
+
+/* Plaza left panel: one even row rhythm, and a liquid-glass selection pill. */
+@media (min-width: 900px) {
+  html body #community-plaza-root .plaza-rail .plaza-topics { justify-content: flex-start !important; gap: 2px !important; }
+  html body #community-plaza-root .plaza-rail .plaza-topics > button { flex: none !important; height: 34px !important; min-height: 34px !important; padding: 0 12px !important; border-radius: 11px !important; }
+  html body #community-plaza-root .plaza-rail .plaza-topics > .plaza-rail-heading { margin: 14px 0 4px !important; padding: 10px 12px 4px !important; border-top: .5px solid rgb(40 36 28 / 10%); }
+  html body #community-plaza-root .plaza-rail .plaza-topics > .av-topic-bead {
+    border-radius: 11px !important;
+    background:
+      radial-gradient(120% 140% at 18% -20%, rgb(255 255 255 / 85%), rgb(255 255 255 / 0%) 55%),
+      linear-gradient(180deg, rgb(255 255 255 / 62%) 0%, rgb(255 255 255 / 26%) 52%, rgb(255 255 255 / 40%) 100%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(1.9) brightness(1.06);
+            backdrop-filter: blur(8px) saturate(1.9) brightness(1.06);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 100%),
+      inset 0 -1px 0 rgb(255 255 255 / 55%),
+      inset 1px 0 0 rgb(255 255 255 / 70%),
+      inset -1px 0 0 rgb(255 255 255 / 70%),
+      inset 0 -8px 12px -8px rgb(120 100 70 / 16%),
+      inset 0 6px 10px -6px rgb(255 255 255 / 90%),
+      0 0 0 .5px rgb(40 36 28 / 10%),
+      0 6px 14px -4px rgb(40 30 15 / 16%),
+      0 1px 2px rgb(40 30 15 / 8%) !important;
+    overflow: hidden;
+  }
+  /* Specular streak along the top edge, like light caught in the glass. */
+  html body #community-plaza-root .plaza-rail .plaza-topics > .av-topic-bead::after {
+    content: ""; position: absolute; left: 8%; right: 8%; top: 1px; height: 42%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgb(255 255 255 / 75%), rgb(255 255 255 / 0%));
+    pointer-events: none;
+  }
+}
+@media (min-width: 900px) {
+  html body #community-plaza-root .plaza-rail .plaza-topics:has(> .is-channel) > .is-channel { flex: none !important; height: 34px !important; min-height: 34px !important; max-height: 34px !important; }
+}
+@media (min-width: 900px) {
+  /* In "All posts" the topic list is a grid sized to its widest label; let its one column fill the panel. */
+  html body #community-plaza-root .plaza-rail .plaza-topics { grid-template-columns: minmax(0, 1fr) !important; align-content: start !important; }
+}
+@media (min-width: 900px) {
+  /* Room for the glass pill's rim and shadow: the list's scroll box would otherwise clip them at the sides. */
+  html body #community-plaza-root .plaza-rail .plaza-topics { padding: 4px 7px 10px !important; margin: -4px -7px 0 !important; }
+  /* One icon column and one text start for every row. */
+  html body #community-plaza-root .plaza-rail .plaza-topics > button > span:first-child { gap: 10px !important; }
+  html body #community-plaza-root .plaza-rail .plaza-topics > button > span:first-child > :is(svg, .plaza-category-dot) { flex: none !important; margin: 0 !important; }
+  html body #community-plaza-root .plaza-rail .plaza-topics > button > span:first-child > .plaza-category-dot { width: 7px !important; height: 7px !important; margin-inline: 4px !important; }
+
+  /* Clearer, more transparent glass with a faint prismatic rim. */
+  html body #community-plaza-root .plaza-rail .plaza-topics > .av-topic-bead {
+    background:
+      radial-gradient(90% 120% at 15% -30%, rgb(255 255 255 / 70%), rgb(255 255 255 / 0%) 55%),
+      linear-gradient(180deg, rgb(255 255 255 / 34%) 0%, rgb(255 255 255 / 10%) 55%, rgb(255 255 255 / 22%) 100%) !important;
+    -webkit-backdrop-filter: blur(3px) saturate(2.2) brightness(1.08) contrast(1.04);
+            backdrop-filter: blur(3px) saturate(2.2) brightness(1.08) contrast(1.04);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 95%),
+      inset 0 -1px 0 rgb(255 255 255 / 45%),
+      inset 2px 0 3px -1px rgb(255 140 170 / 28%),
+      inset -2px 0 3px -1px rgb(110 170 255 / 30%),
+      inset 0 -5px 8px -6px rgb(120 100 70 / 14%),
+      0 0 0 .5px rgb(40 36 28 / 9%),
+      0 5px 12px -5px rgb(40 30 15 / 18%),
+      0 1px 2px rgb(40 30 15 / 6%) !important;
+  }
+  /* Rainbow dispersion along the rim, strongest at the curved ends. */
+  html body #community-plaza-root .plaza-rail .plaza-topics > .av-topic-bead::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
+    background: conic-gradient(from 200deg at 50% 50%,
+      rgb(255 120 160 / 55%), rgb(255 200 110 / 45%), rgb(255 255 255 / 0%) 18%,
+      rgb(255 255 255 / 0%) 32%, rgb(120 220 255 / 50%) 42%, rgb(170 140 255 / 50%) 50%,
+      rgb(255 255 255 / 0%) 62%, rgb(255 255 255 / 0%) 78%, rgb(140 255 200 / 40%) 88%, rgb(255 120 160 / 55%));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: .85; mix-blend-mode: screen;
+  }
+  html body #community-plaza-root .plaza-rail .plaza-topics > .av-topic-bead::after { height: 38% !important; background: linear-gradient(180deg, rgb(255 255 255 / 65%), rgb(255 255 255 / 0%)) !important; }
+}
+/* The bell drawer opens beside the left panel, over the middle card, instead of under the panel. */
+@media (min-width: 900px) {
+  html:is(
+    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
+    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
+    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+  ) body .av-inbox:is(.av-inbox, #av-none) {
+    left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
+    z-index: 2147483647 !important;
+  }
+}
+@media (min-width: 900px) {
+  /* Keep the drawer within the middle card: it never runs under the AI panel. */
+  html:is(
+    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
+    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
+    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+  ) body .av-inbox:is(.av-inbox, #av-none) { max-width: calc(100vw - var(--av-left-w) - var(--av-left-gap) * 3) !important; }
+  html.av-ai-side-open:is(
+    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
+    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
+    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
+    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar)
+  ) body .av-inbox:is(.av-inbox, #av-none) { max-width: calc(100vw - var(--av-left-w) - var(--av-left-gap) * 2 - var(--av-ai-side-w) - var(--av-ai-gap) - var(--av-ai-mid-gap)) !important; }
+}
+
+/* Top bar pills: clear liquid glass with a thick, rounded rim that light spills over. */
+@media (min-width: 901px) {
+  html body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass):is(*, #av-none):is(*, #av-none) {
+    background:
+      radial-gradient(120% 90% at 50% -35%, rgb(255 255 255 / 55%), rgb(255 255 255 / 0%) 60%),
+      linear-gradient(180deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 8%) 55%, rgb(255 255 255 / 18%)) !important;
+    -webkit-backdrop-filter: blur(2px) saturate(1.9) brightness(1.05) !important;
+            backdrop-filter: blur(2px) saturate(1.9) brightness(1.05) !important;
+    box-shadow:
+      /* the rim: a bright edge, then the glass bending light just inside it */
+      inset 0 1px 0 rgb(255 255 255 / 100%),
+      inset 0 0 0 1px rgb(255 255 255 / 45%),
+      inset 0 4px 5px -3px rgb(255 255 255 / 95%),
+      inset 0 -4px 6px -3px rgb(255 255 255 / 70%),
+      inset 5px 0 6px -5px rgb(255 255 255 / 80%),
+      inset -5px 0 6px -5px rgb(255 255 255 / 80%),
+      /* body depth: a soft amber shade pooled along the lower inside edge */
+      inset 0 -10px 14px -12px rgb(90 65 30 / 26%),
+      /* lift off the page */
+      0 0 0 .5px rgb(40 36 28 / 12%),
+      0 1px 1px rgb(40 36 28 / 6%),
+      0 10px 22px -12px rgb(40 30 15 / 30%) !important;
+    overflow: visible !important;
+  }
+  /* Prismatic edge: the faint colour fringe real glass throws at its curved ends. */
+  html body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass):is(*, #av-none):is(*, #av-none)::after {
+    content: "" !important; display: block !important;
+    position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+    background: conic-gradient(from 200deg at 50% 50%,
+      rgb(255 130 170 / 50%), rgb(255 205 120 / 40%), rgb(255 255 255 / 0%) 16%,
+      rgb(255 255 255 / 0%) 34%, rgb(120 215 255 / 45%) 44%, rgb(175 145 255 / 45%) 52%,
+      rgb(255 255 255 / 0%) 64%, rgb(255 255 255 / 0%) 80%, rgb(150 255 205 / 35%) 90%, rgb(255 130 170 / 50%)) !important;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    mix-blend-mode: screen; opacity: .9;
+  }
+}
+
+/* Nav pill: a smooth glide (no springy overshoot), a gentle squash, text colour that follows the pill. */
+html body #nav .av-glass-lens:is(.av-glass-lens, #av-none):is(.av-glass-lens, #av-none) {
+  will-change: transform, width;
+  transition: transform .44s cubic-bezier(.25, 1, .35, 1), width .44s cubic-bezier(.25, 1, .35, 1), opacity .2s ease, scale .44s cubic-bezier(.25, 1, .35, 1) !important;
+}
+html body #nav .av-glass-lens.is-moving:is(.av-glass-lens, #av-none) { scale: 1.04 .92 !important; }
+html body #nav .av-glass-lens.is-instant:is(.av-glass-lens, #av-none):is(.av-glass-lens, #av-none) { transition: none !important; }
+html body #nav > button:is(button, #av-none) { transition: color .3s ease .06s, background-color .18s !important; }
+/* The narrowed top bar glides to its new edges when a page with a left panel opens or closes. */
+html body .app-shell .topbar:is(.topbar, #av-none) { transition: left .22s cubic-bezier(.2, .8, .2, 1), right .22s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  html body #nav .av-glass-lens:is(.av-glass-lens, #av-none):is(.av-glass-lens, #av-none) { transition: opacity .2s ease !important; }
+}
+/* Plaza hero sits flat in the page card like the news cards: no floating drop shadow, same 18px corners. */
+html body #community-plaza-root .plaza-posts .plaza-news-hero:is(.plaza-news-hero, #av-none) {
+  box-shadow: 0 0 0 .5px rgb(40 36 28 / 8%) !important;
+  border-radius: 18px !important;
+}
+
+/* Board (and search results): the filters become the left panel, always open. */
+@media (min-width: 900px) {
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel:is(#filter-panel, #av-none) {
+    display: flex !important; flex-direction: column !important; gap: 0 !important;
+    position: fixed !important; z-index: 2147483647 !important;
+    top: var(--av-left-gap) !important; bottom: var(--av-left-gap) !important; left: var(--av-left-gap) !important; right: auto !important;
+    width: var(--av-left-w) !important; height: auto !important; max-height: none !important; min-width: 0 !important;
+    margin: 0 !important; padding: 14px 12px !important; box-sizing: border-box !important;
+    transform: none !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+    overflow: visible !important;
+    border: 0 !important; border-radius: 18px !important;
+    background-color: transparent !important;
+    background-image: linear-gradient(rgb(255 255 255 / 50%), rgb(255 255 255 / 32%)) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(255 255 255 / 45%),
+      inset 1px 0 0 rgb(255 255 255 / 55%), inset -1px 0 0 rgb(255 255 255 / 55%),
+      inset 0 0 24px rgb(255 255 255 / 45%), inset 0 -10px 20px -14px rgb(40 36 28 / 10%) !important;
+    animation: none !important;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-panel-head {
+    display: flex !important; align-items: center; padding: 4px 6px 12px !important; margin: 0 !important; border: 0 !important;
+    font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; color: #1d1d1f !important; letter-spacing: 0 !important; text-transform: none !important;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-panel-close { display: none !important; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters:is(#filters, #av-none) {
+    display: flex !important; flex-direction: column !important; gap: 6px !important; padding: 0 !important; margin: 0 !important; grid-template-columns: none !important;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-dd { position: relative; width: 100% !important; min-width: 0 !important; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-dd-btn {
+    width: 100% !important; height: 36px !important; justify-content: space-between !important; padding: 0 12px !important;
+    border: 0 !important; border-radius: 11px !important; background: rgb(255 255 255 / 55%) !important;
+    box-shadow: inset 0 0 0 .5px rgb(40 36 28 / 9%) !important; font-size: 13px !important; color: #2b2a27 !important;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-dd-btn:hover { background: rgb(255 255 255 / 80%) !important; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-dd-menu { left: 0 !important; right: 0 !important; width: auto !important; min-width: 0 !important; z-index: 5 !important; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-panel-foot {
+    margin: auto 0 0 !important; padding: 12px 0 0 !important; border: 0 !important; border-top: .5px solid rgb(40 36 28 / 10%) !important; background: none !important;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-clear { width: 100% !important; height: 34px !important; border-radius: 11px !important; }
+  /* The panel replaces the Filters button in the search pill. */
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) .topbar #filter-toggle { display: none !important; }
+}
+@media (min-width: 900px) {
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd:is(.filter-dd, #av-none) { height: auto !important; min-height: 0 !important; max-height: none !important; flex: none !important; margin: 0 !important; padding: 0 !important; }
+}
+
+/* Board filters panel: one grouped list (label left, value right), like a settings list. */
+@media (min-width: 900px) {
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-panel-head {
+    padding: 6px 6px 14px !important; font: 600 15px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif !important; letter-spacing: -.01em !important;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters:is(#filters, #av-none) {
+    gap: 0 !important; padding: 2px 0 !important; border-radius: 14px !important;
+    background: rgb(255 255 255 / 52%) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 0 .5px rgb(40 36 28 / 8%) !important;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd:is(.filter-dd, #av-none) {
+    display: flex !important; align-items: center !important; gap: 8px !important; padding: 0 6px 0 14px !important; min-height: 40px !important;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd + .filter-dd::after {
+    content: ""; position: absolute; top: 0; left: 14px; right: 0; height: .5px; background: rgb(40 36 28 / 11%); pointer-events: none;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd::before {
+    flex: none; color: #6e6e73; font: 400 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="dept"]::before { content: "Department"; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="level"]::before { content: "Level"; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="campus"]::before { content: "Campus"; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="method"]::before { content: "Mode"; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="day"]::before { content: "Day"; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-btn:is(.filter-dd-btn, #av-none) {
+    flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; height: 32px !important;
+    justify-content: flex-end !important; gap: 6px !important; padding: 0 8px !important;
+    background: transparent !important; box-shadow: none !important; border-radius: 9px !important;
+    color: #1d1d1f !important; font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="sort"] .filter-dd-btn { justify-content: space-between !important; padding-left: 0 !important; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-btn:hover,
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-btn[aria-expanded="true"] { background: rgb(40 36 28 / 5%) !important; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-btn svg { flex: none; color: #a1a1a6; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-menu { top: calc(100% + 2px) !important; left: 6px !important; right: 6px !important; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-panel-foot { border-top: 0 !important; padding: 10px 0 0 !important; }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-clear:is(.filter-clear, #av-none) {
+    background: transparent !important; box-shadow: none !important; border: 0 !important; color: #8e8e93 !important;
+    font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
+  }
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-clear:hover { color: #e8702f !important; background: rgb(40 36 28 / 4%) !important; }
+}
+@media (min-width: 900px) {
+  /* Sort has its label in its value ("Sort: For you"): read it from the left like the other labels. */
+  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="sort"] .filter-dd-btn:is(.filter-dd-btn, #av-none):is(.filter-dd-btn, #av-none) { justify-content: space-between !important; padding-left: 0 !important; font-weight: 400 !important; color: #3a3a3c !important; }
+}
+
+/* Lab: the toolbar becomes the left panel, laid out like Plaza's rail. */
+@media (min-width: 900px) {
+  html body #community-enrollment-root .dc-toolbar:is(.dc-toolbar, #av-none) {
+    display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 10px !important;
+    position: fixed !important; z-index: 2147483647 !important;
+    top: var(--av-left-gap) !important; bottom: var(--av-left-gap) !important; left: var(--av-left-gap) !important; right: auto !important;
+    width: var(--av-left-w) !important; height: auto !important; max-height: none !important;
+    margin: 0 !important; padding: 14px 12px !important; box-sizing: border-box !important;
+    overflow-x: hidden !important; overflow-y: auto !important; scrollbar-width: none;
+    border: 0 !important; border-radius: 18px !important;
+    background-color: transparent !important;
+    background-image: linear-gradient(rgb(255 255 255 / 50%), rgb(255 255 255 / 32%)) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(255 255 255 / 45%),
+      inset 1px 0 0 rgb(255 255 255 / 55%), inset -1px 0 0 rgb(255 255 255 / 55%),
+      inset 0 0 24px rgb(255 255 255 / 45%), inset 0 -10px 20px -14px rgb(40 36 28 / 10%) !important;
+  }
+  html body #community-enrollment-root .dc-toolbar > .dc-tools, html body #community-enrollment-root .dc-toolbar > .dc-tools > .analysis-stat-controls { display: contents !important; }
+  html body #community-enrollment-root .dc-toolbar .dc-kbd { display: none !important; }
+  /* Search on top, like Plaza. */
+  html body #community-enrollment-root .dc-toolbar #analysis-search:is(#analysis-search, #av-none) {
+    order: 0; width: 100% !important; height: 34px !important; margin: 0 !important; padding: 0 12px !important; box-sizing: border-box;
+    border: 0 !important; border-radius: 10px !important; background: rgb(40 36 28 / 6%) !important; box-shadow: none !important; font-size: 13px !important;
+  }
+  html body #community-enrollment-root .dc-toolbar > .dc-title { order: 1; display: flex !important; align-items: baseline; gap: 8px; padding: 6px 8px 0 !important; margin: 0 !important; }
+  html body #community-enrollment-root .dc-toolbar > .dc-title b { font: 600 15px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif !important; color: #1d1d1f !important; }
+  html body #community-enrollment-root .dc-toolbar > .dc-title span { font-size: 12px !important; color: #8e8e93 !important; }
+  html body #community-enrollment-root .dc-toolbar > .dc-filter-slot { order: 2; width: 100% !important; margin: 0 !important; }
+  html body #community-enrollment-root .dc-toolbar > .dc-filter-slot :is(.daily-head-side, .filter-dd) { width: 100% !important; margin: 0 !important; }
+  html body #community-enrollment-root .dc-toolbar > .dc-filter-slot .filter-dd-btn {
+    width: 100% !important; height: 34px !important; justify-content: space-between !important; padding: 0 12px !important;
+    border: 0 !important; border-radius: 10px !important; background: rgb(255 255 255 / 55%) !important;
+    box-shadow: inset 0 0 0 .5px rgb(40 36 28 / 9%) !important; font-size: 13px !important; color: #2b2a27 !important;
+  }
+  html body #community-enrollment-root .dc-toolbar > .dc-filter-slot .filter-dd-menu { left: 0 !important; right: 0 !important; width: auto !important; min-width: 0 !important; }
+  /* Views: Plaza's row rhythm, icon column and glass selection. */
+  html body #community-enrollment-root .dc-toolbar > .dc-tabs:is(.dc-tabs, #av-none) {
+    order: 3; display: flex !important; flex-direction: column !important; gap: 2px !important;
+    width: auto !important; margin: 4px -7px 0 !important; padding: 10px 7px 4px !important; overflow: visible !important;
+    border: 0 !important; border-top: .5px solid rgb(40 36 28 / 10%) !important; background: none !important; box-shadow: none !important;
+  }
+  html body #community-enrollment-root .dc-toolbar > .dc-tabs > button:is(button, #av-none) {
+    position: relative; display: flex !important; align-items: center !important; gap: 10px !important;
+    width: 100% !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 12px !important;
+    border: 0 !important; border-radius: 11px !important; background: transparent !important; box-shadow: none !important;
+    color: #3a3a3c !important; font: 500 13.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
+    text-align: left !important; justify-content: flex-start !important; white-space: nowrap;
+  }
+  html body #community-enrollment-root .dc-toolbar > .dc-tabs > button::after { display: none !important; }
+  html body #community-enrollment-root .dc-toolbar > .dc-tabs > button::before {
+    content: ""; flex: none; width: 16px; height: 16px; background: currentColor; opacity: .7;
+    -webkit-mask: var(--lab-icon) center / contain no-repeat; mask: var(--lab-icon) center / contain no-repeat;
+  }
+  html body #community-enrollment-root .dc-toolbar > .dc-tabs > button:hover:not([aria-selected="true"]) { background: rgb(40 36 28 / 5%) !important; }
+  html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[aria-selected="true"]:is(button, #av-none) {
+    color: #1d1d1f !important; font-weight: 600 !important;
+    background:
+      radial-gradient(90% 120% at 15% -30%, rgb(255 255 255 / 70%), rgb(255 255 255 / 0%) 55%),
+      linear-gradient(180deg, rgb(255 255 255 / 34%) 0%, rgb(255 255 255 / 10%) 55%, rgb(255 255 255 / 22%) 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(255 255 255 / 45%),
+      inset 2px 0 3px -1px rgb(255 140 170 / 28%), inset -2px 0 3px -1px rgb(110 170 255 / 30%),
+      inset 0 -5px 8px -6px rgb(120 100 70 / 14%),
+      0 0 0 .5px rgb(40 36 28 / 9%), 0 5px 12px -5px rgb(40 30 15 / 18%), 0 1px 2px rgb(40 30 15 / 6%) !important;
+  }
+  html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[aria-selected="true"]::before { opacity: 1; color: #e8702f; }
+  /* Table tools sit at the foot of the panel. */
+  html body #community-enrollment-root .dc-toolbar .analysis-sort-block { order: 5; margin-top: auto !important; display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 6px !important; padding-top: 10px; border-top: .5px solid rgb(40 36 28 / 10%); }
+  html body #community-enrollment-root .dc-toolbar .analysis-sort-block .analysis-control-label { font-size: 11px !important; color: #8e8e93 !important; letter-spacing: .04em; text-transform: uppercase; padding: 0 4px; }
+  html body #community-enrollment-root .dc-toolbar .analysis-sort-block .scope-bar { display: grid !important; grid-template-columns: 1fr 1fr !important; width: 100% !important; }
+  html body #community-enrollment-root .dc-toolbar > .dc-tools .dc-export, html body #community-enrollment-root .dc-toolbar .dc-export { order: 6; width: 100% !important; height: 32px !important; justify-content: center !important; border-radius: 10px !important; }
+  html body #community-enrollment-root .dc-toolbar::-webkit-scrollbar { display: none; }
+}
+html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab="courses"] { --lab-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%205.5h12M4%2010h12M4%2014.5h8%22%2F%3E%3C%2Fsvg%3E"); }
+html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab="fill"] { --lab-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3.5%2013.5a6.5%206.5%200%200%201%2013%200%22%2F%3E%3Cpath%20d%3D%22M10%2013.5l3.2-4%22%2F%3E%3C%2Fsvg%3E"); }
+html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab="heat"] { --lab-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%225%22%20height%3D%225%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2211.5%22%20y%3D%223.5%22%20width%3D%225%22%20height%3D%225%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%223.5%22%20y%3D%2211.5%22%20width%3D%225%22%20height%3D%225%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2211.5%22%20y%3D%2211.5%22%20width%3D%225%22%20height%3D%225%22%20rx%3D%221%22%2F%3E%3C%2Fsvg%3E"); }
+html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab="slots"] { --lab-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2210%22%20r%3D%226.5%22%2F%3E%3Cpath%20d%3D%22M10%206.5V10l2.5%201.5%22%2F%3E%3C%2Fsvg%3E"); }
+html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab="factors"] { --lab-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3.5%206l4.5%204.5%203-3%205.5%205.5%22%2F%3E%3Cpath%20d%3D%22M12.5%2013h4v-4%22%2F%3E%3C%2Fsvg%3E"); }
+html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab="instructors"] { --lab-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%227%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M4.5%2016.5c.8-3%202.8-4.5%205.5-4.5s4.7%201.5%205.5%204.5%22%2F%3E%3C%2Fsvg%3E"); }
+html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab="trends"] { --lab-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3.5%2015.5l4-5%203%202.5%206-7%22%2F%3E%3C%2Fsvg%3E"); }
+html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab="dist"] { --lab-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2016V10M10%2016V5M15%2016v-4%22%2F%3E%3C%2Fsvg%3E"); }
+html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab="bottle"] { --lab-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3.5%204.5h13l-5%206v5l-3%201.5v-6.5z%22%2F%3E%3C%2Fsvg%3E"); }
+
+/* Board panel extras: totals, quick chips, departments (Plaza-style rows). */
+#board-side-extras { display: none; }
+@media (min-width: 900px) {
+  html body:has(#view-browse:not([hidden])) #filter-panel #board-side-extras { display: flex; flex-direction: column; gap: 14px; margin: 0 0 14px; }
+  html body:has(#view-browse:not([hidden])) #filter-panel :is(#filters, .filter-panel-foot) { flex: none !important; }
+  html body:has(#view-browse:not([hidden])) #filter-panel:is(#filter-panel, #av-none) { overflow-y: auto !important; scrollbar-width: none; }
+  #board-side-extras .bse-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #board-side-extras .bse-stats > div { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 14px; background: rgb(255 255 255 / 52%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 0 .5px rgb(40 36 28 / 8%); }
+  #board-side-extras .bse-stats b { font: 600 19px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; color: #1d1d1f; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  #board-side-extras .bse-stats span { font: 400 11.5px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #8e8e93; }
+  #board-side-extras .bse-group { display: flex; flex-direction: column; gap: 6px; }
+  #board-side-extras .bse-label { padding: 0 4px; font: 500 11px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #8e8e93; letter-spacing: .04em; text-transform: uppercase; }
+  #board-side-extras .bse-chips { display: flex; gap: 4px; padding: 3px; border-radius: 11px; background: rgb(40 36 28 / 5%); }
+  #board-side-extras .bse-chip { flex: 1 1 0; min-width: 0; height: 26px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #3a3a3c; font: 500 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; cursor: pointer; transition: background .18s, color .18s, box-shadow .18s; }
+  #board-side-extras .bse-chip:hover { color: #1d1d1f; }
+  #board-side-extras .bse-chip[aria-pressed="true"] { background: #fff; color: #1d1d1f; font-weight: 600; box-shadow: 0 1px 3px rgb(40 30 15 / 12%), 0 0 0 .5px rgb(40 36 28 / 8%); }
+  #board-side-extras .bse-depts { gap: 2px; }
+  #board-side-extras .bse-depts .bse-label { margin-bottom: 4px; }
+  #board-side-extras .bse-dept { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #3a3a3c; font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; cursor: pointer; text-align: left; }
+  #board-side-extras .bse-dept em { font-style: normal; font-size: 12px; color: #a1a1a6; font-variant-numeric: tabular-nums; }
+  #board-side-extras .bse-dept:hover:not([aria-pressed="true"]) { background: rgb(40 36 28 / 5%); }
+  #board-side-extras .bse-dept[aria-pressed="true"] { color: #1d1d1f; font-weight: 600;
+    background: radial-gradient(90% 120% at 15% -30%, rgb(255 255 255 / 70%), rgb(255 255 255 / 0%) 55%), linear-gradient(180deg, rgb(255 255 255 / 34%), rgb(255 255 255 / 10%) 55%, rgb(255 255 255 / 22%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), inset 2px 0 3px -1px rgb(255 140 170 / 28%), inset -2px 0 3px -1px rgb(110 170 255 / 30%), 0 0 0 .5px rgb(40 36 28 / 9%), 0 5px 12px -5px rgb(40 30 15 / 18%); }
+  #board-side-extras .bse-dept[aria-pressed="true"] em { color: #e8702f; }
+}
+@media (min-width: 900px) {
+  /* The Level and Day chips above replace those two dropdown rows on Board. */
+  html body:has(#view-browse:not([hidden])) #filter-panel #filters > .filter-dd:is([data-filter="level"], [data-filter="day"]):is(.filter-dd, #av-none) { display: none !important; }
+  html body:has(#view-browse:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="campus"]::after { display: none; }
+}
+
+/* Board panel: Apple-style liquid glass for the stat tiles and segmented chips. */
+@media (min-width: 900px) {
+  #board-side-extras .bse-stats > div {
+    position: relative; overflow: hidden;
+    background: radial-gradient(120% 90% at 20% -20%, rgb(255 255 255 / 75%), rgb(255 255 255 / 0%) 60%), linear-gradient(180deg, rgb(255 255 255 / 42%), rgb(255 255 255 / 18%)) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(255 255 255 / 40%), inset 1px 0 0 rgb(255 255 255 / 55%), inset -1px 0 0 rgb(255 255 255 / 55%), inset 0 -8px 14px -12px rgb(120 100 70 / 16%), 0 0 0 .5px rgb(40 36 28 / 7%), 0 4px 14px -8px rgb(40 30 15 / 14%) !important;
+  }
+  #board-side-extras .bse-chips {
+    position: relative; gap: 2px !important; padding: 3px !important; border-radius: 13px !important;
+    background: linear-gradient(180deg, rgb(40 36 28 / 7%), rgb(40 36 28 / 3%)) !important;
+    box-shadow: inset 0 1px 2px rgb(40 30 15 / 10%), inset 0 -1px 0 rgb(255 255 255 / 70%), 0 0 0 .5px rgb(40 36 28 / 5%);
+  }
+  #board-side-extras .bse-chip { position: relative; height: 28px !important; border-radius: 10px !important; color: #48484a !important; font-variant-numeric: tabular-nums; transition: color .2s, transform .25s cubic-bezier(.25,1,.35,1) !important; }
+  #board-side-extras .bse-chip:active { transform: scale(.94); }
+  #board-side-extras .bse-chip[aria-pressed="true"] {
+    color: #1d1d1f !important; font-weight: 600 !important; isolation: isolate;
+    background: radial-gradient(90% 120% at 20% -30%, rgb(255 255 255 / 92%), rgb(255 255 255 / 0%) 60%), linear-gradient(180deg, rgb(255 255 255 / 78%), rgb(255 255 255 / 48%)) !important;
+    -webkit-backdrop-filter: blur(3px) saturate(2) !important; backdrop-filter: blur(3px) saturate(2) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 100%), inset 0 -1px 0 rgb(255 255 255 / 50%), inset 2px 0 3px -1px rgb(255 140 170 / 30%), inset -2px 0 3px -1px rgb(110 170 255 / 32%), inset 0 -5px 8px -6px rgb(120 100 70 / 16%), 0 0 0 .5px rgb(40 36 28 / 10%), 0 4px 10px -4px rgb(40 30 15 / 22%), 0 1px 2px rgb(40 30 15 / 8%) !important;
+    animation: bse-pop .38s cubic-bezier(.25,1,.35,1);
+  }
+  #board-side-extras .bse-chip[aria-pressed="true"]::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: -1;
+    background: conic-gradient(from 200deg, rgb(255 170 200 / 55%), rgb(255 230 170 / 45%), rgb(170 230 255 / 55%), rgb(200 180 255 / 50%), rgb(255 170 200 / 55%));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; mix-blend-mode: screen; opacity: .8;
+  }
+  @keyframes bse-pop { 0% { transform: scale(.9); opacity: .6; } 60% { transform: scale(1.04); } 100% { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #board-side-extras .bse-chip[aria-pressed="true"] { animation: none; } }
+}
+
+/* Board: every filter open in the panel; the combined dropdown card is gone. */
+@media (min-width: 900px) {
+  html body:has(#view-browse:not([hidden])) #filter-panel #filters:is(#filters, #av-none) { display: none !important; }
+  html body:has(#view-browse:not([hidden])) #filter-panel #board-side-extras { flex: 1 1 auto; min-height: 0; margin-bottom: 8px; }
+  #board-side-extras .bse-sections { display: flex; flex-direction: column; gap: 14px; }
+  #board-side-extras .bse-depts { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #board-side-extras .bse-dept-list { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; scrollbar-width: none; margin: 0 -7px; padding: 4px 7px; }
+  #board-side-extras .bse-dept-list::-webkit-scrollbar { display: none; }
+  #board-side-extras .bse-dept { flex: none; }
+  #board-side-extras .bse-dept-search {
+    height: 32px; margin: 2px 0 2px; padding: 0 12px; box-sizing: border-box; width: 100%;
+    border: 0; border-radius: 10px; outline: none; background: rgb(40 36 28 / 5%);
+    box-shadow: inset 0 1px 2px rgb(40 30 15 / 8%); color: #1d1d1f;
+    font: 400 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+  #board-side-extras .bse-dept-search::placeholder { color: #a1a1a6; }
+  #board-side-extras .bse-dept-search:focus { background: rgb(255 255 255 / 70%); box-shadow: inset 0 0 0 .5px rgb(40 36 28 / 12%), 0 0 0 3px rgb(232 112 47 / 14%); }
+  #board-side-extras .bse-empty { margin: 8px 12px; font-size: 12px; color: #a1a1a6; }
+  #board-side-extras .bse-chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px !important; }
+  html body:has(#view-browse:not([hidden])) #filter-panel .filter-panel-foot { padding-top: 6px !important; }
+}
+
+/* Department search: iOS-style clear button (small grey disc with a white ×) instead of the native blue cross. */
+#board-side-extras .bse-dept-search { padding-right: 8px !important; }
+#board-side-extras .bse-dept-search::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 15px; height: 15px; margin: 0; cursor: pointer; opacity: .9;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23a1a1a6'/%3E%3Cpath d='M5.5 5.5l5 5M10.5 5.5l-5 5' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: opacity .15s;
+}
+#board-side-extras .bse-dept-search::-webkit-search-cancel-button:hover { opacity: 1; filter: brightness(.85); }
+
+/* Board empty state: quiet centred message instead of a blue info box. */
+#course-list > .board-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 320px; padding: 40px 20px; text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+#course-list > .board-empty b { font: 600 17px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; color: #1d1d1f; letter-spacing: -.01em; }
+#course-list > .board-empty span { font-size: 13px; color: #8e8e93; }
+#course-list > .board-empty .board-empty-clear {
+  margin-top: 12px; height: 32px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  color: #1d1d1f; font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  background: radial-gradient(90% 120% at 20% -30%, rgb(255 255 255 / 92%), rgb(255 255 255 / 0%) 60%), linear-gradient(180deg, rgb(255 255 255 / 78%), rgb(255 255 255 / 48%));
+  box-shadow: inset 0 1px 0 #fff, inset 2px 0 3px -1px rgb(255 140 170 / 26%), inset -2px 0 3px -1px rgb(110 170 255 / 28%), 0 0 0 .5px rgb(40 36 28 / 10%), 0 4px 10px -4px rgb(40 30 15 / 20%);
+  transition: transform .2s cubic-bezier(.25,1,.35,1);
+}
+#course-list > .board-empty .board-empty-clear:hover { color: #e8702f; }
+#course-list > .board-empty .board-empty-clear:active { transform: scale(.95); }
+
+/* Board panel: search field and chip tracks use the middle card's own fill (soft white over the page), not a grey tint. */
+@media (min-width: 900px) {
+  #board-side-extras .bse-dept-search:is(.bse-dept-search, #av-none),
+  #board-side-extras .bse-chips:is(.bse-chips, #av-none) {
+    background: linear-gradient(rgb(255 255 255 / 50%), rgb(255 255 255 / 32%)) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(255 255 255 / 45%), inset 1px 0 0 rgb(255 255 255 / 55%), inset -1px 0 0 rgb(255 255 255 / 55%), inset 0 -6px 12px -10px rgb(40 36 28 / 10%), 0 0 0 .5px rgb(40 36 28 / 6%) !important;
+  }
+  #board-side-extras .bse-dept-search:focus { background: linear-gradient(rgb(255 255 255 / 72%), rgb(255 255 255 / 55%)) !important; box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgb(40 36 28 / 10%), 0 0 0 3px rgb(232 112 47 / 12%) !important; }
+}
+
+/* Top bar pills: the same glass as the left panel's selected row (Plaza topic bead), not a thicker variant. */
+@media (min-width: 901px) {
+  html body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass):is(*, #av-none):is(*, #av-none):is(*, #av-none) {
+    background:
+      radial-gradient(90% 120% at 15% -30%, rgb(255 255 255 / 70%), rgb(255 255 255 / 0%) 55%),
+      linear-gradient(180deg, rgb(255 255 255 / 34%) 0%, rgb(255 255 255 / 10%) 55%, rgb(255 255 255 / 22%) 100%) !important;
+    -webkit-backdrop-filter: blur(3px) saturate(2.2) brightness(1.08) contrast(1.04) !important;
+            backdrop-filter: blur(3px) saturate(2.2) brightness(1.08) contrast(1.04) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 95%),
+      inset 0 -1px 0 rgb(255 255 255 / 45%),
+      inset 2px 0 3px -1px rgb(255 140 170 / 28%),
+      inset -2px 0 3px -1px rgb(110 170 255 / 30%),
+      inset 0 -5px 8px -6px rgb(120 100 70 / 14%),
+      0 0 0 .5px rgb(40 36 28 / 9%),
+      0 5px 12px -5px rgb(40 30 15 / 18%),
+      0 1px 2px rgb(40 30 15 / 6%) !important;
+  }
+  html body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass):is(*, #av-none):is(*, #av-none):is(*, #av-none)::after {
+    padding: 1.2px !important; opacity: .85 !important;
+    background: conic-gradient(from 200deg at 50% 50%,
+      rgb(255 120 160 / 55%), rgb(255 200 110 / 45%), rgb(255 255 255 / 0%) 18%,
+      rgb(255 255 255 / 0%) 32%, rgb(120 220 255 / 50%) 42%, rgb(170 140 255 / 50%) 50%,
+      rgb(255 255 255 / 0%) 62%, rgb(255 255 255 / 0%) 78%, rgb(140 255 200 / 40%) 88%, rgb(255 120 160 / 55%)) !important;
+  }
+  /* Top specular, as on the bead. */
+  html body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass):is(*, #av-none):is(*, #av-none):is(*, #av-none)::before {
+    content: "" !important; display: block !important; position: absolute; left: 8%; right: 8%; top: 1px; height: 38%;
+    border-radius: 999px; pointer-events: none; background: linear-gradient(180deg, rgb(255 255 255 / 65%), rgb(255 255 255 / 0%)) !important;
+  }
+}
+
+/* Lab beside the left panel (and AI panel): when the middle card is under 1012px wide, use the
+   one-column layout the narrow screens get, with the detail opening as a sheet. */
+  html.av-lab-narrow[data-look="flat"] body #community-enrollment-root .dc-console .dc-body:is(.dc-body, .dc-fill, .dc-slots, .dc-campus) { grid-template-columns: minmax(0, 1fr) !important; }
+  html.av-lab-narrow[data-look="flat"] body #community-enrollment-root .dc-console .dc-body > .dc-main { margin: 10px 0 0 !important; min-width: 0 !important; }
+  html.av-lab-narrow[data-look="flat"] body #community-enrollment-root .dc-console .dc-body > .dc-detail { min-width: 0 !important; width: auto !important; }
+  html.av-lab-narrow.av-lab-sheet body { overflow: hidden !important; }
+  html.av-lab-narrow.av-lab-sheet .av-lab-sheet-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 2147482990; background: rgba(23, 22, 18, .32);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: av-lab-fade 180ms ease-out;
+  }
+  html.av-lab-narrow.av-lab-sheet body #community-enrollment-root .dc-console .dc-body > #lab-detail {
+    position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+    z-index: 2147482995 !important; width: auto !important; max-height: 86vh !important; max-height: 86dvh !important; overflow-y: auto !important;
+    margin: 0 !important; padding: 26px 16px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    background: #faf9f6 !important; border: 0 !important; border-radius: 22px 22px 0 0 !important;
+    box-shadow: 0 -18px 50px -12px rgba(23, 22, 18, .35) !important; overscroll-behavior: contain;
+    animation: av-lab-sheet-up 240ms cubic-bezier(.2, .8, .2, 1);
+  }
+  html.av-lab-narrow.av-lab-sheet body #community-enrollment-root .dc-console .dc-body > #lab-detail::before {
+    content: ""; position: absolute; top: 9px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: rgba(40, 36, 28, .18);
+  }
+  html.av-lab-narrow.av-lab-sheet .av-lab-sheet-close {
+    display: grid; place-items: center; position: fixed; right: 12px; bottom: calc(86dvh - 46px); z-index: 2147482999;
+    width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(40, 36, 28, .07); color: #3a3833; cursor: pointer;
+  }
+  html.av-lab-narrow.av-lab-sheet .av-lab-sheet-close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  @keyframes av-lab-sheet-up { from { transform: translateY(40%); opacity: .4; } to { transform: none; opacity: 1; } }
+  @keyframes av-lab-fade { from { opacity: 0; } to { opacity: 1; } }
+  html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > #lab-detail { padding: 10px 12px 4px !important; border: 0 !important; }
+  html.av-lab-narrow body #community-enrollment-root .dc-console .dc-body > #lab-detail :is(.dc-detail-inner, .dc-detail-block) { width: auto !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }
+  html.av-lab-narrow body #community-enrollment-root .dc-console .dc-body > #lab-detail .flow-chart { width: 100% !important; height: auto !important; }
+  /* Lab: stats and overview charts run the full width of the page. */
+  html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > #lab-detail { padding: 10px 0 4px !important; }
+  html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > #lab-detail > .dc-detail-inner { padding: 0 !important; }
+
+/* The Lab toolbar is now the left panel, so sticky table heads sit at the top of the card. */
+@media (min-width: 900px) {
+  html body #community-enrollment-root .enrollment-content.dc-console:is(.dc-console, #av-none):is(.dc-console, #av-none) { --dc-bar: 0px !important; }
+}
+
+/* Lab "Rank by": the Board panel's glass segmented control. */
+@media (min-width: 900px) {
+  html body #community-enrollment-root .dc-toolbar .analysis-sort-block .analysis-control-label { display: block !important; }
+  html body #community-enrollment-root .dc-toolbar .analysis-sort-block .scope-bar:is(.scope-bar, #av-none) {
+    display: flex !important; gap: 2px !important; padding: 3px !important; border: 0 !important; border-radius: 13px !important;
+    background: linear-gradient(rgb(255 255 255 / 50%), rgb(255 255 255 / 32%)) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(255 255 255 / 45%), inset 1px 0 0 rgb(255 255 255 / 55%), inset -1px 0 0 rgb(255 255 255 / 55%), inset 0 -6px 12px -10px rgb(40 36 28 / 10%), 0 0 0 .5px rgb(40 36 28 / 6%) !important;
+  }
+  html body #community-enrollment-root .dc-toolbar .analysis-sort-block .scope-bar > .btn:is(.btn, #av-none) {
+    flex: 1 1 0 !important; height: 28px !important; min-height: 0 !important; margin: 0 !important; padding: 0 6px !important;
+    border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important;
+    color: #48484a !important; font: 500 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
+  }
+  html body #community-enrollment-root .dc-toolbar .analysis-sort-block .scope-bar > .btn.active:is(.btn, #av-none) {
+    color: #1d1d1f !important; font-weight: 600 !important;
+    background: radial-gradient(90% 120% at 20% -30%, rgb(255 255 255 / 92%), rgb(255 255 255 / 0%) 60%), linear-gradient(180deg, rgb(255 255 255 / 78%), rgb(255 255 255 / 48%)) !important;
+    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(255 255 255 / 50%), inset 2px 0 3px -1px rgb(255 140 170 / 30%), inset -2px 0 3px -1px rgb(110 170 255 / 32%), 0 0 0 .5px rgb(40 36 28 / 10%), 0 4px 10px -4px rgb(40 30 15 / 22%) !important;
+  }
+}
+
+/* Top bar pills: keep the glass neutral; the strong saturate boost turned the warm page behind them yellow. */
+@media (min-width: 901px) {
+  html body .app-shell .topbar :is(.av-id-glass, .av-search-glass, .av-dock-glass):is(*, #av-none):is(*, #av-none):is(*, #av-none):is(*, #av-none) {
+    -webkit-backdrop-filter: blur(3px) saturate(1.05) brightness(1.06) !important;
+            backdrop-filter: blur(3px) saturate(1.05) brightness(1.06) !important;
+    background:
+      radial-gradient(90% 120% at 15% -30%, rgb(255 255 255 / 72%), rgb(255 255 255 / 0%) 55%),
+      linear-gradient(180deg, rgb(252 252 253 / 46%) 0%, rgb(250 250 252 / 26%) 55%, rgb(252 252 253 / 36%) 100%) !important;
+  }
+}
+/* Narrow Lab card: each tab's overview chart/detail sits above its table, not 5,000px below it. */
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > .dc-detail { order: -1; }
+/* Narrow Lab card: the detail's charts sit two to a row, at the size they were drawn for, instead of stretched across 800px. */
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > .dc-detail > .dc-detail-inner:is(.dc-detail-inner, #av-none) {
+  display: grid !important; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important; gap: 12px !important; align-items: start !important;
+  position: static !important; max-height: none !important; overflow: visible !important;
+}
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > .dc-detail > .dc-detail-inner > :is(.dc-detail-bar, .pulse-stats, .dc-detail-head, h2, h3, p) { grid-column: 1 / -1; }
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > .dc-detail > .dc-detail-inner > .dc-detail-block { margin: 0 !important; min-width: 0 !important; }
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-body > .dc-detail svg:not([width]) { max-height: 260px; }
+/* Lab: drop detail cards that only hold an explanatory note (e.g. the Bottlenecks score explanation). */
+html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has(> .dc-detail-note:only-child) { display: none !important; }
+/* Narrow Lab card: wide charts (drawn at a fixed pixel width) get the full row at a calm height,
+   with the stat summary as a strip above them instead of beside a squeezed chart. */
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-detail > .dc-detail-inner:has(svg[width]) > .dc-detail-block { grid-column: 1 / -1; }
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-detail > .dc-detail-inner:has(svg[width]) > .dc-detail-block:not(:has(svg)) { order: -1; }
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-detail svg[width]:is(svg, #av-none) { display: block; width: 100% !important; height: auto !important; max-height: 300px !important; }
+/* Lab: note-only detail cards shrink to a small "i"; the note shows on hover. Replaces hiding them. */
+html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has(> .dc-detail-note:only-child):is(.dc-detail-block, #av-none) {
+  display: block !important; position: relative !important; grid-column: 1 / -1; justify-self: end; align-self: start;
+  width: 22px !important; height: 22px !important; min-height: 0 !important; margin: -4px 4px 0 auto !important; padding: 0 !important;
+  border-radius: 50% !important; background: rgb(255 255 255 / 60%) !important; box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgb(40 36 28 / 12%) !important;
+  cursor: help; overflow: visible !important; z-index: 6;
+}
+html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has(> .dc-detail-note:only-child)::before {
+  content: "i"; position: absolute; inset: 0; display: grid; place-items: center;
+  font: italic 600 12px/1 Georgia, "Times New Roman", serif; color: #8e8e93;
+}
+html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has(> .dc-detail-note:only-child):hover::before { color: #1d1d1f; }
+html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has(> .dc-detail-note:only-child) > .dc-detail-note {
+  position: absolute; top: 28px; right: -4px; width: 300px; margin: 0 !important; padding: 10px 12px;
+  border-radius: 12px; background: rgb(252 251 248 / 97%); box-shadow: 0 0 0 .5px rgb(40 36 28 / 12%), 0 10px 28px -10px rgb(40 30 15 / 30%);
+  font-size: 12px !important; line-height: 1.5 !important; color: #48484a !important;
+  opacity: 0; visibility: hidden; transform: translateY(-3px); transition: opacity .15s, transform .15s, visibility 0s .15s; pointer-events: none;
+}
+html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has(> .dc-detail-note:only-child):hover > .dc-detail-note {
+  opacity: 1; visibility: visible; transform: none; transition: opacity .15s, transform .15s;
+}
+/* Narrow Lab card, Courses overview: "Adds vs drops" and "Seat utilization" become one card,
+   chart on the left and the seat figures stacked on the right, split by a hairline. */
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console #lab-detail > .dc-detail-inner:has(> .flow-panel):is(.dc-detail-inner, #av-none) {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) !important; gap: 0 !important; align-items: stretch !important;
+  border-radius: 18px; background: linear-gradient(rgb(255 255 255 / 58%), rgb(255 255 255 / 40%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), 0 0 0 .5px rgb(40 36 28 / 7%);
+  margin-bottom: 12px !important;
+}
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console #lab-detail > .dc-detail-inner:has(> .flow-panel) > .dc-detail-block:is(.dc-detail-block, #av-none) {
+  background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; margin: 0 !important;
+}
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console #lab-detail > .dc-detail-inner:has(> .flow-panel) > .dc-detail-block:not(.flow-panel) {
+  display: flex !important; flex-direction: column; gap: 14px; padding: 16px 20px !important;
+  border-left: .5px solid rgb(40 36 28 / 10%) !important;
+}
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console #lab-detail > .dc-detail-inner:has(> .flow-panel) > .dc-detail-block:not(.flow-panel) .dc-kv {
+  display: flex !important; flex-direction: column !important; gap: 0 !important; margin: 0 !important; flex: 1 1 auto; justify-content: space-around;
+}
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console #lab-detail > .dc-detail-inner:has(> .flow-panel) > .dc-detail-block:not(.flow-panel) .dc-kv > div {
+  display: flex !important; align-items: baseline; justify-content: space-between; padding: 10px 0; border-top: .5px solid rgb(40 36 28 / 8%);
+}
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console #lab-detail > .dc-detail-inner:has(> .flow-panel) > .dc-detail-block:not(.flow-panel) .dc-kv > div:first-child { border-top: 0; }
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console #lab-detail > .dc-detail-inner:has(> .flow-panel) > .dc-detail-block:not(.flow-panel) .dc-kv dd { margin: 0 !important; font-size: 17px !important; font-weight: 600 !important; }
+/* Lab, Drop-off factors: drop the "CULPA rating is left out" note. */
+html body #community-enrollment-root .dc-factors .factor-left-out { display: none !important; }
+/* Lab, Bottlenecks: the prerequisite network keeps its drawn size (readable labels, no letterboxing),
+   the hover hint is a quiet line, and the long caption goes. */
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-detail svg.bn-graph:is(svg, #av-none):is(svg, #av-none) { max-height: none !important; width: auto !important; max-width: 100% !important; height: auto !important; margin: 4px auto 0 !important; }
+html body #community-enrollment-root .dc-console .dc-detail .bn-readout:is(.bn-readout, #av-none) {
+  margin: 8px 0 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important;
+  font-size: 12px !important; color: #8e8e93 !important; text-align: center;
+}
+html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has(> svg.bn-graph) > .dc-detail-note { display: none !important; }
+
+/* ===== Lab second page: the view's list lives in the left panel ===== */
+.av-lab-back, .av-lab-list-slot { display: none; }
+@media (min-width: 900px) {
+  html.av-lab-list body #community-enrollment-root .dc-toolbar .av-lab-back {
+    order: -1; display: flex; align-items: center; gap: 6px; height: 30px; margin: -2px 0 0 -4px; padding: 0 8px 0 4px; align-self: flex-start;
+    border: 0; border-radius: 9px; background: transparent; cursor: pointer;
+    color: #1d1d1f; font: 600 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.01em;
+  }
+  html.av-lab-list body #community-enrollment-root .dc-toolbar .av-lab-back svg { width: 16px; height: 16px; fill: none; stroke: #e8702f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  html.av-lab-list body #community-enrollment-root .dc-toolbar .av-lab-back:hover { background: rgb(40 36 28 / 5%); }
+  /* Second page: views list and the big title give way to the course list. */
+  html.av-lab-list body #community-enrollment-root .dc-toolbar > :is(.dc-tabs, .dc-title):is(*, #av-none) { display: none !important; }
+  html.av-lab-list body #community-enrollment-root .dc-toolbar .dc-export { display: none !important; }
+  html.av-lab-list body #community-enrollment-root .dc-toolbar .av-lab-list-slot { order: 4; display: block; flex: 1 1 auto; min-height: 120px; margin: 2px -12px 0; }
+  html.av-lab-list body #community-enrollment-root .dc-toolbar .analysis-sort-block:is(*, #av-none) { margin-top: 0 !important; }
+  html.av-lab-list body:not(:has(.dc-tabs [data-dc-tab="courses"][aria-selected="true"])) #community-enrollment-root .dc-toolbar .analysis-sort-block { display: none !important; }
+
+  /* The list itself, pinned over the slot. */
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body:is(*, #av-none) { grid-template-columns: minmax(0, 1fr) !important; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main:is(.dc-main, #av-none):is(.dc-main, #av-none) {
+    position: fixed !important; z-index: 2147483647 !important;
+    top: var(--lab-list-top, 200px) !important; left: var(--lab-list-left, 8px) !important;
+    width: var(--lab-list-w, 260px) !important; height: var(--lab-list-h, 400px) !important; max-height: none !important;
+    margin: 0 !important; padding: 2px 12px 10px !important; box-sizing: border-box !important;
+    overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain;
+    background: transparent !important; border: 0 !important; border-radius: 0 0 18px 18px !important; box-shadow: none !important;
+    scrollbar-width: thin; scrollbar-color: rgb(232 112 47 / 55%) transparent;
+  }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main::-webkit-scrollbar { width: 3.5px; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main::-webkit-scrollbar-thumb { background: rgb(232 112 47 / 55%); border-radius: 4px; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main > :is(.analysis-table-head, .fill-head, .instr-head, .bn-head):is(*, #av-none) { display: none !important; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main > :is(.analysis-list, .fill-list, .instr-list, .bn-list) { display: flex !important; flex-direction: column !important; gap: 1px !important; border: 0 !important; background: none !important; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row):is(*, #av-none):is(*, #av-none) {
+    display: block !important; position: relative; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 8px 12px !important;
+    border: 0 !important; border-radius: 11px !important; background: transparent !important; box-shadow: none !important; cursor: pointer;
+  }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row) > :not(.ar-main) { display: none !important; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row) .ar-main { display: flex !important; flex-direction: column; gap: 3px; min-width: 0; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row) .ar-code { font-size: 11px !important; color: #8e8e93 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row) .ar-title { font: 500 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; color: #2b2a27 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row):hover:not([aria-selected="true"], .is-selected) { background: rgb(40 36 28 / 5%) !important; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row):is([aria-selected="true"], .is-selected):is(*, #av-none):is(*, #av-none) {
+    background:
+      radial-gradient(90% 120% at 15% -30%, rgb(255 255 255 / 70%), rgb(255 255 255 / 0%) 55%),
+      linear-gradient(180deg, rgb(255 255 255 / 34%) 0%, rgb(255 255 255 / 10%) 55%, rgb(255 255 255 / 22%) 100%) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(255 255 255 / 45%), inset 2px 0 3px -1px rgb(255 140 170 / 28%), inset -2px 0 3px -1px rgb(110 170 255 / 30%), inset 0 -5px 8px -6px rgb(120 100 70 / 14%), 0 0 0 .5px rgb(40 36 28 / 9%), 0 5px 12px -5px rgb(40 30 15 / 18%) !important;
+  }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row):is([aria-selected="true"], .is-selected) .ar-title { font-weight: 600 !important; color: #1d1d1f !important; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.dc-teaser) { display: none !important; }
+
+  /* Back on the views page: the list is out of the way; the content keeps the charts. */
+  html.av-lab-views body #community-enrollment-root .dc-console > .dc-body > .dc-main { display: none !important; }
+  html.av-lab-views body #community-enrollment-root .dc-console > .dc-body:is(*, #av-none) { grid-template-columns: minmax(0, 1fr) !important; }
+  /* The detail fills the content area (no sticky side column). */
+  html:is(.av-lab-list, .av-lab-views) body #community-enrollment-root .dc-console > .dc-body > .dc-detail :is(.dc-detail-inner):is(*, #av-none) { position: static !important; max-height: none !important; overflow: visible !important; }
+}
+/* Lab Export: a small glass pill at the top right of the content card. */
+@media (min-width: 900px) {
+  html body #community-enrollment-root .enrollment-content.dc-console:has(> .av-lab-export) { position: relative !important; padding-top: 44px !important; }
+  html body #community-enrollment-root .enrollment-content > .dc-export.av-lab-export:is(*, #av-none):is(*, #av-none) {
+    position: absolute !important; top: 2px !important; right: 2px !important; z-index: 5;
+    display: inline-flex !important; align-items: center; gap: 6px; width: auto !important; height: 30px !important; margin: 0 !important; padding: 0 14px 0 12px !important;
+    border: 0 !important; border-radius: 999px !important; cursor: pointer;
+    color: #1d1d1f !important; font: 500 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
+    background: radial-gradient(90% 120% at 20% -30%, rgb(255 255 255 / 92%), rgb(255 255 255 / 0%) 60%), linear-gradient(180deg, rgb(255 255 255 / 72%), rgb(255 255 255 / 44%)) !important;
+    box-shadow: inset 0 1px 0 #fff, inset 2px 0 3px -1px rgb(255 140 170 / 26%), inset -2px 0 3px -1px rgb(110 170 255 / 28%), 0 0 0 .5px rgb(40 36 28 / 10%), 0 4px 10px -4px rgb(40 30 15 / 18%) !important;
+  }
+  html body #community-enrollment-root .enrollment-content > .dc-export.av-lab-export:hover { color: #e8702f !important; }
+  html body #community-enrollment-root .enrollment-content > .dc-export.av-lab-export svg { width: 14px; height: 14px; }
+}
+/* Selected course's name and section stay at the top of its detail. */
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .dc-detail > .dc-detail-inner > :is(.dc-detail-bar, .dc-detail-head) { order: -2; }
+/* Lab second page: while the department menu is open, the list pinned under it steps aside
+   (both sit at the top layer, and the list would otherwise paint over the menu). */
+@media (min-width: 900px) {
+  html.av-lab-list body:has(#community-enrollment-root .dc-toolbar .filter-dd.open) #community-enrollment-root .dc-console > .dc-body > .dc-main:is(.dc-main, #av-none):is(.dc-main, #av-none) { clip-path: inset(var(--lab-menu-cut, 0px) 0 0 0); }
+  html.av-lab-list body #community-enrollment-root .dc-toolbar .dc-filter-slot .filter-dd-menu:is(*, #av-none) { max-height: min(420px, calc(100vh - 220px)) !important; }
+}
+/* Bottlenecks detail: the network ("What it unlocks") comes first, right under the course name. */
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .bn-detail > .dc-detail-inner > .dc-detail-block:has(> svg.bn-graph):is(*, #av-none) { order: -1 !important; }
+html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-console .bn-detail > .dc-detail-inner > .dc-detail-block:not(:has(> svg)):is(*, #av-none) { order: 0 !important; }
+/* Lab department menu: the same glass card, search field and selection as the Board panel. */
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu:is(*, #av-none):is(*, #av-none) {
+  z-index: 20 !important; padding: 8px !important; border: 0 !important; border-radius: 16px !important;
+  background: linear-gradient(180deg, rgb(255 255 255 / 86%), rgb(250 249 246 / 78%)) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgb(40 36 28 / 10%), 0 18px 40px -14px rgb(40 30 15 / 28%), 0 4px 10px -6px rgb(40 30 15 / 14%) !important;
+}
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu .filter-dd-input:is(*, #av-none):is(*, #av-none) {
+  height: 32px !important; margin: 0 0 6px !important; padding: 0 10px 0 30px !important; border: 0 !important; border-radius: 10px !important; outline: 0 !important;
+  background-color: rgb(40 36 28 / 6%) !important; box-shadow: none !important;
+  font: 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; color: #1d1d1f !important;
+}
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu .filter-dd-input:focus:is(*, #av-none) { box-shadow: 0 0 0 3px rgb(232 112 47 / 16%) !important; background-color: rgb(255 255 255 / 80%) !important; }
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu .filter-dd-input::placeholder { color: #a1a1a6; }
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu .filter-dd-options { scrollbar-width: thin; scrollbar-color: rgb(232 112 47 / 55%) transparent; }
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu .filter-dd-option:is(*, #av-none):is(*, #av-none) {
+  height: 32px !important; padding: 0 10px !important; border: 0 !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important;
+  font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; color: #2b2a27 !important; letter-spacing: 0;
+}
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu .filter-dd-option:hover:not([aria-selected="true"]):is(*, #av-none):is(*, #av-none) { background: rgb(40 36 28 / 5%) !important; }
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu .filter-dd-option[aria-selected="true"]:is(*, #av-none):is(*, #av-none) {
+  color: #1d1d1f !important; font-weight: 600 !important;
+  background:
+    radial-gradient(90% 120% at 15% -30%, rgb(255 255 255 / 70%), rgb(255 255 255 / 0%) 55%),
+    linear-gradient(180deg, rgb(255 255 255 / 34%) 0%, rgb(255 255 255 / 10%) 55%, rgb(255 255 255 / 22%) 100%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), inset 2px 0 3px -1px rgb(255 140 170 / 28%), inset -2px 0 3px -1px rgb(110 170 255 / 30%), inset 0 -5px 8px -6px rgb(120 100 70 / 14%), 0 0 0 .5px rgb(40 36 28 / 9%), 0 5px 12px -5px rgb(40 30 15 / 18%) !important;
+}
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu .filter-dd-option[aria-selected="true"]::after { color: #e8702f !important; border-color: #e8702f !important; }
+/* Lab department menu: no scrollbar. */
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu .filter-dd-options:is(*, #av-none) { scrollbar-width: none !important; padding-right: 0 !important; }
+html body #community-enrollment-root .dc-toolbar .filter-dd-menu .filter-dd-options::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+/* Lab second page rows: one quiet sans line for the code, the course name beneath. */
+@media (min-width: 900px) {
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row):is(*, #av-none):is(*, #av-none):is(*, #av-none) { padding: 7px 12px 8px !important; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row) .ar-main:is(*, #av-none) { gap: 2px !important; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row) .ar-code:is(*, #av-none):is(*, #av-none) {
+    font: 500 11px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; letter-spacing: .01em !important; color: #8e8e93 !important; text-transform: none !important;
+  }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row) .ar-code span { font: inherit !important; color: #aeaeb2 !important; margin-left: 2px; }
+  html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main :is(.analysis-row, .fill-row, .instr-row, .bn-row) .ar-title:is(*, #av-none):is(*, #av-none) {
+    font: 500 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; letter-spacing: -.005em !important; color: #1d1d1f !important;
+  }
+}
+/* Lab second page list: no scrollbar either. */
+html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main:is(.dc-main, #av-none) { scrollbar-width: none !important; }
+html.av-lab-list body #community-enrollment-root .dc-console > .dc-body > .dc-main::-webkit-scrollbar { display: none !important; width: 0 !important; }
+
+/* ===== Lab Overview (/lab/) ===== */
+#community-enrollment-root .enrollment-content.dc-console:not([data-dc-tab="home"]) > .dc-home { display: none !important; }
+#community-enrollment-root .enrollment-content.dc-console[data-dc-tab="home"] > :not(.dc-toolbar, .dc-home, .dc-export):is(*, #av-none) { display: none !important; }
+#community-enrollment-root .enrollment-content.dc-console[data-dc-tab="home"] > .dc-export { display: none !important; }
+html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab="home"] { --lab-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%225.5%22%20height%3D%225.5%22%20rx%3D%221.5%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%223.5%22%20width%3D%225.5%22%20height%3D%225.5%22%20rx%3D%221.5%22%2F%3E%3Crect%20x%3D%223.5%22%20y%3D%2211%22%20width%3D%2213%22%20height%3D%225.5%22%20rx%3D%221.5%22%2F%3E%3C%2Fsvg%3E"); }
+
+.dc-home { display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 22px; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #1d1d1f; }
+.dc-home .home-head { display: flex; align-items: baseline; gap: 10px; padding: 2px 4px 0; }
+.dc-home .home-head h2 { margin: 0; font: 700 22px/1.15 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.02em; }
+.dc-home .home-head span { font-size: 13px; color: #8e8e93; }
+.dc-home .home-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.dc-home :is(.home-tile, .home-card, .home-view) {
+  border-radius: 16px; background: linear-gradient(rgb(255 255 255 / 50%), rgb(255 255 255 / 32%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 85%), 0 0 0 .5px rgb(40 36 28 / 8%), 0 6px 16px -10px rgb(40 30 15 / 16%);
+}
+.dc-home .home-tile { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 13px; min-width: 0; }
+.dc-home .home-tile span { font-size: 12px; color: #8e8e93; }
+.dc-home .home-tile b { font: 650 24px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.dc-home .home-tile small { font-size: 11.5px; color: #8e8e93; }
+.dc-home .home-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.dc-home .home-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dc-home .home-card { padding: 14px 16px; min-width: 0; }
+.dc-home .home-card .dc-block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.dc-home .home-card .dc-block-head b { font-size: 13.5px; font-weight: 650; }
+.dc-home .home-card .dc-block-head > span { font-size: 12px; color: #8e8e93; }
+.dc-home .home-flow svg { display: block; width: 100%; height: auto; }
+.dc-home .home-link { cursor: pointer; transition: transform .18s ease; }
+.dc-home .home-link:hover .dc-block-head > span { color: #e8702f; }
+.dc-home .home-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.dc-home .home-list li { display: flex; align-items: center; gap: 10px; padding: 7px 0; min-width: 0; }
+.dc-home .home-list li + li { border-top: .5px solid rgb(40 36 28 / 9%); }
+.dc-home .home-code { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.dc-home .home-moves li b { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; }
+.dc-home .home-moves li b.up { color: #1d1d1f; }
+.dc-home .home-moves li b.down { color: #8e8e93; }
+.dc-home .home-moves li small { width: 92px; text-align: right; font-size: 11.5px; color: #8e8e93; }
+.dc-home .home-filling li > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.dc-home .home-filling li em { font-style: normal; font-size: 12px; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-home .home-filling li b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.dc-home .home-sub { margin: 6px 4px -4px; font: 650 13.5px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #1d1d1f; }
+.dc-home .home-views { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.dc-home .home-view { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 13px 14px 14px; border: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; transition: transform .18s ease, box-shadow .18s ease; }
+.dc-home .home-view b { font-size: 13.5px; font-weight: 650; }
+.dc-home .home-view span { font-size: 12px; line-height: 1.4; color: #6e6e73; }
+.dc-home .home-view:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgb(40 36 28 / 10%), 0 10px 22px -12px rgb(40 30 15 / 26%); }
+.dc-home .home-view:hover b { color: #e8702f; }
+@media (max-width: 1100px) { .dc-home .home-row { grid-template-columns: minmax(0, 1fr); } .dc-home .home-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+html body #community-enrollment-root .enrollment-content.dc-console[data-dc-tab="home"] > .dc-export.av-lab-export:is(*, #av-none):is(*, #av-none):is(*, #av-none) { display: none !important; }
+html body #community-enrollment-root .enrollment-content.dc-console[data-dc-tab="home"] .dc-toolbar .analysis-sort-block:is(*, #av-none):is(*, #av-none) { display: none !important; }
+.dc-home .home-card .dc-block-head > span { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; letter-spacing: 0 !important; }
+/* The "i" sits at the top left, its note opens to the right. */
+html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has(> .dc-detail-note:only-child):is(.dc-detail-block, #av-none):is(.dc-detail-block, #av-none) { justify-self: start !important; margin: -4px auto 0 4px !important; }
+html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has(> .dc-detail-note:only-child) > .dc-detail-note:is(*, #av-none) { right: auto !important; left: -4px !important; }
+/* Desktop: the "i" sits in the content card's top-left corner, level with the Export pill. */
+@media (min-width: 900px) {
+  html body #community-enrollment-root .enrollment-content.dc-console:has(> .av-lab-export) .dc-detail .dc-detail-block:has(> .dc-detail-note:only-child):is(.dc-detail-block, #av-none):is(.dc-detail-block, #av-none):is(.dc-detail-block, #av-none) {
+    position: absolute !important; top: 7px !important; left: 18px !important; margin: 0 !important;
+  }
+}

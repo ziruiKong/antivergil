@@ -56,6 +56,7 @@ const runtimeFiles = [
   "plan-board.css",
   "campus-social.js",
   "ai-shell.css",
+  "inbox-chat.css",
   "ai-shell.js",
   "browse-intro.css",
   "browse-intro.js",

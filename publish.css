@@ -824,3 +824,9 @@ textarea.pub-input { font-family: var(--pub-serif); font-size: 15.5px; }
 .pub-side [data-pub-side-list] > :not(.pub-side-bead) { position: relative; z-index: 1; }
 .sch-root button.pub-side-item.is-active { background: none; box-shadow: none; transition: color .2s; }
 @media (prefers-reduced-motion: reduce) { .pub-side-bead { transition: none; } }
+
+/* Paper view: no outline around the side pane or the white work card. */
+.sch-root .pub-work > aside.pub-pane.pub-side { border: 0 !important; }
+.sch-root .pub-work { box-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 8px 24px -12px rgba(40, 30, 15, .12) !important; }
+/* The watermark stays inside the page sheet. */
+.sch-root .pub-page > .pub-wm { overflow: hidden !important; clip-path: inset(0) !important; }

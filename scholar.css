@@ -1819,3 +1819,22 @@ body[data-view="scholar"] #data-as-of { display: none !important; }
 .sch-uc-go svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .sch-net.is-globe .sch-net-intro { width: min(300px, 42%); }
 .sch-net-intro h2 { font-size: 17px; text-shadow: 0 0 12px #f7f6f2, 0 0 4px #f7f6f2; }
+
+/* Sidebar section labels: a hairline divider with a quiet sentence-case caption. */
+.sch-root .sch-side .sch-side-label {
+  position: relative;
+  margin: 14px 12px 6px;
+  padding-top: 14px;
+  font: 600 12px/1.35 var(--sch-sans);
+  letter-spacing: .01em;
+  color: #8e8a80;
+}
+.sch-root .sch-side .sch-side-label::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(40, 36, 28, .09), rgba(40, 36, 28, .04) 70%, transparent);
+}

@@ -1232,6 +1232,7 @@
   };
   const refreshVisibleSocial = () => {
     const visible = !find("view-community")?.hidden
+      || document.documentElement.classList.contains("av-inbox-chat-open")
       || !find("view-map")?.hidden
       || !find("view-me")?.hidden;
     if (visible && user?.sub && Date.now() - lastRefreshAt > 5000) refresh();
@@ -1254,7 +1255,7 @@
   setInterval(() => {
     if (document.hidden) return;
     renderPoints();
-    const communityVisible = !find("view-community")?.hidden && !find("community-chat-root")?.hidden;
+    const communityVisible = (!find("view-community")?.hidden || document.documentElement.classList.contains("av-inbox-chat-open")) && !find("community-chat-root")?.hidden;
     const mapVisible = !find("view-map")?.hidden;
     const activeConversation = communityVisible
       && ((communityPane === "chat" && Boolean(activeFriend)) || (communityPane === "group" && Boolean(activeGroup)));
@@ -1319,7 +1320,7 @@
       }
       if (panel) panel.hidden = !user;
       if (changed) renderFriends();
-      const socialSurfaceVisible = (!find("view-community")?.hidden && !find("community-chat-root")?.hidden)
+      const socialSurfaceVisible = ((!find("view-community")?.hidden || document.documentElement.classList.contains("av-inbox-chat-open")) && !find("community-chat-root")?.hidden)
         || !find("view-map")?.hidden
         || !find("view-me")?.hidden;
       if (user?.sub && socialSurfaceVisible) refresh();

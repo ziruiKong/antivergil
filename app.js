@@ -870,9 +870,10 @@ const VIEW_PATHS = {
   department: "/department/",
 };
 
-/** Each Lab tab has its own address under /lab/; Courses is /lab/ itself. */
+/** Each Lab tab has its own address under /lab/; the Overview is /lab/ itself. */
 const LAB_TAB_SLUGS = {
-  courses: "",
+  home: "",
+  courses: "courses",
   fill: "fill-speed",
   heat: "heatmap",
   slots: "time-slots",
@@ -883,12 +884,14 @@ const LAB_TAB_SLUGS = {
   campus: "campus",
   dist: "distributions",
 };
-const LAB_TAB_TITLES = { fill: "Fill speed", heat: "Heatmap", slots: "Time slots", factors: "Drop-off factors", instructors: "Instructors", trends: "Trends", dist: "Distributions", bottle: "Bottlenecks", campus: "Campus" };
-let labActiveTab = "courses";
+const LAB_TAB_TITLES = { home: "Overview", courses: "Courses", fill: "Fill speed", heat: "Heatmap", slots: "Times & buildings", factors: "Drop-off factors", instructors: "Instructors", trends: "Trends", dist: "Distributions", bottle: "Bottlenecks", campus: "Campus" };
+let labActiveTab = "home";
 
 function labTabFromSlug(slug) {
   const s = String(slug || "").toLowerCase();
-  return (s && Object.keys(LAB_TAB_SLUGS).find((tab) => LAB_TAB_SLUGS[tab] === s)) || "courses";
+  // Campus now lives inside Time slots; old /lab/campus/ links open that tab.
+  if (s === "campus") return "slots";
+  return (s && Object.keys(LAB_TAB_SLUGS).find((tab) => LAB_TAB_SLUGS[tab] === s)) || "home";
 }
 
 function labPath(tab = labActiveTab) {
@@ -901,7 +904,6 @@ function labTitle(tab = labActiveTab) {
 }
 
 const PATH_VIEWS = {
-  p: "scholar",
   lab: "community",
   board: "browse",
   browse: "browse",
@@ -913,6 +915,7 @@ const PATH_VIEWS = {
   plan: "plan",
   calendar: "calendar",
   scholar: "scholar",
+  p: "scholar",
   map: "map",
   history: "history",
   points: "points",
@@ -1041,7 +1044,7 @@ function pathViewEntry(pathname = location.pathname, search = location.search) {
       instructorName: null,
       departmentCode: null,
       communityMode: first === "plaza" ? "plaza" : ["lab", "enrollment", "analysis"].includes(first) ? "enrollment" : "messages",
-      labTab: first === "lab" ? labTabFromSlug(segments[1]) : "courses",
+      labTab: first === "lab" ? labTabFromSlug(segments[1]) : "home",
       communityTag: pathTag || (first === "plaza" && segments[1]?.toLowerCase() === "tag" ? (params.get("tag") || "") : ""),
     };
   }
@@ -1080,7 +1083,7 @@ function pathViewEntry(pathname = location.pathname, search = location.search) {
 function currentViewEntry() {
   const isLegacyDocument = /\/index\.html?$/i.test(location.pathname) || location.pathname === "/";
   if (isLegacyDocument && /^#\/?/.test(location.hash)) return legacyViewEntry(location.hash);
-  // The site opens on Plaza for signed-in visitors (Plaza needs an account); everyone else lands on the Board.
+  // The site opens on Plaza for signed-in visitors (Plaza needs an account); everyone else lands on Browse.
   if (location.pathname === "/" && !location.hash) {
     let signedIn = false;
     try { signedIn = Boolean(authUser); } catch { signedIn = false; }
@@ -1099,7 +1102,7 @@ function sameViewEntry(a, b) {
     && (a.departmentCode || "") === (b.departmentCode || "")
     && (a.communityMode || "messages") === (b.communityMode || "messages")
     && (a.communityTag || "") === (b.communityTag || "")
-    && (a.communityMode === "enrollment" ? (a.labTab || "courses") === (b.labTab || "courses") : true);
+    && (a.communityMode === "enrollment" ? (a.labTab || "home") === (b.labTab || "home") : true);
 }
 
 function restoreViewEntry(entry) {
@@ -1114,7 +1117,7 @@ function restoreViewEntry(entry) {
   if (entry.view === "community") {
     communityMode = ["plaza", "enrollment"].includes(entry.communityMode) ? entry.communityMode : "messages";
     communityTag = communityMode === "plaza" ? entry.communityTag || "" : "";
-    if (communityMode === "enrollment") showLabTab(entry.labTab || "courses");
+    if (communityMode === "enrollment") showLabTab(entry.labTab || "home");
   }
 }
 
@@ -1150,16 +1153,16 @@ function mountCommunityEnrollment() {
   toolbar.innerHTML = `
     <div class="dc-title"><b>Enrollment</b><span data-dc-term></span></div>
     <nav class="dc-tabs" role="tablist" aria-label="Lab views">
-      <button type="button" role="tab" data-dc-tab="courses" aria-selected="true">Courses</button>
+      <button type="button" role="tab" data-dc-tab="home" aria-selected="true">Overview</button>
+      <button type="button" role="tab" data-dc-tab="courses" aria-selected="false">Courses</button>
       <button type="button" role="tab" data-dc-tab="fill" aria-selected="false">Fill speed</button>
       <button type="button" role="tab" data-dc-tab="heat" aria-selected="false">Heatmap</button>
-      <button type="button" role="tab" data-dc-tab="slots" aria-selected="false">Time slots</button>
+      <button type="button" role="tab" data-dc-tab="slots" aria-selected="false">Times &amp; buildings</button>
       <button type="button" role="tab" data-dc-tab="factors" aria-selected="false">Drop-off factors</button>
       <button type="button" role="tab" data-dc-tab="instructors" aria-selected="false">Instructors</button>
       <button type="button" role="tab" data-dc-tab="trends" aria-selected="false">Trends</button>
       <button type="button" role="tab" data-dc-tab="dist" aria-selected="false">Distributions</button>
       <button type="button" role="tab" data-dc-tab="bottle" aria-selected="false">Bottlenecks</button>
-      <button type="button" role="tab" data-dc-tab="campus" aria-selected="false">Campus</button>
     </nav>
     <div class="dc-filter-slot"></div>
     <div class="dc-tools"></div>`;
@@ -1384,7 +1387,15 @@ function mountCommunityEnrollment() {
     </div>
     <aside class="dc-detail cp-detail" aria-live="polite"></aside>`;
   bindLabCampus(campus);
-  content.replaceChildren(toolbar, daily, body, forecast, fill, heat, slots, factors, instr, trends, dist, bottle, campus, indexWrap);
+  const home = document.createElement("div");
+  home.className = "dc-home";
+  home.addEventListener("click", (event) => {
+    const go = event.target.closest("[data-home-tab]");
+    if (!go) return;
+    showLabTab(go.dataset.homeTab);
+    pushLabTabHistory();
+  });
+  content.replaceChildren(toolbar, home, daily, body, forecast, fill, heat, slots, factors, instr, trends, dist, bottle, campus, indexWrap);
 }
 
 function placeEnrollmentContentFilters() {
@@ -1401,7 +1412,8 @@ function placeEnrollmentContentFilters() {
 
 /** Show one Lab tab (no history change). Before the Lab is built this only records the choice. */
 function showLabTab(tab) {
-  labActiveTab = LAB_TAB_SLUGS[tab] !== undefined ? tab : "courses";
+  if (tab === "campus") tab = "slots";
+  labActiveTab = LAB_TAB_SLUGS[tab] !== undefined ? tab : "home";
   const content = $("#community-enrollment-root .dc-console");
   if (!content) return;
   const changed = content.dataset.dcTab !== labActiveTab;
@@ -1410,6 +1422,7 @@ function showLabTab(tab) {
   if (labIsVisible()) document.title = labTitle();
   if (!changed) return;
   content.scrollTop = 0;
+  if (labActiveTab === "home") renderLabHome();
   if (labActiveTab === "fill") renderLabFill();
   if (labActiveTab === "fill") renderLabForecast();
   if (labActiveTab === "heat") renderLabHeat();
@@ -1419,7 +1432,8 @@ function showLabTab(tab) {
   if (labActiveTab === "trends") renderLabTrends();
   if (labActiveTab === "dist") renderLabDist();
   if (labActiveTab === "bottle") renderLabBottlenecks();
-  if (labActiveTab === "campus") renderLabCampus();
+  // Time slots also shows the campus model below the weekday × hour grid.
+  if (labActiveTab === "slots") renderLabCampus();
   else stopLabCampusPlay();
 }
 
@@ -2095,7 +2109,7 @@ const LEVEL_OPTIONS = [
   ["2", "2000 level"],
   ["3", "3000 level"],
   ["4", "4000 level"],
-  ["6", "6000+ level (graduate)"],
+  ["5", "5000+ level (graduate)"],
 ];
 const METHOD_OPTIONS = [
   ["all", "All modes"],
@@ -2210,8 +2224,9 @@ function matchesFilters(course) {
   if (f.dept !== "all" && course.deptCode !== f.dept) return false;
   if (f.level !== "all") {
     const unit = state.school === "miami" ? 100 : 1000;
-    if (f.level === "6" && course.level < (state.school === "miami" ? 600 : 6000)) return false;
-    if (f.level !== "6" && Math.floor(course.level / unit) * unit !== Number(f.level) * unit) return false;
+    const minOnly = state.school === "miami" ? f.level === "6" : (f.level === "5" || f.level === "6");
+    if (minOnly && course.level < (state.school === "miami" ? 600 : Number(f.level) * 1000)) return false;
+    if (!minOnly && Math.floor(course.level / unit) * unit !== Number(f.level) * unit) return false;
   }
   if (f.campus !== "all" && !course.campuses.includes(f.campus)) return false;
   if (f.method !== "all" && !course.sections.some((s) => (s.method || "").toLowerCase() === f.method.toLowerCase())) return false;
@@ -3296,9 +3311,89 @@ function renderBrowsePager(total, size) {
     <span class="pager-spacer" aria-hidden="true"></span>`;
 }
 
+/* Board left panel: every filter laid out open (no dropdowns), each driving state.filters through the hidden #filters options. */
+let boardSideDeptQuery = "";
+function boardSideOptions(key) {
+  return [...document.querySelectorAll(`#filters .filter-dd[data-filter="${key}"] .filter-dd-option`)]
+    .map((o) => [o.dataset.value, o.textContent.trim()]);
+}
+function renderBoardSideExtras(list) {
+  const panel = $("#filter-panel");
+  if (!panel) return;
+  let box = $("#board-side-extras");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "board-side-extras";
+    box.className = "board-side-extras";
+    box.innerHTML = `<div class="bse-stats"></div><div class="bse-sections"></div>
+      <div class="bse-group bse-depts"><div class="bse-head"><span class="bse-label">Department</span></div>
+        <input class="bse-dept-search" type="search" placeholder="Find a department" aria-label="Find a department" autocomplete="off" spellcheck="false">
+        <div class="bse-dept-list"></div></div>`;
+    panel.querySelector(".filter-panel-head")?.after(box);
+    box.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-bse-key]");
+      if (!btn) return;
+      const key = btn.dataset.bseKey;
+      const fallback = key === "sort" ? "default" : "all";
+      const value = state.filters[key] === btn.dataset.bseValue && key !== "sort" ? fallback : btn.dataset.bseValue;
+      document.querySelector(`#filters .filter-dd[data-filter="${key}"] .filter-dd-option[data-value="${CSS.escape(value)}"]`)?.click();
+    });
+    box.querySelector(".bse-dept-search").addEventListener("input", (e) => {
+      boardSideDeptQuery = e.target.value.trim().toLowerCase();
+      renderBoardSideDepts();
+    });
+    $("#filter-clear")?.addEventListener("click", () => {
+      boardSideDeptQuery = "";
+      box.querySelector(".bse-dept-search").value = "";
+      renderBoardSideDepts();
+    });
+  }
+  const f = state.filters;
+  const seats = list.reduce((sum, c) => sum + (c.hasCapacity ? Math.max(0, (c.capacityTotal || 0) - (c.enrolledTotal || 0)) : 0), 0);
+  box.querySelector(".bse-stats").innerHTML = `
+    <div><b>${list.length.toLocaleString()}</b><span>sections</span></div>
+    <div><b>${seats.toLocaleString()}</b><span>open seats</span></div>`;
+  const chip = (key, value, label) => `<button type="button" class="bse-chip" data-bse-key="${key}" data-bse-value="${esc(value)}" aria-pressed="${f[key] === value}">${esc(label)}</button>`;
+  const shortSort = { default: "For you", title: "Title", points: "Credits", culpa: "CULPA" };
+  const levelShort = (v, label) => label.split(" ")[0];
+  const group = (label, key, items, cls = "") => items.length
+    ? `<div class="bse-group"><span class="bse-label">${label}</span><div class="bse-chips ${cls}">${items.map(([v, l]) => chip(key, v, l)).join("")}</div></div>` : "";
+  const opts = (key) => boardSideOptions(key).filter(([v]) => v !== "all");
+  box.querySelector(".bse-sections").innerHTML = [
+    group("Sort", "sort", boardSideOptions("sort").map(([v, l]) => [v, shortSort[v] || l.replace("Sort: ", "")])),
+    group("Level", "level", opts("level").map(([v, l]) => [v, levelShort(v, l)])),
+    group("Day", "day", opts("day").filter(([v]) => Number(v) <= 5).map(([v]) => [v, "MTWRF"[Number(v) - 1]])),
+    group("Mode", "method", opts("method")),
+    group("Campus", "campus", opts("campus")),
+  ].join("");
+  const counts = new Map();
+  const keep = f.dept; f.dept = "all";
+  searchCourses("").forEach((c) => { if (c.deptCode && matchesFilters(c)) counts.set(c.deptCode, (counts.get(c.deptCode) || 0) + 1); });
+  f.dept = keep;
+  box._deptCounts = counts;
+  renderBoardSideDepts();
+}
+function renderBoardSideDepts() {
+  const box = $("#board-side-extras");
+  if (!box) return;
+  const f = state.filters;
+  const counts = box._deptCounts || new Map();
+  const names = new Map(getSections().map((c) => [c.deptCode, c.dept]));
+  const q = boardSideDeptQuery;
+  let rows = [...counts].sort((x, y) => y[1] - x[1]);
+  if (q) rows = rows.filter(([d]) => d.toLowerCase().includes(q) || (names.get(d) || "").toLowerCase().includes(q));
+  rows = rows.slice(0, q ? 40 : 8);
+  if (f.dept !== "all" && !rows.some(([d]) => d === f.dept)) rows.unshift([f.dept, counts.get(f.dept) || 0]);
+  const all = `<button type="button" class="bse-dept" data-bse-key="dept" data-bse-value="all" aria-pressed="${f.dept === "all"}"><span>All departments</span><em>${[...counts.values()].reduce((a, b) => a + b, 0).toLocaleString()}</em></button>`;
+  box.querySelector(".bse-dept-list").innerHTML = (q ? "" : all) + rows.map(([d, n]) =>
+    `<button type="button" class="bse-dept" data-bse-key="dept" data-bse-value="${esc(d)}" aria-pressed="${f.dept === d}" title="${esc(names.get(d) || d)}"><span>${esc(d)}</span><em>${n}</em></button>`).join("")
+    + (q && !rows.length ? `<p class="bse-empty">No department matches</p>` : "");
+}
+
 function renderBrowse() {
   const list = searchCourses("").filter(matchesFilters);
   sortCourses(list);
+  renderBoardSideExtras(list);
 
   const size = browsePageSize();
   const count = Math.max(1, Math.ceil(list.length / size));
@@ -3311,7 +3406,7 @@ function renderBrowse() {
   $("#load-more").hidden = true;
   renderBrowsePager(list.length, size);
   holdBareBoard();
-  if (!list.length) $("#course-list").innerHTML = `<div class="notice info" style="grid-column:1/-1">No matching courses. Try relaxing the filters.</div>`;
+  if (!list.length) $("#course-list").innerHTML = `<div class="board-empty" style="grid-column:1/-1"><b>No matching courses</b><span>Try removing a filter or two.</span>${activeFilterCount() ? `<button type="button" class="board-empty-clear" onclick="document.getElementById('filter-clear')?.click()">Clear filters</button>` : ""}</div>`;
 }
 
 function searchHash() {
@@ -6027,6 +6122,67 @@ function labChartWidth(panel = $("#lab-detail")) {
   return Math.max(300, Math.round(inner || 420));
 }
 
+/* Lab Overview (/lab/): the term at a glance, then one card per view. */
+const LAB_HOME_VIEWS = [
+  ["courses", "Courses", "Every section with its enrollment curve and drop-off."],
+  ["fill", "Fill speed", "Which sections fill first, and a forecast to the drop deadline."],
+  ["heat", "Heatmap", "Adds and drops by day across the registration period."],
+  ["slots", "Times & buildings", "How full each weekday, hour and building runs."],
+  ["factors", "Drop-off factors", "What goes with students dropping a course."],
+  ["instructors", "Instructors", "Enrollment, fill speed and drop-off by instructor."],
+  ["trends", "Trends", "How enrollment has moved from term to term."],
+  ["dist", "Distributions", "The spread of class sizes, fill and drop-off."],
+  ["bottle", "Bottlenecks", "Prerequisites that fill early and hold up what comes next."],
+];
+
+function renderLabHome() {
+  const box = $("#community-enrollment-root .dc-home");
+  if (!box) return;
+  const o = labOverview;
+  const items = labExportItems || [];
+  const ratio = ({ c }) => (c.hasCapacity && c.capacityTotal ? c.enrolledTotal / c.capacityTotal : null);
+  const withCap = items.filter((item) => ratio(item) != null);
+  const full = withCap.filter((item) => ratio(item) >= 1).length;
+  const nearly = withCap.filter((item) => ratio(item) >= 0.9 && ratio(item) < 1);
+  const closest = nearly.slice().sort((a, b) => ratio(b) - ratio(a) || b.c.enrolledTotal - a.c.enrolledTotal).slice(0, 5);
+  const scope = o && o.dept !== "all" ? o.dept : "All departments";
+  const tile = (label, value, note = "") => `<div class="home-tile"><span>${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ""}</div>`;
+  const signed = (n) => (n > 0 ? `+${labNumber(n)}` : n < 0 ? `−${labNumber(-n)}` : "0");
+  const w = Math.max(320, Math.round((box.clientWidth || 760) * 0.58) - 40);
+  const moves = (o?.topMoves || []).map((m) => `<li><span class="home-code">${esc(m.code)}</span><b class="${m.de < 0 ? "down" : "up"}">${signed(m.de)}</b><small>${labNumber(m.e)} enrolled</small></li>`).join("");
+  const filling = closest.map((item) => `<li><div><span class="home-code">${esc(item.c.code)} §${esc(sectionLabel(item.c.section))}</span><em title="${esc(item.c.title)}">${esc(item.c.title)}</em></div><b>${Math.round(ratio(item) * 100)}%</b></li>`).join("");
+  box.innerHTML = `
+    <header class="home-head"><h2>Overview</h2><span>${esc(scope)} · ${esc(termLabel(state.term))}</span></header>
+    <div class="home-tiles">
+      ${tile("Enrolled", o ? labNumber(o.enrolled) : "—", o?.capacity ? `of ${labNumber(o.capacity)} seats` : "")}
+      ${tile("Seats filled", o?.capacity ? `${o.fillPct}%` : "—", o?.openSeats != null ? `${labNumber(o.openSeats)} open` : "")}
+      ${tile("Full sections", labNumber(full), `of ${labNumber(withCap.length)}`)}
+      ${tile("Nearly full", labNumber(nearly.length), "90% or more")}
+    </div>
+    <div class="home-row">
+      <section class="home-card home-flow">
+        <div class="dc-block-head"><b>Adds vs drops</b>
+          <div class="flow-legend"><span><i class="add"></i>Added</span><span><i class="drop"></i>Dropped</span><span><i class="line"></i>Enrolled</span></div>
+        </div>
+        ${o?.cyclePoints?.length ? combinedFlowChartSVG(o.cyclePoints, w, Math.round(w * 0.42)) : `<p class="dc-detail-note">No daily history for this term yet.</p>`}
+      </section>
+      <div class="home-side">
+        <section class="home-card">
+          <div class="dc-block-head"><b>Biggest moves today</b></div>
+          ${moves ? `<ul class="home-list home-moves">${moves}</ul>` : `<p class="dc-detail-note">No changes recorded today.</p>`}
+        </section>
+        <section class="home-card home-link" data-home-tab="fill" role="link" tabindex="0">
+          <div class="dc-block-head"><b>Closest to full</b><span>Fill speed ›</span></div>
+          ${filling ? `<ul class="home-list home-filling">${filling}</ul>` : `<p class="dc-detail-note">No section is above 90% yet.</p>`}
+        </section>
+      </div>
+    </div>
+    <h3 class="home-sub">Views</h3>
+    <div class="home-views">
+      ${LAB_HOME_VIEWS.map(([tab, name, text]) => `<button type="button" class="home-view" data-home-tab="${tab}"><b>${name}</b><span>${text}</span></button>`).join("")}
+    </div>`;
+}
+
 function labOverviewHTML() {
   const o = labOverview;
   if (!o) return `<div class="dc-detail-empty">Daily enrollment history is not available for this term yet.</div>`;
@@ -6240,6 +6396,7 @@ function renderAnalysis() {
   applyLabAccess();
   renderLabDetail();
   const labTab = $("#community-enrollment-root .dc-console")?.dataset.dcTab;
+  if (labTab === "home") renderLabHome();
   if (labTab === "fill") renderLabFill();
   if (labTab === "fill") renderLabForecast();
   if (labTab === "heat") renderLabHeat();
@@ -6249,7 +6406,7 @@ function renderAnalysis() {
   if (labTab === "trends") renderLabTrends();
   if (labTab === "dist") renderLabDist();
   if (labTab === "bottle") renderLabBottlenecks();
-  if (labTab === "campus") renderLabCampus();
+  if (labTab === "slots") renderLabCampus();
 }
 
 /* ============================================================
@@ -6957,7 +7114,7 @@ function bindLabCampus(root) {
       else {
         labCampusTimer = setInterval(() => {
           const content = $("#community-enrollment-root .dc-console");
-          if (content?.dataset.dcTab !== "campus" || labCampusMetric !== "now") return stopLabCampusPlay();
+          if (content?.dataset.dcTab !== "slots" || labCampusMetric !== "now") return stopLabCampusPlay();
           labCampusTime.slot += 1;
           if (labCampusTime.slot >= CAMPUS_SLOTS) {
             labCampusTime.slot = 0;
@@ -7143,7 +7300,7 @@ function bottleColor(score) {
   if (score == null) return "#ffffff";
   const t = Math.max(0, Math.min(1, score / 80));
   const mix = (a, b) => Math.round(a + (b - a) * t);
-  return `rgb(${mix(254, 153)}, ${mix(226, 27)}, ${mix(226, 27)})`;
+  return `rgb(${mix(253, 196)}, ${mix(232, 88)}, ${mix(216, 29)})`;
 }
 
 /** Courses to draw: the selection's chain, a department, or the top bottlenecks and what they unlock. */
@@ -7169,94 +7326,96 @@ function bottleGraphNodes(ranked) {
   return pick;
 }
 
-/** Small deterministic force layout (no animation frames, so it also works in background tabs). */
-function bottleLayout(codes, w, h) {
-  const list = [...codes];
-  const index = new Map(list.map((code, i) => [code, i]));
-  const pos = list.map((code, i) => {
-    const angle = (i / list.length) * Math.PI * 2;
-    const ring = 0.3 + 0.15 * (i % 3);
-    return { x: w / 2 + Math.cos(angle) * w * ring, y: h / 2 + Math.sin(angle) * h * ring, vx: 0, vy: 0 };
-  });
-  const links = bottleData.edges.filter(([a, b]) => index.has(a) && index.has(b)).map(([a, b]) => [index.get(a), index.get(b)]);
-  const k = Math.sqrt((w * h) / Math.max(1, list.length)) * 0.7;
-  for (let step = 0; step < 260; step += 1) {
-    const cool = 1 - step / 260;
-    for (let i = 0; i < pos.length; i += 1) {
-      for (let j = i + 1; j < pos.length; j += 1) {
-        let dx = pos[i].x - pos[j].x;
-        let dy = pos[i].y - pos[j].y;
-        const d2 = Math.max(1, dx * dx + dy * dy);
-        const force = (k * k) / d2;
-        dx *= force;
-        dy *= force;
-        pos[i].vx += dx; pos[i].vy += dy;
-        pos[j].vx -= dx; pos[j].vy -= dy;
-      }
-    }
-    for (const [a, b] of links) {
-      const dx = pos[b].x - pos[a].x;
-      const dy = pos[b].y - pos[a].y;
-      const d = Math.max(1, Math.hypot(dx, dy));
-      const force = (d - k) / d * 0.08;
-      pos[a].vx += dx * force; pos[a].vy += dy * force;
-      pos[b].vx -= dx * force; pos[b].vy -= dy * force;
-    }
-    for (const p of pos) {
-      p.vx += (w / 2 - p.x) * 0.012;
-      p.vy += (h / 2 - p.y) * 0.012;
-      const speed = Math.hypot(p.vx, p.vy);
-      const limit = 18 * cool + 0.5;
-      if (speed > limit) { p.vx *= limit / speed; p.vy *= limit / speed; }
-      p.x += p.vx; p.y += p.vy;
-      p.vx *= 0.5; p.vy *= 0.5;
-    }
-  }
-  // Fit into the box.
-  const xs = pos.map((p) => p.x);
-  const ys = pos.map((p) => p.y);
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const pad = 28;
-  const sx = (w - pad * 2) / Math.max(1, maxX - minX);
-  const sy = (h - pad * 2) / Math.max(1, maxY - minY);
-  return { list, links, pos: pos.map((p) => ({ x: pad + (p.x - minX) * sx, y: pad + (p.y - minY) * sy })) };
-}
-
-function bottleGraphSVG(ranked, w, h) {
-  const codes = bottleGraphNodes(ranked);
-  if (codes.size < 2) return `<p class="dc-detail-note">No prerequisite links to draw here.</p>`;
-  const { list, links, pos } = bottleLayout(codes, w, h);
-  const chain = labBottleSelection ? bottleDescendants(labBottleSelection) : null;
-  const labelled = new Set(list.filter((code) => bottleData.nodes.get(code)?.score != null).sort((a, b) => bottleData.nodes.get(b).score - bottleData.nodes.get(a).score).slice(0, 10));
-  if (labBottleSelection) labelled.add(labBottleSelection);
-  const radius = (node) => 3.5 + Math.sqrt(node?.reach || 0) * 1.4;
-  const edgesSVG = links.map(([a, b]) => {
-    const p = pos[a];
-    const q = pos[b];
-    const r = radius(bottleData.nodes.get(list[b])) + 2;
-    const d = Math.max(1, Math.hypot(q.x - p.x, q.y - p.y));
-    const ex = q.x - ((q.x - p.x) / d) * r;
-    const ey = q.y - ((q.y - p.y) / d) * r;
-    const on = chain && (list[a] === labBottleSelection || chain.has(list[a])) && chain.has(list[b]);
-    return `<line class="bn-edge${on ? " on" : ""}" x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" marker-end="url(#bn-arrow${on ? "-on" : ""})"/>`;
-  }).join("");
-  const nodesSVG = list.map((code, i) => {
-    const node = bottleData.nodes.get(code);
-    const dim = chain && code !== labBottleSelection && !chain.has(code) && !(bottleData.into.get(labBottleSelection) || []).includes(code);
-    const p = pos[i];
-    return `<g class="bn-node${code === labBottleSelection ? " is-selected" : ""}${dim ? " dim" : ""}" data-bn="${esc(code)}">
-      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${radius(node).toFixed(1)}" fill="${bottleColor(node?.score)}"/>
-      ${labelled.has(code) ? `<text x="${p.x.toFixed(1)}" y="${(p.y - radius(node) - 4).toFixed(1)}">${esc(code)}</text>` : ""}
-      <title>${esc(code)} · ${esc(node?.title || "")}${node?.score != null ? ` · score ${node.score}` : ""} · needed by ${node?.reach || 0}</title>
+/**
+ * Prerequisite graph as columns read left to right: prerequisites, then what they unlock. Every course
+ * drawn is labelled; links are soft curves. The overview pairs the top bottlenecks with the courses they
+ * unlock; a selected course sits in the middle between what it requires and what it unlocks.
+ * Hovering a course (bindLabBottlenecks) lights up its links and names it under the chart.
+ */
+function bottleGraphSVG(ranked, w) {
+  const ROW = 18;
+  const TOP = 30;
+  const info = (code) => bottleData.nodes.get(code);
+  const radius = (n) => (n?.score == null ? 3.2 : 3.4 + Math.min(1, n.score / 80) * 3.6);
+  const yAt = (i, len, span) => TOP + (i + 0.5) * (span / Math.max(1, len));
+  const dot = (code, x, y, side, extra = "") => {
+    const n = info(code);
+    const r = radius(n);
+    const tx = side === "left" ? x - r - 6 : side === "right" ? x + r + 6 : x;
+    const ty = side === "top" ? y - r - 6 : y + 3.5;
+    const anchor = side === "left" ? "end" : side === "right" ? "start" : "middle";
+    return `<g class="bn-node${code === labBottleSelection ? " is-selected" : ""}${n?.score == null ? " no-score" : ""}${extra}" data-bn="${esc(code)}">
+      <circle class="bn-hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"/>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${bottleColor(n?.score)}"/>
+      <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" style="text-anchor:${anchor}">${esc(code)}</text>
+      <title>${esc(code)} · ${esc(n?.title || "")}${n?.score != null ? ` · score ${n.score}` : ""} · needed by ${n?.reach || 0}</title>
     </g>`;
-  }).join("");
-  return `<svg class="bn-graph" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Prerequisite network">
-    <defs>
-      <marker id="bn-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8z" fill="#cbd5e1"/></marker>
-      <marker id="bn-arrow-on" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8z" fill="#991b1b"/></marker>
-    </defs>
-    ${edgesSVG}${nodesSVG}
-  </svg>`;
+  };
+  const curve = (a, b, p, q, on) => {
+    const mx = (p.x + q.x) / 2;
+    return `<path class="bn-edge${on ? " on" : ""}" data-a="${esc(a)}" data-b="${esc(b)}" d="M${p.x.toFixed(1)} ${p.y.toFixed(1)} C${mx.toFixed(1)} ${p.y.toFixed(1)} ${mx.toFixed(1)} ${q.y.toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}"/>`;
+  };
+  const head = (x, anchor, text) => `<text class="bn-col" x="${x.toFixed(1)}" y="12" style="text-anchor:${anchor}">${text}</text>`;
+  const foot = (x, y, text, anchor = "start") => `<text class="bn-more" x="${x.toFixed(1)}" y="${y.toFixed(1)}" style="text-anchor:${anchor}">${text}</text>`;
+  const svg = (h, body) => `<svg class="bn-graph" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Prerequisite network">${body}</svg>
+    <div class="bn-readout" data-bn-readout>Hover a course to trace its links; click one to follow its chain.</div>`;
+  const none = `<p class="dc-detail-note">No prerequisite links to draw here.</p>`;
+
+  if (labBottleSelection) {
+    const sel = labBottleSelection;
+    const requires = (bottleData.into.get(sel) || []).slice(0, 14);
+    const outAll = [...(bottleData.out.get(sel) || [])].sort((a, b) => (info(b)?.reach || 0) - (info(a)?.reach || 0) || a.localeCompare(b));
+    const unlocks = outAll.slice(0, 20);
+    const more = outAll.length - unlocks.length;
+    const deeper = Math.max(0, bottleDescendants(sel).size - outAll.length);
+    if (!requires.length && !unlocks.length) return none;
+    const notes = [more > 0 ? `+${more} more` : "", deeper > 0 ? `${deeper} more further down the chain` : ""].filter(Boolean);
+    const rows = Math.max(requires.length, unlocks.length, 1);
+    const span = rows * ROW;
+    const h = TOP + span + (notes.length ? notes.length * 14 + 8 : 6);
+    const xL = w * 0.3;
+    const xM = w * 0.5;
+    const xR = w * 0.7;
+    const mid = { x: xM, y: TOP + span / 2 };
+    const L = requires.map((code, i) => ({ code, x: xL, y: yAt(i, requires.length, span) }));
+    const R = unlocks.map((code, i) => ({ code, x: xR, y: yAt(i, unlocks.length, span) }));
+    const body = (requires.length ? head(xL, "end", "Requires") : "") + (unlocks.length ? head(xR, "start", "Unlocks") : "")
+      + L.map((p) => curve(p.code, sel, p, mid, true)).join("") + R.map((q) => curve(sel, q.code, mid, q, true)).join("")
+      + L.map((p) => dot(p.code, p.x, p.y, "left")).join("") + R.map((q) => dot(q.code, q.x, q.y, "right")).join("")
+      + dot(sel, mid.x, mid.y, "top")
+      + notes.map((t, i) => foot(w - 4, TOP + span + 14 + i * 14, t, "end")).join("");
+    return svg(Math.round(h), body);
+  }
+
+  const seeds = ranked.slice(0, state.dailyDept === "all" ? 12 : 16).map((n) => n.code);
+  const seedSet = new Set(seeds);
+  const hits = new Map();
+  seeds.forEach((code, i) => (bottleData.out.get(code) || []).forEach((next) => {
+    if (seedSet.has(next)) return;
+    const hit = hits.get(next) || { n: 0, sum: 0 };
+    hit.n += 1;
+    hit.sum += i;
+    hits.set(next, hit);
+  }));
+  if (!hits.size) return none;
+  const ordered = [...hits.entries()].sort((a, b) => b[1].n - a[1].n || (info(b[0])?.reach || 0) - (info(a[0])?.reach || 0) || a[0].localeCompare(b[0]));
+  const more = Math.max(0, ordered.length - 24);
+  // Keep the 24 most shared, then order them by the average row of their prerequisites so links cross less.
+  const unlocks = ordered.slice(0, 24).sort((a, b) => a[1].sum / a[1].n - b[1].sum / b[1].n).map(([code]) => code);
+  const rows = Math.max(seeds.length, unlocks.length);
+  const span = rows * ROW;
+  const h = TOP + span + (more ? 22 : 6);
+  const xA = w * 0.36;
+  const xB = w * 0.62;
+  const A = new Map(seeds.map((code, i) => [code, { x: xA, y: yAt(i, seeds.length, span) }]));
+  const B = new Map(unlocks.map((code, i) => [code, { x: xB, y: yAt(i, unlocks.length, span) }]));
+  let edges = "";
+  for (const code of seeds) for (const next of bottleData.out.get(code) || []) if (B.has(next)) edges += curve(code, next, A.get(code), B.get(next), false);
+  const body = head(xA, "end", "Bottleneck") + head(xB, "start", "Unlocks") + edges
+    + seeds.map((code) => dot(code, A.get(code).x, A.get(code).y, "left")).join("")
+    + unlocks.map((code) => dot(code, B.get(code).x, B.get(code).y, "right")).join("")
+    + (more ? foot(xB - 4, TOP + span + 14, `+${more} more courses`) : "");
+  return svg(Math.round(h), body);
 }
 
 function bottleRowHTML(node) {
@@ -7286,7 +7445,7 @@ function bottleDetailHTML(node, ranked, w) {
     </div>
     <section class="dc-detail-block">
       <div class="dc-block-head"><b>What it unlocks</b><span>highlighted</span></div>
-      ${bottleGraphSVG(ranked, w, Math.round(w * 0.72))}
+      ${bottleGraphSVG(ranked, w)}
     </section>
     ${unlocks.length ? `<section class="dc-detail-block"><div class="dc-block-head"><b>Required for</b><span>${unlocks.length}</span></div><div class="slot-list">${unlocks.slice(0, 12).map(link).join("")}</div></section>` : ""}
     ${needs.length ? `<section class="dc-detail-block"><div class="dc-block-head"><b>Requires</b></div><div class="slot-list">${needs.map(link).join("")}</div></section>` : ""}
@@ -7330,8 +7489,8 @@ function renderLabBottlenecks() {
       <div class="dc-block-head"><b>Prerequisite network</b>
         <div class="flow-legend"><span><i class="bn-key low"></i>Low</span><span><i class="bn-key high"></i>High score</span><span><i class="bn-key none"></i>No fill history</span></div>
       </div>
-      ${access ? bottleGraphSVG(ranked, w, Math.round(w * 0.78)) : `<div class="instr-scatter-lock">${labLockHTML("bottle")}</div>`}
-      <p class="dc-detail-note">Arrows point from a prerequisite to the course that needs it. Bigger circles unlock more courses; darker ones fill earlier and more often. ${dept === "all" ? "Showing the top bottlenecks and what they unlock; pick a department or a course to see more." : ""}</p>
+      ${access ? bottleGraphSVG(ranked, w) : `<div class="instr-scatter-lock">${labLockHTML("bottle")}</div>`}
+      <p class="dc-detail-note">Bigger, darker dots have a higher bottleneck score. ${dept === "all" ? "Showing the top bottlenecks and what they unlock; pick a department or a course to see more." : ""}</p>
     </section>
     <section class="dc-detail-block">
       <p class="dc-detail-note">Score = how many courses depend on it (directly or through a chain) × how often and how early it filled in past terms. Built from the prerequisites listed in ${esc(termLabel(bottleData.terms[0]))} to ${esc(termLabel(bottleData.terms.at(-1)))}; many courses list their prerequisites only in the description, so the network is incomplete.</p>
@@ -7348,6 +7507,37 @@ function selectLabBottle(code) {
 }
 
 function bindLabBottlenecks(root) {
+  // Hovering a course in the graph lights up its links and neighbours and names it under the chart.
+  const readoutDefault = "Hover a course to trace its links; click one to follow its chain.";
+  const clearHover = (svg) => {
+    svg.classList.remove("is-hovering");
+    svg.querySelectorAll(".hot").forEach((el) => el.classList.remove("hot"));
+    const box = svg.parentElement?.querySelector("[data-bn-readout]");
+    if (box) box.textContent = readoutDefault;
+  };
+  root.addEventListener("mouseover", (event) => {
+    const svg = event.target.closest(".bn-graph");
+    if (!svg) return;
+    const g = event.target.closest("[data-bn]");
+    if (!g) return clearHover(svg);
+    const code = g.dataset.bn;
+    svg.querySelectorAll(".hot").forEach((el) => el.classList.remove("hot"));
+    svg.classList.add("is-hovering");
+    g.classList.add("hot");
+    svg.querySelectorAll(".bn-edge").forEach((edge) => {
+      if (edge.dataset.a !== code && edge.dataset.b !== code) return;
+      edge.classList.add("hot");
+      const other = edge.dataset.a === code ? edge.dataset.b : edge.dataset.a;
+      svg.querySelector(`[data-bn="${CSS.escape(other)}"]`)?.classList.add("hot");
+    });
+    const box = svg.parentElement?.querySelector("[data-bn-readout]");
+    const n = bottleData?.nodes.get(code);
+    if (box && n) box.innerHTML = `<b>${esc(code)}</b> ${esc(n.title || "")}<span>${n.score != null ? `Score ${n.score} · ` : ""}needed by ${labNumber(n.reach || 0)} course${n.reach === 1 ? "" : "s"}</span>`;
+  });
+  root.addEventListener("mouseout", (event) => {
+    const svg = event.target.closest(".bn-graph");
+    if (svg && !svg.contains(event.relatedTarget)) clearHover(svg);
+  });
   root.addEventListener("click", (event) => {
     const row = event.target.closest(".bn-row");
     if (row && !row.closest(".dc-teaser")) return selectLabBottle(row.dataset.key);
@@ -8173,7 +8363,7 @@ let labHeatMetric = "added";
 let labHeatScale = "count";
 const HEAT_ROW = 18;
 const HEAT_FREE_DEPTS = 3;
-const HEAT_COLORS = { added: [37, 99, 235], dropped: [220, 38, 38] };
+const HEAT_COLORS = { added: [232, 112, 47], dropped: [215, 48, 66] };
 let labHeatState = null;
 
 function heatValue(entry, metric) {
@@ -8268,10 +8458,10 @@ function heatInsightsHTML(info) {
 }
 
 function heatColor(value, top, metric) {
-  if (!value) return "#f3f4f6";
+  if (!value) return "rgba(118, 118, 128, 0.07)";
   const t = Math.min(1, Math.sqrt(Math.abs(value) / top));
   const [r, g, b] = metric === "net" ? (value > 0 ? HEAT_COLORS.added : HEAT_COLORS.dropped) : HEAT_COLORS[metric];
-  const mix = (c) => Math.round(243 + (c - 243) * (0.12 + 0.88 * t));
+  const mix = (c) => Math.round(246 + (c - 246) * (0.14 + 0.86 * t));
   return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
 }
 
@@ -8354,10 +8544,12 @@ function renderLabHeat() {
     const top = r === 0 ? topAll : topDept;
     row.values.forEach((value, c) => {
       ctx.fillStyle = heatColor(value, top, labHeatMetric);
-      ctx.fillRect(c * cell, r * HEAT_ROW + 1, Math.max(1, cell - (cell > 5 ? 1 : 0)), HEAT_ROW - 2);
+      const w = Math.max(1, cell - (cell > 5 ? 2 : 0));
+      if (cell > 5 && ctx.roundRect) { ctx.beginPath(); ctx.roundRect(c * cell, r * HEAT_ROW + 2, w, HEAT_ROW - 4, 3); ctx.fill(); }
+      else ctx.fillRect(c * cell, r * HEAT_ROW + 1, w, HEAT_ROW - 2);
     });
     if (r === 0) {
-      ctx.fillStyle = "#e5e7eb";
+      ctx.fillStyle = "rgba(40, 36, 28, 0.08)";
       ctx.fillRect(0, HEAT_ROW - 0.5, plotW, 1);
     }
   });
@@ -15435,26 +15627,64 @@ function renderMyPage() {
   const notice = host.querySelector(".profile-notice");
   const noticeSummary = notice?.querySelector("summary");
   const noticeContent = notice?.querySelector(".profile-notice-content");
-  let noticeAnimations = [];
+  const closeNotice = () => { if (notice?.open) notice.open = false; };
   noticeSummary?.addEventListener("click", (event) => {
     event.preventDefault();
-    noticeAnimations.forEach((animation) => animation.cancel());
-    noticeAnimations = [];
-    const opening = !notice.open;
-    if (opening) notice.open = true;
-    notice.style.setProperty("--notice-height", `${noticeContent.offsetHeight}px`);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !noticeContent.animate) {
-      notice.open = opening;
-      return;
-    }
-    const distance = noticeContent.offsetHeight;
-    const options = { duration: 380, easing: "cubic-bezier(.22,.7,.22,1)", fill: "both" };
-    const cardFrames = [{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }];
-    const tabFrames = [{ transform: "translateY(0)" }, { transform: `translateY(${distance}px)` }];
-    const cardAnimation = noticeContent.animate(opening ? cardFrames : cardFrames.reverse(), options);
-    const tabAnimation = noticeSummary.animate(opening ? tabFrames : tabFrames.reverse(), options);
-    noticeAnimations = [cardAnimation, tabAnimation];
-    tabAnimation.onfinish = () => { if (!opening) { notice.open = false; noticeAnimations.forEach((animation) => animation.cancel()); noticeAnimations = []; } };
+    notice.open = !notice.open;
+  });
+  // Drag the note to spin it freely in 3D; it keeps turning a little after release.
+  let spinX = 0, spinY = 0, spinVX = 0, spinVY = 0, spinFrame = 0;
+  const paintSpin = () => {
+    noticeContent?.style.setProperty("--spin-x", `${spinX}deg`);
+    noticeContent?.style.setProperty("--spin-y", `${spinY}deg`);
+  };
+  const coastSpin = () => {
+    spinVX *= 0.94; spinVY *= 0.94;
+    spinX += spinVX; spinY += spinVY;
+    paintSpin();
+    spinFrame = Math.abs(spinVX) + Math.abs(spinVY) > 0.05 ? requestAnimationFrame(coastSpin) : 0;
+  };
+  noticeContent?.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    cancelAnimationFrame(spinFrame);
+    let lastX = event.clientX, lastY = event.clientY;
+    spinVX = 0; spinVY = 0;
+    noticeContent.setPointerCapture?.(event.pointerId);
+    noticeContent.classList.add("is-spinning");
+    const move = (e) => {
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      spinVY = Math.max(-18, Math.min(18, dx * 0.5)); spinVX = Math.max(-18, Math.min(18, -dy * 0.5));
+      spinY += spinVY; spinX += spinVX;
+      paintSpin();
+    };
+    const up = () => {
+      noticeContent.removeEventListener("pointermove", move);
+      noticeContent.removeEventListener("pointerup", up);
+      noticeContent.removeEventListener("pointercancel", up);
+      noticeContent.classList.remove("is-spinning");
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) spinFrame = requestAnimationFrame(coastSpin);
+    };
+    noticeContent.addEventListener("pointermove", move);
+    noticeContent.addEventListener("pointerup", up);
+    noticeContent.addEventListener("pointercancel", up);
+  });
+  notice?.addEventListener("toggle", () => {
+    if (!notice.open) return;
+    cancelAnimationFrame(spinFrame); spinX = 0; spinY = 0; spinVX = 0; spinVY = 0; paintSpin();
+    const onDown = (event) => {
+      if (!notice.open) return cleanup();
+      if (noticeContent?.contains(event.target) || noticeSummary?.contains(event.target)) return;
+      closeNotice();
+      cleanup();
+    };
+    const onKey = (event) => { if (event.key === "Escape") { closeNotice(); cleanup(); } };
+    const cleanup = () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("keydown", onKey);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("keydown", onKey);
   });
   host.querySelector("[data-my-signout]")?.addEventListener("click", signOut);
 }

@@ -810,10 +810,14 @@
     pop.innerHTML = html;
     document.body.append(pop);
     const r = anchor.getBoundingClientRect();
-    const pageRight = Math.min(innerWidth, document.body.getBoundingClientRect().right || innerWidth);
-    const w = Math.min(300, pageRight - 24);
+    // Keep the pop-up inside the reader pane: open to the right of the pin, or to its left when there's no room.
+    const pane = anchor.closest(".pub-reader")?.getBoundingClientRect();
+    const minLeft = Math.max(12, (pane?.left ?? 0) + 12);
+    const maxRight = Math.min(innerWidth, pane?.right ?? innerWidth) - 12;
+    const w = Math.max(200, Math.min(300, maxRight - minLeft));
     pop.style.width = `${w}px`;
-    pop.style.left = `${Math.max(12, Math.min(r.right + 10, pageRight - w - 12))}px`;
+    const left = r.right + 10 + w <= maxRight ? r.right + 10 : r.left - 10 - w;
+    pop.style.left = `${Math.max(minLeft, Math.min(left, maxRight - w))}px`;
     const h = pop.offsetHeight;
     pop.style.top = `${Math.max(12, Math.min(r.top + r.height / 2 - 22, innerHeight - h - 12))}px`;
     pop.querySelector("textarea")?.focus();
