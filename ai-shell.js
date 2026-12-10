@@ -4562,6 +4562,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       setMessageBody(body, displayContent);
       if (note) body.append(note);
     }
+    if (role === "user") renderUserCard(body, displayContent);
     message.append(body);
     if (role === "user") message.append(userAvatarElement());
     transcript.append(message);
@@ -4569,6 +4570,58 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     scrollTranscript(role === "assistant" ? message : null);
     if (state.open) requestAnimationFrame(positionPanel);
     return message;
+  }
+
+  // "Take a look <av-card>{…}</av-card> <av-ask>…</av-ask>": a card dropped on the orb.
+  // The bubble shows the short line and the card; the brief stays for the model only.
+  function userCardOf(content) {
+    const match = /^([\s\S]*?)<av-card>([\s\S]*?)<\/av-card>/.exec(String(content || ""));
+    if (!match) return null;
+    try { return { text: match[1].trim() || "Take a look", card: JSON.parse(match[2]) }; } catch { return null; }
+  }
+
+  function plainUserText(content) {
+    const found = userCardOf(content);
+    return found ? `${found.text} · ${found.card.code ? `${found.card.code} ` : ""}${found.card.title || ""}` : String(content || "");
+  }
+
+  function renderUserCard(body, content) {
+    const found = userCardOf(content);
+    if (!found) return;
+    const { card } = found;
+    body.replaceChildren();
+    body.classList.add("has-card");
+    const line = document.createElement("p");
+    line.textContent = found.text;
+    const tile = document.createElement(card.url && card.kind === "news" ? "a" : "div");
+    tile.className = `av-ai-user-card is-${card.kind === "course" ? "course" : "news"}`;
+    if (tile.tagName === "A") {
+      tile.href = card.url;
+      tile.target = "_blank";
+      tile.rel = "noopener noreferrer";
+    }
+    if (card.image) {
+      const img = new Image();
+      img.alt = "";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      img.src = card.image;
+      img.onerror = () => img.remove();
+      tile.append(img);
+    }
+    const copy = document.createElement("span");
+    const small = document.createElement("small");
+    small.textContent = card.kind === "course" ? card.code || "Course" : card.source || "News";
+    const title = document.createElement("b");
+    title.textContent = card.title || "";
+    copy.append(small, title);
+    if (card.facts) {
+      const facts = document.createElement("em");
+      facts.textContent = card.facts;
+      copy.append(facts);
+    }
+    tile.append(copy);
+    body.append(line, tile);
   }
 
   function conversationStorageKey() {
@@ -4589,7 +4642,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     if (!state.activeChatId) state.activeChatId = crypto.randomUUID();
     let chat = state.chats.find((item) => item.id === state.activeChatId);
     if (messages.length) {
-      const title = messages.find((message) => message.role === "user")?.content
+      const title = plainUserText(messages.find((message) => message.role === "user")?.content)
         ?.replace(/\s+/g, " ").trim().slice(0, 54) || "New chat";
       if (!chat) {
         chat = { id: state.activeChatId, title, createdAt: now, updatedAt: now, messages: [] };
@@ -9827,21 +9880,22 @@ document.addEventListener("mouseover", (event) => {
       image: card.querySelector(".plaza-news-thumb img, .plaza-news-hero-media img")?.currentSrc || "",
     };
   };
+  // The chat shows only "Take a look" and a card; the model also gets the card facts and the brief.
   const promptFor = (item) => {
-    const lang = window.AntivergilAI?.language?.() || "";
-    const zh = lang ? /chinese/i.test(lang) : /^zh/i.test(navigator.language || "");
+    let card, brief;
     if (item.kind === "course") {
       // "—/15" means the count is unknown: say only how many seats there are.
       const seats = /^[—-]\s*\/\s*(\d+)/.exec(item.seats || "");
       const seatText = seats ? `${seats[1]} seats` : item.seats && /\d/.test(item.seats) ? `${item.seats} enrolled` : "";
       const facts = [item.section && `Section ${item.section}`, item.instructor, item.term, item.credits, seatText].filter(Boolean).join(" · ");
-      return zh
-        ? `帮我分析这门课：${item.code} ${item.title}${facts ? `（${facts}）` : ""}\n用网站的课程数据讲清楚：难度和作业量、学生评价、选课热度和满员速度、适合什么样的学生，以及选课/抢课建议。`
-        : `Analyze this course: ${item.code} ${item.title}${facts ? ` (${facts})` : ""}\nUsing the site's course data: difficulty and workload, student reviews, demand and how fast it fills, who it suits, and registration advice.`;
+      card = { kind: "course", code: item.code, title: item.title };
+      brief = `Analyze this course: ${item.code} ${item.title}${facts ? ` (${facts})` : ""}. Using the site's course data: difficulty and workload, student reviews, demand and how fast it fills, who it suits, and registration advice.`;
+    } else {
+      card = { kind: "news", title: item.title, source: item.source, url: item.url, image: item.image || "" };
+      brief = `Analyze this article: "${item.title}" (${item.source}) ${item.url} What happened, the key figures and viewpoints, why it matters, and what to watch next.`;
     }
-    return zh
-      ? `帮我分析这篇新闻：《${item.title}》（${item.source}）\n${item.url}\n讲清楚发生了什么、关键数据和各方观点、为什么重要，以及接下来值得关注什么。`
-      : `Analyze this article: "${item.title}" (${item.source})\n${item.url}\nWhat happened, the key figures and viewpoints, why it matters, and what to watch next.`;
+    const json = JSON.stringify(card).replace(/</g, "\\u003c");
+    return `Take a look <av-card>${json}</av-card> <av-ask>${brief.replace(/</g, "‹")}</av-ask>`;
   };
 
   // Everything that flies goes in one layer in the browser's top layer, above the AI column.

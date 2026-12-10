@@ -10842,3 +10842,22 @@ html.av-eat-dragging #antivergil-ai .av-ai-orb { transition: none; }
 }
 /* Long team names wrap to two lines rather than being cut to one character. */
 .av-gen-tteam b { white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding: 4px 0; }
+
+/* A card dropped on the orb: "Take a look" plus the news or course card. */
+#antivergil-ai .av-ai-message.is-user .av-ai-message-body.has-card { display: grid; gap: 7px; width: min(250px, 100%); padding: 8px; }
+#antivergil-ai .av-ai-message.is-user .av-ai-message-body.has-card > p { margin: 0 5px; }
+.av-ai-user-card {
+  display: grid; grid-template-columns: auto 1fr; gap: 9px; align-items: center;
+  padding: 6px; border-radius: 12px; background: rgba(245, 245, 242, .9);
+  box-shadow: inset 0 0 0 1px rgba(60, 55, 45, .07); color: inherit; text-decoration: none;
+}
+a.av-ai-user-card:hover { background: rgba(238, 238, 234, .95); }
+.av-ai-user-card img { width: 64px; height: 50px; border-radius: 8px; object-fit: cover; display: block; }
+.av-ai-user-card:not(:has(img)) { grid-template-columns: 1fr; padding: 8px 10px; }
+.av-ai-user-card span { display: grid; gap: 2px; min-width: 0; }
+.av-ai-user-card small { font-size: 11px; color: #86868b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av-ai-user-card b {
+  font-size: 12.5px; font-weight: 600; line-height: 1.3; color: #1d1d1f;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.av-ai-user-card em { font-style: normal; font-size: 11px; color: #86868b; line-height: 1.3; }
