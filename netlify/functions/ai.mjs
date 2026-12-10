@@ -306,6 +306,28 @@ function lastUserQuery(messages) {
     .slice(-600);
 }
 
+const TIMELY_TOPIC = /(战绩|比分|赛果|赛程|赛况|积分榜|排名|首发|转会|伤病|最新|最近|近期|今天|昨天|本周|这周|新闻|消息|股价|汇率|价格|天气|发布|score|results?|fixtures?|standings|table|transfer|injur|latest|recent|today|yesterday|this week|news|price|stock|weather|release)/i;
+
+// Time-sensitive answers need the page itself, not a one-line snippet: read the top results.
+async function readTopResults(results, count = 2) {
+  const pages = await Promise.all(results.slice(0, count).map(async (result) => {
+    try {
+      const response = await fetch(`https://r.jina.ai/${result.url}`, {
+        headers: { "User-Agent": "Mozilla/5.0 Antivergil-Search/1.0", "X-Return-Format": "text" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) return "";
+      // One line per item wastes the budget on menus: join lines so more of the page fits.
+      return (await response.text()).replace(/[ \t]*\n+[ \t]*/g, " · ").replace(/\s{2,}/g, " ").slice(0, 7000);
+    } catch {
+      return "";
+    }
+  }));
+  return results.map((result, index) => (pages[index]
+    ? { ...result, content: pages[index], fullPage: true }
+    : result));
+}
+
 function focusedWebQuery(query) {
   const original = String(query || "").replace(/\s+/g, " ").trim();
   if (!original) return "";
@@ -318,9 +340,18 @@ function focusedWebQuery(query) {
     .replace(/^(?:你知道|你知不知道|知道|请问|想问|我想知道)(?:一下)?\s*/, "")
     .replace(/^抖音上?(?:有个|有一个)?博主(?:叫|是)?\s*/i, "抖音 博主 ")
     .replace(/[？?。！!\s]*(?:吗|呢|啊|呀)$/u, "")
+    .replace(/(?:帮我|帮忙|麻烦你?|请你?|给我|查询一下|查询|查一下|查查|搜索一下|搜索|搜一下|看一下|看看)/g, " ")
+    .replace(/[啊呀呢吧嘛哦]+(?=\s|$)/gu, " ")
+    .replace(/[？?。！!，,]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  const subject = cleaned || original;
+  let subject = cleaned || original;
+  if (TIMELY_TOPIC.test(subject) && !/20\d\d/.test(subject)) {
+    const now = new Date();
+    subject += /[\u4e00-\u9fff]/.test(subject)
+      ? ` ${now.getUTCFullYear()}年${now.getUTCMonth() + 1}月`
+      : ` ${now.toLocaleString("en-US", { month: "long", timeZone: "UTC" })} ${now.getUTCFullYear()}`;
+  }
   if (/columbia|barnard|antivergil/i.test(subject)) return subject.slice(-240);
   if (/\b(?:course|catalog|professor|instructor|syllabus|semester|term|academic calendar)\b/i.test(subject)
     || /课程|教授|教师|学期|校历|大纲|选课/.test(subject)) {
@@ -723,6 +754,7 @@ function webSearchContext(results, query = "") {
       date: result.date || null,
       summary: result.summary || result.snippet || "",
       content: result.content || "",
+      ...(result.fullPage ? { note: "content is the page's full text" } : {}),
     })),
   )}`;
 }
@@ -1188,6 +1220,9 @@ export default async function ai(request) {
         let searchResults = await publicWebSearch(query);
         if (!searchResults.length && providerId === "deepseek") {
           searchResults = await deepSeekWebSearch(apiKey, query).catch(() => []);
+        }
+        if (searchResults.length && TIMELY_TOPIC.test(query)) {
+          searchResults = await readTopResults(searchResults).catch(() => searchResults);
         }
         webSearchMeta = { used: true, query, resultCount: searchResults.length };
         externalContext += webSearchContext(searchResults, query);

@@ -2428,32 +2428,63 @@
 
   // ===== Generative UI =====
   // The model may put a fenced ```ui block holding a JSON spec in its answer. The spec is drawn
-  // here as native components: chart, stats, compare, steps, choice and calculator. It is data
-  // only; no model-written code ever runs. A spec may be one object, an array, or {blocks:[...]}.
-  const GENUI_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"];
+  // here as native components that sit in the flow of the conversation: chart (bar, line, area,
+  // hbar, donut), hero, stats, compare, steps, timeline, progress, callout, choice, calculator.
+  // It is data only; no model-written code ever runs. A spec may be one object, an array, or
+  // {blocks:[...]}. Specs are checked and repaired, so a sloppy one still draws well.
+  const GENUI_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#6a4ce2"];
+  const GENUI_MOTION = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // While an answer types, blocks already drawn are kept in place (see setMessageBody).
+  let genReuse = null;
   const genEl = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text != null) node.textContent = String(text);
     return node;
   };
-  const genNum = (value) => (typeof value === "number" ? value : parseFloat(String(value ?? "").replace(/[, ]/g, "")));
+  const genHash = (text) => {
+    let h = 5381;
+    for (let i = 0; i < text.length; i += 1) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  };
+  const genNum = (value) => (typeof value === "number" ? value : parseFloat(String(value ?? "").replace(/[,\s$€£¥%]/g, "")));
   const genFmt = (value, unit = "", digits) => {
     if (!Number.isFinite(value)) return "—";
-    const d = digits ?? (Math.abs(value) >= 100 || Number.isInteger(value) ? 0 : Math.abs(value) >= 10 ? 1 : 2);
+    const abs = Math.abs(value);
+    const d = digits ?? (abs >= 100 || Number.isInteger(value) ? 0 : abs >= 10 ? 1 : 2);
     const text = value.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: 0 });
     if (!unit) return text;
     return /^[$€£¥]$/.test(unit) ? `${unit}${text}` : `${text}${/^[%°]/.test(unit) ? "" : " "}${unit}`;
   };
-  const genTitle = (spec, wrap) => {
+  const genCompact = (value, unit = "") => {
+    const abs = Math.abs(value);
+    if (abs >= 1e9) return genFmt(value / 1e9, "", 1) + "B" + (unit && !/^[$€£¥]$/.test(unit) ? ` ${unit}` : "");
+    if (abs >= 1e6) return genFmt(value / 1e6, "", 1) + "M";
+    if (abs >= 1e4) return genFmt(value / 1e3, "", 0) + "k";
+    return genFmt(value, "", abs < 1 && value !== 0 ? 2 : abs < 10 && !Number.isInteger(value) ? 1 : 0);
+  };
+  const genHead = (spec, wrap) => {
     if (spec.title) wrap.append(genEl("div", "av-gen-title", spec.title));
     if (spec.subtitle) wrap.append(genEl("div", "av-gen-sub", spec.subtitle));
   };
-  const genNote = (spec, wrap) => { if (spec.note) wrap.append(genEl("div", "av-gen-note", spec.note)); };
+  const genNote = (spec, wrap) => { if (spec.note || spec.source) wrap.append(genEl("div", "av-gen-note", spec.note || spec.source)); };
+  const genList = (value, max) => (Array.isArray(value) ? value : []).filter((item) => item != null).slice(0, max);
+  const genStagger = (node, index) => node.style.setProperty("--k", index);
 
-  // Safe arithmetic for calculators: numbers, input ids, + - * / ^ %, parentheses, a few functions.
+  // Lenient JSON: smart quotes, trailing commas and unquoted keys are common slips.
+  function genParse(text) {
+    const source = String(text || "").trim();
+    try { return JSON.parse(source); } catch {}
+    let fixed = source.replace(/[“”]/g, '"').replace(/,\s*([}\]])/g, "$1");
+    try { return JSON.parse(fixed); } catch {}
+    fixed = fixed.replace(/([{,]\s*)([A-Za-z_][\w-]*)\s*:/g, '$1"$2":');
+    try { return JSON.parse(fixed); } catch { return null; }
+  }
+
+  // Safe arithmetic for calculators: numbers, input ids, + - * / ^ %, comparisons, a ? b : c,
+  // and a few functions. Anything else evaluates to NaN.
   function genCompile(expr) {
-    const tokens = String(expr || "").match(/\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[A-Za-z_][A-Za-z0-9_]*|[-+*/^%(),<>=!?:]=?|\S/g) || [];
+    const tokens = String(expr || "").match(/\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[A-Za-z_][A-Za-z0-9_]*|[<>=!]=|[-+*/^%(),<>?:]|\S/g) || [];
     const FN = { min: Math.min, max: Math.max, round: (v, d = 0) => Math.round(v * 10 ** d) / 10 ** d, floor: Math.floor, ceil: Math.ceil, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, log: Math.log, exp: Math.exp };
     let i = 0;
     const peek = () => tokens[i];
@@ -2528,53 +2559,77 @@
         for (const row of rows) {
           const line = genEl("span");
           if (row.color) { const dot = genEl("i"); dot.style.background = row.color; line.append(dot); }
-          line.append(`${row.name ? `${row.name}  ` : ""}`, genEl("strong", "", row.value));
+          if (row.name) line.append(row.name);
+          line.append(genEl("strong", "", row.value));
           tip.append(line);
         }
         tip.hidden = false;
         const w = host.clientWidth;
         const tw = tip.offsetWidth;
         tip.style.left = `${Math.max(0, Math.min(w - tw, x - tw / 2))}px`;
-        tip.style.top = `${Math.max(0, y - tip.offsetHeight - 10)}px`;
+        tip.style.top = `${Math.max(-8, y - tip.offsetHeight - 10)}px`;
       },
       hide() { tip.hidden = true; },
     };
   }
 
+  // Legend for two or more series; values in text inks, colour only on the swatch.
+  function genLegend(series) {
+    const legend = genEl("div", "av-gen-legend");
+    for (const s of series) { const item = genEl("span"); const dot = genEl("i"); dot.style.background = s.color; item.append(dot, s.name); legend.append(item); }
+    return legend;
+  }
+
   function genChart(spec) {
-    const wrap = genEl("div", "av-gen av-gen-chart");
-    genTitle(spec, wrap);
-    const labels = (Array.isArray(spec.labels) ? spec.labels : []).map(String).slice(0, 24);
-    let series = Array.isArray(spec.series) ? spec.series : (Array.isArray(spec.data) ? [{ name: spec.title || "", data: spec.data }] : []);
-    series = series.slice(0, 4).map((s, index) => ({ name: String(s?.name || ""), color: GENUI_COLORS[index], data: labels.map((_, j) => genNum(s?.data?.[j])) }));
+    const labels = genList(spec.labels, 24).map(String);
+    let raw = Array.isArray(spec.series) ? spec.series : (Array.isArray(spec.data) ? [{ name: spec.title || "", data: spec.data }] : []);
+    // {labels, values} or [{label, value}] shapes are accepted too.
+    if (!raw.length && Array.isArray(spec.values)) raw = [{ name: spec.title || "", data: spec.values }];
+    if (!labels.length && Array.isArray(spec.items)) {
+      spec.items.slice(0, 24).forEach((item) => labels.push(String(item?.label ?? item?.name ?? "")));
+      raw = [{ name: spec.title || "", data: spec.items.map((item) => item?.value) }];
+    }
+    const series = raw.slice(0, 4).map((s, index) => ({ name: String(s?.name || ""), color: GENUI_COLORS[index], data: labels.map((_, j) => genNum(s?.data?.[j])) }))
+      .filter((s) => s.data.some(Number.isFinite));
     if (!labels.length || !series.length) return null;
     const unit = String(spec.unit || "");
-    const all = series.flatMap((s) => s.data).filter(Number.isFinite);
-    const maxV = Math.max(0, ...all);
-    const minV = Math.min(0, ...all);
-    const kind = spec.kind === "line" ? "line"
-      : spec.kind === "hbar" || labels.length > 7 || labels.some((l) => l.length > 6) ? "hbar" : "bar";
-    if (series.length > 1) {
-      const legend = genEl("div", "av-gen-legend");
-      for (const s of series) { const item = genEl("span"); const dot = genEl("i"); dot.style.background = s.color; item.append(dot, s.name); legend.append(item); }
-      wrap.append(legend);
+    // One category is a number, not a chart.
+    if (labels.length === 1) return genStats({ title: spec.title, note: spec.note, items: series.map((s) => ({ label: s.name || labels[0], value: genFmt(s.data[0], unit) })) });
+    const kindIn = String(spec.kind || "").toLowerCase();
+    if (/pie|donut|doughnut|share|composition/.test(kindIn) || (!kindIn && series.length === 1 && spec.parts)) {
+      return genDonut({ ...spec, items: labels.map((label, j) => ({ label, value: series[0].data[j] })) });
     }
+    const kind = /line|area|trend/.test(kindIn) ? (kindIn === "area" ? "area" : "line")
+      : kindIn === "hbar" || labels.length > 7 || labels.some((l) => l.length > 7) ? "hbar" : "bar";
+
+    const wrap = genEl("div", "av-gen av-gen-chart");
+    genHead(spec, wrap);
+    if (series.length > 1) wrap.append(genLegend(series));
     const plot = genEl("div", "av-gen-plot");
     wrap.append(plot);
     const tip = genTooltip(plot);
     const rowsAt = (j) => series.map((s) => ({ name: series.length > 1 ? s.name : "", color: series.length > 1 ? s.color : "", value: genFmt(s.data[j], unit) }));
+    const all = series.flatMap((s) => s.data).filter(Number.isFinite);
+    const maxV = Math.max(0, ...all);
+    const minV = Math.min(0, ...all);
 
     if (kind === "hbar") {
+      // Sorted largest first when it is a ranking of one series (not for ordered categories).
+      const order = labels.map((_, j) => j);
+      if (series.length === 1 && spec.sort !== false && !/time|year|month|date/i.test(String(spec.axis || ""))) order.sort((a, b) => (series[0].data[b] || 0) - (series[0].data[a] || 0));
       const list = genEl("div", "av-gen-hbars");
-      labels.forEach((label, j) => {
+      const top = series.length === 1 ? order[0] : -1;
+      order.forEach((j, rank) => {
         const row = genEl("div", "av-gen-hbar");
-        row.append(genEl("span", "av-gen-hbar-label", label));
+        genStagger(row, rank);
+        row.append(genEl("span", "av-gen-hbar-label", labels[j]));
         const bars = genEl("div", "av-gen-hbar-bars");
         for (const s of series) {
           const line = genEl("div", "av-gen-hbar-line");
           const bar = genEl("i");
-          bar.style.width = `calc((100% - 54px) * ${maxV > 0 ? Math.max(0.015, Math.max(0, s.data[j]) / maxV) : 0})`;
-          bar.style.background = s.color;
+          const ratio = maxV > 0 ? Math.max(0.012, Math.max(0, s.data[j]) / maxV) : 0;
+          bar.style.width = `calc((100% - 56px) * ${ratio})`;
+          bar.style.background = series.length === 1 && j !== top ? "rgb(37 125 224 / 55%)" : s.color;
           line.append(bar, genEl("span", "av-gen-hbar-value", genFmt(s.data[j], unit)));
           bars.append(line);
         }
@@ -2583,69 +2638,99 @@
       });
       plot.append(list);
     } else {
-      // Drawn at the plot's real width (1 unit = 1px), redrawn when the column resizes.
-      const draw = (W) => {
-      const H = 150, L = 34, R = 6, T = 8, B = 22;
-      const span = maxV - minV || 1;
-      const nice = (() => { const raw = span / 3; const p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((m) => m >= raw) || raw; })();
-      const top = Math.ceil(maxV / nice) * nice || nice;
-      const bottom = Math.floor(minV / nice) * nice;
-      const y = (v) => T + (H - T - B) * (1 - (v - bottom) / (top - bottom || 1));
       const ns = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(ns, "svg");
-      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-      svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", spec.title || "Chart");
-      const add = (tag, attrs, parent = svg) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); parent.append(n); return n; };
-      for (let v = bottom; v <= top + nice / 2; v += nice) {
-        add("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === 0 ? "av-gen-axis" : "av-gen-grid" });
-        add("text", { x: L - 6, y: y(v) + 3, "text-anchor": "end", class: "av-gen-tick" }).textContent = genFmt(v, "", Math.abs(nice) < 1 ? 1 : 0);
-      }
-      const band = (W - L - R) / labels.length;
-      const cx = (j) => L + band * (j + 0.5);
-      const every = Math.ceil(labels.length / 6);
-      labels.forEach((label, j) => {
-        if (j % every === 0) add("text", { x: cx(j), y: H - 6, "text-anchor": "middle", class: "av-gen-tick" }).textContent = label;
-      });
-      if (kind === "bar") {
-        const group = Math.min(band * 0.72, 22 * series.length + 2 * (series.length - 1));
-        const barW = (group - 2 * (series.length - 1)) / series.length;
-        series.forEach((s, k) => s.data.forEach((v, j) => {
-          if (!Number.isFinite(v)) return;
-          const x = cx(j) - group / 2 + k * (barW + 2);
-          const y0 = y(0), y1 = y(v);
-          const h = Math.max(1, Math.abs(y0 - y1));
-          const r = Math.min(4, barW / 2, h);
-          const up = v >= 0;
-          const yt = up ? y0 - h : y0;
-          const d = up
-            ? `M${x},${y0} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + barW - r} Q${x + barW},${yt} ${x + barW},${yt + r} V${y0} Z`
-            : `M${x},${y0} V${yt + h - r} Q${x},${yt + h} ${x + r},${yt + h} H${x + barW - r} Q${x + barW},${yt + h} ${x + barW},${yt + h - r} V${y0} Z`;
-          add("path", { d, fill: s.color, class: "av-gen-bar", "data-j": j });
-        }));
-      } else {
-        series.forEach((s) => {
-          const pts = s.data.map((v, j) => (Number.isFinite(v) ? `${cx(j)},${y(v)}` : null)).filter(Boolean);
-          add("polyline", { points: pts.join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
-          if (labels.length <= 12) s.data.forEach((v, j) => { if (Number.isFinite(v)) add("circle", { cx: cx(j), cy: y(v), r: 2.5, fill: s.color, class: "av-gen-dot" }); });
+      let animate = GENUI_MOTION;
+      // Drawn at the plot's real width (1 unit = 1px) and redrawn when the column resizes.
+      const draw = (W) => {
+        const H = 156, R = 8, T = 10, B = 22;
+        // Bars start at zero; a line fits its range, so a 3.4 -> 3.8 rise is not drawn flat.
+        const dataMin = Math.min(...all);
+        const floor = kind !== "bar" && dataMin > 0 && dataMin > maxV * 0.3 ? Math.max(0, dataMin - (maxV - dataMin) * 0.35) : minV;
+        const span = maxV - floor || 1;
+        const step = (() => { const r = span / 3; const p = 10 ** Math.floor(Math.log10(r)); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((m) => m >= r) || r; })();
+        const top = Math.ceil(maxV / step) * step || step;
+        const bottom = Math.floor(floor / step) * step;
+        const ticks = [];
+        for (let v = bottom; v <= top + step / 2; v += step) ticks.push(v);
+        const L = Math.max(...ticks.map((v) => genCompact(v).length)) * 6 + 10;
+        const y = (v) => T + (H - T - B) * (1 - (v - bottom) / (top - bottom || 1));
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", spec.title || "Chart");
+        if (animate) svg.classList.add("is-anim");
+        const add = (tag, attrs, parent = svg) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); parent.append(n); return n; };
+        for (const v of ticks) {
+          add("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === 0 ? "av-gen-axis" : "av-gen-grid" });
+          add("text", { x: L - 8, y: y(v) + 3.5, "text-anchor": "end", class: "av-gen-tick" }).textContent = genCompact(v);
+        }
+        const band = (W - L - R) / labels.length;
+        const cx = (j) => L + band * (j + 0.5);
+        const every = Math.ceil(labels.length / Math.max(2, Math.floor((W - L) / 54)));
+        // Every nth label; the last one always shows and takes the place of the label before it
+        // when the two would crowd.
+        const shown = labels.map((_, j) => j).filter((j) => j % every === 0);
+        const lastIndex = labels.length - 1;
+        if (shown[shown.length - 1] !== lastIndex) { if (lastIndex - shown[shown.length - 1] < every && shown.length > 1) shown.pop(); shown.push(lastIndex); }
+        shown.forEach((j) => {
+          const label = labels[j];
+          const edge = kind !== "bar" && labels.length > 2;
+          add("text", { x: cx(j), y: H - 6, "text-anchor": edge && j === 0 ? "start" : edge && j === lastIndex ? "end" : "middle", dx: edge && j === 0 ? -Math.min(band / 2, 12) : edge && j === lastIndex ? Math.min(band / 2, 12) : 0, class: "av-gen-tick" }).textContent = label.length > 9 ? `${label.slice(0, 8)}…` : label;
         });
-      }
-      const cross = add("line", { x1: 0, x2: 0, y1: T, y2: H - B, class: "av-gen-cross", visibility: "hidden" });
-      plot.querySelector("svg")?.remove();
-      plot.prepend(svg);
-      const hit = (event) => {
-        const box = svg.getBoundingClientRect();
-        const px = ((event.clientX - box.left) / box.width) * W;
-        const j = Math.max(0, Math.min(labels.length - 1, Math.floor((px - L) / band)));
-        if (px < L - 4) { leave(); return; }
-        svg.querySelectorAll(".av-gen-bar").forEach((bar) => bar.classList.toggle("is-dim", Number(bar.dataset.j) !== j));
-        if (kind === "line") { cross.setAttribute("x1", cx(j)); cross.setAttribute("x2", cx(j)); cross.setAttribute("visibility", "visible"); }
-        const peak = Math.max(...series.map((s) => s.data[j]).filter(Number.isFinite), bottom);
-        tip.show((cx(j) / W) * box.width, (y(peak) / H) * box.height, labels[j], rowsAt(j));
-      };
-      const leave = () => { tip.hide(); cross.setAttribute("visibility", "hidden"); svg.querySelectorAll(".is-dim").forEach((bar) => bar.classList.remove("is-dim")); };
-      svg.addEventListener("pointermove", hit);
-      svg.addEventListener("pointerleave", leave);
+        if (kind === "bar") {
+          const group = Math.min(band * 0.64, 26 * series.length + 2 * (series.length - 1));
+          const barW = (group - 2 * (series.length - 1)) / series.length;
+          series.forEach((s, k) => s.data.forEach((v, j) => {
+            if (!Number.isFinite(v)) return;
+            const x = cx(j) - group / 2 + k * (barW + 2);
+            const y0 = y(0);
+            const h = Math.max(1, Math.abs(y0 - y(v)));
+            const r = Math.min(4, barW / 2, h);
+            const yt = v >= 0 ? y0 - h : y0;
+            const d = v >= 0
+              ? `M${x},${y0} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + barW - r} Q${x + barW},${yt} ${x + barW},${yt + r} V${y0} Z`
+              : `M${x},${y0} V${yt + h - r} Q${x},${yt + h} ${x + r},${yt + h} H${x + barW - r} Q${x + barW},${yt + h} ${x + barW},${yt + h - r} V${y0} Z`;
+            const bar = add("path", { d, fill: s.color, class: "av-gen-bar", "data-j": j });
+            bar.style.setProperty("--k", j);
+          }));
+        } else {
+          series.forEach((s, k) => {
+            const pts = s.data.map((v, j) => (Number.isFinite(v) ? [cx(j), y(v)] : null)).filter(Boolean);
+            if (!pts.length) return;
+            if (kind === "area" || (series.length === 1 && kind === "line")) {
+              const id = `g${genHash(spec.title + s.name + W)}${k}`;
+              const defs = add("defs", {});
+              const grad = add("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+              add("stop", { offset: "0%", "stop-color": s.color, "stop-opacity": kind === "area" ? .22 : .12 }, grad);
+              add("stop", { offset: "100%", "stop-color": s.color, "stop-opacity": 0 }, grad);
+              add("path", { d: `M${pts[0][0]},${y(Math.max(bottom, 0))} ${pts.map((p) => `L${p[0]},${p[1]}`).join(" ")} L${pts[pts.length - 1][0]},${y(Math.max(bottom, 0))} Z`, fill: `url(#${id})`, class: "av-gen-area" });
+            }
+            add("polyline", { points: pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", pathLength: 1, class: "av-gen-line" });
+            // The last point carries its value: the one number a reader wants from a trend.
+            const last = pts[pts.length - 1];
+            add("circle", { cx: last[0], cy: last[1], r: 3.5, fill: s.color, stroke: "#fff", "stroke-width": 1.5, class: "av-gen-end" });
+          });
+        }
+        const cross = add("line", { x1: 0, x2: 0, y1: T, y2: H - B, class: "av-gen-cross", visibility: "hidden" });
+        const dots = series.map((s) => add("circle", { r: 4, fill: s.color, stroke: "#fff", "stroke-width": 2, visibility: "hidden" }));
+        plot.querySelector("svg")?.remove();
+        plot.prepend(svg);
+        const leave = () => { tip.hide(); cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); svg.querySelectorAll(".is-dim").forEach((bar) => bar.classList.remove("is-dim")); };
+        svg.addEventListener("pointermove", (event) => {
+          const box = svg.getBoundingClientRect();
+          const px = ((event.clientX - box.left) / box.width) * W;
+          if (px < L - 4) { leave(); return; }
+          const j = Math.max(0, Math.min(labels.length - 1, Math.floor((px - L) / band)));
+          svg.querySelectorAll(".av-gen-bar").forEach((bar) => bar.classList.toggle("is-dim", Number(bar.dataset.j) !== j));
+          if (kind !== "bar") {
+            cross.setAttribute("x1", cx(j)); cross.setAttribute("x2", cx(j)); cross.setAttribute("visibility", "visible");
+            series.forEach((s, k) => { if (Number.isFinite(s.data[j])) { dots[k].setAttribute("cx", cx(j)); dots[k].setAttribute("cy", y(s.data[j])); dots[k].setAttribute("visibility", "visible"); } });
+          }
+          const peak = Math.max(...series.map((s) => s.data[j]).filter(Number.isFinite), bottom);
+          tip.show((cx(j) / W) * box.width, (y(peak) / H) * box.height, labels[j], rowsAt(j));
+        });
+        svg.addEventListener("pointerleave", leave);
+        animate = false;
       };
       let drawnAt = 0;
       const redraw = () => {
@@ -2657,7 +2742,7 @@
       redraw();
       if (window.ResizeObserver) new ResizeObserver(redraw).observe(plot);
     }
-    // Screen-reader table of the same numbers.
+    // Screen readers get the same numbers as a table.
     const table = genEl("table", "av-gen-sr");
     const head = genEl("tr");
     head.append(genEl("th", "", ""), ...series.map((s) => genEl("th", "", s.name || spec.title || "Value")));
@@ -2668,57 +2753,131 @@
     return wrap;
   }
 
+  function genDonut(spec) {
+    const items = genList(spec.items, 6).map((item) => ({ label: String(item?.label ?? item?.name ?? ""), value: genNum(item?.value) })).filter((item) => Number.isFinite(item.value) && item.value > 0);
+    if (items.length < 2) return null;
+    const unit = String(spec.unit || "");
+    const total = items.reduce((sum, item) => sum + item.value, 0);
+    const wrap = genEl("div", "av-gen av-gen-donut");
+    genHead(spec, wrap);
+    const body = genEl("div", "av-gen-donut-body");
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 120 120");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", spec.title || "Share");
+    if (GENUI_MOTION) svg.classList.add("is-anim");
+    const C = 2 * Math.PI * 46;
+    let offset = 0;
+    items.forEach((item, index) => {
+      const length = (item.value / total) * C;
+      const arc = document.createElementNS(ns, "circle");
+      Object.entries({ cx: 60, cy: 60, r: 46, fill: "none", stroke: GENUI_COLORS[index], "stroke-width": 14, "stroke-dasharray": `${Math.max(0, length - 1.5)} ${C}`, "stroke-dashoffset": -offset, transform: "rotate(-90 60 60)", class: "av-gen-arc" })
+        .forEach(([k, v]) => arc.setAttribute(k, v));
+      arc.style.setProperty("--k", index);
+      svg.append(arc);
+      offset += length;
+    });
+    const center = document.createElementNS(ns, "text");
+    Object.entries({ x: 60, y: 58, "text-anchor": "middle", class: "av-gen-donut-total" }).forEach(([k, v]) => center.setAttribute(k, v));
+    center.textContent = spec.center ?? genFmt(total, unit === "%" ? "" : unit);
+    const caption = document.createElementNS(ns, "text");
+    Object.entries({ x: 60, y: 74, "text-anchor": "middle", class: "av-gen-donut-cap" }).forEach(([k, v]) => caption.setAttribute(k, v));
+    caption.textContent = spec.centerLabel ?? (unit === "%" ? "" : "Total");
+    svg.append(center, caption);
+    const legend = genEl("div", "av-gen-donut-legend");
+    items.forEach((item, index) => {
+      const row = genEl("div");
+      const dot = genEl("i"); dot.style.background = GENUI_COLORS[index];
+      // Values given as percentages are already the share: no second percentage column.
+      row.append(dot, genEl("span", "", item.label), genEl("strong", "", genFmt(item.value, unit)));
+      if (unit !== "%") row.append(genEl("small", "", `${Math.round((item.value / total) * 100)}%`));
+      else row.classList.add("is-pct");
+      legend.append(row);
+    });
+    body.append(svg, legend);
+    wrap.append(body);
+    genNote(spec, wrap);
+    return wrap;
+  }
+
+  function genHero(spec) {
+    if (spec.value == null) return null;
+    const wrap = genEl("div", "av-gen av-gen-hero");
+    if (spec.label || spec.title) wrap.append(genEl("div", "av-gen-hero-label", spec.label || spec.title));
+    const line = genEl("div", "av-gen-hero-line");
+    line.append(genEl("strong", "", spec.value));
+    if (spec.change) {
+      const up = spec.trend ? spec.trend === "up" : !/^[-−–]/.test(String(spec.change).trim());
+      line.append(genEl("span", `av-gen-delta ${up ? "is-up" : "is-down"}`, `${up ? "↑" : "↓"} ${String(spec.change).replace(/^[+\-−–]/, "")}`));
+    }
+    wrap.append(line);
+    if (spec.text || spec.subtitle) wrap.append(genEl("p", "av-gen-hero-text", spec.text || spec.subtitle));
+    genNote(spec, wrap);
+    return wrap;
+  }
+
   function genStats(spec) {
-    const items = (Array.isArray(spec.items) ? spec.items : []).slice(0, 6);
+    const items = genList(spec.items, 6);
     if (!items.length) return null;
     const wrap = genEl("div", "av-gen av-gen-stats");
-    genTitle(spec, wrap);
+    genHead(spec, wrap);
     const grid = genEl("div", "av-gen-stat-grid");
-    for (const item of items) {
+    items.forEach((item, index) => {
       const tile = genEl("div", "av-gen-stat");
-      tile.append(genEl("span", "av-gen-stat-label", item.label || ""), genEl("strong", "", item.value ?? ""));
+      genStagger(tile, index);
+      tile.append(genEl("span", "av-gen-stat-label", item.label || ""));
+      const value = genEl("strong", "", item.value ?? "");
+      tile.append(value);
+      if (item.change) {
+        const up = item.trend ? item.trend === "up" : !/^[-−–]/.test(String(item.change).trim());
+        tile.append(genEl("span", `av-gen-delta ${up ? "is-up" : "is-down"}`, `${up ? "↑" : "↓"} ${String(item.change).replace(/^[+\-−–]/, "")}`));
+      }
       if (item.note) tile.append(genEl("small", "", item.note));
       grid.append(tile);
-    }
+    });
     wrap.append(grid);
     genNote(spec, wrap);
     return wrap;
   }
 
   function genCompare(spec) {
-    const items = (Array.isArray(spec.items) ? spec.items : []).slice(0, 4);
+    const items = genList(spec.items, 4);
     if (!items.length) return null;
     const wrap = genEl("div", "av-gen av-gen-compare");
-    genTitle(spec, wrap);
+    genHead(spec, wrap);
     const grid = genEl("div", "av-gen-compare-grid");
-    for (const item of items) {
+    items.forEach((item, index) => {
       const card = genEl("div", `av-gen-card${item.highlight ? " is-pick" : ""}`);
+      genStagger(card, index);
       if (item.tag) card.append(genEl("span", "av-gen-tag", item.tag));
       card.append(genEl("b", "", item.title || ""));
       if (item.subtitle) card.append(genEl("small", "", item.subtitle));
-      const points = Array.isArray(item.points) ? item.points : [];
+      const points = genList(item.points, 6);
       if (points.length) {
         const list = genEl("ul");
-        for (const point of points.slice(0, 6)) list.append(genEl("li", "", point));
+        for (const point of points) list.append(genEl("li", "", point));
         card.append(list);
       }
       grid.append(card);
-    }
+    });
     wrap.append(grid);
     genNote(spec, wrap);
     return wrap;
   }
 
-  function genSteps(spec) {
-    const items = (Array.isArray(spec.items) ? spec.items : []).slice(0, 10);
+  function genSteps(spec, timeline = false) {
+    const items = genList(spec.items || spec.events, 10);
     if (!items.length) return null;
-    const wrap = genEl("div", "av-gen av-gen-steps");
-    genTitle(spec, wrap);
+    const wrap = genEl("div", `av-gen av-gen-steps${timeline ? " is-timeline" : ""}`);
+    genHead(spec, wrap);
     const list = genEl("ol");
     items.forEach((item, index) => {
-      const li = genEl("li");
-      li.append(genEl("span", "av-gen-step-n", item.label || index + 1));
+      const li = genEl("li", item.done ? "is-done" : item.current ? "is-current" : "");
+      genStagger(li, index);
+      li.append(genEl("span", "av-gen-step-n", timeline ? "" : item.label || index + 1));
       const body = genEl("div");
+      if (timeline && (item.date || item.label)) body.append(genEl("span", "av-gen-step-date", item.date || item.label));
       body.append(genEl("b", "", item.title || item.text || ""));
       if (item.title && item.text) body.append(genEl("p", "", item.text));
       li.append(body);
@@ -2729,22 +2888,59 @@
     return wrap;
   }
 
+  function genProgress(spec) {
+    const items = genList(spec.items, 8).map((item) => ({ ...item, v: genNum(item?.value), m: genNum(item?.max) || 100 })).filter((item) => Number.isFinite(item.v));
+    if (!items.length) return null;
+    const unit = String(spec.unit || "");
+    const wrap = genEl("div", "av-gen av-gen-progress");
+    genHead(spec, wrap);
+    items.forEach((item, index) => {
+      const row = genEl("div", "av-gen-meter");
+      genStagger(row, index);
+      const head = genEl("div", "av-gen-meter-head");
+      head.append(genEl("span", "", item.label || ""), genEl("strong", "", item.display || (item.max != null ? `${genFmt(item.v, "")} / ${genFmt(item.m, unit)}` : genFmt(item.v, unit || "%"))));
+      const track = genEl("div", "av-gen-meter-track");
+      const fill = genEl("i");
+      fill.style.width = `${Math.max(0, Math.min(100, (item.v / item.m) * 100))}%`;
+      track.append(fill);
+      row.append(head, track);
+      if (item.note) row.append(genEl("small", "", item.note));
+      wrap.append(row);
+    });
+    genNote(spec, wrap);
+    return wrap;
+  }
+
+  function genCallout(spec) {
+    const text = spec.text || spec.content;
+    if (!text && !spec.title) return null;
+    const tone = ["tip", "warning", "key", "info"].includes(spec.tone) ? spec.tone : "key";
+    const wrap = genEl("div", `av-gen av-gen-callout is-${tone}`);
+    if (spec.title) wrap.append(genEl("div", "av-gen-callout-title", spec.title));
+    if (text) { const body = genEl("div", "av-gen-callout-text"); body.append(renderMarkdown(String(text))); wrap.append(body); }
+    return wrap;
+  }
+
   function genChoice(spec) {
-    const options = (Array.isArray(spec.options) ? spec.options : []).slice(0, 5);
+    const options = genList(spec.options, 5);
     if (options.length < 2) return null;
     const wrap = genEl("div", "av-gen av-gen-choice");
-    genTitle(spec, wrap);
+    genHead(spec, wrap);
     const bar = genEl("div", "av-gen-seg");
     bar.setAttribute("role", "tablist");
     const pane = genEl("div", "av-gen-choice-pane");
     const pick = (index) => {
       [...bar.children].forEach((button, k) => button.setAttribute("aria-selected", String(k === index)));
       const option = options[index];
-      pane.replaceChildren(renderMarkdown(String(option.content || "")));
+      const saved = genReuse;
+      genReuse = null;
+      pane.replaceChildren(renderMarkdown(String(option.content || option.text || "")));
       for (const block of Array.isArray(option.blocks) ? option.blocks : (option.block ? [option.block] : [])) {
         const node = genBlock(block);
         if (node) pane.append(node);
       }
+      genReuse = saved;
+      if (GENUI_MOTION) { pane.classList.remove("is-swap"); void pane.offsetWidth; pane.classList.add("is-swap"); }
     };
     options.forEach((option, index) => {
       const button = genEl("button", "", option.label || `Option ${index + 1}`);
@@ -2760,11 +2956,11 @@
   }
 
   function genCalculator(spec) {
-    const inputs = (Array.isArray(spec.inputs) ? spec.inputs : []).filter((input) => /^[A-Za-z_]\w*$/.test(input?.id || "")).slice(0, 6);
-    const outputs = (Array.isArray(spec.outputs) ? spec.outputs : []).slice(0, 4).map((output) => ({ ...output, fn: genCompile(output.expr) }));
+    const inputs = genList(spec.inputs, 6).filter((input) => /^[A-Za-z_]\w*$/.test(input?.id || ""));
+    const outputs = genList(spec.outputs, 4).map((output) => ({ ...output, fn: genCompile(output.expr) }));
     if (!inputs.length || !outputs.length) return null;
     const wrap = genEl("div", "av-gen av-gen-calc");
-    genTitle(spec, wrap);
+    genHead(spec, wrap);
     const values = {};
     const outEls = [];
     const update = () => outputs.forEach((output, k) => { outEls[k].textContent = genFmt(output.fn(values), output.unit || "", output.digits); });
@@ -2808,20 +3004,90 @@
 
   function genBlock(spec) {
     if (!spec || typeof spec !== "object") return null;
-    const type = String(spec.type || "").toLowerCase();
-    const make = { chart: genChart, stats: genStats, compare: genCompare, cards: genCompare, steps: genSteps, flow: genSteps, choice: genChoice, tabs: genChoice, calculator: genCalculator, calc: genCalculator }[type];
-    try { return make ? make(spec) : null; } catch { return null; }
+    const type = String(spec.type || spec.kind || "").toLowerCase();
+    const make = {
+      chart: genChart, bar: genChart, line: genChart, area: genChart, hbar: genChart,
+      donut: genDonut, pie: genDonut,
+      hero: genHero, metric: genHero, kpi: genHero,
+      stats: genStats, compare: genCompare, cards: genCompare,
+      steps: (s) => genSteps(s), flow: (s) => genSteps(s), timeline: (s) => genSteps(s, true),
+      progress: genProgress, meters: genProgress,
+      callout: genCallout, note: genCallout, takeaway: genCallout,
+      choice: genChoice, tabs: genChoice, calculator: genCalculator, calc: genCalculator,
+    }[type];
+    // A chart spec that names its kind as the type ({"type":"bar",...}) still draws.
+    const input = ["bar", "line", "area", "hbar"].includes(type) && !spec.kind ? { ...spec, kind: type } : spec;
+    try { return make ? make(input) : null; } catch { return null; }
   }
 
   function renderGenUI(json) {
-    let spec;
-    try { spec = JSON.parse(json); } catch { return null; }
+    const key = genHash(String(json || "").trim());
+    if (genReuse?.has(key)) {
+      const marker = genEl("i", "av-gen-marker");
+      marker.dataset.genKey = key;
+      return marker;
+    }
+    const spec = genParse(json);
+    if (!spec) return null;
     const blocks = Array.isArray(spec) ? spec : Array.isArray(spec?.blocks) ? spec.blocks : [spec];
     const nodes = blocks.slice(0, 6).map(genBlock).filter(Boolean);
     if (!nodes.length) return null;
     const box = genEl("div", "av-gen-group");
-    box.append(...nodes);
+    box.dataset.genKey = key;
+    nodes.forEach((node, index) => { genStagger(node, index); box.append(node); });
+    if (GENUI_MOTION) box.classList.add("is-enter");
     return box;
+  }
+
+  // Markdown tables of numbers get a chart view: one measure across 3-12 rows.
+  function enhanceTables(root) {
+    for (const table of root.querySelectorAll(":scope > table")) {
+      const head = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+      const rows = [...table.querySelectorAll("tbody tr")].map((tr) => [...tr.children].map((td) => td.textContent.trim()));
+      if (rows.length < 3 || rows.length > 12 || head.length < 2) continue;
+      const numericCols = head.map((_, c) => c).filter((c) => c > 0 && rows.every((row) => row[c] != null && /^[-+]?[$€£¥]?\s*[\d,.]+\s*(?:%|[kKmMbB]|分|元|万|亿|h|pts)?$/.test(row[c]) && Number.isFinite(genNum(row[c]))));
+      if (!numericCols.length || numericCols.length > 3) continue;
+      const unit = (rows[0][numericCols[0]].match(/%|[$€£¥]/) || [""])[0];
+      const timeAxis = /年|月|日|季|year|month|week|date|season|quarter|q[1-4]/i.test(head[0]) || rows.every((row) => /^(?:19|20)\d\d|^\d{1,2}\/\d|^q[1-4]/i.test(row[0]));
+      const chart = genChart({
+        kind: timeAxis ? "line" : (rows.some((row) => row[0].length > 7) ? "hbar" : "bar"),
+        unit,
+        labels: rows.map((row) => row[0]),
+        series: numericCols.map((c) => ({ name: head[c], data: rows.map((row) => genNum(row[c])) })),
+        sort: !timeAxis,
+      });
+      if (!chart) continue;
+      chart.classList.add("is-auto");
+      const wrap = genEl("div", "av-gen-tablechart");
+      const seg = genEl("div", "av-gen-seg is-mini");
+      const views = [["Chart", chart], ["Table", table]];
+      const show = (index) => views.forEach(([, node], k) => { node.hidden = k !== index; seg.children[k].setAttribute("aria-selected", String(k === index)); });
+      views.forEach(([label], index) => {
+        const button = genEl("button", "", assistantResponseLanguage() === "Simplified Chinese" ? (index ? "表格" : "图表") : label);
+        button.type = "button";
+        button.addEventListener("click", () => show(index));
+        seg.append(button);
+      });
+      table.replaceWith(wrap);
+      wrap.append(seg, chart, table);
+      show(0);
+    }
+  }
+
+  // Replaces body's children with next, leaving nodes that stay in place untouched, so a block
+  // that is already drawn keeps its state and does not replay its entrance while text types.
+  function patchChildren(body, next) {
+    let cursor = body.firstChild;
+    for (const node of next) {
+      if (node === cursor) { cursor = cursor.nextSibling; continue; }
+      if (node.parentNode === body) {
+        while (cursor && cursor !== node) { const after = cursor.nextSibling; cursor.remove(); cursor = after; }
+        cursor = node.nextSibling;
+        continue;
+      }
+      body.insertBefore(node, cursor);
+    }
+    while (cursor) { const after = cursor.nextSibling; cursor.remove(); cursor = after; }
   }
 
   function renderMarkdown(text) {
@@ -3053,8 +3319,22 @@
 
   function setMessageBody(body, text) {
     const cleaned = parseDsmlCalls(String(text || "")).message;
-    body.replaceChildren(renderMarkdown(cleaned));
+    // Blocks already drawn in this message are reused (renderGenUI returns a marker for them).
+    const kept = new Map([...body.children].filter((node) => node.classList.contains("av-gen-group")).map((node) => [node.dataset.genKey, node]));
+    genReuse = kept;
+    let fragment;
+    try { fragment = renderMarkdown(cleaned); } finally { genReuse = null; }
+    const used = new Set();
+    const next = [...fragment.childNodes].map((node) => {
+      if (!node.classList?.contains("av-gen-marker")) return node;
+      const keep = kept.get(node.dataset.genKey);
+      if (!keep || used.has(keep)) return null;
+      used.add(keep);
+      return keep;
+    }).filter(Boolean);
+    patchChildren(body, next);
     collapseSources(body);
+    enhanceTables(body);
     return cleaned;
   }
 
@@ -3062,7 +3342,7 @@
   // count double. The orb widens the AI column for heavy answers (see "Roomy" below).
   function announceRoom(body) {
     const blocks = [...body.querySelectorAll(".av-gen:not(.av-gen-pending)")];
-    const weight = blocks.reduce((sum, block) => sum + (block.matches(".av-gen-chart, .av-gen-calc, .av-gen-compare") ? 2 : 1), 0);
+    const weight = blocks.reduce((sum, block) => sum + (block.matches(".av-gen-chart, .av-gen-donut, .av-gen-calc, .av-gen-compare, .av-gen-choice") ? 2 : 1), 0);
     document.dispatchEvent(new CustomEvent("antivergil-ai-roomy", { detail: { heavy: weight >= 4, weight } }));
   }
 
@@ -7144,18 +7424,29 @@ Language policy: use English by default. If the latest user message contains Chi
 Never reject a normal request with a generic "cannot understand" or "cannot process" response. Restate the concrete goal in one short sentence and either take the smallest useful tool action, answer from available evidence, or ask one specific question about the single missing detail (for example the course, term, post, or date). Do not ask for details already present in the conversation or page context.
 
 Use Markdown inside the JSON message for readable lists, emphasis, tables, inline code, and fenced code blocks. Never wrap the entire JSON response in Markdown fences.
-Generative UI: when a visual or interactive block explains the answer better than prose, put one fenced block with language "ui" in the message holding a JSON spec (one object, or an array of up to 3). The site draws it natively. Use it only when it adds real value: numbers to compare or a trend (chart), 2-6 headline figures (stats), 2-4 options side by side (compare), an ordered process (steps), alternatives the user may want to switch between such as budgets, plans or scenarios (choice), or anything the user would want to tweak and recompute such as costs, grades, loans, time or unit conversions (calculator). Never use it for casual chat, short factual answers, or as a replacement for site tools. Keep a short prose answer around the block; never repeat all of the block's data in prose. Use only real numbers from evidence or the user's input, never invent data. JSON must be strict (double quotes, no comments, no trailing commas).
-Specs:
-- {"type":"chart","kind":"bar"|"line"|"hbar","title":"...","unit":"%"|"$"|"pts"|"","labels":["..."],"series":[{"name":"...","data":[1,2]}],"note":"source or caveat"}  (max 4 series, one value per label; line for time, hbar for long labels or rankings)
-- {"type":"stats","title":"...","items":[{"label":"...","value":"3.8","note":"..."}]}
-- {"type":"compare","title":"...","items":[{"title":"...","subtitle":"...","tag":"Best value","highlight":true,"points":["..."]}]}
-- {"type":"steps","title":"...","items":[{"title":"...","text":"..."}]}
-- {"type":"choice","title":"...","options":[{"label":"£50m","content":"markdown text","blocks":[optional nested chart/stats/compare spec]}]}
+Generative UI (visual answers): Antivergil draws fenced blocks with language "ui" (strict JSON: one spec, or an array of up to 3) as native, animated components woven into the reply. Treat them as part of how you speak, not an add-on.
+- Default to a visual. Any substantive answer that has numbers, a comparison, options, a sequence, dates, a plan, a trade-off, a status or a key figure gets one well-chosen block; rich answers may use two or three. Plain text only for greetings, one-line facts, small talk, and writing/coding/translation output.
+- Weave it in: one or two sentences of lead-in, the block, then the takeaway or next step. Never restate every number of the block in prose, never announce it ("here is a chart").
+- Make it premium: a title that states the insight ("Arsenal have improved three seasons running"), not a label ("Points"); short labels (≤ 10 characters when possible); at most 8 categories (group the rest as "Other"); rounded numbers with a unit; one idea per block; the best option marked with highlight or tag. Use only real figures from evidence or the user; if exact data is missing, use a non-numeric block (compare, steps, timeline, callout) rather than inventing numbers.
+- Pick the form by the job: one headline number → hero; 2-6 figures → stats; change over time → chart kind line (area for one cumulative series); ranking or categories → chart kind hbar (bar for ≤ 6 short labels); parts of a whole → donut; options side by side → compare; how-to → steps; dated events or a plan → timeline; progress toward goals or requirements → progress; scenarios to switch between → choice; anything the user would tweak and recompute → calculator; one key warning or verdict → callout.
+Specs (optional fields in brackets):
+- {"type":"hero","label":"...","value":"3.84","change":"+0.12","trend":"up"|"down",["text":"...","note":"..."]}
+- {"type":"stats","title":"...","items":[{"label":"...","value":"...",["change":"+4%","note":"..."]}]}
+- {"type":"chart","kind":"line"|"area"|"bar"|"hbar","title":"...","unit":"%"|"$"|"h"|"",["subtitle":"..."],"labels":["..."],"series":[{"name":"...","data":[1,2]}],["note":"source"]}  (≤ 4 series, one value per label)
+- {"type":"donut","title":"...","unit":"%"|"",["center":"...","centerLabel":"..."],"items":[{"label":"...","value":40}]}  (2-6 parts)
+- {"type":"compare","title":"...","items":[{"title":"...","subtitle":"...",["tag":"Best value","highlight":true],"points":["..."]}]}  (2-4 items)
+- {"type":"steps"|"timeline","title":"...","items":[{["date":"Jan 12"],"title":"...","text":"...",["done":true|"current":true]}]}
+- {"type":"progress","title":"...","items":[{"label":"...","value":45,"max":60,["note":"..."]}]}
+- {"type":"callout","tone":"key"|"tip"|"warning","title":"...","text":"markdown"}
+- {"type":"choice","title":"...","options":[{"label":"...","content":"markdown",["blocks":[nested spec]]}]}
 - {"type":"calculator","title":"...","inputs":[{"id":"price","label":"Price","min":0,"max":100,"step":1,"value":20,"unit":"$"}],"outputs":[{"label":"Total","expr":"price*qty*(1+tax/100)","unit":"$","digits":2,"primary":true}]}  (expr: + - * / ^ % ( ), comparisons, a ? b : c, min max round floor ceil abs sqrt pow log exp; input ids only)
-Example:
+Example reply message:
+Your GPA has risen every term since your first year.
 \`\`\`ui
-{"type":"chart","kind":"bar","title":"Weekly study hours","unit":"h","labels":["Mon","Tue","Wed"],"series":[{"name":"Hours","data":[3,5,2]}]}
+{"type":"chart","kind":"line","title":"GPA up 0.4 since first year","labels":["F23","S24","F24","S25"],"series":[{"name":"GPA","data":[3.4,3.55,3.7,3.8]}]}
 \`\`\`
+Keep the 4000-level load light next term to protect it.
+Never reply that you will look something up, search, or check later: this reply is your only turn. If LIVE WEB SEARCH RESULTS are present, answer from them now; if they hold only part of the answer (for example fixtures but not every score), give every concrete fact they do contain (dates, opponents, scores, standings), say briefly what is missing, and link the best source, instead of only saying the results were insufficient.
 When DeepSeek web tools are available, use them only when the user asks for external/current information or the site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
 When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
 When LIVE WEB SEARCH RESULTS or LIVE WEBPAGE CONTENT are present, label them as external web information, cite each source title and clickable URL, and never present them as verified Antivergil catalog or Plaza records. If a page is marked unreadable, say that directly and do not invent details.
@@ -7409,6 +7700,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   //  3. time-sensitive or real-world questions (news, scores, prices, weather, "who is") search;
   //  4. a short follow-up to an answer that searched searches again.
   let lastAnswerSearched = false;
+  const PROMISED_LOOKUP = /(我(?:来|先|再|这就|马上)?(?:帮你)?(?:查|搜|检索)(?:一下|一查|询|找)|让我(?:来)?(?:查|搜|找)|正在(?:查|搜|检索)|稍等|去(?:查|搜)一下|\b(?:let me|i'll|i will|i'm going to) (?:look|search|check|find)|one moment|checking (?:the )?latest)/i;
   function shouldUseWebSearch() {
     if (!state.settings.allowWebSearch) return false;
     const latest = String(latestUserText() || "").replace(/\s+/g, " ").trim();
@@ -7419,8 +7711,9 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     const site = /(\b[A-Z]{3,4}\s?[A-Z]{1,2}\d{4}\b|课程|选课|课表|这门课|的课|上课|学期|学分|section|syllabus|教授评价|老师评价|plaza|广场|帖子|日程|calendar|schedule|\blab\b|scholar|antivergil|我的(?:课|计划|成绩|绩点)|绩点|gpa|成绩单|购物车)/i;
     const external = /(官网|新闻|外部|网上评价|网上的|报道|news|official (?:site|website|page)|reddit|知乎|小红书|微博)/i;
     if (site.test(latest) && !external.test(latest)) return (lastAnswerSearched = false);
+    if (/(查询|查一下|查查|查找|搜)/.test(latest)) return (lastAnswerSearched = true);
     const timely = /(今天|今晚|明天|昨天|昨晚|前天|本周|这周|上周|下周|本月|这个月|今年|现在|目前|当前|最新|实时|刚刚|近期|最近(?:的)?(?:新闻|消息|动态|比赛|情况)|20[2-3]\d年?|today|tonight|tomorrow|yesterday|this (?:week|month|year)|right now|currently|latest|recent(?:ly)?|breaking|live|this season)/i;
-    const world = /(新闻|消息|发生了什么|怎么回事|比分|赛果|谁赢|输赢|冠军|决赛|赛程|世界杯|奥运|欧冠|nba|nfl|f1|选举|大选|总统|首相|股价|股票|市值|汇率|币价|比特币|价格|多少钱|天气|气温|台风|地震|发布|新款|新品|上市|上映|票房|演唱会|巡演|航班|政策|法规|签证|是谁|哪家公司|官网|地址|营业时间|排名|score|who won|results?|standings|election|stock|price|exchange rate|weather|forecast|release(?:d| date)|box office|concert|tour dates|flight|visa|policy|who is|what happened|ranking|open(?:ing)? hours|address)/i;
+    const world = /(新闻|消息|发生了什么|怎么回事|比分|赛果|战绩|赛况|积分榜|转会|伤病|首发|谁赢|输赢|冠军|决赛|赛程|世界杯|奥运|欧冠|nba|nfl|f1|选举|大选|总统|首相|股价|股票|市值|汇率|币价|比特币|价格|多少钱|天气|气温|台风|地震|发布|新款|新品|上市|上映|票房|演唱会|巡演|航班|政策|法规|签证|是谁|哪家公司|官网|地址|营业时间|排名|score|who won|results?|standings|election|stock|price|exchange rate|weather|forecast|release(?:d| date)|box office|concert|tour dates|flight|visa|policy|who is|what happened|ranking|open(?:ing)? hours|address)/i;
     if (timely.test(latest) && world.test(latest)) return (lastAnswerSearched = true);
     if (world.test(latest) && /[?？吗呢么]|谁|什么|哪|怎么|多少|几[个号点时]|\b(?:when|who|what|which|where|how)\b/i.test(latest)) return (lastAnswerSearched = true);
     if (timely.test(latest) && /[?？吗呢么]/.test(latest) && latest.length <= 60) return (lastAnswerSearched = true);
@@ -7531,7 +7824,7 @@ Do not mention that you are an AI model.`,
 
   async function runAgent(officialRequestId = "") {
     let workingMessages = state.messages.slice(-HISTORY_LIMIT);
-    const useWebSearch = shouldUseWebSearch();
+    let useWebSearch = shouldUseWebSearch();
     const useOfficial = state.settings.mode === "official";
     const notes = [];
     state.lastWebSearch = null;
@@ -7570,6 +7863,14 @@ Do not mention that you are an AI model.`,
       }
       const reply = parseModelReply(raw);
       lastReply = reply;
+      // "我查一下最新结果" with no search behind it: run the search now and answer again.
+      if (!useWebSearch && step === 0 && state.settings.allowWebSearch !== false && !reply.actions.length
+        && PROMISED_LOOKUP.test(String(reply.message || "").slice(0, 400))) {
+        useWebSearch = true;
+        lastAnswerSearched = true;
+        step -= 1;
+        continue;
+      }
       if (!reply.actions.length) break;
       const execution = await runActions(reply.actions);
       notes.push(execution.note);
