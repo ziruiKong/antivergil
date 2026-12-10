@@ -67,10 +67,10 @@
       };
       const isDocumentRoot = location.pathname === "/" || /\/index\.html?$/i.test(location.pathname);
       const next = isDocumentRoot
-        ? (legacy ? `${legacyPaths[legacy.split("/")[0]] || "/browse/"}${location.search}` : "/about/")
+        ? (legacy ? `${legacyPaths[legacy.split("/")[0]] || "/browse/"}${location.search}` : "/lobby/")
         : `${location.pathname}${location.search}`;
-      if (next === "/about/" || next === "/") {
-        location.replace("/about/");
+      if (next === "/lobby/" || next === "/") {
+        location.replace("/lobby/");
       } else {
         try { sessionStorage.setItem("antivergil-next", next); } catch {}
         location.replace("/login/");

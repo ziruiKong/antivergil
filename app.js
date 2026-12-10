@@ -18122,7 +18122,7 @@ function signOut() {
   buildNav();
   renderAccount();
   toast("Signed out.");
-  location.assign("/about/");
+  location.assign("/lobby/");
 }
 
 /* ---------- Search suggestions ---------- */

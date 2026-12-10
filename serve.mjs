@@ -30,6 +30,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".jpg": "image/jpeg",
   ".ico": "image/x-icon",
 };
@@ -484,7 +485,8 @@ const server = http.createServer(async (req, res) => {
   let urlPath = decodeURIComponent(req.url.split("?")[0]);
   if (urlPath === "/") urlPath = "/index.html";
   const cleanPath = urlPath.replace(/\/+$/, "") || "/";
-  if (cleanPath === "/home" || cleanPath === "/about") urlPath = "/home.html";
+  if (cleanPath === "/home" || cleanPath === "/lobby") urlPath = "/home.html";
+  else if (cleanPath === "/about") urlPath = "/about.html";
   else if (cleanPath === "/devlog") urlPath = "/devlog.html";
   else if (cleanPath === "/login") urlPath = "/login.html";
   else if (cleanPath === "/membership") urlPath = "/membership.html";
