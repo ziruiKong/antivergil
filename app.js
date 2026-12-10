@@ -19470,7 +19470,8 @@ function enableTicketGrab(list) {
     const startedAt = performance.now();
     const animate = now => {
       const canvasShift = activeHold.board ? activeHold.board.getBoundingClientRect().left - activeHold.boardLeft : 0;
-      if (now - startedAt < 780 || Math.abs(canvasShift) > 0.5) {
+      // Stop waiting for the board to settle after 1.6s: if the view changed, the board never will.
+      if (now - startedAt < 780 || (Math.abs(canvasShift) > 0.5 && now - startedAt < 1600)) {
         activeHold.returnFrame = requestAnimationFrame(animate);
       } else {
         removeDragLayer(activeHold);

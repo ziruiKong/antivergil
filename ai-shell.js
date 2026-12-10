@@ -2905,6 +2905,16 @@
     诺丁汉森林: "Nottingham Forest", 森林: "Nottingham Forest", 莱斯特城: "Leicester City", 伊普斯维奇: "Ipswich Town", 南安普顿: "Southampton",
     利兹联: "Leeds United", 伯恩利: "Burnley", 桑德兰: "Sunderland",
     皇马: "Real Madrid", 皇家马德里: "Real Madrid", 巴萨: "Barcelona", 巴塞罗那: "Barcelona", 马竞: "Atletico Madrid", 马德里竞技: "Atletico Madrid",
+    皇家贝蒂斯: "Real Betis", 贝蒂斯: "Real Betis", 阿拉维斯: "Alaves", 桑坦德竞技: "Racing Santander", 瓦伦西亚: "Valencia", 塞尔塔: "Celta Vigo",
+    奥萨苏纳: "Osasuna", 赫塔菲: "Getafe", 巴列卡诺: "Rayo Vallecano", 巴列卡诺闪电: "Rayo Vallecano", 马略卡: "Mallorca", 西班牙人: "Espanyol",
+    埃尔切: "Elche", 莱万特: "Levante", 皇家奥维耶多: "Real Oviedo", 奥维耶多: "Real Oviedo", 拉斯帕尔马斯: "Las Palmas", 莱加内斯: "Leganes",
+    巴拉多利德: "Real Valladolid", 拉科鲁尼亚: "Deportivo La Coruna", 萨拉戈萨: "Real Zaragoza",
+    佛罗伦萨: "Fiorentina", 博洛尼亚: "Bologna", 都灵: "Torino", 乌迪内斯: "Udinese", 热那亚: "Genoa", 科莫: "Como", 卡利亚里: "Cagliari",
+    帕尔马: "Parma", 莱切: "Lecce", 维罗纳: "Verona", 萨索洛: "Sassuolo", 比萨: "Pisa", 克雷莫内塞: "Cremonese",
+    门兴: "Borussia Monchengladbach", 门兴格拉德巴赫: "Borussia Monchengladbach", 沃尔夫斯堡: "Wolfsburg", 弗赖堡: "SC Freiburg", 霍芬海姆: "Hoffenheim",
+    美因茨: "Mainz", 柏林联合: "Union Berlin", 不莱梅: "Werder Bremen", 云达不莱梅: "Werder Bremen", 奥格斯堡: "Augsburg", 海登海姆: "Heidenheim",
+    圣保利: "St. Pauli", 汉堡: "Hamburger SV", 科隆: "FC Koln",
+    里昂: "Lyon", 尼斯: "Nice", 朗斯: "Lens", 雷恩: "Rennes", 斯特拉斯堡: "Strasbourg", 南特: "Nantes", 图卢兹: "Toulouse", 布雷斯特: "Brest",
     塞维利亚: "Sevilla", 比利亚雷亚尔: "Villarreal", 皇家社会: "Real Sociedad", 毕尔巴鄂竞技: "Athletic Bilbao", 赫罗纳: "Girona",
     拜仁: "Bayern Munich", 拜仁慕尼黑: "Bayern Munich", 多特蒙德: "Borussia Dortmund", 多特: "Borussia Dortmund", 勒沃库森: "Bayer Leverkusen",
     莱比锡: "RB Leipzig", 莱比锡红牛: "RB Leipzig", 斯图加特: "VfB Stuttgart", 法兰克福: "Eintracht Frankfurt",
@@ -3272,10 +3282,127 @@
       progress: genProgress, meters: genProgress,
       callout: genCallout, note: genCallout, takeaway: genCallout,
       choice: genChoice, tabs: genChoice, calculator: genCalculator, calc: genCalculator,
+      table: genTable, standings: genTable, leaderboard: genTable, league: genTable, grid: genTable,
     }[type];
     // A chart spec that names its kind as the type ({"type":"bar",...}) still draws.
     const input = ["bar", "line", "area", "hbar"].includes(type) && !spec.kind ? { ...spec, kind: type } : spec;
-    try { return make ? make(input) : null; } catch { return null; }
+    let node = null;
+    try { node = make ? make(input) : null; } catch {}
+    // A block of an unknown type, or one that did not draw, still shows any rows it holds.
+    if (!node) { try { node = genTable(spec); } catch {} }
+    return node;
+  }
+
+  // Tables and league standings. Takes {"columns":[...],"rows":[[...]]}, rows as objects
+  // ({"rank":1,"team":"皇马",...}), or items/data/teams. A standings table (a team column
+  // with a rank or points column) gets crests and a compact layout for the narrow column.
+  const TABLE_ROWS = ["rows", "items", "data", "teams", "standings", "table", "entries", "records", "players"];
+  const TABLE_SKIP = /^(highlight|pick|nameEn|teamEn|en|english|note|id|logo|crest|badge|image|url)$/i;
+  const COL_RANK = /^(rank|pos|position|#|no\.?|排名|名次|位置|序号)$/i;
+  const COL_TEAM = /^(team|club|name|player|球队|队伍|俱乐部|队名|球员|名称|姓名)$/i;
+  const COL_PTS = /^(pts|points|积分|分数|得分)$/i;
+  const COL_PLAYED = /^(p|mp|gp|played|games|场次|赛|已赛|比赛)$/i;
+  const COL_GD = /^(gd|goal ?diff(erence)?|\+\/-|净胜球|净胜)$/i;
+  const COL_RECORD = /^(record|w-d-l|wdl|战绩|胜平负|胜\/平\/负)$/i;
+  const tableText = (value) => (value == null ? "" : typeof value === "object" ? String(value.label ?? value.value ?? value.text ?? "") : String(value)).trim();
+  const textWidth = (text) => [...String(text)].reduce((sum, ch) => sum + (/[\u2e80-\uffff]/.test(ch) ? 13 : 7.4), 0);
+  function genTable(spec) {
+    if (!spec || typeof spec !== "object") return null;
+    let columns = genList(spec.columns || spec.headers || spec.header || spec.head || spec.fields, 12);
+    const key = TABLE_ROWS.find((k) => Array.isArray(spec[k]) && spec[k].length && typeof spec[k][0] === "object");
+    const raw = key ? genList(spec[key], 40) : [];
+    if (!raw.length) return null;
+    let rows;
+    let picks = [];
+    let english = [];
+    if (raw.every((row) => Array.isArray(row))) {
+      rows = raw.map((row) => row.map(tableText));
+      columns = columns.map(tableText);
+    } else if (raw.every((row) => row && typeof row === "object")) {
+      const keys = columns.length && columns.every((c) => c && typeof c === "object" && c.key)
+        ? columns.map((c) => c.key)
+        : columns.length && columns.every((c) => typeof c === "string" && raw.some((row) => c in row))
+          ? columns
+          : [...new Set(raw.flatMap((row) => Object.keys(row)))].filter((k) => !TABLE_SKIP.test(k) && raw.some((row) => row[k] != null && typeof row[k] !== "object"));
+      if (!columns.length || columns.length !== keys.length) columns = keys;
+      columns = columns.map((c) => (typeof c === "object" ? tableText(c.label || c.title || c.name || c.key) : String(c)));
+      rows = raw.map((row) => keys.map((k) => tableText(row[k])));
+      picks = raw.map((row) => Boolean(row.highlight || row.pick));
+      english = raw.map((row) => row.teamEn || row.nameEn || row.en || "");
+    } else return null;
+    const width = Math.max(columns.length, ...rows.map((row) => row.length));
+    if (width < 2 || !rows.length) return null;
+    while (columns.length < width) columns.push("");
+    rows = rows.map((row) => { const r = row.slice(0, width); while (r.length < width) r.push(""); return r; });
+
+    const find = (re) => columns.findIndex((c) => re.test(c.trim()));
+    const rankCol = find(COL_RANK);
+    let teamCol = find(COL_TEAM);
+    const ptsCol = find(COL_PTS);
+    if (teamCol < 0 && rankCol === 0 && width > 1) teamCol = 1;
+    const standings = teamCol >= 0 && (rankCol >= 0 || ptsCol >= 0) && rows.length >= 3;
+
+    const wrap = genEl("div", `av-gen av-gen-table${standings ? " is-standings" : ""}`);
+    genHead(spec, wrap);
+    let cols;
+    if (standings) {
+      // Rank | crest + team | a few figures, points last.
+      const recordCol = find(COL_RECORD);
+      const extra = [find(COL_PLAYED), recordCol, find(COL_GD)].filter((c) => c >= 0);
+      for (let c = 0; c < width && extra.length < 3; c += 1) {
+        if (![rankCol, teamCol, ptsCol, ...extra].includes(c) && rows.every((row) => row[c].length <= 9)) extra.push(c);
+      }
+      cols = [...extra.slice(0, 3), ...(ptsCol >= 0 ? [ptsCol] : [])];
+      // "15场9胜3平3负" → "9-3-3" under a 胜-平-负 head.
+      if (recordCol >= 0) {
+        rows = rows.map((row) => {
+          const m = row[recordCol].match(/(\d+)\s*胜\s*(\d+)\s*平\s*(\d+)\s*负/);
+          if (!m) return row;
+          const next = [...row];
+          next[recordCol] = `${m[1]}-${m[2]}-${m[3]}`;
+          return next;
+        });
+        if (/战绩|record/i.test(columns[recordCol])) columns[recordCol] = /[\u4e00-\u9fff]/.test(columns[recordCol]) ? "胜平负" : "W-D-L";
+      }
+      const widths = cols.map((c) => Math.round(Math.min(64, Math.max(24, ...[columns[c], ...rows.map((row) => row[c])].map(textWidth)) + 6)));
+      // In a narrow column only the record (or goal difference) and points stay beside the team.
+      const keep = recordCol >= 0 ? recordCol : find(COL_GD);
+      const minor = (c) => c !== ptsCol && c !== keep;
+      const track = (list) => `18px minmax(0, 1fr) ${list.map((w) => `${w}px`).join(" ")}`;
+      wrap.style.setProperty("--table-cols", track(widths));
+      wrap.style.setProperty("--table-cols-narrow", track(widths.filter((_, k) => !minor(cols[k]))));
+      const cell = (c, text) => genEl("span", [c === ptsCol ? "is-pts" : "", minor(c) ? "is-minor" : ""].join(" ").trim(), text);
+      const head = genEl("div", "av-gen-trow is-head");
+      head.append(genEl("span", "", "#"), genEl("span", "", columns[teamCol]), ...cols.map((c) => cell(c, columns[c])));
+      wrap.append(head);
+      rows.forEach((row, index) => {
+        const line = genEl("div", `av-gen-trow${picks[index] ? " is-pick" : ""}`);
+        genStagger(line, index);
+        const team = genEl("span", "av-gen-tteam");
+        team.append(genCrest(row[teamCol], english[index]), genEl("b", "", row[teamCol]));
+        line.append(genEl("span", "av-gen-trank", rankCol >= 0 ? row[rankCol] : String(index + 1)), team,
+          ...cols.map((c) => cell(c, row[c])));
+        wrap.append(line);
+      });
+    } else {
+      // Any other table: short columns sized to their content, long ones share the rest; scrolls if it must.
+      const longest = (c) => Math.max(...[columns[c], ...rows.map((row) => row[c])].map(textWidth));
+      const template = columns.map((_, c) => { const w = longest(c); return w > 150 ? "minmax(140px, 1.6fr)" : `${Math.round(Math.max(30, w + 16))}px`; });
+      wrap.style.setProperty("--table-cols", template.join(" "));
+      const grid = genEl("div", "av-gen-tgrid");
+      const head = genEl("div", "av-gen-trow is-head");
+      head.append(...columns.map((c) => genEl("span", "", c)));
+      grid.append(head);
+      rows.forEach((row, index) => {
+        const line = genEl("div", `av-gen-trow${picks[index] ? " is-pick" : ""}`);
+        genStagger(line, index);
+        line.append(...row.map((cell, c) => genEl("span", c === 0 ? "is-first" : "", cell)));
+        grid.append(line);
+      });
+      wrap.append(grid);
+    }
+    genNote(spec, wrap);
+    return wrap;
   }
 
   function renderGenUI(json) {
@@ -3312,11 +3439,22 @@
       seg.append(button);
     });
     table.replaceWith(wrap);
-    wrap.append(seg, visual, table);
+    const scroller = genEl("div", "av-table-scroll");
+    scroller.append(table);
+    views[1][1] = scroller;
+    wrap.append(seg, visual, scroller);
     show(0);
   }
 
   function enhanceTables(root) {
+    // League standings (a team column with a rank or points column), any length, get the standings view.
+    for (const table of root.querySelectorAll(":scope > table")) {
+      const head = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+      const rows = [...table.querySelectorAll("tbody tr")].map((tr) => [...tr.children].map((td) => td.textContent.trim()));
+      if (rows.length < 3 || !head.some((h) => COL_TEAM.test(h)) || !head.some((h) => COL_RANK.test(h) || COL_PTS.test(h))) continue;
+      const view = genTable({ columns: head, rows });
+      if (view?.classList.contains("is-standings")) genTableToggle(table, view);
+    }
     for (const table of root.querySelectorAll(":scope > table")) {
       const head = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
       const rows = [...table.querySelectorAll("tbody tr")].map((tr) => [...tr.children].map((td) => td.textContent.trim()));
@@ -3364,6 +3502,13 @@
         })),
       });
       if (list) genTableToggle(table, list);
+    }
+    // Whatever stays a table scrolls sideways instead of being cut off; short cells stay on one line.
+    for (const table of root.querySelectorAll(":scope > table")) {
+      const scroller = genEl("div", "av-table-scroll");
+      table.replaceWith(scroller);
+      scroller.append(table);
+      table.querySelectorAll("td").forEach((td) => { if (td.textContent.trim().length > 22) td.classList.add("is-long"); });
     }
   }
 
@@ -7806,7 +7951,7 @@ Generative UI (visual answers): Antivergil draws fenced blocks with language "ui
 - Default to a visual. Any substantive answer that has numbers, a comparison, options, a sequence, dates, a plan, a trade-off, a status or a key figure gets one well-chosen block; rich answers may use two or three. Plain text only for greetings, one-line facts, small talk, and writing/coding/translation output.
 - Weave it in: one or two sentences of lead-in, the block, then the takeaway or next step. Never restate every number of the block in prose, never announce it ("here is a chart").
 - Make it premium: a title that states the insight ("Arsenal have improved three seasons running"), not a label ("Points"); short labels (≤ 10 characters when possible); at most 8 categories (group the rest as "Other"); rounded numbers with a unit; one idea per block; the best option marked with highlight or tag. Use only real figures from evidence or the user; if exact data is missing, use a non-numeric block (compare, steps, timeline, callout) rather than inventing numbers.
-- Pick the form by the job: one headline number → hero; 2-6 figures → stats; change over time → chart kind line (area for one cumulative series); ranking or categories → chart kind hbar (bar for ≤ 6 short labels); parts of a whole → donut; options side by side → compare; match results, scores or a team's form → matches (never a markdown table of scores); a set of people, players, places, products or options each with a short description → list (never a markdown table of text); how-to → steps; dated events or a plan → timeline; progress toward goals or requirements → progress; scenarios to switch between → choice; anything the user would tweak and recompute → calculator; one key warning or verdict → callout.
+- Pick the form by the job: one headline number → hero; 2-6 figures → stats; change over time → chart kind line (area for one cumulative series); ranking or categories → chart kind hbar (bar for ≤ 6 short labels); parts of a whole → donut; options side by side → compare; match results, scores or a team's form → matches (never a markdown table of scores); a set of people, players, places, products or options each with a short description → list (never a markdown table of text); league standings or any ranking with several figures per row → table (never a markdown table); how-to → steps; dated events or a plan → timeline; progress toward goals or requirements → progress; scenarios to switch between → choice; anything the user would tweak and recompute → calculator; one key warning or verdict → callout.
 Specs (optional fields in brackets):
 - {"type":"hero","label":"...","value":"3.84","change":"+0.12","trend":"up"|"down",["text":"...","note":"..."]}
 - {"type":"stats","title":"...","items":[{"label":"...","value":"...",["change":"+4%","note":"..."]}]}
@@ -7818,6 +7963,7 @@ Specs (optional fields in brackets):
 - {"type":"callout","tone":"key"|"tip"|"warning","title":"...","text":"markdown"}
 - {"type":"choice","title":"...","options":[{"label":"...","content":"markdown",["blocks":[nested spec]]}]}
 - {"type":"calculator","title":"...","inputs":[{"id":"price","label":"Price","min":0,"max":100,"step":1,"value":20,"unit":"$"}],"outputs":[{"label":"Total","expr":"price*qty*(1+tax/100)","unit":"$","digits":2,"primary":true}]}  (expr: + - * / ^ % ( ), comparisons, a ? b : c, min max round floor ceil abs sqrt pow log exp; input ids only)
+- {"type":"table","title":"西甲积分榜（第15轮）","columns":["排名","球队","赛","胜-平-负","净胜球","积分"],"rows":[["1","皇家马德里","15","11-2-2","+19","35"]],"teamEn":["Real Madrid"]}  (every row, all teams when asked for the full table; a standings table needs a 球队/team column and a 排名/rank or 积分/points column; rows may also be objects {"rank":1,"team":"皇家马德里","teamEn":"Real Madrid","played":15,"record":"11-2-2","gd":"+19","pts":35})
 - {"type":"matches","title":"阿森纳近6场不胜","team":"阿森纳","teamEn":"Arsenal","items":[{"date":"12月10日","comp":"欧冠","home":"阿森纳","away":"皇家马德里","homeEn":"Arsenal","awayEn":"Real Madrid","score":"2-4"}]}  (newest first; team = the side the user asked about; scores as home-away; homeEn/awayEn/teamEn = each club's official English name, used to show its crest)
 - {"type":"list","title":"被点名的目标","items":[{"title":"安东尼·努萨","nameEn":"Antonio Nusa","subtitle":"莱比锡","teamEn":"RB Leipzig","tags":["左边锋"],"text":"最热门目标，速度型突破手；莱比锡要价高","highlight":true}]}  (subtitle = club, school or category; tags = 1-3 short labels; text = one line; value = optional short figure on the right; highlight the top pick; nameEn = the English name of a real person, place, product or work, which shows its photo — always give it for well-known people)
 Markdown tables only for genuinely tabular numbers the user may want to scan cell by cell; everything else is a ui block.
