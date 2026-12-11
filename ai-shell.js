@@ -3462,7 +3462,11 @@
       const head = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
       const rows = [...table.querySelectorAll("tbody tr")].map((tr) => [...tr.children].map((td) => td.textContent.trim()));
       // A results table ("阿森纳 2-4 皇家马德里" in one column) becomes a form guide.
-      const scoreCol = head.findIndex((_, c) => rows.length >= 2 && rows.every((row) => GEN_SCORE.test(row[c] || "") && !/^\d{4}/.test(row[c])));
+      // Only a real results table: a clock time ("周一 4:10–6:00pm"), a seat count or a course code is not a score,
+      // and the headers have to say the table is about games (比分, 对手, result, vs …).
+      const notScore = (v) => /\d{1,2}:\d{2}|[ap]\.?m\b|[上下]午|周[一二三四五六日天]|星期|\b(?:mon|tue|wed|thu|fri|sat|sun)\b|\//i.test(v);
+      const sporty = head.some((h) => /比分|比赛|赛果|结果|对手|对阵|主客|赛事|联赛|score|result|opponent|fixture|match|vs\.?|league|competition/i.test(h));
+      const scoreCol = !sporty ? -1 : head.findIndex((_, c) => rows.length >= 2 && rows.every((row) => GEN_SCORE.test(row[c] || "") && !/^\d{4}/.test(row[c]) && !notScore(row[c])));
       if (scoreCol >= 0) {
         const dateCol = head.findIndex((h, c) => c !== scoreCol && /日期|时间|date|when/i.test(h));
         const compCol = head.findIndex((h, c) => c !== scoreCol && c !== dateCol && /赛事|比赛|联赛|competition|comp|league|tournament/i.test(h));

@@ -287,6 +287,13 @@ export async function scholarArchive(request, send, sql, subject) {
     return send({ id: work.id, withdrawn: true });
   }
 
+  if (action === "delete") {
+    const work = await ownWork(body?.id);
+    if (!work) return send({ error: "Only the author can delete this work." }, 403);
+    await sql`DELETE FROM scholar_works WHERE id = ${work.id} AND subject = ${subject}`;
+    return send({ id: work.id, deleted: true });
+  }
+
   if (action === "comment") {
     if (!validPaperId(body?.id)) return send({ error: "Unknown work." }, 404);
     const text = cleanText(body?.body, 2000, { lines: true });

@@ -696,10 +696,10 @@
           <button type="button" class="pub-btn" data-pub-ask>Ask AI about it</button>
           <button type="button" class="pub-btn" data-pub-share>Share</button>
         </div>
-        ${owner && !w.withdrawnAt ? `<div class="pub-owner"><h3 class="pub-sub">You posted this</h3>
-          <div class="pub-actions"><button type="button" class="pub-btn is-dark" data-pub-sheet="version">New version</button>
-          <button type="button" class="pub-btn" data-pub-sheet="edit">Edit details</button>
-          <button type="button" class="pub-btn is-danger" data-pub-sheet="withdraw">Withdraw</button></div></div>` : ""}
+        ${owner ? `<div class="pub-owner"><h3 class="pub-sub">You posted this</h3>
+          <div class="pub-actions">${w.withdrawnAt ? "" : `<button type="button" class="pub-btn is-dark" data-pub-sheet="version">New version</button>
+          <button type="button" class="pub-btn" data-pub-sheet="edit">Edit details</button>`}
+          <button type="button" class="pub-btn is-danger" data-pub-sheet="delete">Delete</button></div></div>` : ""}
         <p class="pub-fine">Something wrong, like plagiarism or a data problem? <a href="/contact/">Report it</a>.</p>
       </article>`;
   }
@@ -724,6 +724,12 @@
         <label class="pub-field"><span>Keywords</span><input class="pub-input" name="keywords" value="${esc(w.keywords.join(", "))}" /></label>
         <label class="pub-field"><span>AI assistance</span><textarea class="pub-input" name="ai" rows="2">${esc(w.aiDisclosure)}</textarea></label>
         ${err}<footer>${back}<button type="submit" class="pub-btn is-primary" ${S.busy ? "disabled" : ""}>Save</button></footer></form>`;
+    }
+    if (S.sheet === "delete") {
+      return `<form class="pub-sheet" data-pub-delete-form>
+      <h3>Delete this work?</h3>
+      <p class="pub-fine">The page, the PDF of every version and all notes on it are removed for good. Links to it will stop working. This can't be undone.</p>
+      ${err}<footer>${back}<button type="submit" class="pub-btn is-danger" ${S.busy ? "disabled" : ""}>${S.busy ? "Deleting…" : "Delete"}</button></footer></form>`;
     }
     return `<form class="pub-sheet" data-pub-withdraw-form>
       <h3>Withdraw this work</h3>
@@ -942,6 +948,16 @@
         const list = (s) => s.split(/\s*[,;]\s*/).map((x) => x.trim()).filter(Boolean);
         const meta = { title: v("title"), authors: list(v("authors")), abstract: v("abstract"), courses: list(v("courses").toUpperCase()), keywords: list(v("keywords")), aiDisclosure: v("ai") };
         try { await act({ action: "edit", id: w.id, meta }, async () => { S.sheet = ""; await refreshPaper({ mine: true }); }); } catch { paintPaper(); }
+        return;
+      }
+      if (f.matches("[data-pub-delete-form]")) {
+        try {
+          await act({ action: "delete", id: w.id }, async () => {
+            S.sheet = ""; S.works.delete(w.id); S.mine = null; S.list = null;
+            go("/scholar/archive/");
+            await loadMine();
+          });
+        } catch { paintPaper(); }
         return;
       }
       if (f.matches("[data-pub-withdraw-form]")) {
