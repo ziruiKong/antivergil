@@ -9768,6 +9768,7 @@ document.addEventListener("mouseover", (event) => {
   const select = (key, value, options) => `<select data-me-setting="${key}">${options.map(([v, label]) =>
     `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
   const HELP = [
+    ["About", "/about/", "M10 16.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM10 9v4.5M10 6.6v.1"],
     ["Guide", "/guide/", "M10 6c-1.6-1.3-3.8-2-6.5-2v11c2.7 0 4.9.7 6.5 2 1.6-1.3 3.8-2 6.5-2V4c-2.7 0-4.9.7-6.5 2zM10 6v11"],
     ["Browser extension", "/extension/", "M8 3.5h4v2.5a1.5 1.5 0 0 0 3 0V5.5h1.5v4H14a1.5 1.5 0 0 0 0 3h2.5v4h-13v-13H8z"],
     ["Guidelines", "/guidelines/", "M5 3.5h10v13H5zM8 7h4M8 10h4M8 13h2"],

@@ -106,7 +106,7 @@ window.ANTIVERGIL_GUIDE = {
     // ───────────────────────── Discover
     {
       slug: "board-tickets", title: "Reading a course ticket", cats: ["Discover"], route: "/board/", access: "Free", featured: true,
-      img: "assets/features/browse-board.jpg", open: "/board/", openLabel: "the Board",
+      img: "assets/features/browse-board.jpg?v=2", open: "/board/", openLabel: "the Board",
       summary: "Every section is a paper ticket pinned to the Board. Here is what each part tells you.",
       lede: "The Board shows one paper ticket per section: seats, days, instructor and credits at a glance. Learn to read one and you can scan a whole department in seconds.",
       sections: [
@@ -339,7 +339,7 @@ window.ANTIVERGIL_GUIDE = {
     // ───────────────────────── Analyze
     {
       slug: "lab-overview", title: "The Lab at a glance", cats: ["Analyze"], route: "/lab/", access: "Sign-in · free", featured: true,
-      img: "assets/features/lab.jpg", open: "/lab/", openLabel: "the Lab",
+      img: "assets/features/lab.jpg?v=2", open: "/lab/", openLabel: "the Lab",
       summary: "Registration read like a market: seats taken, adds and drops, and what is about to fill.",
       lede: "The Lab is built from hourly enrollment snapshots. Its overview answers three questions at once: how full is the term, what moved today, and what is about to fill. Every view is free; you only need to be signed in.",
       sections: [
@@ -410,7 +410,7 @@ window.ANTIVERGIL_GUIDE = {
     },
     {
       slug: "fill-speed-forecast", title: "Fill speed and the enrollment forecast", cats: ["Analyze"], route: "/lab/fill-speed/", access: "Sign-in · free", featured: true,
-      img: "assets/features/lab-fill.jpg", open: "/lab/fill-speed/", openLabel: "Fill speed",
+      img: "assets/features/lab-fill.jpg?v=2", open: "/lab/fill-speed/", openLabel: "Fill speed",
       summary: "A machine-learning forecast of where each section will land, with honest ranges and a backtest.",
       lede: "Fill speed tells you how fast sections fill and where they are likely to end up. The forecast is trained on past terms' daily enrollment curves, and it shows how well it did on terms it never saw.",
       sections: [
@@ -445,7 +445,7 @@ window.ANTIVERGIL_GUIDE = {
     },
     {
       slug: "heatmap-times", title: "Heatmap, times and buildings", cats: ["Analyze"], route: "/lab/heatmap/ · /lab/time-slots/", access: "Sign-in · free",
-      img: "assets/features/lab-heatmap.jpg", open: "/lab/heatmap/", openLabel: "the Heatmap",
+      img: "assets/features/lab-heatmap.jpg?v=2", open: "/lab/heatmap/", openLabel: "the Heatmap",
       summary: "Which days adds and drops land on, and when and where campus is busiest, down to the building.",
       sections: [
         { h: "Heatmap", body: [
@@ -502,7 +502,7 @@ window.ANTIVERGIL_GUIDE = {
     // ───────────────────────── Plan & schedule
     {
       slug: "course-validator", title: "The course validator", cats: ["Plan & schedule"], route: "/board/", access: "Free", featured: true,
-      img: "assets/features/validator.jpg", open: "/board/", openLabel: "the Board",
+      img: "assets/features/validator.jpg?v=2", open: "/board/", openLabel: "the Board",
       summary: "Tear a ticket off the board and feed it in. It files the section and counts your credits.",
       lede: "The validator is a machine on the side of the Board. Feed it a ticket and it files that section into your schedule and adds its credits to the display.",
       sections: [
@@ -536,7 +536,7 @@ window.ANTIVERGIL_GUIDE = {
     },
     {
       slug: "plan-whiteboard", title: "The Plan whiteboard", cats: ["Plan & schedule"], route: "/plan/", access: "Free · sync with sign-in",
-      img: "assets/features/plan.jpg", open: "/plan/", openLabel: "Plan",
+      img: "assets/features/plan.jpg?v=2", open: "/plan/", openLabel: "Plan",
       summary: "Build a term out of blocks and wires: pull from the catalog, filter, rank and check.",
       lede: "Plan is a whiteboard that knows the catalog. Each block does one job, wires carry courses between them, and the whole graph re-runs every time you change something.",
       sections: [
@@ -595,7 +595,7 @@ window.ANTIVERGIL_GUIDE = {
     },
     {
       slug: "calendar", title: "Calendar", cats: ["Plan & schedule"], route: "/calendar/", access: "Free", featured: true,
-      img: "assets/features/calendar.jpg", open: "/calendar/", openLabel: "Calendar",
+      img: "assets/features/calendar.jpg?v=2", open: "/calendar/", openLabel: "Calendar",
       summary: "Your week before you commit to it: classes, clashes, events, reminders.",
       lede: "Everything you file lands on a weekly calendar. Clashes are flagged the moment two sections overlap, and you can add your own events around your classes.",
       sections: [
@@ -660,7 +660,7 @@ window.ANTIVERGIL_GUIDE = {
     },
     {
       slug: "campus-map", title: "Campus map and walking routes", cats: ["Plan & schedule"], route: "/map/", access: "Free", featured: true,
-      img: "assets/features/map.jpg", open: "/map/", openLabel: "the Map",
+      img: "assets/features/map.jpg?v=2", open: "/map/", openLabel: "the Map",
       summary: "A hand-built 3D model of Morningside, your classes by building, and the walk between them.",
       sections: [
         { h: "What you see", body: [
