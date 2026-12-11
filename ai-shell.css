@@ -11197,3 +11197,10 @@ html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity { mi
 html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-meta { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
 html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-meta > span:not([hidden]) { max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
 html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-field > b { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+/* Widen panel button: arrows point out to widen, in to narrow back. */
+#antivergil-ai .av-ai-wide svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#antivergil-ai .av-ai-wide .w-in { display: none; }
+#antivergil-ai .av-ai-wide[aria-pressed="true"] .w-out { display: none; }
+#antivergil-ai .av-ai-wide[aria-pressed="true"] .w-in { display: inline; }
+#antivergil-ai .av-ai-wide.is-nudge { animation: av-wide-nudge .32s ease; }
+@keyframes av-wide-nudge { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }

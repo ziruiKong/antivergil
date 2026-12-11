@@ -4020,6 +4020,7 @@
           <span class="av-ai-side-mark" aria-hidden="true"><img data-ai-side-avatar alt=""></span>
           <span class="av-ai-side-copy"><b>Antivergil Assistant</b></span>
           <span class="av-ai-side-actions">
+            <button type="button" class="av-ai-wide" data-ai-side-wide aria-pressed="false" aria-label="Widen panel" title="Widen panel"><svg viewBox="0 0 20 20"><path class="w-out" d="M3.5 10h13M6.5 7l-3 3 3 3M13.5 7l3 3-3 3"/><path class="w-in" d="M2.5 10h5M12.5 10h5M5.5 7l2.5 3-2.5 3M14.5 7 12 10l2.5 3"/></svg></button>
             <button type="button" class="av-ai-style" data-ai-style aria-haspopup="menu" aria-expanded="false" aria-label="Answer style" title="Answer style"></button>
             <button type="button" data-ai-side-new aria-label="New chat" title="New chat"><svg viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
             <button type="button" data-ai-side-history aria-label="Chat history" title="Chat history"><svg viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 4.5v3.2h3.2M10 7v3.4l2.3 1.4"/></svg></button>
@@ -6377,64 +6378,7 @@ Story: ${story.title}. ${story.summary}`,
       };
       ANTICS.push(() => { if (Math.random() < .5 || !ram(2)) move("is-hop", 600); });
 
-      // Roomy: an answer full of charts and components gets a wider column. The orb shoves the
-      // edge once, says it needs more space, and keeps it until a lighter answer comes in.
-      const roomy = { on: false, base: 0, armed: false };
-      const giveRoomBack = () => {
-        if (!roomy.on) return;
-        const root = document.documentElement;
-        roomy.on = false;
-        root.style.setProperty("--av-ai-side-w", `${roomy.base}px`);
-        setTimeout(() => { if (!roomy.on) { root.style.removeProperty("--av-ai-side-w"); root.classList.remove("av-ai-rammed"); } }, 400);
-      };
-      // Once a reply has started in this chat, the column is wide whenever the pointer is over it
-      // and back to its own width when the pointer leaves. A new chat turns that off.
-      const roomyFits = () => {
-        const root = document.documentElement;
-        return root.classList.contains("av-ai-side-open") && !root.classList.contains("av-ai-side-full") && innerWidth >= 1100;
-      };
-      const widenQuietly = () => {
-        if (roomy.on || ram.busy || !roomyFits()) return;
-        const root = document.documentElement;
-        const base = parseFloat(getComputedStyle(root).getPropertyValue("--av-ai-side-w")) || 400;
-        const goal = Math.min(Math.max(base, 560), innerWidth - 830);
-        if (goal < base + 60) return;
-        roomy.on = true;
-        roomy.base = base;
-        root.classList.add("av-ai-rammed");
-        root.style.setProperty("--av-ai-side-w", `${Math.round(goal)}px`);
-      };
-      listen(document, "antivergil-ai-reply-start", () => { roomy.armed = true; widenQuietly(); });
-      listen(panel, "pointerenter", () => { if (roomy.armed) widenQuietly(); });
-      listen(document, "antivergil-ai-roomy", (event) => {
-        const root = document.documentElement;
-        if (!event.detail?.heavy) { if (!roomy.armed) giveRoomBack(); return; }
-        if (roomy.on || ram.busy || !orb.isConnected) return;
-        if (!root.classList.contains("av-ai-side-open") || root.classList.contains("av-ai-side-full") || innerWidth < 1100) return;
-        const zh = assistantResponseLanguage() === "Simplified Chinese";
-        const base = parseFloat(getComputedStyle(root).getPropertyValue("--av-ai-side-w")) || 400;
-        const goal = Math.min(Math.max(base, 560) + (event.detail.weight >= 7 ? 120 : 0), innerWidth - 830);
-        if (goal < base + 60) { speak(zh ? "内容有点多，可以把我拉宽一点看～" : "Lots here. Drag me wider to see it all."); return; }
-        roomy.on = true;
-        roomy.base = base;
-        setMood("determined", 2200);
-        const grow = () => {
-          root.classList.add("av-ai-rammed");
-          root.style.setProperty("--av-ai-side-w", `${Math.round(goal)}px`);
-          speak(zh ? pick(["内容有点多，我要多点空间～", "图表有点多，借点地方！", "让一让，这些图需要多点空间。"])
-            : pick(["Lots to show. I need a bit more room!", "These charts need some space.", "Making room for all this."]));
-        };
-        if (still) { grow(); return; }
-        const c = center();
-        target.x = -1; target.y = 0;
-        orb.style.setProperty("--ram-x", `${Math.round(panel.getBoundingClientRect().left - c.x + c.r * .7)}px`);
-        move("is-ram", 760);
-        setTimeout(() => { if (!orb.isConnected) return; grow(); pageFx.shake(); burst("spark", 8, { dist: [24, 56] }); setMood("smug", 2400); }, 330);
-      });
-      listen(document, "antivergil-ai-new-chat", () => { roomy.armed = false; giveRoomBack(); });
-      // The extra room is for reading: once the pointer leaves the AI column, it goes back to its width.
-      // Not while a button is held (dragging the edge or a card), so a resize is never undone mid-drag.
-      listen(panel, "pointerleave", (event) => { if (roomy.on && !event.buttons) giveRoomBack(); });
+      // Widening the column is a toolbar button now (see [data-ai-side-wide]); answers never resize it.
 
       // Adding a course to the schedule: confetti from where you clicked, and a party hat.
       listen(document, "click", (event) => {
@@ -6647,6 +6591,7 @@ Story: ${story.title}. ${story.summary}`,
     shell.classList.toggle("has-sidebar", on);
     document.documentElement.classList.toggle("av-ai-side-open", on);
     input.placeholder = "";
+    if (!on && typeof setWidePanel === "function") setWidePanel(false);
     if (on) {
       const where = host.querySelector("[data-ai-side-where]");
       if (where) where.textContent = document.title || location.pathname;
@@ -8736,8 +8681,6 @@ Do not mention that you are an AI model.`,
     renderAttachments();
     state.busy = true;
     updateSendState();
-    // A reply is starting: the side panel widens for it (see "Roomy" in the orb).
-    document.dispatchEvent(new CustomEvent("antivergil-ai-reply-start"));
     try {
       resetTrace();
       const reply = await runAgent(officialRequestId);
@@ -8939,6 +8882,34 @@ Do not mention that you are an AI model.`,
       if (state.open && !panel.classList.contains("is-sidebar")) closePanel();
     }
   });
+  // Widen panel: one click makes the side column roomier, another puts it back. It also resets
+  // when the panel closes or leaves side mode.
+  function setWidePanel(on) {
+    // Looked up on each call: syncSidebar can run before this part of setup has.
+    const wideButton = host.querySelector("[data-ai-side-wide]");
+    const root = document.documentElement;
+    if (!wideButton) return;
+    if (on) {
+      const base = panel.getBoundingClientRect().width;
+      const goal = Math.min(Math.max(base + 160, 560), innerWidth - 830);
+      if (!root.classList.contains("av-ai-side-open") || root.classList.contains("av-ai-side-full") || goal < base + 40) {
+        wideButton.classList.remove("is-nudge"); void wideButton.offsetWidth; wideButton.classList.add("is-nudge");
+        wideButton.title = "No room to widen. Make the window wider.";
+        return;
+      }
+      root.classList.add("av-ai-rammed", "av-ai-wide");
+      root.style.setProperty("--av-ai-side-w", `${Math.round(goal)}px`);
+    } else if (root.classList.contains("av-ai-wide")) {
+      root.classList.remove("av-ai-wide");
+      root.style.removeProperty("--av-ai-side-w");
+      setTimeout(() => { if (!root.classList.contains("av-ai-wide")) root.classList.remove("av-ai-rammed"); }, 400);
+    }
+    const wide = root.classList.contains("av-ai-wide");
+    wideButton.setAttribute("aria-pressed", String(wide));
+    wideButton.title = wide ? "Narrow panel" : "Widen panel";
+    wideButton.setAttribute("aria-label", wideButton.title);
+  }
+  host.querySelector("[data-ai-side-wide]").addEventListener("click", () => setWidePanel(!document.documentElement.classList.contains("av-ai-wide")));
   host.querySelector("[data-ai-side-new]").addEventListener("click", startNewChat);
   host.querySelector("[data-ai-side-history]").addEventListener("click", showChatHistory);
   host.querySelector("[data-ai-side-close]").addEventListener("click", closePanel);
