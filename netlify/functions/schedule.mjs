@@ -11,6 +11,7 @@ import { scholarArchive } from "./lib/scholar-archive.mjs";
 import { courseAlerts, isMailDeliveryConfigured } from "./lib/course-alerts.mjs";
 
 import { courseComments } from "./lib/course-comments.mjs";
+import { fileLibrary } from "./lib/file-library.mjs";
 
 import { extensionOrigins } from "./lib/extension-link.mjs";
 
@@ -338,6 +339,7 @@ export default async function schedule(request) {
     if (social) return await campusSocial(request, send, sql, id);
     if (alerts) return await courseAlerts(request, send, sql, id);
     if (reviews) return await courseComments(request, send, sql, id);
+    if (params.has("library")) return await fileLibrary(request, send, sql, id);
     if (nameRequest) {
       if (request.method === "GET") {
         const [person] = await sql`SELECT display_name AS name,

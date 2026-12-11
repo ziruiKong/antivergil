@@ -1906,6 +1906,7 @@
           </label>
         <nav class="sch-tabs" aria-label="Scholar sections">
           ${SECTIONS.map((s) => `<a href="${pathOf(s.id)}" data-sch-go="${s.id}" ${s.id === current && !query ? 'aria-current="page"' : ""}>${esc(s.label)}</a>`).join("")}
+          <a href="/syllabi/" data-sch-syllabi>Syllabi</a>
         </nav>
       </header>`;
   }
@@ -2348,6 +2349,11 @@
         const input = host.querySelector("[data-sch-journal-form] [name=q]");
         if (input) input.value = journals.q;
         searchJournals();
+        return;
+      }
+      if (event.target.closest("[data-sch-syllabi]") && !event.metaKey && !event.ctrlKey && typeof switchView === "function") {
+        event.preventDefault();
+        switchView("syllabi");
         return;
       }
       const link = event.target.closest("[data-sch-go]");

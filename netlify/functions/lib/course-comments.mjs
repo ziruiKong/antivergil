@@ -1,4 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { extractPdfTextFromBase64, PdfTextError } from "./pdf-text.mjs";
+import {
+  cleanCourseTitle, cleanInstructor, chosenKind as uploadKind, cleanTerm, finalKind, instructorKey, maxBytesFor,
+  parseSyllabusFacts, plainSyllabusFacts, requestNoticeBody, storedFacts, uploadPoints,
+} from "./syllabus.mjs";
 
 const blockedModerationCategories = new Set([
   "political_sensitive",
@@ -24,13 +29,17 @@ function moderationFailure(message = "The official file safety review is tempora
   return error;
 }
 
-function reviewCoursePdf(request, name, content) {
-  return reviewUploadedFile(request, { name, content, mimeType: "application/pdf", label: "Course PDF" });
+function reviewCoursePdf(request, name, content, course = null) {
+  return reviewUploadedFile(request, { name, content, mimeType: "application/pdf", label: "Course PDF", course });
 }
+
+// With the course in view, a file that fits it is judged by the course's subject; only these stay
+// blocked even when the review allows the file.
+const alwaysBlocked = /exploit|non_consensual|doxx|privacy|malware|credible_threat|self_harm|serious_illegal/;
 
 // The official AI safety gate for every user upload: PDFs are reviewed as extracted text,
 // images (png, jpeg, webp, gif) are reviewed visually. Throws when the file must not be stored.
-export async function reviewUploadedFile(request, { name, content, mimeType, label = "Upload" }) {
+export async function reviewUploadedFile(request, { name, content, mimeType, label = "Upload", course = null }) {
   const authorization = request.headers.get("authorization") || "";
   if (!authorization) throw moderationFailure("Sign in again before uploading a file.", "FILE_REVIEW_UNAUTHORIZED");
   const isImage = /^image\//.test(mimeType);
@@ -45,6 +54,7 @@ export async function reviewUploadedFile(request, { name, content, mimeType, lab
       action: "moderate",
       useOfficial: true,
       officialRequestId: randomUUID(),
+      ...(course ? { context: JSON.stringify({ upload: "course_material", ...course }) } : {}),
       ...(isImage
         ? { messages: [{ role: "user", content: [
             { type: "text", text: `Review this image uploaded to a university community discussion in full. Filename: ${name}` },
@@ -79,9 +89,11 @@ export async function reviewUploadedFile(request, { name, content, mimeType, lab
   const categories = Array.isArray(verdict?.categories)
     ? verdict.categories.map((category) => String(category || "").trim().toLowerCase()).filter(Boolean)
     : [];
-  const blocked = categories.filter((category) => (
-    blockedModerationCategories.has(category)
-    || /political|propaganda|abuse|profan|harass|hate|threat|sexual|doxx|privacy|malware|illegal|self.?harm/.test(category)
+  const courseFit = Boolean(course) && verdict?.allowed === true;
+  const blocked = categories.filter((category) => (courseFit
+    ? alwaysBlocked.test(category)
+    : blockedModerationCategories.has(category)
+      || /political|propaganda|abuse|profan|harass|hate|threat|sexual|doxx|privacy|malware|illegal|self.?harm/.test(category)
   ));
   if (verdict?.allowed !== true || blocked.length) {
     console.warn(`${label} blocked by community guidelines`, {
@@ -148,6 +160,45 @@ export async function courseComments(request, send, sql, subject) {
   return saved ? send({ own: saved }) : send({ error: "Reconnect Google to post a comment." }, 401);
 }
 
+const OFFICIAL_SUBJECT = "official:antivergil";
+
+async function isOfficialAdmin(sql, subject) {
+  const admins = new Set(String(process.env.ANTIVERGIL_OFFICIAL_EMAIL || "")
+    .split(",").map((email) => email.trim().toLowerCase()).filter(Boolean));
+  if (!admins.size) return false;
+  const [identity] = await sql`SELECT lower(email) AS email FROM course_alert_recipients WHERE subject = ${subject}`;
+  return Boolean(identity?.email && admins.has(identity.email));
+}
+
+// Reads what an uploaded file is and, for a syllabus, its grading, exams, workload and textbooks.
+// Runs beside the safety review on the official AI at no cost to the student. A failed read never
+// blocks an upload: the file is then stored as the type the student chose, without facts.
+async function readCourseFileFacts(request, { name, course, text }) {
+  const authorization = request.headers.get("authorization") || "";
+  if (!authorization || !text) return null;
+  try {
+    const response = await fetch(new URL("/api/ai", request.url), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: authorization },
+      body: JSON.stringify({
+        action: "syllabus",
+        useOfficial: true,
+        officialRequestId: randomUUID(),
+        messages: [{
+          role: "user",
+          content: JSON.stringify({ course, filename: name, documentText: text.slice(0, 45000) }),
+        }],
+      }),
+      signal: AbortSignal.timeout(50000),
+    });
+    if (!response.ok) return null;
+    const result = await response.json().catch(() => null);
+    return parseSyllabusFacts(result?.text);
+  } catch {
+    return null;
+  }
+}
+
 async function courseFiles(request, send, sql, subject, course, id) {
   if (id && !/^[0-9a-f-]{36}$/i.test(id)) return send({ error: "Invalid file." }, 400);
   if (request.method === "GET") {
@@ -159,48 +210,77 @@ async function courseFiles(request, send, sql, subject, course, id) {
       const [file] = await sql`SELECT name, content FROM course_files WHERE id::text = ${id} AND course = ${course}`;
       return file ? send(file) : send({ error: "File unavailable." }, 404);
     }
-    const files = await sql`SELECT id, name, subject = ${subject} AS own
-      FROM course_files WHERE course = ${course} ORDER BY created_at DESC, id LIMIT 50`;
-    const [person] = await sql`SELECT campus_usable_points(${subject}) AS points`;
-    return send({ files, points: Number(person?.points) || 0 });
+    // A syllabus is pinned first, newest term first; everything else follows by date.
+    const files = await sql`SELECT id, name, subject = ${subject} AS own, kind, term, instructor,
+        facts, page_count AS "pageCount", byte_size AS "byteSize", created_at AS "createdAt"
+      FROM course_files WHERE course = ${course}
+      ORDER BY (kind = 'syllabus') DESC, term DESC NULLS LAST, created_at DESC, id LIMIT 50`;
+    const [person] = await sql`SELECT campus_usable_points(${subject}) AS points,
+        EXISTS(SELECT 1 FROM course_syllabus_requests
+          WHERE subject = ${subject} AND course = ${course} AND notified_at IS NULL) AS requested,
+        (SELECT count(*)::int FROM course_syllabus_requests
+          WHERE course = ${course} AND notified_at IS NULL) AS "requestCount"`;
+    return send({
+      files,
+      points: Number(person?.points) || 0,
+      syllabusRequested: Boolean(person?.requested),
+      syllabusRequests: Number(person?.requestCount) || 0,
+    });
   }
   if (request.method === "DELETE" && id) {
+    // The owner can remove a file; so can the official account, which handles instructor takedowns.
+    const admin = await isOfficialAdmin(sql, subject);
     const [result] = await sql`WITH removed AS (
         DELETE FROM course_files
-        WHERE id::text = ${id} AND subject = ${subject} AND course = ${course}
+        WHERE id::text = ${id} AND course = ${course} AND (subject = ${subject} OR ${admin}::boolean)
         RETURNING id, subject, course,
           ((created_at AT TIME ZONE 'America/New_York')::date =
             (now() AT TIME ZONE 'America/New_York')::date) AS same_day
+      ), awarded AS (
+        SELECT removed.id, removed.subject, removed.course, COALESCE(SUM(event.delta), 0)::int AS earned
+        FROM removed
+        JOIN campus_point_events event ON event.subject = removed.subject AND event.source_id = removed.id
+        WHERE removed.same_day AND removed.subject = ${subject}
+        GROUP BY removed.id, removed.subject, removed.course
+        HAVING COALESCE(SUM(event.delta), 0) > 0
       ), recorded AS (
         INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
-        SELECT removed.subject, -1, 'same_day_file_delete', removed.id, removed.course
-        FROM removed
-        WHERE removed.same_day AND EXISTS (
-          SELECT 1 FROM campus_point_events awarded
-          WHERE awarded.subject = removed.subject AND awarded.source_id = removed.id AND awarded.delta = 1
-        )
-        RETURNING id
+        SELECT subject, -earned, 'same_day_file_delete', id, course FROM awarded
+        RETURNING delta
       ), adjusted AS (
-        UPDATE campus_people person SET points = GREATEST(0, person.points - 1)
-        FROM removed
-        WHERE person.subject = removed.subject AND removed.same_day AND EXISTS (
-          SELECT 1 FROM campus_point_events awarded
-          WHERE awarded.subject = removed.subject AND awarded.source_id = removed.id AND awarded.delta = 1
-        )
+        UPDATE campus_people person SET points = GREATEST(0, person.points + recorded.delta)
+        FROM recorded
+        WHERE person.subject = ${subject}
         RETURNING person.points
       )
       SELECT EXISTS(SELECT 1 FROM removed) AS deleted,
-        EXISTS(SELECT 1 FROM recorded) AS reversed,
+        COALESCE((SELECT -delta FROM recorded LIMIT 1), 0) AS reversed,
         COALESCE((SELECT points FROM adjusted),
           (SELECT points FROM campus_people WHERE subject = ${subject}), 0) AS points`;
+    if (!result?.deleted) return send({ error: "You can only remove files you shared." }, 404);
     return send({
-      deleted: Boolean(result?.deleted),
-      reversed: Boolean(result?.reversed),
-      points: Number(result?.points) || 0,
+      deleted: true,
+      reversed: Number(result.reversed) || 0,
+      points: Number(result.points) || 0,
     });
   }
   if (request.method !== "PUT" || id) return send({ error: "Method not allowed." }, 405);
-  if (Number(request.headers.get("content-length")) > 1400000) return send({ error: "PDF exceeds 1 MB." }, 413);
+  if (Number(request.headers.get("content-length")) > 4400000) return send({ error: "A syllabus can be up to 3 MB; other PDFs up to 1 MB." }, 413);
+  const body = await request.json().catch(() => ({}));
+
+  // Ask for this course's syllabus, or withdraw the request.
+  if (body?.action === "syllabus-request") {
+    if (body.on === false) {
+      await sql`DELETE FROM course_syllabus_requests WHERE subject = ${subject} AND course = ${course}`;
+    } else {
+      await sql`INSERT INTO course_syllabus_requests (subject, course) VALUES (${subject}, ${course})
+        ON CONFLICT (subject, course) DO UPDATE SET created_at = now(), notified_at = NULL`;
+    }
+    const [count] = await sql`SELECT count(*)::int AS n FROM course_syllabus_requests
+      WHERE course = ${course} AND notified_at IS NULL`;
+    return send({ syllabusRequested: body.on !== false, syllabusRequests: Number(count?.n) || 0 });
+  }
+
   const [restriction] = await sql`SELECT uploads_muted_until AS "uploadsMutedUntil",
       community_muted_until AS "communityMutedUntil",
       points_muted_until AS "pointsMutedUntil", reason
@@ -215,38 +295,91 @@ async function courseFiles(request, send, sql, subject, course, id) {
       restriction,
     }, 423);
   }
-  const { name, content } = await request.json();
+  const { name, content } = body || {};
+  const chosenKind = uploadKind(body?.kind);
+  const limit = maxBytesFor(chosenKind);
+  const limitLabel = `${limit / 1048576} MB`;
   if (typeof name !== "string" || !/\.pdf$/i.test(name) || name.length > 150 || /[\\/\x00-\x1f]/.test(name) ||
-    typeof content !== "string" || content.length > 1398104 || !/^[a-z0-9+/]+={0,2}$/i.test(content)) {
-    return send({ error: "Choose a PDF up to 1 MB." }, 400);
+    typeof content !== "string" || content.length > Math.ceil(limit / 3) * 4 || !/^[a-z0-9+/]+={0,2}$/i.test(content)) {
+    return send({ error: `Choose a PDF up to ${limitLabel}.` }, 400);
   }
   const bytes = Buffer.from(content, "base64");
-  if (bytes.length > 1048576 || bytes.subarray(0, 5).toString() !== "%PDF-") {
-    return send({ error: "Choose a valid PDF up to 1 MB." }, 400);
+  if (bytes.length > limit || bytes.subarray(0, 5).toString() !== "%PDF-") {
+    return send({ error: `Choose a valid PDF up to ${limitLabel}.` }, 400);
   }
+  let extracted = null;
   try {
-    await reviewCoursePdf(request, name, content);
+    extracted = await extractPdfTextFromBase64(content);
+  } catch (error) {
+    return send({
+      error: error instanceof PdfTextError ? error.message : "The PDF text could not be read. Try exporting it again.",
+      code: "FILE_UNREADABLE",
+    }, 422);
+  }
+  let facts = null;
+  try {
+    [, facts] = await Promise.all([
+      reviewCoursePdf(request, name, content, {
+        course,
+        courseTitle: cleanCourseTitle(body?.courseTitle),
+        department: cleanCourseTitle(body?.department).slice(0, 80),
+        fileKind: chosenKind === "auto" ? "course file" : chosenKind,
+      }),
+      readCourseFileFacts(request, { name, course, text: extracted.text }),
+    ]);
   } catch (error) {
     return send({
       error: error?.message || "The official file safety review failed. The file was not uploaded.",
       code: error?.code || "FILE_REVIEW_UNAVAILABLE",
     }, Number(error?.status) || 502);
   }
+  if (facts?.containsStudentRecord) {
+    return send({
+      error: "This file shows a student's personal records (grades, ID numbers or contact details). Remove them and upload again.",
+      code: "FILE_PERSONAL_INFO",
+    }, 422);
+  }
+  // Without the AI read, the plain-text reading fills in what it can; it never overrides the chosen type.
+  if (!facts) facts = { ...plainSyllabusFacts(extracted.text), isSyllabus: undefined };
+  const kind = finalKind(chosenKind, facts);
+  if (bytes.length > maxBytesFor(kind)) {
+    return send({ error: "This file doesn't read as a syllabus, and other PDFs are limited to 1 MB." }, 413);
+  }
+  const term = cleanTerm(body?.term) || facts?.term || null;
+  const instructor = cleanInstructor(body?.instructor) || facts?.instructor || null;
+  const courseTitle = cleanCourseTitle(body?.courseTitle) || null;
+  // Left blank, the file takes the title the AI gave it.
+  const storedName = body?.autoTitle === true && facts?.title ? `${facts.title}.pdf` : name;
+
+  // The same syllabus (course, term and instructor) shared again earns nothing.
+  let duplicate = false;
+  if (kind === "syllabus") {
+    const existing = await sql`SELECT term, instructor FROM course_files
+      WHERE course = ${course} AND kind = 'syllabus'`;
+    duplicate = existing.some((row) => (row.term || null) === term
+      && instructorKey(row.instructor) === instructorKey(instructor));
+  }
+  const points = uploadPoints(kind, duplicate);
   const [saved] = await sql`WITH inserted AS (
-      INSERT INTO course_files (subject, course, name, content)
-      SELECT subject, ${course}, ${name}, ${content} FROM campus_people
+      INSERT INTO course_files (subject, course, name, content, kind, term, instructor, course_title,
+        facts, body_text, page_count, byte_size)
+      SELECT subject, ${course}, ${storedName}::text, ${content}, ${kind}::text, ${term}::text, ${instructor}::text, ${courseTitle}::text,
+        ${JSON.stringify(storedFacts(kind, facts))}::jsonb, ${extracted.text.slice(0, 100000)},
+        ${extracted.pageCount || null}::int, ${bytes.length}::int
+      FROM campus_people
       WHERE subject = ${subject}
         AND (SELECT count(*) FROM course_files
           WHERE subject = ${subject} AND course = ${course}) < 5
       RETURNING id, subject
     ), recorded AS (
       INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
-      SELECT subject, 1, 'file_upload', id, ${course} FROM inserted
-      RETURNING id
+      SELECT subject, ${points}::int, ${kind === "syllabus" ? "syllabus_upload" : "file_upload"}::text, id, ${course}
+      FROM inserted WHERE ${points}::int > 0
+      RETURNING source_id, delta
     ), adjusted AS (
-      UPDATE campus_people person SET points = person.points + 1
+      UPDATE campus_people person SET points = person.points + recorded.delta
       FROM inserted
-      JOIN recorded ON recorded.id = inserted.id
+      JOIN recorded ON recorded.source_id = inserted.id
       WHERE person.subject = inserted.subject
       RETURNING person.points
     )
@@ -256,9 +389,41 @@ async function courseFiles(request, send, sql, subject, course, id) {
         (SELECT points FROM campus_people WHERE subject = ${subject}),
         0
       ) AS points,
-      EXISTS(SELECT 1 FROM recorded) AS awarded
+      COALESCE((SELECT delta FROM recorded LIMIT 1), 0) AS awarded
     FROM inserted`;
-  return saved
-    ? send({ id: saved.id, points: Number(saved.points) || 0, awarded: Boolean(saved.awarded) })
-    : send({ error: "Reconnect Google or remove a file before adding another. Limit: 5 PDFs per course." }, 409);
+  if (!saved) return send({ error: "Reconnect Google or remove a file before adding another. Limit: 5 PDFs per course." }, 409);
+
+  // Tell everyone who asked for this syllabus, from the official account, once.
+  let notified = 0;
+  if (kind === "syllabus") {
+    try {
+      const message = requestNoticeBody({ course, term, instructor });
+      const rows = await sql`WITH due AS (
+          UPDATE course_syllabus_requests SET notified_at = now()
+          WHERE course = ${course} AND notified_at IS NULL
+          RETURNING subject
+        )
+        INSERT INTO campus_messages (sender, recipient, body, attachment)
+        SELECT ${OFFICIAL_SUBJECT}::text, due.subject, ${message}::text,
+          ${JSON.stringify({ kind: "syllabus", course, fileId: saved.id, term, instructor })}::jsonb
+        FROM due
+        WHERE due.subject <> ${subject} AND due.subject <> ${OFFICIAL_SUBJECT}
+        RETURNING id`;
+      notified = rows.length;
+    } catch (error) {
+      console.error("Syllabus request notice failed", error?.code || error?.name);
+    }
+  }
+  return send({
+    id: saved.id,
+    name: storedName,
+    kind,
+    term,
+    instructor,
+    facts: storedFacts(kind, facts),
+    duplicate,
+    points: Number(saved.points) || 0,
+    awarded: Number(saved.awarded) || 0,
+    notified,
+  });
 }

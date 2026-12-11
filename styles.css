@@ -32174,21 +32174,47 @@ main:has(> #view-browse:not([hidden])) { padding-bottom: 8px; }
   #view-planner .ps-foot { display: none; }
 }
 
-/* Search: "Closest in meaning" band (semantic search) */
-.semantic-band { margin: 0 0 18px; }
-.semantic-band[hidden] { display: none; }
-.semantic-band header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 0 0 10px; }
-.semantic-band h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
-.semantic-band header span { color: #6e6e73; font-size: 12px; }
-.semantic-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.semantic-list button {
-  position: relative; display: grid; gap: 2px; width: 100%; padding: 10px 12px 14px; border: 0; border-radius: 12px;
-  background: rgb(255 255 255 / 72%); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 9%); color: inherit; text-align: left; cursor: pointer;
-  font: inherit; overflow: hidden;
+/* Search: result groups. "Closest in meaning" (semantic search) and "Matching the words" head
+   their own runs of tickets inside #search-results; the tickets themselves are the Board's. */
+#search-results > .search-group-head {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 4px 2px 2px;
+  color: var(--ink, #242422);
 }
-.semantic-list button:hover { background: #fff; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 12%), 0 4px 14px rgb(0 0 0 / 6%); }
-.semantic-list b { font-size: 13px; font-weight: 700; }
-.semantic-title { overflow: hidden; font-size: 13px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-.semantic-list small { color: #6e6e73; font-size: 11px; }
-.semantic-meter { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 3px; border-radius: 3px; background: rgb(0 0 0 / 6%); }
-.semantic-meter::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: inherit; background: #f56300; }
+#search-results > .search-group-head ~ .search-group-head { margin-top: 18px; padding-top: 18px; border-top: 1px dashed rgb(36 36 34 / 18%); }
+.search-group-head h2 { margin: 0; font: 600 12px/1.2 "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0.06em; text-transform: uppercase; }
+.search-group-note { color: #77766d; font: 400 12px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Microsoft YaHei", sans-serif; }
+.search-group-read { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; margin: 4px 0 0; }
+.search-group-read > span:first-child { margin-right: 2px; color: #a8a69c; font: 500 10.5px/1 "DM Mono", ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; }
+.search-group-pair { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 9px; border: 1px solid rgb(36 36 34 / 10%); border-radius: 999px; background: rgb(255 255 255 / 60%); color: #77766d; font: 400 11.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+.search-group-pair b { color: #242422; font-weight: 600; }
+
+/* A course that does not run this term: its last offering, faded, with a rubber stamp. */
+.course-card.is-past-offering > .cc-main,
+.course-card.is-past-offering > .cc-bottom { opacity: 0.62; }
+.course-card.is-past-offering .time-chip.is-past { cursor: default; }
+.course-card.is-past-offering .chip.term.is-past { text-decoration: line-through; text-decoration-thickness: 1px; }
+.course-card.is-past-offering:hover > .cc-main,
+.course-card.is-past-offering:hover > .cc-bottom { opacity: 0.85; }
+.cc-past-stamp {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: 9%;
+  padding: 5px 10px 4px;
+  border: 2px solid rgb(178 58 30 / 62%);
+  border-radius: 6px;
+  color: rgb(178 58 30 / 72%);
+  font: 700 calc(11px * var(--ticket-scale, 1)) / 1.15 "DM Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  transform: translateY(-50%) rotate(-9deg);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}

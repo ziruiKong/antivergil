@@ -12,6 +12,11 @@ import { fileURLToPath } from "node:url";
 import { fetchAllNews, fillMissingImages, newsPayload, pruneNewsItems } from "./netlify/functions/lib/plaza-news.mjs";
 import { answer as answerScholar, normaliseRequest as scholarRequest } from "./netlify/functions/lib/scholar-papers.mjs";
 import { createPreviewArchive } from "./serve-archive.mjs";
+import { extractPdfTextFromBase64 } from "./netlify/functions/lib/pdf-text.mjs";
+import {
+  cleanCourseTitle, cleanInstructor, chosenKind as uploadKind, cleanTerm, finalKind, instructorKey, maxBytesFor,
+  plainSyllabusFacts, rankLibrary, storedFacts, uploadPoints,
+} from "./netlify/functions/lib/syllabus.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv[2]) || 8000;
@@ -253,7 +258,7 @@ async function readJsonBody(req) {
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 2_000_000) break;
+    if (raw.length > 4_600_000) break;
   }
   try { return raw ? JSON.parse(raw) : {}; } catch (_) { return {}; }
 }
@@ -280,23 +285,120 @@ function previewSamplePdf(text) {
   return Buffer.from(pdf, "latin1").toString("base64");
 }
 
+// Sample syllabi so the preview library has something to browse. Placeholder instructors only.
+const PREVIEW_SYLLABI = [
+  { course: "COMS W4111", courseTitle: "Introduction to Databases", term: "2026-Fall",
+    facts: { summary: "Relational design, SQL, query processing and transactions, with a two-part project.",
+      grading: [{ item: "Project (2 parts)", weight: 30 }, { item: "Midterm", weight: 25 }, { item: "Final exam", weight: 35 }, { item: "Homework", weight: 10 }],
+      exams: [{ name: "Midterm", date: "2026-10-21", when: "Oct 21, in class" }, { name: "Final exam", date: "2026-12-16", when: "Dec 16" }],
+      hoursPerWeek: 9, workload: "Weekly readings plus a homework every two weeks; the project peaks in November.",
+      textbooks: ["Database System Concepts, Silberschatz, Korth & Sudarshan"] } },
+  { course: "COMS W3134", courseTitle: "Data Structures in Java", term: "2026-Fall",
+    facts: { summary: "Lists, trees, hashing, graphs and sorting, implemented in Java.",
+      grading: [{ item: "Programming assignments", weight: 40 }, { item: "Midterm", weight: 25 }, { item: "Final exam", weight: 35 }],
+      exams: [{ name: "Midterm", date: "", when: "Week 8" }, { name: "Final exam", date: "", when: "Finals week" }],
+      hoursPerWeek: 10, workload: "Five programming assignments, about one every two weeks.", textbooks: ["Data Structures and Algorithm Analysis in Java, Weiss"] } },
+  { course: "ECON UN1105", courseTitle: "Principles of Economics", term: "2026-Spring",
+    facts: { summary: "Supply and demand, market structure, macroeconomic aggregates and policy.",
+      grading: [{ item: "Problem sets", weight: 15 }, { item: "Recitation", weight: 5 }, { item: "Midterm 1", weight: 20 }, { item: "Midterm 2", weight: 20 }, { item: "Final exam", weight: 40 }],
+      exams: [{ name: "Midterm 1", date: "2026-02-24", when: "Feb 24" }, { name: "Midterm 2", date: "2026-04-02", when: "Apr 2" }],
+      hoursPerWeek: 6, workload: "Weekly problem sets and a recitation.", textbooks: ["Principles of Economics, Mankiw"] } },
+  { course: "STAT UN1201", courseTitle: "Calc-Based Intro to Statistics", term: "2026-Fall",
+    facts: { summary: "Probability, sampling distributions, estimation and hypothesis testing with calculus.",
+      grading: [{ item: "Homework", weight: 20 }, { item: "Midterm", weight: 35 }, { item: "Final exam", weight: 45 }],
+      exams: [{ name: "Midterm", date: "", when: "Week 7" }], hoursPerWeek: 7, workload: "", textbooks: [] } },
+];
+
+function seedPreviewLibrary(state) {
+  if (state.librarySeeded) return;
+  state.courseFiles ||= {};
+  for (const item of PREVIEW_SYLLABI) {
+    const files = state.courseFiles[item.course] ||= [];
+    files.push({
+      id: `syl-${item.course.replace(/\W+/g, "-").toLowerCase()}`,
+      name: `${item.course} syllabus (preview sample).pdf`,
+      content: previewSamplePdf(`${item.course} syllabus - local preview sample`),
+      own: false, kind: "syllabus", term: item.term, instructor: "Sample Instructor",
+      courseTitle: item.courseTitle, facts: item.facts, pageCount: 6, byteSize: 182000,
+      text: `${item.facts.summary} ${item.facts.grading.map((row) => row.item).join(" ")} ${item.facts.textbooks.join(" ")}`,
+      createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
+    });
+  }
+  state.librarySeeded = true;
+}
+
+const previewFileView = ({ content, text, ...file }) => ({ kind: "file", term: null, instructor: null, facts: null, pageCount: null, byteSize: null, ...file });
+
+// The syllabus library for the preview account, searched in memory the way Postgres ranks it.
+function previewFileLibrary(send, state, params) {
+  seedPreviewLibrary(state);
+  const all = Object.entries(state.courseFiles || {}).flatMap(([course, files]) => files.map((file) => ({ kind: "file", ...file, course })));
+  const kind = String(params.get("kind") || "syllabus");
+  const ranked = rankLibrary(all, { q: params.get("q") || "", dept: params.get("dept") || "", term: params.get("term") || "", kind });
+  const offset = Math.max(0, Number(params.get("offset")) || 0);
+  const q = String(params.get("q") || "").trim().toLowerCase();
+  const results = ranked.slice(offset, offset + 30).map((file) => {
+    const view = previewFileView(file);
+    if (q && file.text) {
+      const at = file.text.toLowerCase().indexOf(q.split(/\s+/)[0]);
+      const from = at > 50 ? file.text.lastIndexOf(" ", at - 50) + 1 : 0;
+      if (at >= 0) view.snippet = `${file.text.slice(from, at)}<<${file.text.slice(at, at + q.split(/\s+/)[0].length)}>>${file.text.slice(at + q.split(/\s+/)[0].length, at + 120)}`;
+    }
+    return view;
+  });
+  const kinds = {};
+  for (const file of all) {
+    kinds[file.kind] ||= { files: 0, courses: new Set() };
+    kinds[file.kind].files += 1;
+    kinds[file.kind].courses.add(file.course);
+  }
+  const deptCounts = {};
+  for (const file of all) if (kind === "all" || file.kind === kind) deptCounts[file.course.split(" ")[0]] = (deptCounts[file.course.split(" ")[0]] || 0) + 1;
+  const requests = state.syllabusRequests || {};
+  writePreviewState(state);
+  return send({
+    results,
+    hasMore: ranked.length > offset + 30,
+    offset,
+    ...(offset === 0 ? { facets: {
+      kinds: Object.fromEntries(Object.entries(kinds).map(([key, value]) => [key, { files: value.files, courses: value.courses.size }])),
+      terms: [...new Set(all.map((file) => file.term).filter(Boolean))].sort().reverse(),
+      depts: Object.entries(deptCounts).sort((a, b) => b[1] - a[1]).map(([dept, files]) => ({ dept, files })),
+      wanted: [{ course: "PSYC UN1001", requests: 7 }, { course: "MATH UN1101", requests: 4 },
+        ...Object.keys(requests).map((course) => ({ course, requests: 1 }))]
+        .filter((row) => !all.some((file) => file.course === row.course && file.kind === "syllabus")),
+      myRequests: Object.keys(requests),
+    } } : {}),
+  });
+}
+
 // Course Materials and Reviews for the preview account. Every course starts with one sample
 // file from "another student"; uploads, downloads, removals and reviews then work end to end.
-function previewCourseCommunity(req, send, state, params, body) {
+// Uploads are read with the same plain-text reading production falls back to (no AI here).
+async function previewCourseCommunity(req, send, state, params, body) {
   const code = String(params.get("reviews") || "").trim().toUpperCase().replace(/\s+/g, " ").slice(0, 40);
   if (!code) return send({ error: "Choose a course." }, 400);
+  seedPreviewLibrary(state);
   state.courseFiles ||= {};
   state.courseReviews ||= {};
+  state.syllabusRequests ||= {};
   const total = () => state.permanent + state.membership;
   if (params.has("files")) {
-    const files = state.courseFiles[code] ||= [{
+    const files = state.courseFiles[code] ||= [];
+    if (!files.some((file) => file.id.startsWith("sample-"))) files.push({
       id: `sample-${code.replace(/\W+/g, "-").toLowerCase()}`,
       name: `${code} study guide (preview sample).pdf`,
       content: previewSamplePdf(`${code} study guide - local preview sample`),
-      own: false,
-      createdAt: new Date().toISOString(),
-    }];
+      own: false, kind: "study_guide",
+      createdAt: new Date(Date.now() - 86400000).toISOString(),
+    });
     const id = params.get("file");
+    const listing = () => ({
+      files: [...files].sort((a, b) => (b.kind === "syllabus") - (a.kind === "syllabus") || String(b.term || "").localeCompare(String(a.term || "")) || String(b.createdAt).localeCompare(String(a.createdAt))).map(previewFileView),
+      points: total(),
+      syllabusRequested: Boolean(state.syllabusRequests[code]),
+      syllabusRequests: (state.syllabusRequests[code] ? 1 : 0) + (code === "PSYC UN1001" ? 7 : 0),
+    });
     if (req.method === "GET" && id) {
       const file = files.find((item) => item.id === id);
       if (!file) return send({ error: "That file is no longer available." }, 404);
@@ -305,26 +407,53 @@ function previewCourseCommunity(req, send, state, params, body) {
     }
     if (req.method === "GET") {
       writePreviewState(state);
-      return send({ files: files.map(({ id: fileId, name, own }) => ({ id: fileId, name, own })), points: total() });
+      return send(listing());
+    }
+    if (req.method === "PUT" && body.action === "syllabus-request") {
+      if (body.on === false) delete state.syllabusRequests[code];
+      else state.syllabusRequests[code] = new Date().toISOString();
+      writePreviewState(state);
+      const { syllabusRequested, syllabusRequests } = listing();
+      return send({ syllabusRequested, syllabusRequests });
     }
     if (req.method === "PUT") {
       const name = String(body.name || "").replace(/[\\/\x00-\x1f]/g, "-").slice(0, 150);
       const content = String(body.content || "");
       const bytes = Buffer.from(content, "base64");
+      const chosen = uploadKind(body.kind);
+      const limit = maxBytesFor(chosen);
       if (!/\.pdf$/i.test(name) || bytes.subarray(0, 5).toString("latin1") !== "%PDF-") return send({ error: "Only PDF files can be shared." }, 400);
-      if (bytes.length > 1048576) return send({ error: "Choose a PDF up to 1 MB." }, 413);
-      files.unshift({ id: `own-${Date.now().toString(36)}`, name, content, own: true, createdAt: new Date().toISOString() });
-      state.permanent += 1;
-      previewEvent(state, 1, "course_file_upload");
+      if (bytes.length > limit) return send({ error: `Choose a PDF up to ${limit / 1048576} MB.` }, 413);
+      if (files.filter((file) => file.own).length >= 5) return send({ error: "Remove a file before adding another. Limit: 5 PDFs per course." }, 409);
+      let extracted;
+      try { extracted = await extractPdfTextFromBase64(content); }
+      catch (error) { return send({ error: error.message || "The PDF text could not be read.", code: "FILE_UNREADABLE" }, 422); }
+      const facts = { ...plainSyllabusFacts(extracted.text), isSyllabus: undefined };
+      const kind = finalKind(chosen, facts);
+      const term = cleanTerm(body.term) || facts.term || null;
+      const instructor = cleanInstructor(body.instructor) || facts.instructor || null;
+      const duplicate = kind === "syllabus" && files.some((file) => file.kind === "syllabus" && (file.term || null) === term && instructorKey(file.instructor) === instructorKey(instructor));
+      const points = uploadPoints(kind, duplicate);
+      const file = {
+        id: `own-${Date.now().toString(36)}`, name, content, own: true, kind, term, instructor,
+        courseTitle: cleanCourseTitle(body.courseTitle) || null, facts: storedFacts(kind, facts),
+        pageCount: extracted.pageCount || null, byteSize: bytes.length, text: extracted.text.slice(0, 20000),
+        createdAt: new Date().toISOString(), awarded: points,
+      };
+      files.unshift(file);
+      if (points) { state.permanent += points; previewEvent(state, points, kind === "syllabus" ? "syllabus_upload" : "course_file_upload"); }
+      const notified = kind === "syllabus" && state.syllabusRequests[code] ? 0 : 0;
+      if (kind === "syllabus") delete state.syllabusRequests[code];
       writePreviewState(state);
-      return send({ ok: true, points: total() });
+      return send({ ok: true, id: file.id, kind, term, instructor, facts: file.facts, duplicate, awarded: points, notified, points: total() });
     }
     if (req.method === "DELETE") {
       const index = files.findIndex((item) => item.id === id && item.own);
       if (index < 0) return send({ error: "You can only remove files you shared." }, 404);
       const [removed] = files.splice(index, 1);
-      const reversed = new Date(removed.createdAt).toDateString() === new Date().toDateString();
-      if (reversed && state.permanent > 0) { state.permanent -= 1; previewEvent(state, -1, "course_file_removed"); }
+      const sameDay = new Date(removed.createdAt).toDateString() === new Date().toDateString();
+      const reversed = sameDay ? Math.min(state.permanent, Number(removed.awarded ?? 1)) : 0;
+      if (reversed) { state.permanent -= reversed; previewEvent(state, -reversed, "course_file_removed"); }
       writePreviewState(state);
       return send({ ok: true, reversed, points: total() });
     }
@@ -546,6 +675,7 @@ async function handlePreviewApi(req, res, urlPath) {
     }
   }
   if (params.has("reviews")) return previewCourseCommunity(req, send, state, params, body);
+  if (params.has("library")) return previewFileLibrary(send, state, params);
   if (params.has("name") && req.method === "GET") return send({ name: null });
   if (params.has("profile") && req.method === "GET") return send({ profile: state.profile || null, updatedAt: state.profileUpdatedAt || null });
   if (params.has("profile") && req.method === "PUT") {
@@ -634,6 +764,7 @@ const server = http.createServer(async (req, res) => {
     "/scholar/library",
     "/scholar/journals",
     "/scholar/archive",
+    "/syllabi",
     "/plan",
     "/map",
     "/history",

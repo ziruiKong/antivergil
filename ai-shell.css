@@ -9169,7 +9169,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar)
+    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
+    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
   ) {
     margin-left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
     transition: margin 220ms cubic-bezier(.2, .8, .2, 1);
@@ -9179,7 +9180,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
   html body #view-calendar #calendar-app { grid-template-columns: minmax(0, 1fr) !important; column-gap: 0 !important; }
   html body #community-plaza-root .plaza-layout > .plaza-rail,
   html body #view-scholar .sch-layout > .sch-side,
-  html body #view-calendar #calendar-app > #calendar-sidebar {
+  html body #view-calendar #calendar-app > #calendar-sidebar,
+  html body #view-syllabi .syl-layout > .syl-side {
     position: fixed !important;
     top: var(--av-left-gap) !important; bottom: var(--av-left-gap) !important; left: var(--av-left-gap) !important; right: auto !important;
     z-index: 30;
@@ -9201,7 +9203,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
   }
   html body #community-plaza-root .plaza-layout > .plaza-rail::-webkit-scrollbar,
   html body #view-scholar .sch-layout > .sch-side::-webkit-scrollbar,
-  html body #view-calendar #calendar-app > #calendar-sidebar::-webkit-scrollbar { display: none; }
+  html body #view-calendar #calendar-app > #calendar-sidebar::-webkit-scrollbar,
+  html body #view-syllabi .syl-layout > .syl-side::-webkit-scrollbar { display: none; }
 }
 /* With a left panel, the fixed top bar sits only above the middle card. */
 @media (min-width: 900px) {
@@ -9213,7 +9216,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar)
+    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
+    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
   ) .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none):is(.topbar, #av-none) {
     left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
     width: auto !important;
@@ -9229,7 +9233,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar)
+    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
+    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
   ) .app-shell .topbar .topbar-search:is(.topbar-search, #av-none):is(.topbar-search, #av-none) {
     /* The bar is narrower here: the search pill takes the slack so nothing spills past the card edges. */
     flex: 1 1 auto !important; width: auto !important; min-width: 40px !important;
@@ -9246,11 +9251,13 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar)
+    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
+    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
   )::after { left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important; }
   html body #community-plaza-root .plaza-layout > .plaza-rail,
   html body #view-scholar .sch-layout > .sch-side,
-  html body #view-calendar #calendar-app > #calendar-sidebar { z-index: 2147483647 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html body #view-calendar #calendar-app > #calendar-sidebar,
+  html body #view-syllabi .syl-layout > .syl-side { z-index: 2147483647 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 /* Right edge of the narrowed top bar: the window edge, or the AI panel when it is open. */
 @media (min-width: 900px) {
@@ -9261,7 +9268,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar)
+    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
+    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
   ) .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none):is(.topbar, #av-none) { right: calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)) !important; }
 }
 /* The AI panel is as wide as the left panel. */
@@ -9357,7 +9365,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar)
+    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
+    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
   ) body .av-inbox:is(.av-inbox, #av-none) {
     left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
     z-index: 2147483647 !important;
@@ -9372,7 +9381,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar)
+    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
+    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
   ) body .av-inbox:is(.av-inbox, #av-none) { max-width: calc(100vw - var(--av-left-w) - var(--av-left-gap) * 3) !important; }
   html.av-ai-side-open:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
@@ -9381,7 +9391,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar)
+    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
+    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
   ) body .av-inbox:is(.av-inbox, #av-none) { max-width: calc(100vw - var(--av-left-w) - var(--av-left-gap) * 2 - var(--av-ai-side-w) - var(--av-ai-gap) - var(--av-ai-mid-gap)) !important; }
 }
 
@@ -10386,7 +10397,8 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar)
+    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
+    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
   ) body .browse-tour {
     clip-path: inset(0 0 0 calc(var(--av-left-w) + var(--av-left-gap) * 2));
   }
@@ -10402,7 +10414,8 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar)
+    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
+    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
   ):has(#modal:not([hidden]))::after { left: var(--av-ai-gap) !important; }
   html body:has(#modal:not([hidden])) :is(
     #community-plaza-root .plaza-layout > .plaza-rail,
@@ -11330,3 +11343,11 @@ html body #antivergil-ai .av-gen-stat-grid.has-text .av-gen-stat strong { font-s
 
 /* An open paper hides Scholar's sidebar (publish.css .is-pub-focus): the left-panel rules above skip it
    (.sch-layout:not(.is-pub-focus)), so the paper, the top bar and the AI page frame run from the left edge. */
+
+/* An open popup (course details, account) dims the whole page frame: the frame's top edge moves up
+   from under the top bar to the backdrop's top edge, so its solid surround no longer paints over the
+   strip above 58px, and the backdrop takes the frame's 18px corners. */
+@media (min-width: 901px) {
+  html[data-look="flat"]:has(:is(#modal, #account-modal):not([hidden]))::after { top: var(--av-ai-gap, 8px) !important; }
+  html[data-look="flat"].av-ai-side-open :is(#modal, #account-modal) { border-radius: 18px; }
+}

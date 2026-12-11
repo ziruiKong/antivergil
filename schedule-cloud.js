@@ -162,6 +162,13 @@
       const timeoutMs = files && method === "PUT" ? 65000 : 8000;
       return request(method, body, session(user), url, timeoutMs);
     },
+    // The syllabus library across courses: GET ?library&q=&dept=&term=&kind=&offset=.
+    fileLibrary(user, filters = {}) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("library", "1");
+      for (const [key, value] of Object.entries(filters)) if (value !== "" && value != null) url.searchParams.set(key, value);
+      return request("GET", undefined, session(user), url, 12000);
+    },
     courseAlerts(user, body) {
       const url = new URL(endpoint, location.href);
       url.searchParams.set("alerts", "1");

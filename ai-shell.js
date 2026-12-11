@@ -1904,6 +1904,10 @@
         required: ["code"],
       },
     }, async (input = {}) => asText(await site().readCourseReviews(input)));
+    registerTool("read_course_syllabus", {
+      description: "Read the syllabus students shared for a course: grading weights, exam dates, weekly workload, textbooks and a one-line summary, as read from the PDF. Also lists other shared files (notes, study guides, past exams). Use for grading, exam-date, workload or textbook questions about a course.",
+      input: { type: "object", properties: { code: { type: "string", maxLength: 40 } }, required: ["code"] },
+    }, async (input = {}) => asText(await (window.AntivergilSyllabi?.syllabusForAi(input.code) ?? { error: "Syllabi are unavailable on this page." })));
     registerTool("find_similar_courses", {
       description: "List courses whose catalog titles and descriptions are closest to a given course (content similarity), with whether each is offered this term and its open seats. Use for 'courses like X', alternatives to a full course, or follow-ups to a course the user liked.",
       input: { type: "object", properties: { code: { type: "string", maxLength: 40 }, limit: { type: "number", minimum: 1, maximum: 10 } }, required: ["code"] },
@@ -8141,6 +8145,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       read_enrollment_trend: "Reading enrollment history…",
       forecast_enrollment: "Reading the enrollment forecast…",
       read_course_reviews: "Reading course reviews…",
+      read_course_syllabus: "Reading the syllabus…",
       find_campus_buildings: "Looking up campus buildings…",
       open_campus_map: "Opening the campus map…",
       open_course_card: "Opening the course card…",
@@ -8253,6 +8258,7 @@ Execution policy:
 - When the user wants to see courses a certain way ("only Tuesday classes", "graduate CS courses", "sort by rating"), call set_browse_filters instead of describing the steps. Use clear_browse_filters to reset and switch_term or list_terms for terms.
 - For "will this class fill", "how fast is it filling" or "which sections fill next", call forecast_enrollment (by code or department) and read_enrollment_trend; quote the likely value with its range and the fill chance, and say it is a model estimate.
 - For "is this course good" questions, call read_course_reviews alongside search_plaza_history; summarize the rating and themes in your own words.
+- For grading, exam dates, workload or textbook questions about a course ("how is COMS W4111 graded", "when is the midterm", "how much work is it"), call read_course_syllabus. Say the facts come from a student-shared syllabus and may be from another term; offer to add dated exams with create_calendar_event (all day). When no syllabus is shared, say so and point to the course's Materials tab, where the student can ask for one.
 - For "where is it" questions, call find_campus_buildings, and open_campus_map when the user wants to see it. Use open_course_card to show a course's full card, and share_schedule when the user wants to send their schedule to someone.
 - On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
 - Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.

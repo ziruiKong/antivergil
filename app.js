@@ -859,6 +859,7 @@ const VIEW_PATHS = {
   plan: "/plan/",
   calendar: "/calendar/",
   scholar: "/scholar/",
+  syllabi: "/syllabi/",
   map: "/map/",
   history: "/history/",
   me: "/profile/",
@@ -917,6 +918,8 @@ const PATH_VIEWS = {
   calendar: "calendar",
   scholar: "scholar",
   p: "scholar",
+  syllabi: "syllabi",
+  syllabus: "syllabi",
   map: "map",
   history: "history",
   points: "points",
@@ -949,6 +952,7 @@ function authViewPath(id) {
       : VIEW_PATHS.plaza;
   }
   if (id === "scholar") return window.AntivergilScholar?.path() || VIEW_PATHS.scholar;
+  if (id === "syllabi") return window.AntivergilSyllabi?.path() || VIEW_PATHS.syllabi;
   const base = VIEW_PATHS[id] || VIEW_PATHS.browse;
   if (id === "instructor") {
     const name = routeSlug(state.instructorName);
@@ -1650,6 +1654,7 @@ function switchView(id, opts = {}) {
     : id === "recharge" ? "Antivergil · Add points"
     : id === "plan" ? "Antivergil · Plan"
     : id === "scholar" ? window.AntivergilScholar?.title() || "Antivergil · Scholar"
+    : id === "syllabi" ? window.AntivergilSyllabi?.title() || "Syllabi · Antivergil"
     : state.school === "miami" ? "Antivergil · Miami Oxford" : "Antivergil";
   if (id !== "browse") setFilterPanelOpen(false);
   if (document.body.dataset.view === "map" && id !== "map") window.CampusSocial?.stop();
@@ -1699,6 +1704,7 @@ function switchView(id, opts = {}) {
   if (id === "map") { window.CampusSocial?.setAccount(authUser, state.term); initMap(); refreshMapPins(); }
   if (id === "plan") mountPlanBoard();
   if (id === "scholar") window.AntivergilScholar?.mount($("#scholar-root"));
+  if (id === "syllabi") window.AntivergilSyllabi?.mountLibrary($("#syllabi-root"));
   if (id === "search") renderSearchResults();
   if (id === "instructor") renderInstructorProfile();
   if (id === "department") renderDepartmentProfile();
@@ -2805,7 +2811,7 @@ async function historicalMatchCardsHTML(matches) {
     const listedNow = (match.terms || []).includes(state.term);
     const note = listedNow ? `In the ${termLabel(state.term)} catalog, no sections yet` : `Not offered in ${termLabel(state.term)}`;
     notes.push(`${note} · showing ${termLabel(last)}, its last offering`);
-    blocks.push(sections.map((section) => cardHTML(sectionToCard(section)).replace('<div class="course-card"', '<div class="course-card is-past-offering"')).join(""));
+    blocks.push(sections.map((section) => cardHTML(sectionToCard(section), { pastTerm: last })).join(""));
   }
   historicalMatchCardsHTML.note = notes[0] || "";
   return blocks.join("");
@@ -3125,7 +3131,14 @@ function cardHTML(course, opts = {}) {
           : `<span class="day-box">${label}</span>`;
       }).join("")}
     </div>`;
-  const timePill = `<button class="time-chip" data-act="cal" title="Add this section to your schedule">${esc(meeting.time)}</button>`;
+  // opts.pastTerm: a course that does not run this term, shown as its last offering (no adding, no sway-to-schedule).
+  const pastTerm = opts.pastTerm || "";
+  const timePill = pastTerm && one.start == null
+    ? `<span class="time-chip is-past" title="Last offered ${esc(termLabel(pastTerm))}">Last ${esc(termShort(pastTerm))}</span>`
+    : pastTerm
+      ? `<span class="time-chip is-past" title="Meeting time in ${esc(termLabel(pastTerm))}">${esc(meeting.time)}</span>`
+      : `<button class="time-chip" data-act="cal" title="Add this section to your schedule">${esc(meeting.time)}</button>`;
+  const section = sectionLabel(one);
   const an = enrollAnalysis(course);
   const termStart = semesterStart(state.term);
   const beforeTerm = Boolean(termStart && termStart > new Date().toISOString().slice(0, 10));
@@ -3180,14 +3193,15 @@ function cardHTML(course, opts = {}) {
           </span>
           ${dropChip}`;
   return `
-    <div class="course-card" data-code="${esc(course.code)}" data-section="${esc(one.classId || "")}">
+    <div class="course-card${pastTerm ? " is-past-offering" : ""}${opts.className ? ` ${esc(opts.className)}` : ""}" data-code="${esc(course.code)}" data-section="${esc(one.classId || "")}"${pastTerm ? ` data-past-term="${esc(pastTerm)}"` : ""}>
       <span class="stamp-shape" aria-hidden="true"></span><span class="ticket-puncture" aria-hidden="true"></span><span class="course-pin" aria-hidden="true"></span>
+      ${pastTerm ? `<span class="cc-past-stamp" aria-hidden="true">Not offered<br>${esc(termShort(state.term))}</span>` : ""}
       <div class="cc-main">
         <div class="cc-title" title="${esc(course.title)}" data-full-title="${esc(course.title)}">${esc(course.title)}</div>
         <div class="cc-code-row">
           <span class="cc-code-tags">
             <span class="cc-code">${esc(course.code)}</span>
-            <span class="chip section-chip">Section ${esc(sectionLabel(one))}</span>
+            ${section ? `<span class="chip section-chip">Section ${esc(section)}</span>` : ""}
           </span>
         </div>
         <div class="cc-meta">
@@ -3195,7 +3209,7 @@ function cardHTML(course, opts = {}) {
             ? `<button class="info-pill instructor-pill" data-instructor="${esc(primaryInstructor)}" title="${esc(instructorTitle)}"><span>${esc(instructorText)}</span></button>`
             : `<span class="info-pill instructor-pill is-missing" title="${esc(instructorTitle)}"><span>${esc(instructorText)}</span></span>`}
           ${course.culpa ? `<span class="chip warn">CULPA ${course.culpa}</span>` : ""}
-          <span class="chip term">${esc(termShort(state.term))}</span>
+          <span class="chip term${pastTerm ? " is-past" : ""}"${pastTerm ? ` title="Last offered ${esc(termLabel(pastTerm))}"` : ""}>${esc(termShort(pastTerm || state.term))}</span>
           ${one.type ? `<span class="chip" title="${esc(titleCaseLabel(one.type))}">${esc(courseTypeShort(one.type))}</span>` : ""}
           ${credits != null && String(credits).trim() ? `<span class="chip credits" title="${esc(credits)} credits">${esc(credits)} cr</span>` : ""}
         </div>
@@ -3230,22 +3244,30 @@ function fitCourseCardTitles() {
 function decorateStampCards(selector) {
   const list = $(selector);
   if (!list) return;
-  const cards = [...list.querySelectorAll(":scope > .course-card")];
-  if (!cards.length) return;
+  if (!list.querySelector(":scope > .course-card")) return;
   const columns = getComputedStyle(list).gridTemplateColumns
     .split(/\s+/)
     .filter((track) => Number.parseFloat(track) > 0.5).length || 1;
-  const lastRowStart = Math.floor((cards.length - 1) / columns) * columns;
-  const lastRowColumns = cards.length - lastRowStart;
-  cards.forEach((card, index) => {
-    const column = index % columns;
-    const rowStart = Math.floor(index / columns) * columns;
-    const rowColumns = rowStart === lastRowStart ? lastRowColumns : columns;
-    card.classList.toggle("stamp-edge-left", column > 0);
-    card.classList.toggle("stamp-edge-right", column < rowColumns - 1);
-    card.classList.toggle("stamp-edge-bottom", index + columns < cards.length);
-    card.style.setProperty("--stamp-column", String(column));
-  });
+  // A full-width header (search groups) starts a new sheet of stamps: edges restart after it.
+  const runs = [[]];
+  for (const child of list.children) {
+    if (child.classList.contains("course-card")) runs[runs.length - 1].push(child);
+    else if (runs[runs.length - 1].length) runs.push([]);
+  }
+  for (const cards of runs) {
+    if (!cards.length) continue;
+    const lastRowStart = Math.floor((cards.length - 1) / columns) * columns;
+    const lastRowColumns = cards.length - lastRowStart;
+    cards.forEach((card, index) => {
+      const column = index % columns;
+      const rowStart = Math.floor(index / columns) * columns;
+      const rowColumns = rowStart === lastRowStart ? lastRowColumns : columns;
+      card.classList.toggle("stamp-edge-left", column > 0);
+      card.classList.toggle("stamp-edge-right", column < rowColumns - 1);
+      card.classList.toggle("stamp-edge-bottom", index + columns < cards.length);
+      card.style.setProperty("--stamp-column", String(column));
+    });
+  }
 }
 
 let stampResizeFrame = 0;
@@ -4026,44 +4048,72 @@ async function renderSearchResults() {
 }
 
 // "Closest in meaning": for natural-language searches, courses ranked by embedding similarity,
-// shown above the keyword results (which only match the words typed).
-async function renderSemanticBand(query, department, instructor, keywordCount, requestId) {
-  let band = $("#search-semantic");
-  const wanted = query && department === "all" && !instructor && isAiAssistedSearchQuery(query);
-  if (!wanted) { if (band) band.hidden = true; return; }
-  if (!band) {
-    band = document.createElement("section");
-    band.id = "search-semantic";
-    band.className = "semantic-band";
-    band.setAttribute("aria-label", "Closest in meaning");
-    $("#search-results").before(band);
+// shown as the Board's own tickets at the top of the results grid, above the keyword matches
+// (which only match the words typed). Everything it adds carries .semantic-part.
+let semanticHistoryByCode = null;
+async function semanticTicketsHTML(results) {
+  const sections = getSections();
+  const needsHistory = results.some((item) => !item.offeredThisTerm);
+  if (needsHistory && !semanticHistoryByCode) {
+    const index = await loadCourseHistoryIndex().catch(() => null);
+    semanticHistoryByCode = new Map((index?.courses || []).map((row) => [normCode(row[0]), row]));
   }
-  band.hidden = false;
-  band.innerHTML = `<header><h2>Closest in meaning</h2><span>Finding courses by meaning…</span></header>`;
+  return results.map((item) => {
+    const code = normCode(item.code);
+    if (item.offeredThisTerm) {
+      const offered = sections.filter((course) => normCode(course.code) === code);
+      if (!offered.length) return "";
+      // One ticket per course: the first section with open seats, else the first section.
+      const pick = offered.find((course) => course.hasCapacity && course.capacityTotal > course.enrolledTotal) || offered[0];
+      return cardHTML(pick, { className: "semantic-part" });
+    }
+    // Not this term: a catalog ticket for its last offering (title, department, instructors on record).
+    const [, title, deptCode, dept, instructors = []] = semanticHistoryByCode?.get(code) || [];
+    const names = instructors.filter((name) => name && !/^(faculty|staff|tba)$/i.test(name));
+    const section = {
+      code: item.code, title: title || item.title, dept: dept || item.dept, deptCode: deptCode || item.dept,
+      instructor: names.join("; "), days: [], start: null, end: null, points: null, classId: "", type: "",
+    };
+    return cardHTML(sectionToCard(section), { pastTerm: item.latestTerm, className: "semantic-part" });
+  }).filter(Boolean);
+}
+
+async function renderSemanticBand(query, department, instructor, keywordCount, requestId) {
+  const listEl = $("#search-results");
+  if (!listEl) return;
+  const clear = () => listEl.querySelectorAll(":scope > .semantic-part").forEach((el) => el.remove());
+  clear();
+  const wanted = query && department === "all" && !instructor && isAiAssistedSearchQuery(query);
+  if (!wanted) return;
+  const head = (note, read = "") => `<header class="search-group-head semantic-part">
+      <h2>Closest in meaning</h2><span class="search-group-note">${note}</span>${read}
+    </header>`;
+  listEl.insertAdjacentHTML("afterbegin", head("Finding courses by meaning…"));
   try {
     const found = await semanticCourseSearch(query, { limit: 8 });
     if (requestId !== searchResultsRequestId) return;
-    if (!found.results.length) { band.hidden = true; return; }
-    const translated = found.translated.length ? ` · read as “${esc(found.text)}”` : "";
-    band.innerHTML = `<header><h2>Closest in meaning</h2><span>Ranked by what courses are about, not just the words${translated}</span></header>
-      <ol class="semantic-list">${found.results.map((item) => {
-        const pct = Math.max(8, Math.min(100, Math.round(item.score * 100)));
-        const term = item.offeredThisTerm ? termLabel(state.term) : `Last offered ${termLabel(item.latestTerm)}`;
-        return `<li><button type="button" data-semantic-code="${esc(item.code)}" data-semantic-term="${esc(item.offeredThisTerm ? state.term : item.latestTerm)}">
-          <b>${esc(item.code)}</b><span class="semantic-title">${esc(item.title)}</span>
-          <small>${esc(item.dept)} · ${esc(term)}${item.offeredThisTerm && item.openSeats ? ` · ${item.openSeats} open` : ""}</small>
-          <i class="semantic-meter" style="--w:${pct}%" aria-label="Match ${pct}%"></i>
-        </button></li>`;
-      }).join("")}</ol>`;
-    band.querySelectorAll("[data-semantic-code]").forEach((button) => button.addEventListener("click", () => {
-      const code = button.dataset.semanticCode;
-      if (button.dataset.semanticTerm === state.term && state.courses.some((course) => normCode(course.code) === normCode(code))) openCourse(code);
-      else location.assign(coursePermalink(code, button.dataset.semanticTerm));
-    }));
-    if (!keywordCount) $("#search-results").innerHTML = "";
+    const tickets = found.results.length ? await semanticTicketsHTML(found.results) : [];
+    if (requestId !== searchResultsRequestId) return;
+    clear();
+    if (!tickets.length) return;
+    // How a Chinese query was understood: each glossary word and its English terms.
+    const read = found.translated.length
+      ? `<p class="search-group-read"><span>Read as</span>${found.translated.map(([zh, en]) => `<span class="search-group-pair"><b>${esc(zh)}</b>${esc(en)}</span>`).join("")}</p>`
+      : "";
+    if (!keywordCount) listEl.innerHTML = "";
+    // A course already shown above is not repeated among the keyword matches.
+    const shown = new Set(found.results.map((item) => normCode(item.code)));
+    listEl.querySelectorAll(":scope > .course-card").forEach((card) => { if (shown.has(normCode(card.dataset.code))) card.remove(); });
+    const rest = listEl.querySelectorAll(":scope > .course-card").length;
+    const wordsHead = rest
+      ? `<header class="search-group-head semantic-part"><h2>Matching the words</h2><span class="search-group-note">${rest} more section${rest === 1 ? "" : "s"} with what you typed in the code, title or instructor</span></header>`
+      : "";
+    listEl.insertAdjacentHTML("afterbegin", head("Ranked by what each course is about, not only the words typed", read) + tickets.join("") + wordsHead);
+    fitCourseCardTitles();
+    scheduleStampCardLayout();
   } catch (error) {
     console.warn("Semantic search unavailable", error);
-    if (requestId === searchResultsRequestId) band.hidden = true;
+    if (requestId === searchResultsRequestId) clear();
   }
 }
 
@@ -5020,22 +5070,10 @@ function openCourse(code, sectionId = "") {
       <section class="m-folder-panel" id="m-panel-materials" role="tabpanel" aria-labelledby="m-tab-materials" data-mpanel="materials" hidden>
         <section class="course-file-section" aria-labelledby="course-file-title">
           <header class="course-files-header">
-            <h3 id="course-file-title">Shared files</h3>
-            <span>PDF · 1 MB max</span>
+            <h3 id="course-file-title">Syllabus &amp; files</h3>
+            <a class="syl-link" href="/syllabi/" data-nav-syllabi>All syllabi →</a>
           </header>
-          <div id="course-files">
-            <form class="course-files-upload" hidden>
-              <label class="course-file-title-label"><span>Display title</span><input data-file-title type="text" maxlength="145" autocomplete="off" placeholder="Enter a clear file title" required></label>
-              <label class="course-file-picker">
-                <span>Choose PDF</span>
-                <input id="course-file" name="entry" type="file" accept=".pdf,application/pdf" aria-label="Choose PDF" required>
-              </label>
-              <span class="course-file-selected" data-file-name aria-live="polite" title=""></span>
-              <button class="btn primary" type="submit" disabled>Upload</button>
-            </form>
-            <div role="status" aria-live="polite"></div>
-            <ul data-community-list></ul>
-          </div>
+          <div id="course-files"></div>
         </section>
       </section>
       ${locked ? `
@@ -5071,7 +5109,18 @@ function openCourse(code, sectionId = "") {
   const selectFolderTab = (name) => {
     if ((name === "reviews" || name === "materials") && !loadedCommunity.has(name)) {
       loadedCommunity.add(name);
-      bindCourseCommunity($(name === "reviews" ? "#course-discussion" : "#course-files"), c.code, callNumber, name === "materials");
+      if (name === "materials") {
+        window.AntivergilSyllabi?.bindCourseFiles($("#course-files"), {
+          code: c.code,
+          section: callNumber,
+          term: state.term,
+          title: c.title || "",
+          department: c.dept || "",
+          instructor: selected.instructor || "",
+        });
+      } else {
+        bindCourseCommunity($("#course-discussion"), c.code, callNumber, false);
+      }
       if (name === "reviews") loadCulpaReviews(c.code, selected.instructor || "");
     }
     folderTabs.forEach((tab) => {
@@ -16525,6 +16574,11 @@ function bindGlobal() {
       }
       return;
     }
+    // A course that does not run this term opens its course page for the term it last ran.
+    if (card.dataset.pastTerm) {
+      location.assign(coursePermalink(card.dataset.code, card.dataset.pastTerm));
+      return;
+    }
     const btn = e.target.closest("button[data-act]");
     if (btn) {
       e.stopPropagation();
@@ -16543,6 +16597,12 @@ function bindGlobal() {
   });
   $("#modal-close").addEventListener("click", closeModal);
   $("#modal-body")?.addEventListener("click", (event) => {
+    if (event.target.closest("[data-nav-syllabi]") && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault();
+      closeModal({ restoreCoursePath: false });
+      switchView("syllabi");
+      return;
+    }
     const link = event.target.closest("[data-scholar-field]");
     if (!link) return;
     closeModal({ restoreCoursePath: false });
@@ -17443,7 +17503,7 @@ function enableTicketGrab(list) {
     if (event.pointerType !== "mouse" || event.button !== 0 || hold || document.querySelector("#course-validator")?.dataset.feeding) return;
     if (event.target.closest("button, a, input, select, [role=button]")) return;
     const ticket = event.target.closest(".course-card");
-    if (!ticket || ticket.classList.contains("ticket-returning")) return;
+    if (!ticket || ticket.classList.contains("ticket-returning") || ticket.classList.contains("is-past-offering")) return;
     const pointerId = event.pointerId;
     const board = list.closest(".view");
     hold = {
