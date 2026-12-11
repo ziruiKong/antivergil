@@ -12,6 +12,9 @@ const runtimeFiles = [
   "about.html",
   "about.css",
   "about.js",
+  "careers.html",
+  "careers.css",
+  "careers.js",
   "api-docs.html",
   "academic.html",
   "academic.css",
@@ -150,6 +153,8 @@ await writeFile(
 await writeRoute("home", "home.html");
 await writeRoute("devlog", "devlog.html");
 await writeRoute("about", "about.html");
+await writeRoute("about/careers", "careers.html");
+await writeRoute("careers", "careers.html");
 await writeRoute("lobby", "home.html");
 await writeRoute("login", "login.html");
 await writeRoute("membership", "membership.html");
