@@ -11191,3 +11191,9 @@ html body #antivergil-ai .av-ai-message.is-user .av-ai-message-body.has-card > .
 html body #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-assistant:not(.is-error):not(.is-suggestion) .av-ai-message-body {
   background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
+/* Profile card: the detail chips stay inside the card. A long email shortens with an ellipsis
+   (the full address shows on hover) instead of running past the card's edge. */
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity { min-width: 0 !important; max-width: 100% !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-meta { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-meta > span:not([hidden]) { max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
+html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-field > b { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }

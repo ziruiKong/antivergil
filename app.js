@@ -15547,7 +15547,7 @@ function renderMyPage() {
           <div class="my-identity-meta">
             <span class="my-membership-field" data-profile-membership hidden></span>
             <span class="my-restriction-chip" data-profile-restriction hidden></span>
-            <span class="my-identity-field"><span>Email</span><b>${esc(authUser.email || "")}</b></span>
+            <span class="my-identity-field"><span>Email</span><b title="${esc(authUser.email || "")}">${esc(authUser.email || "")}</b></span>
             ${profile ? `<span class="my-identity-field my-stage-field"><span>Stage</span><b>${esc(profile.stage === "undergraduate" ? "Undergraduate" : "Graduate")}</b></span>` : ""}
             <span class="my-friend-code${!friendCode && !friendCodePending ? " is-unavailable" : ""}${friendCodePending ? " is-loading" : ""}" data-profile-friend-code>
               <button type="button" data-copy-profile-friend-code aria-label="Copy friend code"${friendCode ? "" : " disabled"}>

@@ -6379,7 +6379,7 @@ Story: ${story.title}. ${story.summary}`,
 
       // Roomy: an answer full of charts and components gets a wider column. The orb shoves the
       // edge once, says it needs more space, and keeps it until a lighter answer comes in.
-      const roomy = { on: false, base: 0 };
+      const roomy = { on: false, base: 0, armed: false };
       const giveRoomBack = () => {
         if (!roomy.on) return;
         const root = document.documentElement;
@@ -6387,9 +6387,28 @@ Story: ${story.title}. ${story.summary}`,
         root.style.setProperty("--av-ai-side-w", `${roomy.base}px`);
         setTimeout(() => { if (!roomy.on) { root.style.removeProperty("--av-ai-side-w"); root.classList.remove("av-ai-rammed"); } }, 400);
       };
+      // Once a reply has started in this chat, the column is wide whenever the pointer is over it
+      // and back to its own width when the pointer leaves. A new chat turns that off.
+      const roomyFits = () => {
+        const root = document.documentElement;
+        return root.classList.contains("av-ai-side-open") && !root.classList.contains("av-ai-side-full") && innerWidth >= 1100;
+      };
+      const widenQuietly = () => {
+        if (roomy.on || ram.busy || !roomyFits()) return;
+        const root = document.documentElement;
+        const base = parseFloat(getComputedStyle(root).getPropertyValue("--av-ai-side-w")) || 400;
+        const goal = Math.min(Math.max(base, 560), innerWidth - 830);
+        if (goal < base + 60) return;
+        roomy.on = true;
+        roomy.base = base;
+        root.classList.add("av-ai-rammed");
+        root.style.setProperty("--av-ai-side-w", `${Math.round(goal)}px`);
+      };
+      listen(document, "antivergil-ai-reply-start", () => { roomy.armed = true; widenQuietly(); });
+      listen(panel, "pointerenter", () => { if (roomy.armed) widenQuietly(); });
       listen(document, "antivergil-ai-roomy", (event) => {
         const root = document.documentElement;
-        if (!event.detail?.heavy) { giveRoomBack(); return; }
+        if (!event.detail?.heavy) { if (!roomy.armed) giveRoomBack(); return; }
         if (roomy.on || ram.busy || !orb.isConnected) return;
         if (!root.classList.contains("av-ai-side-open") || root.classList.contains("av-ai-side-full") || innerWidth < 1100) return;
         const zh = assistantResponseLanguage() === "Simplified Chinese";
@@ -6412,7 +6431,10 @@ Story: ${story.title}. ${story.summary}`,
         move("is-ram", 760);
         setTimeout(() => { if (!orb.isConnected) return; grow(); pageFx.shake(); burst("spark", 8, { dist: [24, 56] }); setMood("smug", 2400); }, 330);
       });
-      listen(document, "antivergil-ai-new-chat", giveRoomBack);
+      listen(document, "antivergil-ai-new-chat", () => { roomy.armed = false; giveRoomBack(); });
+      // The extra room is for reading: once the pointer leaves the AI column, it goes back to its width.
+      // Not while a button is held (dragging the edge or a card), so a resize is never undone mid-drag.
+      listen(panel, "pointerleave", (event) => { if (roomy.on && !event.buttons) giveRoomBack(); });
 
       // Adding a course to the schedule: confetti from where you clicked, and a party hat.
       listen(document, "click", (event) => {
@@ -8714,6 +8736,8 @@ Do not mention that you are an AI model.`,
     renderAttachments();
     state.busy = true;
     updateSendState();
+    // A reply is starting: the side panel widens for it (see "Roomy" in the orb).
+    document.dispatchEvent(new CustomEvent("antivergil-ai-reply-start"));
     try {
       resetTrace();
       const reply = await runAgent(officialRequestId);
