@@ -95,6 +95,7 @@
           <span class="my-profile-overline">Academic record</span>
           <h2>Completed courses</h2>
           <p>Grades and credits are saved to your profile and used by planning, prerequisite checks, and Antivergil AI. GPA is a calculated estimate, not an official transcript.</p>
+          <button type="button" class="ti-open" data-academic-import><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Import transcript</button>
         </div>
         <div class="my-gpa-summary" aria-label="Cumulative GPA">
           <span>Cumulative GPA</span>
@@ -196,6 +197,11 @@
   }
 
   function bindPanel() {
+    root.querySelector("[data-academic-import]")?.addEventListener("click", async () => {
+      // Course titles come from the history index; load it first so codes can be matched.
+      try { await loadHistoryIndex(); } catch {}
+      window.AntivergilTranscriptImport?.open();
+    });
     const form = root.querySelector("[data-completed-course-form]");
     const message = root.querySelector("[data-academic-message]");
     const codeInput = form.elements.code;
@@ -303,6 +309,14 @@
     });
   }
 
+  window.AntivergilTranscriptImport?.configure({
+    catalog: () => (historyIndex?.courses || []).map((entry) => ({ code: entry[0], title: entry[1] })),
+    existing: () => courses,
+    save: async (next) => persist(next),
+    notify: showToast,
+    signedIn: () => true,
+    afterSave: () => render(),
+  });
   render();
   if (window.AntivergilScheduleCloud?.profile) {
     window.AntivergilScheduleCloud.profile(user)

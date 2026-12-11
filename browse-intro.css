@@ -241,7 +241,8 @@ body:has(.browse-tour) .browse-intro-open { display: none; }
 .av-atm .atm-intro-open span { font-size: 7px; }
 .av-atm .atm-intro-open:hover { border-color: rgba(60, 64, 70, .6); color: #111; }
 .atm-tour .bt-spot { border-radius: 14px; }
-body:has(.browse-tour) #antivergil-ai { visibility: hidden !important; }
+/* The tour leaves the AI panel alone: its dimmed layer stops at the panel's edge. */
+html.av-ai-side-open .browse-tour { right: calc(var(--av-ai-side-w) + var(--av-ai-gap, 8px) + var(--av-ai-mid-gap, 4px)); }
 @media (max-width: 760px) { .atm-tour .bt-skip { top: 12px; bottom: auto; right: 12px; } }
 
 /* Apple-style caption card: white sheet, soft shadow, system type, pill controls. */
@@ -371,3 +372,108 @@ body:has(.browse-tour) #antivergil-ai { visibility: hidden !important; }
 .course-intro-open:hover { border-color: transparent; color: #1d1d1f; }
 .course-intro-open:hover span { background: #1d1d1f; color: #fff; }
 .course-intro-open:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+
+/* Guide moves to the bottom-right as a flat chip, matching the "Synced" chip. */
+.browse-intro-open,
+.topbar > .browse-intro-open {
+  position: fixed; top: auto; left: auto; right: 92px; bottom: 16px; z-index: 70;
+  min-height: 24px; padding: 4px 10px 4px 5px; border: 0; border-radius: 999px;
+  background: rgba(233, 232, 227, .82); color: #7a7973; box-shadow: none;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  font: 400 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+.browse-intro-open span { background: rgba(255, 255, 255, .7); color: #7a7973; }
+html.av-ai-side-open .browse-intro-open,
+html.av-ai-side-open .topbar > .browse-intro-open { right: calc(var(--av-ai-side-w) + var(--av-ai-gap, 8px) * 2 + 16px); }
+
+/* Thin footer bar at the bottom of the main card: sync status on the left, Guide on the right. */
+.main-footbar {
+  position: sticky; bottom: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: 30px; margin-top: auto; padding: 0 16px;
+  border-top: 1px solid rgba(60, 55, 45, .08);
+  background: rgba(243, 243, 240, .96);
+}
+.main-footbar > .data-as-of,
+.main-footbar > .browse-intro-open,
+.topbar > .browse-intro-open {
+  position: static !important; inset: auto !important; margin: 0 !important; transform: none !important;
+  min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  font-size: 11px !important;
+}
+.main-footbar > .browse-intro-open { color: #7a7973; }
+.main-footbar > .browse-intro-open span { width: 14px; height: 14px; font-size: 5.5px; }
+body:not([data-view="browse"]) .main-footbar > .browse-intro-open { display: none; }
+body:is([data-view="calendar"], [data-view="map"], [data-view="analysis"]) .main-footbar,
+body.auth-authenticated:is([data-view="community"], [data-view="me"]) .main-footbar { display: none; }
+/* Solid strip that closes the card: no tickets showing through, card's own bottom corners. */
+.main-footbar {
+  background: #f3f3f0;
+  border-bottom-left-radius: inherit; border-bottom-right-radius: inherit;
+  box-shadow: 0 -8px 14px -10px rgba(60, 50, 30, .12);
+}
+/* Footer text sits on the bar's vertical centre. */
+.main-footbar { box-sizing: border-box; height: 32px; padding-top: 0; padding-bottom: 0; }
+.main-footbar > .data-as-of,
+.main-footbar > .browse-intro-open {
+  display: inline-flex !important; align-items: center !important; align-self: center !important;
+  height: 20px !important; line-height: 20px !important; top: auto !important; bottom: auto !important; translate: none !important;
+}
+.main-footbar > .data-as-of > * { line-height: 20px; }
+/* Fixed-height footer: the card's own bottom padding no longer shows beneath it at the end of the page. */
+.main-wrap:has(> .main-footbar) { padding-bottom: 0 !important; }
+.main-footbar { flex: none; height: 32px !important; min-height: 32px; max-height: 32px; }
+/* With the AI panel docked, a fixed rounded frame covers the bottom gap of the viewport;
+   stop the footer above it so the whole bar (and its centred text) stays visible. */
+html.av-ai-side-open .main-footbar { bottom: var(--av-ai-gap, 0px); }
+/* Short pages: the card fills the viewport and the footer sits at its bottom, not right after the content. */
+.main-wrap:has(> .main-footbar) { display: flex; flex-direction: column; min-height: 100dvh; }
+.main-wrap:has(> .main-footbar) > main { flex: 1 0 auto; }
+.main-wrap > .main-footbar { margin-top: auto; }
+/* Guide play icon: a drawn triangle at the optical centre of its circle (the ▶ glyph sat low). */
+.main-footbar > .browse-intro-open span {
+  display: grid !important; place-items: center; padding: 0 !important; font-size: 0 !important; line-height: 0 !important; color: transparent;
+}
+.main-footbar > .browse-intro-open span::before {
+  content: ""; width: 5px; height: 6px; margin-left: 1px; background: #7a7973;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+/* Flatter footer: no circle behind the play mark, no shadow above the bar, a soft fill on hover only. */
+.main-footbar { box-shadow: none; }
+.main-footbar > .browse-intro-open {
+  gap: 5px !important; height: 20px !important; padding: 0 6px !important; border-radius: 5px !important;
+  cursor: pointer; transition: background-color .15s ease, color .15s ease;
+}
+.main-footbar > .browse-intro-open:hover { background: rgba(60, 55, 45, .07) !important; color: #3d3c37; }
+.main-footbar > .browse-intro-open span {
+  width: auto !important; height: auto !important; background: none !important; box-shadow: none !important; border-radius: 0 !important;
+}
+.main-footbar > .browse-intro-open span::before { width: 6px; height: 7px; margin-left: 0; background: currentColor; }
+.main-footbar > .browse-intro-open span::before { background: #7a7973; }
+.main-footbar > .browse-intro-open:hover span::before { background: #3d3c37; }
+
+/* Sync status v2: no footer strip, just a small floating pill at the bottom left of the main card. */
+.main-wrap > .main-footbar {
+  height: 0 !important; min-height: 0 !important; max-height: 0 !important;
+  padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  overflow: visible; pointer-events: none;
+}
+.main-wrap > .main-footbar > .data-as-of {
+  position: absolute !important; left: 14px !important; bottom: 12px !important; top: auto !important; right: auto !important;
+  display: inline-flex !important; align-items: center !important; gap: 6px;
+  height: 24px !important; padding: 0 10px 0 9px !important; border-radius: 999px !important;
+  background: rgba(250, 249, 246, .9) !important; border: 1px solid rgba(60, 55, 45, .1) !important;
+  box-shadow: 0 4px 14px rgba(40, 35, 25, .1) !important;
+  -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important;
+  font-size: 11px !important; color: #7a7973; white-space: nowrap; pointer-events: auto;
+}
+.main-wrap > .main-footbar > .data-as-of > * { line-height: 22px; }
+/* Sync pill v3: flatter and see-through — no shadow, no blur, faint fill and hairline. */
+.main-wrap > .main-footbar > .data-as-of {
+  height: 22px !important; padding: 0 9px 0 8px !important;
+  background: rgba(243, 243, 240, .55) !important; border: 1px solid rgba(60, 55, 45, .08) !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #8f8e87;
+}

@@ -15,7 +15,8 @@ const release = args.includes("--release");
 const targets = args.filter((a) => !a.startsWith("--")).length ? args.filter((a) => !a.startsWith("--")) : ["chrome", "edge"];
 const releaseRoot = path.join(root, "release");
 
-const ALLOWED_PERMISSIONS = ["storage", "activeTab", "scripting", "sidePanel", "contextMenus"];
+const ALLOWED_PERMISSIONS = ["storage", "activeTab", "scripting", "sidePanel", "contextMenus", "alarms"];
+const ALLOWED_OPTIONAL_PERMISSIONS = ["notifications"];
 const ALLOWED_HOSTS = ["https://antivergil.cc/*", "https://antivergil-schedule.netlify.app/*"];
 
 /* ---------- per-browser manifest ---------- */
@@ -196,6 +197,8 @@ function check(dir, manifest) {
   }
   const extra = manifest.permissions.filter((p) => !ALLOWED_PERMISSIONS.includes(p));
   if (extra.length) problems.push(`manifest: unexpected permissions ${extra.join(", ")}`);
+  const optional = (manifest.optional_permissions || []).filter((p) => !ALLOWED_OPTIONAL_PERMISSIONS.includes(p));
+  if (optional.length) problems.push(`manifest: unexpected optional permissions ${optional.join(", ")}`);
   const hosts = manifest.host_permissions.filter((h) => !ALLOWED_HOSTS.includes(h));
   if (hosts.length) problems.push(`manifest: unexpected host permissions ${hosts.join(", ")}`);
   // Only the HUD page may be web-accessible, and only to Vergil.

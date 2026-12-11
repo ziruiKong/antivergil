@@ -1,0 +1,390 @@
+{
+  "about": "Search-quality evals for semantic course search. Each query's relevant courses are the indexed courses whose catalog title matches `relevant` (a case-insensitive regex), optionally minus `exclude`. Labels come from titles, not from any engine's output, and queries are worded to share few words with those titles. Groups: English; Chinese with glossary terms (tests the glossary); Chinese in free wording (tests real understanding); Chinese held-out (written before the 2026-12-11 glossary expansion, never used to choose glossary words); Chinese held-out 2 (written after the expansion was frozen: the clean measure). Run: node evals/search-quality.mjs",
+  "cases": [
+    {
+      "id": "causal-policy-en",
+      "query": "causal inference course useful for policy research",
+      "relevant": "causal|program evaluation|impact evaluation",
+      "group": "English"
+    },
+    {
+      "id": "causal-policy-zh",
+      "query": "适合做政策研究的因果推断课",
+      "relevant": "causal|program evaluation|impact evaluation",
+      "group": "Chinese, glossary terms"
+    },
+    {
+      "id": "markets-price-risk",
+      "query": "how financial markets price risk",
+      "relevant": "asset pric|derivative|fixed income|risk manag|option|financial econom|portfolio",
+      "group": "English"
+    },
+    {
+      "id": "ml-zh",
+      "query": "机器学习入门",
+      "relevant": "machine learning",
+      "group": "Chinese, glossary terms"
+    },
+    {
+      "id": "language-understanding",
+      "query": "teaching computers to understand human language",
+      "relevant": "natural language|computational linguist|speech recogn|speech processing|language model",
+      "group": "English"
+    },
+    {
+      "id": "deep-nets",
+      "query": "training deep neural networks",
+      "relevant": "deep learning|neural net",
+      "group": "English"
+    },
+    {
+      "id": "databases-zh",
+      "query": "数据库系统",
+      "relevant": "database",
+      "group": "Chinese, glossary terms"
+    },
+    {
+      "id": "computers-see",
+      "query": "making computers see and recognize images",
+      "relevant": "computer vision|image process|image analysis|visual recogn|computational imaging",
+      "group": "English"
+    },
+    {
+      "id": "climate-energy",
+      "query": "policy responses to a warming planet and the energy transition",
+      "relevant": "climate (change )?(polic|financ|econom|law|risk|justice|adaptation|mitigation)|energy (polic|transition|econom|system)|renewable|decarboni|carbon",
+      "group": "English"
+    },
+    {
+      "id": "epidemiology-zh",
+      "query": "流行病学",
+      "relevant": "epidemiolog",
+      "group": "Chinese, glossary terms"
+    },
+    {
+      "id": "starting-company",
+      "query": "how to start and grow a new company",
+      "relevant": "entrepreneur|startup|venture|new venture",
+      "group": "English"
+    },
+    {
+      "id": "optimization",
+      "query": "mathematical methods for making the best decision under constraints",
+      "relevant": "optimization|linear program|integer program|convex",
+      "group": "English"
+    },
+    {
+      "id": "probability-zh",
+      "query": "概率论",
+      "relevant": "probability",
+      "group": "Chinese, glossary terms"
+    },
+    {
+      "id": "city-planning",
+      "query": "how cities are designed and planned",
+      "relevant": "urban (plan|design|studies|geograph|econom|ecolog|politic|sociolog|revolution)|cities & sustain|cities disrupted|ecology & design",
+      "exclude": "teach|school|education",
+      "group": "English"
+    },
+    {
+      "id": "human-rights",
+      "query": "protecting people's basic rights under international law",
+      "relevant": "human rights",
+      "group": "English"
+    },
+    {
+      "id": "behavioral",
+      "query": "why people make irrational choices",
+      "relevant": "behavioral (econ|financ|decision)|decision making|judgment|heuristic",
+      "group": "English"
+    },
+    {
+      "id": "blockchain-zh",
+      "query": "区块链与加密货币",
+      "relevant": "blockchain|cryptocurrenc|digital currenc|bitcoin|decentralized fin",
+      "group": "Chinese, glossary terms"
+    },
+    {
+      "id": "robots",
+      "query": "building machines that move and act on their own",
+      "relevant": "robot|autonomous",
+      "group": "English"
+    },
+    {
+      "id": "brain",
+      "query": "how the brain and nerve cells work",
+      "relevant": "neuroscience|neurobiolog|brain|neural systems",
+      "group": "English"
+    },
+    {
+      "id": "strategy-games",
+      "query": "strategic interaction between rational players",
+      "relevant": "game theory|strategic behav|mechanism design|strategic interaction",
+      "group": "English"
+    },
+    {
+      "id": "forecasting",
+      "query": "predicting future values from data over time",
+      "relevant": "time series|forecast",
+      "group": "English"
+    },
+    {
+      "id": "fintech-zh",
+      "query": "金融科技",
+      "relevant": "fintech|financial technolog",
+      "group": "Chinese, glossary terms"
+    },
+    {
+      "id": "software-practice",
+      "query": "building large programs in teams with good practices",
+      "relevant": "software engineering|software development|software design",
+      "group": "English"
+    },
+    {
+      "id": "charts-zh",
+      "query": "数据可视化",
+      "relevant": "visualization|visualizing",
+      "group": "Chinese, glossary terms"
+    },
+    {
+      "id": "trade",
+      "query": "why countries import and export goods",
+      "relevant": "international trade|trade polic|trade",
+      "group": "English"
+    },
+    {
+      "id": "negotiation",
+      "query": "getting a better deal when bargaining",
+      "relevant": "negotiat|bargain",
+      "group": "English"
+    },
+    {
+      "id": "social-media",
+      "query": "the effects of social networks and online platforms on society",
+      "relevant": "social media|digital media|internet|online|platform",
+      "group": "English"
+    },
+    {
+      "id": "genetics",
+      "query": "how traits are inherited through DNA",
+      "relevant": "genetic|genomic|heredit",
+      "group": "English"
+    },
+    {
+      "id": "accounting-zh",
+      "query": "财务会计",
+      "relevant": "accounting",
+      "group": "Chinese, glossary terms"
+    },
+    {
+      "id": "security",
+      "query": "protecting computer systems from hackers",
+      "relevant": "cyber|cryptograph|privacy|computer security|network security|systems security|security engineering|secure",
+      "group": "English"
+    },
+    {
+      "id": "computers-see-zh-free",
+      "query": "让电脑看懂图片",
+      "relevant": "computer vision|image process|image analysis|visual recogn|computational imaging",
+      "group": "Chinese, free wording"
+    },
+    {
+      "id": "behavioral-zh-free",
+      "query": "人为什么会做出不理性的选择",
+      "relevant": "behavioral (econ|financ|decision)|decision making|judgment|heuristic",
+      "group": "Chinese, free wording"
+    },
+    {
+      "id": "security-zh-free",
+      "query": "防止黑客攻击电脑",
+      "relevant": "cyber|cryptograph|privacy|computer security|network security|systems security|security engineering|secure",
+      "group": "Chinese, free wording"
+    },
+    {
+      "id": "language-zh-free",
+      "query": "怎样让程序理解人说的话",
+      "relevant": "natural language|computational linguist|speech recogn|speech processing|language model",
+      "group": "Chinese, free wording"
+    },
+    {
+      "id": "brain-zh-free",
+      "query": "研究大脑和神经细胞怎么工作",
+      "relevant": "neuroscience|neurobiolog|brain|neural systems",
+      "group": "Chinese, free wording"
+    },
+    {
+      "id": "trade-zh-free",
+      "query": "国家之间为什么要进出口商品",
+      "relevant": "international trade|trade polic|trade",
+      "group": "Chinese, free wording"
+    },
+    {
+      "id": "genetics-zh-free",
+      "query": "父母的特征是怎么遗传给孩子的",
+      "relevant": "genetic|genomic|heredit",
+      "group": "Chinese, free wording"
+    },
+    {
+      "id": "robots-zh-free",
+      "query": "能自己移动和干活的机器",
+      "relevant": "robot|autonomous",
+      "group": "Chinese, free wording"
+    },
+    {
+      "id": "web-apps-zh-held",
+      "query": "学习怎么做网页和手机应用",
+      "relevant": "user interface|mobile|app development|web development|web design|ui design",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "stocks-zh-held",
+      "query": "研究股票市场的价格波动",
+      "relevant": "asset pric|stock|volatil|financial econometric|empirical finance|equity (investment|market)|capital market",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "ocean-zh-held",
+      "query": "全球变暖对海洋有什么影响",
+      "relevant": "ocean|marine|sea level|coastal",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "speaking-zh-held",
+      "query": "学会在众人面前演讲",
+      "relevant": "public speaking|rhetoric|speech|oratory",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "ai-ethics-zh-held",
+      "query": "人工智能带来的伦理问题",
+      "relevant": "(ai|artificial intelligence|algorithm|data|technology)[^,]*ethic|ethic[^,]*(ai|artificial|algorithm|data|technolog)|responsible ai",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "teams-zh-held",
+      "query": "怎么带领和管理一个团队",
+      "relevant": "leadership|leading|teams|organizational behavior|managing people",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "chinese-thought-zh-held",
+      "query": "中国古代的思想家",
+      "relevant": "chinese (philosophy|thought)|confuci|daois|early china|classical chinese",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "migration-zh-held",
+      "query": "人口迁移和难民问题",
+      "relevant": "immigra|migration|migrant|refugee",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "health-system-zh-held",
+      "query": "医疗系统是怎么运作和付费的",
+      "relevant": "health (care|policy|system|econom|insurance)|healthcare",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "elections-zh-held",
+      "query": "选举和投票行为",
+      "relevant": "(^|[ :])elections|voting|electoral|voter",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "coding-intro-zh-held",
+      "query": "零基础学写代码",
+      "relevant": "intro.*(computer science|programming|computing)|programming|coding",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "statements-zh-held",
+      "query": "看懂公司的财务报表",
+      "relevant": "financial statement|financial reporting|accounting",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "film-zh-held",
+      "query": "电影是怎么拍出来的",
+      "relevant": "film|cinema|filmmaking|screenwriting|directing",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "drugs-zh-held",
+      "query": "新药是怎么研发出来的",
+      "relevant": "drug|pharmac|therapeutic|clinical trial",
+      "group": "Chinese, held-out"
+    },
+    {
+      "id": "opinion-zh-held2",
+      "query": "分析社交平台上的舆论",
+      "relevant": "social media|public opinion|computational social|text as data",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "wealth-gap-zh-held2",
+      "query": "城市里的贫富差距",
+      "relevant": "inequality|poverty|segregation|wealth",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "human-origins-zh-held2",
+      "query": "人类是怎么进化来的",
+      "relevant": "human evolution|human origins|paleoanthropolog|evolution of",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "stars-zh-held2",
+      "query": "研究太阳系和星星",
+      "relevant": "astronom|astrophysic|planet|stars|solar system|cosmolog",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "product-design-zh-held2",
+      "query": "设计一个好用又好看的产品",
+      "relevant": "product design|industrial design|design thinking|user experience|interaction design|user interface",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "food-zh-held2",
+      "query": "食物和营养怎么影响健康",
+      "relevant": "nutrition|food|diet|obesity",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "war-peace-zh-held2",
+      "query": "战争与和平",
+      "relevant": "(^| )war|peace|conflict resolution|armed conflict",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "epi-models-zh-held2",
+      "query": "用数学模型描述传染病传播",
+      "relevant": "epidemic|infectious|computational epidemiology|disease ecology|mathematical biology",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "fiction-zh-held2",
+      "query": "学写小说和故事",
+      "relevant": "fiction|creative writing|novel|storytelling|short stor",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "mideast-zh-held2",
+      "query": "中东的历史和政治",
+      "relevant": "middle east|arab|israel|iran|palestin|ottoman",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "memory-zh-held2",
+      "query": "人是怎么学习和记忆的",
+      "relevant": "memory|learning and|cognition|cognitive neuroscience|cognitive psych",
+      "group": "Chinese, held-out 2"
+    },
+    {
+      "id": "ev-zh-held2",
+      "query": "能源转型和电动车",
+      "relevant": "energy|electric vehicle|batter|renewable|power system|electricity market",
+      "group": "Chinese, held-out 2"
+    }
+  ]
+}

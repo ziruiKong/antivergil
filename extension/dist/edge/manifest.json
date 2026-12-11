@@ -32,7 +32,11 @@
     "activeTab",
     "scripting",
     "sidePanel",
-    "contextMenus"
+    "contextMenus",
+    "alarms"
+  ],
+  "optional_permissions": [
+    "notifications"
   ],
   "host_permissions": [
     "https://antivergil.cc/*",

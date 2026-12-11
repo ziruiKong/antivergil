@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS = {
   vergilHud: true, // and show the floating Antivergil window (HUD) on top of Vergil
   sitePlan: true, // read the courses saved on antivergil.cc (classId + code only) when an antivergil.cc tab is open
   plannerSync: true, // on Vergil, offer to add plan courses that are missing from My Planner (after confirmation)
+  seatAlerts: false, // show antivergil.cc seat alerts as notifications (needs a linked account and the notifications permission)
 };
 
 export async function getSettings() {

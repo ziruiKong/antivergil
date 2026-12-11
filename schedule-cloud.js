@@ -167,6 +167,27 @@
       url.searchParams.set("alerts", "1");
       return request(body ? "PUT" : "GET", body, session(user), url);
     },
+    // The Planner's semester plan (netlify/functions/semester-plan.mjs): GET, or PUT { plan, updated }.
+    semesterPlan(user, body) {
+      const url = new URL(endpoint.replace(/\/schedule\/?$/, "/semester-plan"), location.href);
+      return request(body ? "PUT" : "GET", body, session(user), url);
+    },
+    // Reports of course data that looks wrong (netlify/functions/data-reports.mjs).
+    dataReport(user, body) {
+      const url = new URL(endpoint.replace(/\/schedule\/?$/, "/data-reports"), location.href);
+      return request(body ? "POST" : "GET", body, session(user), url);
+    },
+    // Admin review of those reports: GET ?review with filters, PATCH { ids, status, note }.
+    dataReportReview(user, filters = {}) {
+      const url = new URL(endpoint.replace(/\/schedule\/?$/, "/data-reports"), location.href);
+      url.searchParams.set("review", "1");
+      for (const key of ["status", "field", "term", "q"]) if (filters[key]) url.searchParams.set(key, filters[key]);
+      return request("GET", undefined, session(user), url);
+    },
+    dataReportUpdate(user, body) {
+      const url = new URL(endpoint.replace(/\/schedule\/?$/, "/data-reports"), location.href);
+      return request("PATCH", body, session(user), url);
+    },
     attachment(user,id) {
       const url = new URL(endpoint,location.href);
       url.searchParams.set("social","1");
@@ -182,6 +203,19 @@
       const url = new URL(endpoint, location.href);
       url.searchParams.set("plaza", "1");
       return request(body ? "PUT" : "GET", body, session(user), url);
+    },
+    // Scholar Publish: GET lists my works; PUT { action, … } posts a work, a new version or a comment.
+    archive(user, body) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("archive", "1");
+      return request(body ? "PUT" : "GET", body, session(user), url, body?.content ? 90000 : 10000);
+    },
+    // Upload one image or PDF for a Plaza post; the server runs the AI safety review first.
+    plazaUpload(user, { name, mimeType, content }) {
+      const url = new URL(endpoint, location.href);
+      url.searchParams.set("plaza", "1");
+      url.searchParams.set("upload", "1");
+      return request("PUT", { name, mimeType, content }, session(user), url, 65000);
     },
     plazaSearch(user, { query = "", course = "" } = {}) {
       const url = new URL(endpoint, location.href);

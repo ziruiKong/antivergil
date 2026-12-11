@@ -104,7 +104,7 @@
     if (Array.isArray(target) && !target.length) target = card;
     const spot = root.querySelector(".bt-spot");
     const tip = root.querySelector(".bt-tip");
-    const vw = innerWidth;
+    const vw = Math.min(innerWidth, Math.round(document.body.getBoundingClientRect().right) || innerWidth); // the AI side panel narrows the page
     const vh = innerHeight;
     if (target) {
       const r = Array.isArray(target) ? target.map((n) => n.getBoundingClientRect()).reduce((u, b) => {
@@ -336,11 +336,21 @@
     open();
   }
 
-  // Park the entry button under the search bar's right end; the top bar is sticky, so it rides along.
+  // A thin footer bar at the bottom of the main card holds the sync status and the Guide button.
   const dock = () => {
+    const wrap = document.querySelector(".main-wrap");
+    if (!wrap) return;
+    let bar = wrap.querySelector(":scope > .main-footbar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "main-footbar";
+      wrap.append(bar);
+    }
+    const status = document.getElementById("data-as-of");
     const button = document.getElementById("browse-intro-open");
-    const bar = document.querySelector(".topbar");
-    if (button && bar && button.parentElement !== bar) bar.append(button);
+    if (status && status.parentElement !== bar) bar.prepend(status);
+    // No Guide button: the AI assistant opens the guide when asked.
+    button?.remove();
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", dock);
   else dock();
@@ -348,8 +358,11 @@
   document.addEventListener("click", (event) => {
     if (event.target.closest("#browse-intro-open")) open();
   });
-  new MutationObserver(() => setTimeout(maybeAutoplay, 900))
-    .observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+  // Leaving Browse ends the tour there and then; it belongs to the course list only.
+  new MutationObserver(() => {
+    if (tour && document.body.dataset.view !== "browse") close();
+    setTimeout(maybeAutoplay, 900);
+  }).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
   const list = document.querySelector("#course-list");
   if (list) {
     const watch = new MutationObserver(() => {

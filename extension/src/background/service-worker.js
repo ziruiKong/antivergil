@@ -10,6 +10,8 @@ import { VERGIL_MATCHES, cleanVergilReport, isVergilUrl, annotateVergil } from "
 import { vergilIntel } from "../lib/intel.js";
 import { cleanSitePlan, missingFromPlanner, plannerSearchUrl, catalogToVergil, sectionOf } from "../lib/planner-sync.js";
 import { loadEnrollmentHistory, loadReviews, loadCourseHistory } from "../lib/insights.js";
+import { fetchSeatAlerts } from "../lib/api.js";
+import { ALARM as SEAT_ALARM, POLL_MINUTES, cleanFeed, alertsToShow, notificationFor } from "../lib/seat-alerts.js";
 
 const MENU = { search: "vergil-search", scan: "vergil-scan", panel: "vergil-panel" };
 
@@ -74,7 +76,7 @@ async function syncSiteWatcher() {
 }
 
 async function saveSitePlan(plan) {
-  const value = { signedIn: plan?.signedIn === true, schedules: cleanSitePlan(plan?.schedules), at: Date.now() };
+  const value = { signedIn: plan?.signedIn === true, schedules: cleanSitePlan(plan?.schedules), planner: cleanSitePlan(plan?.planner), at: Date.now() };
   await ext.storage.local.set({ sitePlan: value });
   return value;
 }
@@ -85,8 +87,9 @@ async function plannerOffer(report) {
   if (!settings.plannerSync || !report?.term || !report.plannerShown) return null;
   const site = settings.sitePlan ? (await ext.storage.local.get("sitePlan")).sitePlan || null : null;
   const fromSite = site?.schedules?.[report.term] || [];
+  const fromSemesters = site?.planner?.[report.term] || []; // Planner semesters on antivergil.cc
   const fromExtension = (await getPlan(report.term)).sections;
-  const items = missingFromPlanner(report.planner, fromSite, fromExtension)
+  const items = missingFromPlanner(report.planner, fromSite, fromSemesters, fromExtension)
     .map((item) => ({ ...item, url: plannerSearchUrl(item, report.term) }))
     .filter((item) => item.url);
   return { term: report.term, items, siteSeen: Boolean(site), siteSignedIn: Boolean(site?.signedIn) };
@@ -177,15 +180,55 @@ async function planFromVergil(callNumber, add) {
   return { ok: true };
 }
 
-ext.permissions.onAdded.addListener(() => syncVergilWatcher());
-ext.permissions.onRemoved.addListener(() => syncVergilWatcher());
+/* ---------- seat alerts from antivergil.cc ---------- */
+
+const canNotify = () => ext.permissions.contains({ permissions: ["notifications"] }).catch(() => false);
+
+/** The poll alarm exists only while the setting is on and notifications are allowed. */
+async function syncSeatAlarm() {
+  const settings = await getSettings();
+  const want = settings.seatAlerts && await canNotify();
+  const existing = await ext.alarms.get(SEAT_ALARM).catch(() => null);
+  if (want && !existing) ext.alarms.create(SEAT_ALARM, { delayInMinutes: 1, periodInMinutes: POLL_MINUTES });
+  if (!want && existing) await ext.alarms.clear(SEAT_ALARM);
+  if (!want) await ext.storage.local.remove("seatAlertsLastId");
+  return want;
+}
+
+async function pollSeatAlerts() {
+  if (!(await syncSeatAlarm())) return { shown: 0 };
+  const { seatAlertsLastId: lastId = null } = await ext.storage.local.get("seatAlertsLastId");
+  const data = await fetchSeatAlerts(lastId ?? 0).catch(() => null);
+  if (!data) return { shown: 0, signedOut: !(await getSession()) };
+  const { show, lastId: next } = alertsToShow(cleanFeed(data), lastId);
+  const urls = await session.get("seatAlertUrls", {});
+  for (const alert of show) {
+    const id = `seat:${alert.id}`;
+    urls[id] = alert.url;
+    await ext.notifications.create(id, notificationFor(alert)).catch(() => {});
+  }
+  await session.set("seatAlertUrls", urls);
+  await ext.storage.local.set({ seatAlertsLastId: next });
+  return { shown: show.length };
+}
+
+ext.alarms.onAlarm.addListener((alarm) => { if (alarm.name === SEAT_ALARM) pollSeatAlerts(); });
+ext.notifications?.onClicked?.addListener(async (id) => {
+  if (!id.startsWith("seat:")) return;
+  const urls = await session.get("seatAlertUrls", {});
+  ext.tabs.create({ url: urls[id] || "https://antivergil.cc/" });
+  ext.notifications.clear(id);
+});
+
+ext.permissions.onAdded.addListener(() => { syncVergilWatcher(); syncSeatAlarm(); });
+ext.permissions.onRemoved.addListener(() => { syncVergilWatcher(); syncSeatAlarm(); });
 ext.tabs.onRemoved.addListener((tabId) => { saveVergilReport(tabId, null); setPlannerRun(tabId, null); });
 ext.tabs.onUpdated.addListener((tabId, info) => {
   if (info.url && !isVergilUrl(info.url)) { saveVergilReport(tabId, null); clearVergilBadge(tabId); }
 });
 
-ext.runtime.onInstalled.addListener(() => { syncContextMenus(); applyActionBehavior(); syncVergilWatcher(); syncSiteWatcher(); });
-ext.runtime.onStartup.addListener(() => { syncContextMenus(); applyActionBehavior(); syncVergilWatcher(); syncSiteWatcher(); });
+ext.runtime.onInstalled.addListener(() => { syncContextMenus(); applyActionBehavior(); syncVergilWatcher(); syncSiteWatcher(); syncSeatAlarm(); });
+ext.runtime.onStartup.addListener(() => { syncContextMenus(); applyActionBehavior(); syncVergilWatcher(); syncSiteWatcher(); syncSeatAlarm(); });
 
 function openPanelFromGesture(tab) {
   // sidePanel.open must be called synchronously inside the user gesture, before any await.
@@ -317,6 +360,10 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message?.type === "sync-vergil-watcher") {
     Promise.all([syncVergilWatcher(), syncSiteWatcher()]).then(() => sendResponse({ ok: true }), (error) => sendResponse({ error: error.message }));
+    return true;
+  }
+  if (message?.type === "seat-alerts-sync") {
+    syncSeatAlarm().then((on) => (on && message.poll ? pollSeatAlerts() : null)).then(() => sendResponse({ ok: true }), (error) => sendResponse({ error: error.message }));
     return true;
   }
   if (message?.type === "sync-context-menus") {

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script src="/desktop-only.js?v=4"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Antivergil AI API and site-tool reference.">
@@ -223,6 +223,7 @@
       <a href="#group-plaza">Plaza</a>
       <a href="#group-appearance">Appearance</a>
       <div class="side-label">Reference</div>
+      <a href="#mcp">MCP server</a>
       <a href="#security">Security</a>
       <a href="#billing">Token billing</a>
     </aside>
@@ -292,6 +293,33 @@ Content-Type: application/json
         <div class="tool-search"><input id="tool-search" type="search" placeholder="Search tools, inputs, or capabilities" autocomplete="off"></div>
         <div id="tool-groups"></div>
         <div class="empty" id="tool-empty" hidden>No tools match that search.</div>
+      </section>
+
+      <section class="section" id="mcp">
+        <h2>MCP server</h2>
+        <p>Antivergil also runs a public, read-only <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> server, so Claude and other MCP clients can search Columbia courses, sections, seats, and CULPA reviews directly. It serves the same published course data as the site and never reads accounts, schedules, or anything user-specific.</p>
+        <table class="param-table" aria-label="MCP server parameters">
+          <thead><tr><th>PARAM</th><th>VALUE</th></tr></thead>
+          <tbody>
+            <tr><td>endpoint</td><td><span class="value-pill">https://antivergil-schedule.netlify.app/api/mcp</span></td></tr>
+            <tr><td>transport</td><td>Streamable HTTP, stateless JSON responses (POST only)</td></tr>
+            <tr><td>authorization</td><td>None. Public, read-only data</td></tr>
+            <tr><td>tools</td><td><div class="value-pills"><span class="value-pill">list_terms</span><span class="value-pill">search_courses</span><span class="value-pill">get_course</span><span class="value-pill">get_seat_status</span><span class="value-pill">get_course_reviews</span><span class="value-pill">find_courses_by_topic</span><span class="value-pill">find_schedule_conflicts</span></div></td></tr>
+          </tbody>
+        </table>
+        <p><strong>Claude Code:</strong> add the server from a terminal.</p>
+        <pre>claude mcp add --transport http antivergil https://antivergil-schedule.netlify.app/api/mcp</pre>
+        <p><strong>Claude Desktop / claude.ai:</strong> open Settings › Connectors › Add custom connector, name it Antivergil, and paste the endpoint URL above.</p>
+        <div class="info-card">
+          <p><strong>list_terms</strong> lists terms with course data and marks the current registration term.</p>
+          <p><strong>search_courses</strong> finds courses by code, call number, or keywords, with filters for term, department, days, times, points, and open seats.</p>
+          <p><strong>get_course</strong> returns the description, prerequisites, open-to restrictions, every section, Directory of Classes links, and the recent enrollment trend.</p>
+          <p><strong>get_seat_status</strong> returns seats for a call number or course, with the snapshot date.</p>
+          <p><strong>find_courses_by_topic</strong> finds courses by meaning rather than exact words, for example “causal inference for policy research”. It ranks courses from the last three years using embeddings of their catalog titles and descriptions.</p>
+          <p><strong>get_course_reviews</strong> returns CULPA student reviews for the courses Antivergil has indexed. These are student opinions, not official information.</p>
+          <p><strong>find_schedule_conflicts</strong> checks a list of call numbers for overlapping meetings and totals their points.</p>
+        </div>
+        <div class="notice">Seat counts are periodic snapshots of the Columbia Directory of Classes, not live registration. Every result includes <code>source</code> and <code>dataThrough</code>; confirm in Vergil before you register.</div>
       </section>
 
       <section class="section" id="security">

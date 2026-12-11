@@ -1,0 +1,3835 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-11",
+  "disclaimer": "Unofficial summary of published requirements. Always confirm with your program's advisor and official degree audit (DARS / SSOL).",
+  "programs": [
+    {
+      "id": "seas-ms-operations-research",
+      "name": "M.S. Operations Research",
+      "school": "engineering",
+      "matchesMajors": [
+        "operations-research"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Operations Research (MS)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/academic-departments-programs/industrial-engineering-operations-research/graduate-programs/operations-research-ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Master of Science Degree (general SEAS M.S. rules)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/graduate-studies/graduate-programs/master-science-degree/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Required core (12 points)",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "IEOR E4150",
+            "IEOR E4004",
+            "IEOR E4106",
+            "IEOR E4404",
+            "IEOR E4199"
+          ],
+          "alternatives": {
+            "IEOR E4150": [
+              "STAT GU4001"
+            ]
+          },
+          "notes": "IEOR E4150 is listed for Fall admits; STAT GU4001 is the listed alternative but does not count toward the 18 IEOR points. IEOR E4199 (MSIEOR Quantitative Bootcamp) carries no credit."
+        },
+        {
+          "id": "electives",
+          "label": "IEOR approved electives (18 points)",
+          "rule": "credits",
+          "count": null,
+          "credits": 18,
+          "courses": [
+            "CSOR W4231",
+            "CSOR E4231",
+            "CSOR W4246",
+            "EEOR E6616",
+            "IEME E4200",
+            "IEOR E4008",
+            "IEOR E4010",
+            "IEOR E4011",
+            "IEOR E4108",
+            "IEOR E4207",
+            "IEOR E4402",
+            "IEOR E4405",
+            "IEOR E4407",
+            "IEOR E4418",
+            "IEOR E4500",
+            "IEOR E4501",
+            "IEOR E4505",
+            "IEOR E4506",
+            "IEOR E4507",
+            "IEOR E4510",
+            "IEOR E4511",
+            "IEOR E4520",
+            "IEOR E4521",
+            "IEOR E4523",
+            "IEOR E4525",
+            "IEOR E4526",
+            "IEOR E4530",
+            "IEOR E4532",
+            "IEOR E4533",
+            "IEOR E4534",
+            "IEOR E4535",
+            "IEOR E4540",
+            "IEOR E4544",
+            "IEOR E4564",
+            "IEOR E4570",
+            "IEOR E4571",
+            "IEOR E4572",
+            "IEOR E4573",
+            "IEOR E4574",
+            "IEOR E4575",
+            "IEOR E4576",
+            "IEOR E4577",
+            "IEOR E4578",
+            "IEOR E4579",
+            "IEOR E4601",
+            "IEOR E4602",
+            "IEOR E4620",
+            "IEOR E4630",
+            "IEOR E4650",
+            "IEOR E4700",
+            "IEOR E4704",
+            "IEOR E4711",
+            "IEOR E4718",
+            "IEOR E4720",
+            "IEOR E4721",
+            "IEOR E4722",
+            "IEOR E4723",
+            "IEOR E4724",
+            "IEOR E4725",
+            "IEOR E4726",
+            "IEOR E4727",
+            "IEOR E4728",
+            "IEOR E4729",
+            "IEOR E4731",
+            "IEOR E4732",
+            "IEOR E4733",
+            "IEOR E4734",
+            "IEOR E4735",
+            "IEOR E4737",
+            "IEOR E4741",
+            "IEOR E4742",
+            "IEOR E4745",
+            "IEOR E4900",
+            "IEOR E4998",
+            "IEOR E4999",
+            "IEOR E6711",
+            "IEOR E6614",
+            "IEOR E6712",
+            "IEOR E6613",
+            "IEOR E8100",
+            "ORCS E4200",
+            "ORCS E4201",
+            "ORCS E4529",
+            "ORCS E6529",
+            "APMA E4200",
+            "COMS W4705",
+            "COMS W4775",
+            "ECON GU4415",
+            "ECON GU4860",
+            "MATH GU4061",
+            "MATH GR5010",
+            "MATH GR5450",
+            "MATH GR6151",
+            "STAT GU4224",
+            "STAT GU4243",
+            "ACCT B8029",
+            "BUEC B8211",
+            "BUEC B8216",
+            "BUEC B8498",
+            "DROM B8103",
+            "DROM B8106",
+            "DROM B8107",
+            "DROM B8116",
+            "DROM B8117",
+            "DROM B8131",
+            "DROM B8159",
+            "DROM B8510",
+            "FINC B8307",
+            "FINC B8325",
+            "FINC B8331",
+            "FINC B9325",
+            "MGMT B8518",
+            "MGMT B8577",
+            "MRKT B8604",
+            "MRKT B8607",
+            "MRKT B8609",
+            "MRKT B8632",
+            "MRKT B8636",
+            "MRKT B8662",
+            "MRKT B8663",
+            "MRKT B8679",
+            "MRKT B8680"
+          ],
+          "notes": "Includes the bulletin's IEOR, non-IEOR and pre-approved CBS elective lists. CBS programming courses are not approved; other CBS courses need IEOR advising pre-approval before add/drop."
+        },
+        {
+          "id": "ieor-points",
+          "label": "At least 18 points of graduate work in IEOR",
+          "rule": "credits",
+          "count": null,
+          "credits": 18,
+          "courses": [],
+          "patterns": [
+            "^IEOR [A-Z]{1,2}\\d{4}$"
+          ],
+          "notes": "Counts courses already used in other groups (overlapping requirement). STAT GU4001 explicitly does not count. Whether cross-listed ORCS/CSOR/EEOR/IEME courses count as IEOR points is not stated; confirm with IEOR advising."
+        },
+        {
+          "id": "pdl",
+          "label": "Professional Development & Leadership",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "ENGI E4000"
+          ],
+          "notes": "0-credit SEAS-wide M.S. graduation requirement; expected to be completed in the first two semesters."
+        }
+      ],
+      "notes": [
+        "At least 30 points of graduate study at Columbia; full-time (12 points/term) or part-time; Fall or Spring start.",
+        "Optional concentrations: Analytics; Stochastic Modeling; Entrepreneurship and Innovation; Finance and Management; Healthcare Management; Logistics and Supply Chain Management; Machine Learning and AI; Optimization (details at ieor.columbia.edu/msor-curriculum).",
+        "SEAS M.S. minimum cumulative GPA: 2.5.",
+        "All SEAS degree requirements must be completed within five years of the start of graduate study.",
+        "Course point values are not printed in the bulletin tables; IEOR courses are generally 3 points unless the Directory of Classes says otherwise (0-credit bootcamps/seminars are noted).",
+        "Elective lists are the bulletin's published approved lists; IEOR 'Topics' course numbers count only for approved topic titles/sections (see IEOR website), and courses not listed need IEOR advising pre-approval before the add/drop deadline.",
+        "Analysis of Algorithms I: the program tables print 'CSOR E4231'; the bulletin course inventory has both CSOR E4231 (no current sections) and CSOR W4231 (the code used by Fall 2026 / Spring 2027 sections). Both codes are accepted here.",
+        "IEOR E4578 and IEOR E4579 are listed in the bulletin as 'Topics in OR' electives, but in the Directory of Classes these numbers currently carry 0-point professional-development sections (MS&E and MSOR/MSIE). Only approved 3-point topics sections count as electives."
+      ]
+    },
+    {
+      "id": "seas-ms-financial-engineering",
+      "name": "M.S. Financial Engineering",
+      "school": "engineering",
+      "matchesMajors": [
+        "financial-engineering"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 36,
+      "sources": [
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Financial Engineering (MS)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/academic-departments-programs/industrial-engineering-operations-research/graduate-programs/financial-engineering-ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Master of Science Degree (general SEAS M.S. rules)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/graduate-studies/graduate-programs/master-science-degree/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Required core courses",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "IEOR E4007",
+            "IEOR E4701",
+            "IEOR E4703",
+            "IEOR E4706",
+            "IEOR E4707",
+            "IEOR E4709",
+            "IEOR E4798",
+            "IEOR E4799"
+          ],
+          "notes": "Six 3-point core courses (18 points) plus two 0-credit requirements: IEOR E4798 Practitioners Seminar (attendance + learning journals) and IEOR E4799 MSFE Bootcamp. Fall-only start; full-time only."
+        },
+        {
+          "id": "electives",
+          "label": "Financial Engineering electives (remaining 18 points)",
+          "rule": "credits",
+          "count": null,
+          "credits": 18,
+          "courses": [
+            "CSOR W4231",
+            "CSOR E4231",
+            "CSOR W4246",
+            "IEOR E4402",
+            "IEOR E4403",
+            "IEOR E4500",
+            "IEOR E4525",
+            "IEOR E4530",
+            "IEOR E4540",
+            "IEOR E4601",
+            "IEOR E4602",
+            "IEOR E4630",
+            "IEOR E4718",
+            "IEOR E4704",
+            "IEOR E4720",
+            "IEOR E4721",
+            "IEOR E4722",
+            "IEOR E4723",
+            "IEOR E4724",
+            "IEOR E4725",
+            "IEOR E4726",
+            "IEOR E4727",
+            "IEOR E4728",
+            "IEOR E4729",
+            "IEOR E4731",
+            "IEOR E4732",
+            "IEOR E4733",
+            "IEOR E4734",
+            "IEOR E4735",
+            "IEOR E4737",
+            "IEOR E4741",
+            "IEOR E4742",
+            "IEOR E4745",
+            "IEOR E4900",
+            "IEOR E4999",
+            "ORCS E4529",
+            "ORCS E6529",
+            "IEOR E6711",
+            "IEOR E6614",
+            "IEOR E6712",
+            "IEOR E6613",
+            "IEOR E8100",
+            "EEOR E6616",
+            "DROM B8116",
+            "FINC B8307",
+            "FINC B8308",
+            "FINC B8309",
+            "FINC B8310",
+            "FINC B8323",
+            "FINC B8325",
+            "FINC B8326",
+            "FINC B8343",
+            "FINC B8347",
+            "FINC B8348",
+            "FINC B8352",
+            "FINC B8354"
+          ],
+          "notes": "36 points minus the six 3-point core courses (the bulletin notes all listed courses are 3 points unless stated otherwise) leaves 18 elective points. The bulletin's list (incl. pre-approved CBS electives) is a sample-plan list; the full approved list is at ieor.columbia.edu/msfe-curriculum. IEOR E4402 and IEOR E4403 are listed as either/or. Some CBS electives are half-term (e.g. FINC B8309 Derivatives; FINC B8354 is 1.5 points in the Directory), so count their actual points."
+        },
+        {
+          "id": "pdl",
+          "label": "Professional Development & Leadership",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "ENGI E4000"
+          ],
+          "notes": "0-credit SEAS-wide M.S. graduation requirement; expected to be completed in the first two semesters."
+        }
+      ],
+      "notes": [
+        "36 points (12 courses); students may finish in May, August, or December of the following year.",
+        "Optional concentrations: Asset Management; Computation and Programming; Computational Finance and Trading Systems; Derivatives; Finance and Economics; Financial Technology; Machine Learning for Financial Engineering.",
+        "SEAS M.S. minimum cumulative GPA: 2.5.",
+        "All SEAS degree requirements must be completed within five years of the start of graduate study.",
+        "Course point values are not printed in the bulletin tables; IEOR courses are generally 3 points unless the Directory of Classes says otherwise (0-credit bootcamps/seminars are noted).",
+        "Elective lists are the bulletin's published approved lists; IEOR 'Topics' course numbers count only for approved topic titles/sections (see IEOR website), and courses not listed need IEOR advising pre-approval before the add/drop deadline.",
+        "Analysis of Algorithms I: the program tables print 'CSOR E4231'; the bulletin course inventory has both CSOR E4231 (no current sections) and CSOR W4231 (the code used by Fall 2026 / Spring 2027 sections). Both codes are accepted here.",
+        "The bulletin lists FINC B8354 as 'Personal Finance'; the Directory of Classes currently lists FINC B8354 as 'Monetary Policy' (1.5 points). Check the MSFE approved list before relying on it."
+      ]
+    },
+    {
+      "id": "seas-ms-business-analytics",
+      "name": "M.S. Business Analytics",
+      "school": "engineering",
+      "matchesMajors": [
+        "analytics"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 36,
+      "sources": [
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Business Analytics (MS)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/academic-departments-programs/industrial-engineering-operations-research/graduate-programs/business-analytics-ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Master of Science Degree (general SEAS M.S. rules)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/graduate-studies/graduate-programs/master-science-degree/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Required core (18 credits)",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "IEOR E4101",
+            "IEOR E4523",
+            "DROM B8101",
+            "MRKT B9651",
+            "IEOR E4524",
+            "IEOR E4004",
+            "IEOR E4502",
+            "IEOR E4598",
+            "IEOR E4599"
+          ],
+          "notes": "12 IEOR core credits + 6 CBS core credits (DROM B8101, MRKT B9651). IEOR E4502 (Python for Analytics), IEOR E4598 (Practitioners Seminar) and IEOR E4599 (Bootcamp) are 0 credits. E4101/E4523/B8101/B9651 are first-fall; E4524/E4004 are spring."
+        },
+        {
+          "id": "cbs-electives",
+          "label": "Columbia Business School electives (min 9 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 9,
+          "courses": [
+            "ACCT B8008",
+            "ACCT B8029",
+            "BUEC B8211",
+            "BUEC B8216",
+            "BUEC B8251",
+            "BUEC B8498",
+            "DROM B8103",
+            "DROM B8106",
+            "DROM B8107",
+            "DROM B8110",
+            "DROM B8116",
+            "DROM B8117",
+            "DROM B8131",
+            "DROM B8148",
+            "DROM B8159",
+            "DROM B8510",
+            "FINC B8306",
+            "FINC B8307",
+            "FINC B8325",
+            "FINC B8331",
+            "FINC B8377",
+            "MGMT B8518",
+            "MGMT B8577",
+            "MRKT B8604",
+            "MRKT B8607",
+            "MRKT B8609",
+            "MRKT B8632",
+            "MRKT B8636",
+            "MRKT B8649",
+            "MRKT B8662",
+            "MRKT B8663",
+            "MRKT B8679",
+            "MRKT B8680",
+            "MRKT B9655"
+          ],
+          "notes": "Bulletin's pre-approved CBS list; the MSBA website has the full pre-approved list. Other CBS courses need IEOR advising pre-approval before add/drop; CBS programming courses are not approved."
+        },
+        {
+          "id": "ieor-credits",
+          "label": "At least 18 credits within IEOR",
+          "rule": "credits",
+          "count": null,
+          "credits": 18,
+          "courses": [
+            "CSOR W4231",
+            "CSOR E4231",
+            "CSOR W4246",
+            "IEME E4200",
+            "IEOR E4008",
+            "IEOR E4010",
+            "IEOR E4011",
+            "IEOR E4106",
+            "IEOR E4108",
+            "IEOR E4207",
+            "IEOR E4402",
+            "IEOR E4403",
+            "IEOR E4404",
+            "IEOR E4405",
+            "IEOR E4407",
+            "IEOR E4418",
+            "IEOR E4500",
+            "IEOR E4505",
+            "IEOR E4506",
+            "IEOR E4507",
+            "IEOR E4510",
+            "IEOR E4520",
+            "IEOR E4521",
+            "IEOR E4525",
+            "IEOR E4526",
+            "IEOR E4530",
+            "IEOR E4532",
+            "IEOR E4533",
+            "IEOR E4534",
+            "IEOR E4535",
+            "IEOR E4540",
+            "IEOR E4544",
+            "IEOR E4501",
+            "IEOR E4564",
+            "IEOR E4570",
+            "IEOR E4571",
+            "IEOR E4572",
+            "IEOR E4573",
+            "IEOR E4574",
+            "IEOR E4575",
+            "IEOR E4576",
+            "IEOR E4577",
+            "IEOR E4578",
+            "IEOR E4579",
+            "IEOR E4601",
+            "IEOR E4602",
+            "IEOR E4620",
+            "IEOR E4630",
+            "IEOR E4700",
+            "IEOR E4704",
+            "IEOR E4711",
+            "IEOR E4718",
+            "IEOR E4720",
+            "IEOR E4721",
+            "IEOR E4722",
+            "IEOR E4723",
+            "IEOR E4724",
+            "IEOR E4725",
+            "IEOR E4726",
+            "IEOR E4727",
+            "IEOR E4728",
+            "IEOR E4729",
+            "IEOR E4731",
+            "IEOR E4732",
+            "IEOR E4733",
+            "IEOR E4734",
+            "IEOR E4735",
+            "IEOR E4737",
+            "IEOR E4741",
+            "IEOR E4742",
+            "IEOR E4745",
+            "IEOR E4900",
+            "IEOR E4998",
+            "IEOR E4999",
+            "ORCS E4200",
+            "ORCS E4201",
+            "ORCS E4529",
+            "ORCS E6529",
+            "IEOR E6711",
+            "IEOR E6614",
+            "IEOR E6712",
+            "IEOR E6613",
+            "IEOR E8100",
+            "EEOR E6616"
+          ],
+          "patterns": [
+            "^IEOR [A-Z]{1,2}\\d{4}$"
+          ],
+          "notes": "Overlapping requirement: the 12 IEOR core credits count, so about 6 more IEOR elective credits are needed. Listed courses are the bulletin's pre-approved IEOR electives (some are cross-listed CSOR/EEOR/IEME/ORCS)."
+        },
+        {
+          "id": "cbs-credits",
+          "label": "At least 15 credits from Columbia Business School",
+          "rule": "credits",
+          "count": null,
+          "credits": 15,
+          "courses": [],
+          "patterns": [
+            "^(ACCT|BUEC|DROM|FINC|MGMT|MRKT) B\\d{4}$"
+          ],
+          "notes": "Overlapping requirement: the 6 CBS core credits + at least 9 CBS elective credits."
+        },
+        {
+          "id": "pdl",
+          "label": "Professional Development & Leadership",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "ENGI E4000"
+          ],
+          "notes": "0-credit SEAS-wide M.S. graduation requirement; expected to be completed in the first two semesters."
+        }
+      ],
+      "notes": [
+        "Remaining 0-9 elective credits may come from IEOR, CBS, or (with department approval) other Columbia graduate schools such as SIPA or GSAS.",
+        "Optional 9-credit concentrations: Financial Analytics & FinTech; Marketing Analytics; Healthcare Analytics; Analytics Algorithms & Methodology.",
+        "SEAS M.S. minimum cumulative GPA: 2.5.",
+        "All SEAS degree requirements must be completed within five years of the start of graduate study.",
+        "Course point values are not printed in the bulletin tables; IEOR courses are generally 3 points unless the Directory of Classes says otherwise (0-credit bootcamps/seminars are noted).",
+        "Elective lists are the bulletin's published approved lists; IEOR 'Topics' course numbers count only for approved topic titles/sections (see IEOR website), and courses not listed need IEOR advising pre-approval before the add/drop deadline.",
+        "Analysis of Algorithms I: the program tables print 'CSOR E4231'; the bulletin course inventory has both CSOR E4231 (no current sections) and CSOR W4231 (the code used by Fall 2026 / Spring 2027 sections). Both codes are accepted here.",
+        "IEOR E4578 and IEOR E4579 are listed in the bulletin as 'Topics in OR' electives, but in the Directory of Classes these numbers currently carry 0-point professional-development sections (MS&E and MSOR/MSIE). Only approved 3-point topics sections count as electives."
+      ]
+    },
+    {
+      "id": "seas-ms-management-science-engineering",
+      "name": "M.S. Management Science and Engineering",
+      "school": "engineering",
+      "matchesMajors": [
+        "operations-research",
+        "analytics"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 36,
+      "sources": [
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Management Science and Engineering (MS)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/academic-departments-programs/industrial-engineering-operations-research/graduate-programs/management-science-engineering-ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Master of Science Degree (general SEAS M.S. rules)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/graduate-studies/graduate-programs/master-science-degree/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Required core (12 credits)",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "IEOR E4004",
+            "IEOR E4101",
+            "IEOR E4102",
+            "IEOR E4111",
+            "IEOR E4399",
+            "DROM B8000"
+          ],
+          "notes": "IEOR E4111 Operations Consulting is year-long, starting in the fall. IEOR E4399 (MSE Quantitative Bootcamp) and DROM B8000 (Optimization & Simulation Bootcamp) carry no credit per the Directory of Classes."
+        },
+        {
+          "id": "semicore-drom",
+          "label": "Semi-core: Decision, Risk & Operations electives (min 9 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 9,
+          "courses": [
+            "DROM B8101",
+            "DROM B8102",
+            "DROM B8103",
+            "DROM B8105",
+            "DROM B8106",
+            "DROM B8107",
+            "DROM B8108",
+            "DROM B8109",
+            "DROM B8110",
+            "DROM B8112",
+            "DROM B8114",
+            "DROM B8115",
+            "DROM B8116",
+            "DROM B8117",
+            "DROM B8123",
+            "DROM B8128",
+            "DROM B8131",
+            "DROM B8132",
+            "DROM B8143",
+            "DROM B8145",
+            "DROM B8146",
+            "DROM B8148",
+            "DROM B8153",
+            "DROM B8159",
+            "DROM B8510",
+            "DROM B8816",
+            "DROM B8823",
+            "DROM B9122"
+          ],
+          "alternatives": {
+            "DROM B8108": [
+              "DROM B8109"
+            ]
+          },
+          "notes": "The bulletin warns this list may not be up to date; check the IEOR website and CBS directory for current approved DROM courses."
+        },
+        {
+          "id": "semicore-analysis",
+          "label": "Semi-core: Analysis group (3-6 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [
+            "CSOR W4231",
+            "CSOR E4231",
+            "EEOR E6616",
+            "IEOR E4008",
+            "IEOR E4010",
+            "IEOR E4011",
+            "IEOR E4405",
+            "IEOR E4407",
+            "IEOR E4418",
+            "IEOR E4501",
+            "IEOR E4507",
+            "IEOR E4520",
+            "IEOR E4521",
+            "IEOR E4523",
+            "IEOR E4525",
+            "IEOR E4526",
+            "IEOR E4530",
+            "IEOR E4532",
+            "IEOR E4533",
+            "IEOR E4534",
+            "IEOR E4535",
+            "IEOR E4540",
+            "IEOR E4544",
+            "IEOR E4564",
+            "IEOR E4571",
+            "IEOR E4575",
+            "IEOR E4577",
+            "IEOR E4579",
+            "IEOR E4601",
+            "IEOR E4650",
+            "IEOR E4742",
+            "ORCS E4529"
+          ],
+          "notes": "Minimum 3, maximum 6 credits count from this group."
+        },
+        {
+          "id": "semicore-management",
+          "label": "Semi-core: Management group (3-6 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [
+            "IEOR E4402",
+            "IEOR E4403",
+            "IEOR E4505",
+            "IEOR E4506",
+            "IEOR E4510",
+            "IEOR E4570",
+            "IEOR E4575",
+            "IEOR E4578",
+            "IEOR E4711",
+            "IEOR E4998",
+            "FINC B8306",
+            "FINC B8307",
+            "FINC B8310",
+            "FINC B8335",
+            "FINC B8357",
+            "FINC B8389",
+            "FINC B8416",
+            "FINC B8417",
+            "FINC B8429",
+            "MGMT B8500",
+            "MGMT B8502",
+            "MGMT B8511",
+            "MGMT B8515",
+            "MGMT B8518",
+            "MGMT B8519",
+            "MGMT B8521",
+            "MGMT B8524",
+            "MGMT B8527",
+            "MGMT B8531",
+            "MGMT B8532",
+            "MGMT B8533",
+            "MGMT B8534",
+            "MGMT B8536",
+            "MGMT B8538",
+            "MGMT B8545",
+            "MGMT B8551",
+            "MGMT B8553",
+            "MGMT B8561",
+            "MGMT B8573",
+            "MGMT B8575",
+            "MGMT B8577",
+            "MGMT B8578",
+            "MGMT B8579",
+            "MGMT B8581",
+            "MGMT B8582",
+            "MGMT B8586",
+            "MGMT B8587",
+            "MGMT B8590",
+            "MGMT B8591",
+            "MGMT B8592",
+            "MGMT B8618",
+            "MRKT B9620",
+            "MRKT B8506",
+            "MRKT B8604",
+            "MRKT B8608",
+            "MRKT B8618",
+            "MRKT B8619",
+            "MRKT B8623",
+            "MRKT B8627",
+            "MRKT B8632",
+            "MRKT B8636",
+            "MRKT B8649",
+            "MRKT B8651",
+            "MRKT B8662"
+          ],
+          "notes": "Minimum 3, maximum 6 credits count from this group. Includes pre-approved CBS management electives. IEOR E4402 and IEOR E4403 are either/or."
+        },
+        {
+          "id": "semicore-analysis-management",
+          "label": "Semi-core: Analysis + Management total (min 9 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 9,
+          "courses": [
+            "CSOR W4231",
+            "CSOR E4231",
+            "EEOR E6616",
+            "IEOR E4008",
+            "IEOR E4010",
+            "IEOR E4011",
+            "IEOR E4405",
+            "IEOR E4407",
+            "IEOR E4418",
+            "IEOR E4501",
+            "IEOR E4507",
+            "IEOR E4520",
+            "IEOR E4521",
+            "IEOR E4523",
+            "IEOR E4525",
+            "IEOR E4526",
+            "IEOR E4530",
+            "IEOR E4532",
+            "IEOR E4533",
+            "IEOR E4534",
+            "IEOR E4535",
+            "IEOR E4540",
+            "IEOR E4544",
+            "IEOR E4564",
+            "IEOR E4571",
+            "IEOR E4575",
+            "IEOR E4577",
+            "IEOR E4579",
+            "IEOR E4601",
+            "IEOR E4650",
+            "IEOR E4742",
+            "ORCS E4529",
+            "IEOR E4402",
+            "IEOR E4403",
+            "IEOR E4505",
+            "IEOR E4506",
+            "IEOR E4510",
+            "IEOR E4570",
+            "IEOR E4578",
+            "IEOR E4711",
+            "IEOR E4998",
+            "FINC B8306",
+            "FINC B8307",
+            "FINC B8310",
+            "FINC B8335",
+            "FINC B8357",
+            "FINC B8389",
+            "FINC B8416",
+            "FINC B8417",
+            "FINC B8429",
+            "MGMT B8500",
+            "MGMT B8502",
+            "MGMT B8511",
+            "MGMT B8515",
+            "MGMT B8518",
+            "MGMT B8519",
+            "MGMT B8521",
+            "MGMT B8524",
+            "MGMT B8527",
+            "MGMT B8531",
+            "MGMT B8532",
+            "MGMT B8533",
+            "MGMT B8534",
+            "MGMT B8536",
+            "MGMT B8538",
+            "MGMT B8545",
+            "MGMT B8551",
+            "MGMT B8553",
+            "MGMT B8561",
+            "MGMT B8573",
+            "MGMT B8575",
+            "MGMT B8577",
+            "MGMT B8578",
+            "MGMT B8579",
+            "MGMT B8581",
+            "MGMT B8582",
+            "MGMT B8586",
+            "MGMT B8587",
+            "MGMT B8590",
+            "MGMT B8591",
+            "MGMT B8592",
+            "MGMT B8618",
+            "MRKT B9620",
+            "MRKT B8506",
+            "MRKT B8604",
+            "MRKT B8608",
+            "MRKT B8618",
+            "MRKT B8619",
+            "MRKT B8623",
+            "MRKT B8627",
+            "MRKT B8632",
+            "MRKT B8636",
+            "MRKT B8649",
+            "MRKT B8651",
+            "MRKT B8662"
+          ],
+          "notes": "Overlapping requirement combining the two groups above."
+        },
+        {
+          "id": "breadth",
+          "label": "Breadth electives (6 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 6,
+          "courses": [
+            "ACCT B8008",
+            "BUEC B8251",
+            "CSOR W4246",
+            "FINC B8377",
+            "IEOR E4207",
+            "IEOR E4404",
+            "IEOR E4500",
+            "IEOR E4573",
+            "IEOR E4574",
+            "IEOR E4576",
+            "IEOR E4577",
+            "IEOR E4578",
+            "IEOR E4602",
+            "IEOR E4620",
+            "IEOR E4630",
+            "IEOR E4700",
+            "IEOR E4704",
+            "IEOR E4718",
+            "IEOR E4720",
+            "IEOR E4721",
+            "IEOR E4722",
+            "IEOR E4723",
+            "IEOR E4724",
+            "IEOR E4725",
+            "IEOR E4728",
+            "IEOR E4729",
+            "IEOR E4731",
+            "IEOR E4732",
+            "IEOR E4733",
+            "IEOR E4734",
+            "IEOR E4735",
+            "IEOR E4737",
+            "IEOR E4741",
+            "IEOR E4745",
+            "IEOR E4900",
+            "IEOR E4999",
+            "MRKT B8680",
+            "MRKT B9655"
+          ]
+        },
+        {
+          "id": "ieor-credits",
+          "label": "At least 18 credits within IEOR",
+          "rule": "credits",
+          "count": null,
+          "credits": 18,
+          "courses": [],
+          "patterns": [
+            "^IEOR [A-Z]{1,2}\\d{4}$"
+          ],
+          "notes": "Overlapping requirement; core IEOR courses count."
+        },
+        {
+          "id": "cbs-credits",
+          "label": "At least 9 credits from Columbia Business School",
+          "rule": "credits",
+          "count": null,
+          "credits": 9,
+          "courses": [],
+          "patterns": [
+            "^(ACCT|BUEC|DROM|FINC|MGMT|MRKT) B\\d{4}$"
+          ],
+          "notes": "Overlapping requirement."
+        },
+        {
+          "id": "pdl",
+          "label": "Professional Development & Leadership",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "ENGI E4000"
+          ],
+          "notes": "0-credit SEAS-wide M.S. graduation requirement; expected to be completed in the first two semesters."
+        }
+      ],
+      "notes": [
+        "Three-semester, 36-credit program; Fall entry; finish in the following Summer or Fall.",
+        "With department approval, extra electives may come from IEOR, CBS, or other Columbia graduate schools (SEAS, SIPA, Law, Economics, Mathematics, Statistics).",
+        "Optional concentrations: Operations and Analytics; Pricing and Revenue Management; Entrepreneurship and Innovation; Logistics and Supply Chain Management; FinTech; Healthcare Management; Product Management.",
+        "SEAS M.S. minimum cumulative GPA: 2.5.",
+        "All SEAS degree requirements must be completed within five years of the start of graduate study.",
+        "Course point values are not printed in the bulletin tables; IEOR courses are generally 3 points unless the Directory of Classes says otherwise (0-credit bootcamps/seminars are noted).",
+        "Elective lists are the bulletin's published approved lists; IEOR 'Topics' course numbers count only for approved topic titles/sections (see IEOR website), and courses not listed need IEOR advising pre-approval before the add/drop deadline.",
+        "Analysis of Algorithms I: the program tables print 'CSOR E4231'; the bulletin course inventory has both CSOR E4231 (no current sections) and CSOR W4231 (the code used by Fall 2026 / Spring 2027 sections). Both codes are accepted here.",
+        "IEOR E4578 and IEOR E4579 are listed in the bulletin as 'Topics in OR' electives, but in the Directory of Classes these numbers currently carry 0-point professional-development sections (MS&E and MSOR/MSIE). Only approved 3-point topics sections count as electives."
+      ]
+    },
+    {
+      "id": "seas-ms-industrial-engineering",
+      "name": "M.S. Industrial Engineering",
+      "school": "engineering",
+      "matchesMajors": [
+        "operations-research"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Industrial Engineering (MS)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/academic-departments-programs/industrial-engineering-operations-research/graduate-programs/industrial-engineering-ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Master of Science Degree (general SEAS M.S. rules)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/graduate-studies/graduate-programs/master-science-degree/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Required core (12 points)",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "IEOR E4150",
+            "IEOR E4004",
+            "IEOR E4106",
+            "IEOR E4108",
+            "IEOR E4199"
+          ],
+          "alternatives": {
+            "IEOR E4150": [
+              "STAT GU4001"
+            ]
+          },
+          "notes": "IEOR E4150 is listed for Fall admits, with STAT GU4001 as the listed alternative. IEOR E4199 (MSIEOR Quantitative Bootcamp) is 0 credits."
+        },
+        {
+          "id": "electives",
+          "label": "Approved electives (18 points)",
+          "rule": "credits",
+          "count": null,
+          "credits": 18,
+          "courses": [
+            "CSOR W4231",
+            "CSOR E4231",
+            "CSOR W4246",
+            "EEOR E6616",
+            "IEME E4200",
+            "IEOR E4008",
+            "IEOR E4010",
+            "IEOR E4011",
+            "IEOR E4207",
+            "IEOR E4402",
+            "IEOR E4403",
+            "IEOR E4404",
+            "IEOR E4405",
+            "IEOR E4407",
+            "IEOR E4418",
+            "IEOR E4500",
+            "IEOR E4501",
+            "IEOR E4505",
+            "IEOR E4506",
+            "IEOR E4507",
+            "IEOR E4510",
+            "IEOR E4511",
+            "IEOR E4520",
+            "IEOR E4521",
+            "IEOR E4523",
+            "IEOR E4525",
+            "IEOR E4526",
+            "IEOR E4530",
+            "IEOR E4532",
+            "IEOR E4533",
+            "IEOR E4534",
+            "IEOR E4535",
+            "IEOR E4540",
+            "IEOR E4544",
+            "IEOR E4564",
+            "IEOR E4570",
+            "IEOR E4571",
+            "IEOR E4572",
+            "IEOR E4573",
+            "IEOR E4574",
+            "IEOR E4575",
+            "IEOR E4576",
+            "IEOR E4577",
+            "IEOR E4578",
+            "IEOR E4579",
+            "IEOR E4601",
+            "IEOR E4602",
+            "IEOR E4620",
+            "IEOR E4630",
+            "IEOR E4650",
+            "IEOR E4700",
+            "IEOR E4704",
+            "IEOR E4711",
+            "IEOR E4718",
+            "IEOR E4720",
+            "IEOR E4721",
+            "IEOR E4722",
+            "IEOR E4723",
+            "IEOR E4724",
+            "IEOR E4725",
+            "IEOR E4726",
+            "IEOR E4727",
+            "IEOR E4728",
+            "IEOR E4729",
+            "IEOR E4731",
+            "IEOR E4732",
+            "IEOR E4733",
+            "IEOR E4734",
+            "IEOR E4735",
+            "IEOR E4737",
+            "IEOR E4741",
+            "IEOR E4742",
+            "IEOR E4745",
+            "IEOR E4900",
+            "IEOR E4998",
+            "IEOR E4999",
+            "IEOR E6711",
+            "IEOR E6614",
+            "IEOR E6712",
+            "IEOR E6613",
+            "IEOR E8100",
+            "ORCS E4200",
+            "ORCS E4201",
+            "ORCS E4529",
+            "ORCS E6529",
+            "APMA E4200",
+            "COMS W4705",
+            "COMS W4775",
+            "ECON GU4415",
+            "ECON GU4860",
+            "MATH GU4061",
+            "MATH GR5010",
+            "MATH GR5450",
+            "MATH GR6151",
+            "STAT GU4243",
+            "STAT GU4224",
+            "ACCT B8029",
+            "BUEC B8211",
+            "BUEC B8216",
+            "BUEC B8498",
+            "DROM B8103",
+            "DROM B8106",
+            "DROM B8107",
+            "DROM B8116",
+            "DROM B8117",
+            "DROM B8131",
+            "DROM B8159",
+            "DROM B8510",
+            "FINC B8307",
+            "FINC B8325",
+            "FINC B8331",
+            "FINC B9325",
+            "MGMT B8518",
+            "MGMT B8577",
+            "MRKT B8604",
+            "MRKT B8607",
+            "MRKT B8609",
+            "MRKT B8632",
+            "MRKT B8636",
+            "MRKT B8662",
+            "MRKT B8663",
+            "MRKT B8679",
+            "MRKT B8680"
+          ],
+          "notes": "Includes the bulletin's IEOR, additional (non-IEOR) and pre-approved CBS elective lists. IEOR E4402 and IEOR E4403 are either/or. CBS programming courses are not approved; unlisted courses need IEOR advising pre-approval."
+        },
+        {
+          "id": "ieor-points",
+          "label": "At least 18 points of graduate work in Industrial Engineering",
+          "rule": "credits",
+          "count": null,
+          "credits": 18,
+          "courses": [],
+          "patterns": [
+            "^IEOR [A-Z]{1,2}\\d{4}$"
+          ],
+          "notes": "Overlapping requirement. The bulletin does not say whether STAT GU4001 or cross-listed ORCS/CSOR/EEOR/IEME courses count; confirm with IEOR advising."
+        },
+        {
+          "id": "pdl",
+          "label": "Professional Development & Leadership",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "ENGI E4000"
+          ],
+          "notes": "0-credit SEAS-wide M.S. graduation requirement; expected to be completed in the first two semesters."
+        }
+      ],
+      "notes": [
+        "At least 30 points of graduate study at Columbia; full-time (12 points/term) or part-time; Fall or Spring start.",
+        "Optional concentrations: Healthcare Management; Regulated Industries; Systems Engineering (details at ieor.columbia.edu/msie-curriculum).",
+        "SEAS M.S. minimum cumulative GPA: 2.5.",
+        "All SEAS degree requirements must be completed within five years of the start of graduate study.",
+        "Course point values are not printed in the bulletin tables; IEOR courses are generally 3 points unless the Directory of Classes says otherwise (0-credit bootcamps/seminars are noted).",
+        "Elective lists are the bulletin's published approved lists; IEOR 'Topics' course numbers count only for approved topic titles/sections (see IEOR website), and courses not listed need IEOR advising pre-approval before the add/drop deadline.",
+        "Analysis of Algorithms I: the program tables print 'CSOR E4231'; the bulletin course inventory has both CSOR E4231 (no current sections) and CSOR W4231 (the code used by Fall 2026 / Spring 2027 sections). Both codes are accepted here.",
+        "IEOR E4578 and IEOR E4579 are listed in the bulletin as 'Topics in OR' electives, but in the Directory of Classes these numbers currently carry 0-point professional-development sections (MS&E and MSOR/MSIE). Only approved 3-point topics sections count as electives."
+      ]
+    },
+    {
+      "id": "gsas-ma-statistics",
+      "name": "M.A. Statistics (General Statistics Track)",
+      "school": "gsas",
+      "matchesMajors": [
+        "ma-statistics",
+        "statistics"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "Columbia Statistics M.A.: MA Tracks and Requirements (Fall 2026 cohorts and beyond)",
+          "url": "https://ma.stat.columbia.edu/program-requirements/ma-tracks-and-requirements/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Statistics M.A.: MA Statistics Program Requirements",
+          "url": "https://ma.stat.columbia.edu/program-requirements/on-campus-program-requirements/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Statistics M.A.: General Approved Electives",
+          "url": "https://ma.stat.columbia.edu/general-approved-electives/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Statistics M.A.: Program Requirements (Professional Development, Good Academic Standing)",
+          "url": "https://ma.stat.columbia.edu/program-requirements/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Statistics core",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5203",
+            "STAT GR5204",
+            "STAT GR5205"
+          ]
+        },
+        {
+          "id": "electives",
+          "label": "General electives (6 courses, 18 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 18,
+          "courses": [
+            "STAT GR5206",
+            "STAT GR5207",
+            "STAT GR5221",
+            "STAT GR5222",
+            "STAT GR5223",
+            "STAT GR5224",
+            "STAT GR5231",
+            "STAT GR5232",
+            "STAT GR5233",
+            "STAT GR5234",
+            "STAT GR5235",
+            "STAT GR5241",
+            "STAT GR5242",
+            "STAT GR5243",
+            "STAT GR5244",
+            "STAT GR5261",
+            "STAT GR5262",
+            "STAT GR5263",
+            "STAT GR5264",
+            "STAT GR5265",
+            "STAT GR5266",
+            "STAT GR5293",
+            "STAT GR5294",
+            "STAT GR5398",
+            "STAT GR5399",
+            "PUBH P8108",
+            "PUBH P8116",
+            "PUBH P8121",
+            "PUBH P8139",
+            "PUBH P8140",
+            "PUBH P8142",
+            "ACCT B8008",
+            "FINC B8306",
+            "FINC B8307",
+            "FINC B8308",
+            "FINC B8318",
+            "FINC B8323",
+            "FINC B8325",
+            "FINC B8326",
+            "FINC B8333",
+            "FINC B8347",
+            "FINC B8348",
+            "FINC B8362",
+            "FINC B8368",
+            "FINC B8384",
+            "FINC B8394",
+            "FINC B8396",
+            "FINC B8423",
+            "FINC B8424",
+            "BUEC B8250",
+            "ECON GU4415",
+            "ECON GU4301",
+            "IEOR E4403",
+            "IEOR E4404",
+            "IEOR E4407",
+            "IEOR E4412",
+            "IEOR E4700",
+            "IEOR E4725",
+            "APMA E4990",
+            "BINF G4006",
+            "COMS W4111",
+            "COMS W4121",
+            "CSOR W4231",
+            "CSOR W4246",
+            "CSEE W4119",
+            "ECBM E4040",
+            "ECBM E6040",
+            "EECS E6720",
+            "EECS E6893",
+            "EECS E6895",
+            "EECS E6894",
+            "MATH GU4061",
+            "MATH GU4062",
+            "MATH GU4155",
+            "MATH GR5010",
+            "MATH GR5030",
+            "MATH GR5220",
+            "MATH GR5280",
+            "MATH GR5300",
+            "MATH GR5320",
+            "MATH GR5340",
+            "MATH GR5360",
+            "MATH GR5380",
+            "MATH GR5400",
+            "MATH GR6151",
+            "MATH GR6307",
+            "MATH GR6308",
+            "POLS GU4720",
+            "POLS GU4724",
+            "INAF U6506"
+          ],
+          "notes": "Six 3-credit electives from Statistics or the Approved Electives list. Selected PhD-level STAT courses may be taken by application."
+        },
+        {
+          "id": "stat-dept-electives",
+          "label": "At least 3 electives offered by the Statistics Department",
+          "rule": "choose",
+          "count": 3,
+          "credits": null,
+          "courses": [
+            "STAT GR5206",
+            "STAT GR5207",
+            "STAT GR5221",
+            "STAT GR5222",
+            "STAT GR5223",
+            "STAT GR5224",
+            "STAT GR5231",
+            "STAT GR5232",
+            "STAT GR5233",
+            "STAT GR5234",
+            "STAT GR5235",
+            "STAT GR5241",
+            "STAT GR5242",
+            "STAT GR5243",
+            "STAT GR5244",
+            "STAT GR5261",
+            "STAT GR5262",
+            "STAT GR5263",
+            "STAT GR5264",
+            "STAT GR5265",
+            "STAT GR5266",
+            "STAT GR5293",
+            "STAT GR5294",
+            "STAT GR5398",
+            "STAT GR5399"
+          ],
+          "notes": "Overlapping requirement within the six electives."
+        },
+        {
+          "id": "capstone",
+          "label": "Capstone experience",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5291"
+          ],
+          "notes": "Advanced Data Analysis is the preferred capstone; STAT GR5243 (Projects in Data Science and AI) may substitute only with departmental approval in select cases."
+        },
+        {
+          "id": "professional-development",
+          "label": "Professional Development (0 credits)",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5391"
+          ],
+          "notes": "Required 0-credit Pass/Fail course for all MA Statistics students starting Fall 2026 (attend at least 7 of ~10 modules). Waivable with 5+ years of corporate experience or current full-time corporate employment."
+        }
+      ],
+      "notes": [
+        "Requirements for Fall 2026 cohorts and beyond. Fall 2025 / Spring 2026 cohorts follow the earlier track rules (General track capstone: STAT GR5291 or STAT GR5242).",
+        "10 courses, minimum 30 credits; two Residence Units. Full-time F-1 students must finish within three semesters; part-time students within four years.",
+        "Courses counted toward the degree must be taken for a letter grade; Pass/Fail or R credit does not count (except STAT GR5391).",
+        "Minimum 3.0 GPA in courses counted toward graduation and 3.0 cumulative GPA; a course may not be retaken to improve the grade.",
+        "STAT GR5398 (Mentored Research) and STAT GR5399 (Statistical Fieldwork) combined count for at most 3 credits, letter grade only.",
+        "Only one course in total from STAT GR5293/GR5294 counts as an approved elective unless the advisor approves more.",
+        "At most two courses from the Machine Learning/Data Science/Computer Science approved list count toward graduation.",
+        "Not approved: 3000-level courses, SPS Applied Analytics courses, STAT GU4281/GU4282, STAT GR5701-5703, IEOR E4106, IEOR E4540, 4000-level ECON econometrics, Finance 6000-level and Biostat 6000-level courses.",
+        "Approved-elective entries the page lists without a full subject code (actuarial PS5821/5822/5823/5830/5846, COMS 4705, COMS 4775, COMS 4995 Causal Inference for Data Science, COMS E6998 Cloud Computing & Big Data, APMA 4300) are omitted here; ask your faculty adviser.",
+        "Courses not on the approved list need faculty adviser approval via the Electives Approval Form."
+      ]
+    },
+    {
+      "id": "gsas-ma-statistics-ml-track",
+      "name": "M.A. Statistics (Advanced Machine Learning Track)",
+      "school": "gsas",
+      "matchesMajors": [
+        "ma-statistics",
+        "statistics"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "Columbia Statistics M.A.: MA Tracks and Requirements (Fall 2026 cohorts and beyond)",
+          "url": "https://ma.stat.columbia.edu/program-requirements/ma-tracks-and-requirements/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Statistics M.A.: MA Statistics Program Requirements",
+          "url": "https://ma.stat.columbia.edu/program-requirements/on-campus-program-requirements/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Statistics M.A.: General Approved Electives",
+          "url": "https://ma.stat.columbia.edu/general-approved-electives/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Statistics M.A.: Program Requirements (Professional Development, Good Academic Standing)",
+          "url": "https://ma.stat.columbia.edu/program-requirements/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Statistics core",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5203",
+            "STAT GR5204",
+            "STAT GR5205"
+          ]
+        },
+        {
+          "id": "ml-core",
+          "label": "ML track core",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5206",
+            "STAT GR5241",
+            "STAT GR5242"
+          ]
+        },
+        {
+          "id": "track-elective",
+          "label": "Track-specific elective (Table 1)",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "STAT GR5235",
+            "STAT GR5244",
+            "STAT GR5293",
+            "STAT GR5294",
+            "STAT GR6701",
+            "COMS W4111",
+            "COMS W4705",
+            "COMS W4731",
+            "EECS E6720"
+          ],
+          "notes": "Table 1 also lists STAT GR5243 (as 'Applied Data Science'), but GR5243 is this track's capstone, so it is left out here. Table 1 also lists 'COMS W4321 Analysis of Algorithms I', which is not in the Directory of Classes (the Directory course is CSOR W4231), so it is omitted. STAT GR5293 and external courses not listed need prior faculty-adviser approval."
+        },
+        {
+          "id": "general-electives",
+          "label": "General electives (2 courses, 6 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 6,
+          "courses": [
+            "STAT GR5207",
+            "STAT GR5221",
+            "STAT GR5222",
+            "STAT GR5223",
+            "STAT GR5224",
+            "STAT GR5231",
+            "STAT GR5232",
+            "STAT GR5233",
+            "STAT GR5234",
+            "STAT GR5235",
+            "STAT GR5244",
+            "STAT GR5261",
+            "STAT GR5262",
+            "STAT GR5263",
+            "STAT GR5264",
+            "STAT GR5265",
+            "STAT GR5266",
+            "STAT GR5291",
+            "STAT GR5293",
+            "STAT GR5294",
+            "STAT GR5398",
+            "STAT GR5399",
+            "PUBH P8108",
+            "PUBH P8116",
+            "PUBH P8121",
+            "PUBH P8139",
+            "PUBH P8140",
+            "PUBH P8142",
+            "ACCT B8008",
+            "FINC B8306",
+            "FINC B8307",
+            "FINC B8308",
+            "FINC B8318",
+            "FINC B8323",
+            "FINC B8325",
+            "FINC B8326",
+            "FINC B8333",
+            "FINC B8347",
+            "FINC B8348",
+            "FINC B8362",
+            "FINC B8368",
+            "FINC B8384",
+            "FINC B8394",
+            "FINC B8396",
+            "FINC B8423",
+            "FINC B8424",
+            "BUEC B8250",
+            "ECON GU4415",
+            "ECON GU4301",
+            "IEOR E4403",
+            "IEOR E4404",
+            "IEOR E4407",
+            "IEOR E4412",
+            "IEOR E4700",
+            "IEOR E4725",
+            "APMA E4990",
+            "BINF G4006",
+            "COMS W4111",
+            "COMS W4121",
+            "CSOR W4231",
+            "CSOR W4246",
+            "CSEE W4119",
+            "ECBM E4040",
+            "ECBM E6040",
+            "EECS E6720",
+            "EECS E6893",
+            "EECS E6895",
+            "EECS E6894",
+            "MATH GU4061",
+            "MATH GU4062",
+            "MATH GU4155",
+            "MATH GR5010",
+            "MATH GR5030",
+            "MATH GR5220",
+            "MATH GR5280",
+            "MATH GR5300",
+            "MATH GR5320",
+            "MATH GR5340",
+            "MATH GR5360",
+            "MATH GR5380",
+            "MATH GR5400",
+            "MATH GR6151",
+            "MATH GR6307",
+            "MATH GR6308",
+            "POLS GU4720",
+            "POLS GU4724",
+            "INAF U6506"
+          ],
+          "notes": "From Statistics or the General Approved Electives list."
+        },
+        {
+          "id": "capstone",
+          "label": "Capstone experience",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5243"
+          ],
+          "notes": "Projects in Data Science and AI."
+        },
+        {
+          "id": "professional-development",
+          "label": "Professional Development (0 credits)",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5391"
+          ],
+          "notes": "Required 0-credit Pass/Fail course for all MA Statistics students starting Fall 2026 (attend at least 7 of ~10 modules). Waivable with 5+ years of corporate experience or current full-time corporate employment."
+        }
+      ],
+      "notes": [
+        "Requirements for Fall 2026 cohorts and beyond.",
+        "Track designation needs a B+ or higher in each of STAT GR5203, GR5204, GR5205, GR5206 and GR5241 by the end of the second semester, plus a cumulative GPA of 3.3 or higher at graduation. Students who miss these thresholds still get the standard M.A. if they keep a 3.0 GPA.",
+        "10 courses, minimum 30 credits; two Residence Units. Full-time F-1 students must finish within three semesters; part-time students within four years.",
+        "Courses counted toward the degree must be taken for a letter grade; Pass/Fail or R credit does not count (except STAT GR5391).",
+        "Minimum 3.0 GPA in courses counted toward graduation and 3.0 cumulative GPA; a course may not be retaken to improve the grade.",
+        "STAT GR5398 (Mentored Research) and STAT GR5399 (Statistical Fieldwork) combined count for at most 3 credits, letter grade only.",
+        "Only one course in total from STAT GR5293/GR5294 counts as an approved elective unless the advisor approves more.",
+        "At most two courses from the Machine Learning/Data Science/Computer Science approved list count toward graduation.",
+        "Not approved: 3000-level courses, SPS Applied Analytics courses, STAT GU4281/GU4282, STAT GR5701-5703, IEOR E4106, IEOR E4540, 4000-level ECON econometrics, Finance 6000-level and Biostat 6000-level courses.",
+        "Approved-elective entries the page lists without a full subject code (actuarial PS5821/5822/5823/5830/5846, COMS 4705, COMS 4775, COMS 4995 Causal Inference for Data Science, COMS E6998 Cloud Computing & Big Data, APMA 4300) are omitted here; ask your faculty adviser.",
+        "Courses not on the approved list need faculty adviser approval via the Electives Approval Form."
+      ]
+    },
+    {
+      "id": "gsas-ma-statistics-risk-finance-track",
+      "name": "M.A. Statistics (Risk & Financial Modeling Track)",
+      "school": "gsas",
+      "matchesMajors": [
+        "ma-statistics",
+        "statistics",
+        "finance"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "Columbia Statistics M.A.: MA Tracks and Requirements (Fall 2026 cohorts and beyond)",
+          "url": "https://ma.stat.columbia.edu/program-requirements/ma-tracks-and-requirements/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Statistics M.A.: MA Statistics Program Requirements",
+          "url": "https://ma.stat.columbia.edu/program-requirements/on-campus-program-requirements/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Statistics M.A.: General Approved Electives",
+          "url": "https://ma.stat.columbia.edu/general-approved-electives/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Statistics M.A.: Program Requirements (Professional Development, Good Academic Standing)",
+          "url": "https://ma.stat.columbia.edu/program-requirements/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Statistics core",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5203",
+            "STAT GR5204",
+            "STAT GR5205"
+          ]
+        },
+        {
+          "id": "financial-core",
+          "label": "Financial core",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5261"
+          ]
+        },
+        {
+          "id": "track-electives",
+          "label": "Track-specific electives (Table 2)",
+          "rule": "choose",
+          "count": 2,
+          "credits": null,
+          "courses": [
+            "STAT GR5207",
+            "STAT GR5221",
+            "STAT GR5231",
+            "STAT GR5264",
+            "STAT GR5265",
+            "STAT GR5266",
+            "STAT GR5293",
+            "MATH GR5010",
+            "MATH GR5030",
+            "MATH GR5220",
+            "MATH GR5280",
+            "MATH GR5300",
+            "MATH GR5320",
+            "MATH GR5340",
+            "MATH GR5360",
+            "MATH GR5380",
+            "MATH GR5400"
+          ],
+          "notes": "STAT GR5293 and external courses not listed need prior faculty-adviser approval."
+        },
+        {
+          "id": "general-electives",
+          "label": "General electives (3 courses, 9 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 9,
+          "courses": [
+            "STAT GR5206",
+            "STAT GR5207",
+            "STAT GR5221",
+            "STAT GR5222",
+            "STAT GR5223",
+            "STAT GR5224",
+            "STAT GR5231",
+            "STAT GR5232",
+            "STAT GR5233",
+            "STAT GR5234",
+            "STAT GR5235",
+            "STAT GR5241",
+            "STAT GR5242",
+            "STAT GR5243",
+            "STAT GR5244",
+            "STAT GR5262",
+            "STAT GR5263",
+            "STAT GR5264",
+            "STAT GR5265",
+            "STAT GR5266",
+            "STAT GR5293",
+            "STAT GR5294",
+            "STAT GR5398",
+            "STAT GR5399",
+            "PUBH P8108",
+            "PUBH P8116",
+            "PUBH P8121",
+            "PUBH P8139",
+            "PUBH P8140",
+            "PUBH P8142",
+            "ACCT B8008",
+            "FINC B8306",
+            "FINC B8307",
+            "FINC B8308",
+            "FINC B8318",
+            "FINC B8323",
+            "FINC B8325",
+            "FINC B8326",
+            "FINC B8333",
+            "FINC B8347",
+            "FINC B8348",
+            "FINC B8362",
+            "FINC B8368",
+            "FINC B8384",
+            "FINC B8394",
+            "FINC B8396",
+            "FINC B8423",
+            "FINC B8424",
+            "BUEC B8250",
+            "ECON GU4415",
+            "ECON GU4301",
+            "IEOR E4403",
+            "IEOR E4404",
+            "IEOR E4407",
+            "IEOR E4412",
+            "IEOR E4700",
+            "IEOR E4725",
+            "APMA E4990",
+            "BINF G4006",
+            "COMS W4111",
+            "COMS W4121",
+            "CSOR W4231",
+            "CSOR W4246",
+            "CSEE W4119",
+            "ECBM E4040",
+            "ECBM E6040",
+            "EECS E6720",
+            "EECS E6893",
+            "EECS E6895",
+            "EECS E6894",
+            "MATH GU4061",
+            "MATH GU4062",
+            "MATH GU4155",
+            "MATH GR5010",
+            "MATH GR5030",
+            "MATH GR5220",
+            "MATH GR5280",
+            "MATH GR5300",
+            "MATH GR5320",
+            "MATH GR5340",
+            "MATH GR5360",
+            "MATH GR5380",
+            "MATH GR5400",
+            "MATH GR6151",
+            "MATH GR6307",
+            "MATH GR6308",
+            "POLS GU4720",
+            "POLS GU4724",
+            "INAF U6506"
+          ]
+        },
+        {
+          "id": "stat-dept-electives",
+          "label": "At least 3 of the 6 electives (incl. financial core) offered by Statistics",
+          "rule": "choose",
+          "count": 3,
+          "credits": null,
+          "courses": [
+            "STAT GR5206",
+            "STAT GR5207",
+            "STAT GR5221",
+            "STAT GR5222",
+            "STAT GR5223",
+            "STAT GR5224",
+            "STAT GR5231",
+            "STAT GR5232",
+            "STAT GR5233",
+            "STAT GR5234",
+            "STAT GR5235",
+            "STAT GR5241",
+            "STAT GR5242",
+            "STAT GR5243",
+            "STAT GR5244",
+            "STAT GR5261",
+            "STAT GR5262",
+            "STAT GR5263",
+            "STAT GR5264",
+            "STAT GR5265",
+            "STAT GR5266",
+            "STAT GR5293",
+            "STAT GR5294",
+            "STAT GR5398",
+            "STAT GR5399"
+          ],
+          "notes": "Overlapping requirement; STAT GR5261 counts."
+        },
+        {
+          "id": "capstone",
+          "label": "Capstone experience",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5291"
+          ],
+          "notes": "STAT GR5243 may substitute only with departmental approval in select cases."
+        },
+        {
+          "id": "professional-development",
+          "label": "Professional Development (0 credits)",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5391"
+          ],
+          "notes": "Required 0-credit Pass/Fail course for all MA Statistics students starting Fall 2026 (attend at least 7 of ~10 modules). Waivable with 5+ years of corporate experience or current full-time corporate employment."
+        }
+      ],
+      "notes": [
+        "Requirements for Fall 2026 cohorts and beyond. Track designation needs a cumulative GPA of 3.0 or higher at graduation.",
+        "10 courses, minimum 30 credits; two Residence Units. Full-time F-1 students must finish within three semesters; part-time students within four years.",
+        "Courses counted toward the degree must be taken for a letter grade; Pass/Fail or R credit does not count (except STAT GR5391).",
+        "Minimum 3.0 GPA in courses counted toward graduation and 3.0 cumulative GPA; a course may not be retaken to improve the grade.",
+        "STAT GR5398 (Mentored Research) and STAT GR5399 (Statistical Fieldwork) combined count for at most 3 credits, letter grade only.",
+        "Only one course in total from STAT GR5293/GR5294 counts as an approved elective unless the advisor approves more.",
+        "At most two courses from the Machine Learning/Data Science/Computer Science approved list count toward graduation.",
+        "Not approved: 3000-level courses, SPS Applied Analytics courses, STAT GU4281/GU4282, STAT GR5701-5703, IEOR E4106, IEOR E4540, 4000-level ECON econometrics, Finance 6000-level and Biostat 6000-level courses.",
+        "Approved-elective entries the page lists without a full subject code (actuarial PS5821/5822/5823/5830/5846, COMS 4705, COMS 4775, COMS 4995 Causal Inference for Data Science, COMS E6998 Cloud Computing & Big Data, APMA 4300) are omitted here; ask your faculty adviser.",
+        "Courses not on the approved list need faculty adviser approval via the Electives Approval Form."
+      ]
+    },
+    {
+      "id": "gsas-ma-qmss",
+      "name": "M.A. Quantitative Methods in the Social Sciences (QMSS)",
+      "school": "gsas",
+      "matchesMajors": [
+        "qmss"
+      ],
+      "catalogYear": "current (undated page)",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "QMSS: Degree Requirements",
+          "url": "https://qmss.columbia.edu/content/degree-requirements",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "QMSS: Focuses",
+          "url": "https://qmss.columbia.edu/content/focuses",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Required QMSS courses",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "QMSS GR5010",
+            "QMSS GR5015",
+            "QMSS GR5021",
+            "QMSS GR5022",
+            "QMSS GR5999"
+          ],
+          "notes": "QMSS GR5015 may be replaced by a 'Focus equivalent' (Data Science, Economics, or Experiments focus); the equivalents are not listed on the requirements page. GR5999 Master's Thesis must be done in the final semester."
+        },
+        {
+          "id": "methods-electives",
+          "label": "Data analysis / research methods electives (at least 2)",
+          "rule": "choose",
+          "count": 2,
+          "credits": null,
+          "courses": [],
+          "patterns": [
+            "^QMSS G[RU][4-9]\\d{3}$",
+            "^STAT G[RU][4-9]\\d{3}$"
+          ],
+          "notes": "Any graduate-level QMSS or STAT elective; the five required QMSS courses do not count here."
+        },
+        {
+          "id": "social-science-electives",
+          "label": "Quantitative / social science electives (at least 2)",
+          "rule": "choose",
+          "count": 2,
+          "credits": null,
+          "courses": [],
+          "patterns": [
+            "^(QMSS|COMS|IEOR|ECON|STAT|PSYC|POLS|SOCI|HIST|MATH) [A-Z]{1,2}[4-9]\\d{3}$",
+            "^[A-Z]{4} IA[4-9]\\d{3}$",
+            "^(INAF|SIPA|PUAF|REGN|EMPA|SDEV) U[4-9]\\d{3}$"
+          ],
+          "notes": "Any 4000-level or higher course from QMSS, Computer Science, IEOR, Economics, Statistics, Psychology, Political Science, Sociology, History, Mathematics, or SIPA. SIPA courses are matched by their 'IA' course numbers (e.g. SIPA IA6500, SDEV IA6240) and older 'U' numbers (INAF/SIPA/PUAF/REGN U6xxx). Courses in other departments need approval from the QMSS Director."
+        }
+      ],
+      "notes": [
+        "At least 30 graduate-level credits; five required courses plus four or five electives (students usually take 4-6).",
+        "Minimum 3.0 GPA; payment for two full Residence Units.",
+        "Courses counted toward the degree need a passing letter grade, except qualifying courses offered only P/N (e.g. Internship in Social Research QMSS GR5050, GR5051, GR5054).",
+        "Apply to graduate by the deadline (Oct: Sept 1; Feb: Nov 1; May: Jan 1).",
+        "The requirements page is undated (re-checked 2026-12-11). The Focuses page phrases the elective rule as 'at least 4 approved electives', two of which must be statistics or research methods."
+      ]
+    },
+    {
+      "id": "cbs-mba-core",
+      "name": "MBA Core Curriculum (Full-Time MBA)",
+      "school": "business",
+      "matchesMajors": [
+        "business"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 60,
+      "sources": [
+        {
+          "title": "CBS Students: Degree Requirements",
+          "url": "https://students.business.columbia.edu/office-of-student-affairs/academic-advising-and-student-success/degree-requirements",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "CBS Academics: Core Curriculum",
+          "url": "https://academics.business.columbia.edu/mba/academics/core-curriculum",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Directory of Classes, Fall 2026 (subject codes for core courses)",
+          "url": "https://doc.sis.columbia.edu/subj/DROM/_Fall2026_text.html",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Required core (18 credits)",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "MGMT B6500",
+            "ACCT B6001",
+            "FINC B6301",
+            "FINC B6302",
+            "DROM B6100",
+            "DROM B6101",
+            "BUEC B6200",
+            "BUEC B6201",
+            "MRKT B6601",
+            "MGMT B6502",
+            "DROM B6102"
+          ],
+          "notes": "Pre-term: Lead (MGMT B6500, 1.5). First term: Financial Accounting (ACCT B6001, 3), Foundations of Valuation + Corporate Finance (FINC B6301 + FINC B6302, 1.5 each; the degree-requirements page lists these together as 'B6300 Corporate Finance (3)'), Managerial Statistics (DROM B6100), Business Analytics (DROM B6101), Managerial Economics (BUEC B6200), Global Economic Environment (BUEC B6201), Marketing (MRKT B6601), Strategy Formulation (MGMT B6502), all 1.5. Second term: Operations Management (DROM B6102, 1.5). Exemption exams can let you replace a core course with electives."
+        }
+      ],
+      "notes": [
+        "Only the core is encoded. The MBA needs 60 credits in residence: 18 core credits plus at least 42 elective credits; 54 of the 60 must be CBS courses.",
+        "A combined maximum of 6 credits of independent study, cross-cultural seminar, and courses from other Columbia schools counts; courses must be 4000-level or higher. No transfer credit.",
+        "A failed core course must be repeated. Exempted core courses are replaced by electives.",
+        "Class of 2027 onward: max 18 credits per semester and 66 credits in total; no more than 58.5 total credits in the third paid semester; four paid semesters required.",
+        "Subject codes come from the Fall 2026 Directory of Classes. The Directory also lists DROM B6103 'Stats & Business Analytics' (3 pts); the official pages do not say how it relates to DROM B6100/B6101, so it is not treated as a substitute.",
+        "Requirements differ for J-Term, EMBA and dual-degree students."
+      ]
+    },
+    {
+      "id": "seas-ms-computer-science-ml",
+      "name": "M.S. Computer Science (Machine Learning Track)",
+      "school": "engineering",
+      "matchesMajors": [
+        "computer-science"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Computer Science (MS)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/academic-departments-programs/computer-science/graduate-programs/computer-science-ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: MS Program requirements",
+          "url": "https://www.cs.columbia.edu/education/ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: MS Breadth Requirement (last updated 04/11/2025 (06/01/2026))",
+          "url": "https://www.cs.columbia.edu/education/ms/breadthRequirement/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: The Machine Learning Track (last updated 02/24/2026)",
+          "url": "https://www.cs.columbia.edu/education/ms/machineLearning/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Master of Science Degree (general SEAS M.S. rules)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/graduate-studies/graduate-programs/master-science-degree/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "fundamental-a",
+          "label": "Fundamental: one Group A course",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "COMS W4252",
+            "COMS W4771",
+            "COMS W4721",
+            "ELEN E4720",
+            "COMS W4772",
+            "COMS E6772",
+            "COMS W4776",
+            "COMS E4776",
+            "STAT GR6701",
+            "COMS W4732",
+            "COMS E4773",
+            "COMS W4774",
+            "COMS W4775"
+          ],
+          "notes": "Group A: COMS W4252; one of COMS W4771 / COMS W4721 / ELEN E4720; COMS W4772 or COMS 6772; COMS 4776; COMS/STAT 6509/6701 (instructor approval for M.S. students); COMS 4732; COMS 4773; COMS 4774; COMS 4775. Prior equivalent coursework with a B or better may be waived."
+        },
+        {
+          "id": "fundamental-ab",
+          "label": "Fundamental: one more Group A or B course",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "COMS W4252",
+            "COMS W4771",
+            "COMS W4721",
+            "ELEN E4720",
+            "COMS W4772",
+            "COMS E6772",
+            "COMS W4776",
+            "COMS E4776",
+            "STAT GR6701",
+            "COMS W4732",
+            "COMS E4773",
+            "COMS W4774",
+            "COMS W4775",
+            "COMS W4731",
+            "COMS W4705",
+            "COMS W4733",
+            "COMS W4701"
+          ],
+          "notes": "Group B: COMS W4731, COMS W4705, COMS W4733, COMS W4701. Only one of COMS W4771 / COMS W4721 / ELEN E4720 counts (not enforced here)."
+        },
+        {
+          "id": "secondary-6000",
+          "label": "Track electives: one at the 6000 level",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "COMS E6111",
+            "COMS E6232",
+            "COMS E6253",
+            "COMS E6706",
+            "COMS W6706",
+            "COMS E6717",
+            "ELEN E6717",
+            "COMS E6735",
+            "COMS E6737",
+            "COMS E6772",
+            "COMS E6901",
+            "COMS E6998",
+            "CSEE E6892",
+            "EECS E6892",
+            "CSEE E6898",
+            "EECS E6898",
+            "ECBM E6040",
+            "ECBM E6070",
+            "EECS E6691",
+            "EECS E6699",
+            "EECS E6720",
+            "EECS E6870",
+            "EECS E6893",
+            "EECS E6894",
+            "EECS E6895",
+            "ELEN E6885",
+            "ELEN E6886",
+            "ELEN E6899",
+            "IEOR E6613",
+            "IEOR E6617",
+            "IEOR E8100",
+            "MECS E6615",
+            "MEEC E6600",
+            "STAT GR6101",
+            "STAT GR6104",
+            "STAT GR8101"
+          ],
+          "notes": "Two track electives are required and at least one must be at the 6000 level. COMS E6901 needs advisor approval; COMS E6998 only for approved topics. A course used as a fundamental cannot be counted again."
+        },
+        {
+          "id": "secondary",
+          "label": "Track electives: one more",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "COMS W4111",
+            "COMS W4252",
+            "CSOR W4246",
+            "COMS W4705",
+            "COMS W4731",
+            "COMS W4732",
+            "COMS W4733",
+            "COMS W4761",
+            "CBMF W4761",
+            "COMS E4762",
+            "COMS W4771",
+            "COMS W4721",
+            "ELEN E4720",
+            "COMS W4772",
+            "COMS W4776",
+            "COMS E4776",
+            "COMS W4995",
+            "APMA E4990",
+            "BINF G4006",
+            "ECBM E4040",
+            "STAT GU4001",
+            "STAT GU4291",
+            "STAT GR5291",
+            "STAT W4201",
+            "IEOR E4150",
+            "STAT W4240",
+            "IEOR E4540",
+            "STAT GU4282",
+            "STAT GU4205",
+            "STAT GU4243",
+            "STAT W4249",
+            "STAT W4400",
+            "STAT GU4241",
+            "STAT GR5241",
+            "STAT W4640",
+            "STAT GU4224",
+            "STAT GR5224",
+            "STAT GR5242",
+            "STAT W4700",
+            "COMS E6111",
+            "COMS E6232",
+            "COMS E6253",
+            "COMS E6706",
+            "COMS W6706",
+            "COMS E6717",
+            "ELEN E6717",
+            "COMS E6735",
+            "COMS E6737",
+            "COMS E6772",
+            "COMS E6901",
+            "COMS E6998",
+            "CSEE E6892",
+            "EECS E6892",
+            "CSEE E6898",
+            "EECS E6898",
+            "ECBM E6040",
+            "ECBM E6070",
+            "EECS E6691",
+            "EECS E6699",
+            "EECS E6720",
+            "EECS E6870",
+            "EECS E6893",
+            "EECS E6894",
+            "EECS E6895",
+            "ELEN E6885",
+            "ELEN E6886",
+            "ELEN E6899",
+            "IEOR E6613",
+            "IEOR E6617",
+            "IEOR E8100",
+            "MECS E6615",
+            "MEEC E6600",
+            "STAT GR6101",
+            "STAT GR6104",
+            "STAT GR8101"
+          ],
+          "notes": "Any course from the track's secondary list. Old STAT numbers on the track page are mapped to current Directory codes (e.g. STAT G4400/4241/5241 -> STAT GU4241 / GR5241, STAT W4640/4224/5224 -> STAT GU4224 / GR5224)."
+        },
+        {
+          "id": "general",
+          "label": "General electives (3 points from track list or CS)",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [
+            "COMS W4111",
+            "COMS W4252",
+            "CSOR W4246",
+            "COMS W4705",
+            "COMS W4731",
+            "COMS W4732",
+            "COMS W4733",
+            "COMS W4761",
+            "CBMF W4761",
+            "COMS E4762",
+            "COMS W4771",
+            "COMS W4721",
+            "ELEN E4720",
+            "COMS W4772",
+            "COMS W4776",
+            "COMS E4776",
+            "COMS W4995",
+            "APMA E4990",
+            "BINF G4006",
+            "ECBM E4040",
+            "STAT GU4001",
+            "STAT GU4291",
+            "STAT GR5291",
+            "STAT W4201",
+            "IEOR E4150",
+            "STAT W4240",
+            "IEOR E4540",
+            "STAT GU4282",
+            "STAT GU4205",
+            "STAT GU4243",
+            "STAT W4249",
+            "STAT W4400",
+            "STAT GU4241",
+            "STAT GR5241",
+            "STAT W4640",
+            "STAT GU4224",
+            "STAT GR5224",
+            "STAT GR5242",
+            "STAT W4700",
+            "COMS E6111",
+            "COMS E6232",
+            "COMS E6253",
+            "COMS E6706",
+            "COMS W6706",
+            "COMS E6717",
+            "ELEN E6717",
+            "COMS E6735",
+            "COMS E6737",
+            "COMS E6772",
+            "COMS E6901",
+            "COMS E6998",
+            "CSEE E6892",
+            "EECS E6892",
+            "CSEE E6898",
+            "EECS E6898",
+            "ECBM E6040",
+            "ECBM E6070",
+            "EECS E6691",
+            "EECS E6699",
+            "EECS E6720",
+            "EECS E6870",
+            "EECS E6893",
+            "EECS E6894",
+            "EECS E6895",
+            "ELEN E6885",
+            "ELEN E6886",
+            "ELEN E6899",
+            "IEOR E6613",
+            "IEOR E6617",
+            "IEOR E8100",
+            "MECS E6615",
+            "MEEC E6600",
+            "STAT GR6101",
+            "STAT GR6104",
+            "STAT GR8101"
+          ],
+          "patterns": [
+            "^(COMS|CSOR|CSEE|CBMF) [A-Z]{1,2}[4-9]\\d{3}$"
+          ],
+          "notes": "Remaining points are free 4000-level+ electives; at least 3 of them must come from the track's secondary list or from CS courses at the 4000 level or higher."
+        },
+        {
+          "id": "breadth-systems",
+          "label": "Breadth: Systems",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}41(0\\d|1\\d|2[02-9]|[3-58-9]\\d)$",
+            "^COMS [A-Z]{1,2}48\\d{2}$",
+            "^COMS [A-Z]{1,2}4444$",
+            "^CSEE [A-Z]{1,2}4(119|823|824|840|868)$",
+            "^EECS [A-Z]{1,2}4340$"
+          ],
+          "notes": "One course from Group 1: COMS 41xx (except COMS 4121, 416x, 417x), COMS 48xx, COMS 4444, CSEE 4119/4823/4824/4840/4868, EECS 4340. Breadth courses may also count toward the track when the course is listed on the track page."
+        },
+        {
+          "id": "breadth-theory",
+          "label": "Breadth: Theory",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}42\\d{2}$",
+            "^CSOR [A-Z]{1,2}42(31|23)$"
+          ],
+          "notes": "One course from Group 2: COMS 42xx, CSOR 4231, CSOR 4223 (not CSOR 4246)."
+        },
+        {
+          "id": "breadth-ai",
+          "label": "Breadth: AI & Applications",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}47(0\\d|1\\d|2[02-57-9]|[3-9]\\d)$",
+            "^COMS [A-Z]{1,2}41[67]\\d$",
+            "^CBMF [A-Z]{1,2}4761$"
+          ],
+          "notes": "One course from Group 3: COMS 47xx (except COMS 4721 and 4726, and COMS 4776 if taken before Fall 2025), COMS 416x, COMS 417x, CBMF 4761. COMS 4776 is counted here regardless of term."
+        },
+        {
+          "id": "breadth-total",
+          "label": "Breadth: 4 courses in total",
+          "rule": "credits",
+          "count": null,
+          "credits": 12,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}41(0\\d|1\\d|2[02-9]|[3-58-9]\\d)$",
+            "^COMS [A-Z]{1,2}48\\d{2}$",
+            "^COMS [A-Z]{1,2}4444$",
+            "^CSEE [A-Z]{1,2}4(119|823|824|840|868)$",
+            "^EECS [A-Z]{1,2}4340$",
+            "^COMS [A-Z]{1,2}42\\d{2}$",
+            "^CSOR [A-Z]{1,2}42(31|23)$",
+            "^COMS [A-Z]{1,2}47(0\\d|1\\d|2[02-57-9]|[3-9]\\d)$",
+            "^COMS [A-Z]{1,2}41[67]\\d$",
+            "^CBMF [A-Z]{1,2}4761$"
+          ],
+          "notes": "One course from each group plus a fourth from any group (4 courses, counted here as 12 points). 6000-level courses, 'for Data Science' or certificate-only courses, and courses taken outside Columbia do not count."
+        },
+        {
+          "id": "level-6000",
+          "label": "At least 6 points at the 6000 level",
+          "rule": "credits",
+          "count": null,
+          "credits": 6,
+          "courses": [],
+          "patterns": [
+            "^[A-Z]{4} [A-Z]{1,2}[6-9]\\d{3}$"
+          ],
+          "notes": "Technical courses only. 8000-level courses are also counted here; whether they satisfy a '6000-level' rule is not stated."
+        },
+        {
+          "id": "pdl",
+          "label": "Professional Development & Leadership",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "ENGI E4000"
+          ],
+          "notes": "0-credit SEAS-wide M.S. graduation requirement (not required for CVN students)."
+        }
+      ],
+      "notes": [
+        "Every CS M.S. student must choose a track (pathway); there is no general/default track. This entry encodes the Machine Learning track.",
+        "The track page writes some codes that the Directory of Classes lists under a different prefix (CSEE E6892 / E6898 vs EECS E6892 / E6898; COMS/STAT G6509/6701 vs STAT GR6701); both forms are accepted here.",
+        "30 points, all at the 4000 level or above; individual courses must be worth at least 3 points unless the department approves.",
+        "Minimum overall GPA 2.7, with no more than one D.",
+        "Up to 3 points of non-CS / non-pathway coursework may count if a CS faculty advisor approves the syllabus (forward the approval to ms-advising@cs.columbia.edu). This limit is not checked here.",
+        "COMS W4995 / COMS E6998 topics sections count as track courses only when listed on cs.columbia.edu/education/ms/topics-courses/; they always count as general electives.",
+        "Only one of COMS 4771, ELEN 4903, IEOR 4525, STAT 4240, or STAT 4400/4241/5241 may count toward the degree (not enforced here).",
+        "COMS/CSEE W4121 (Computer Systems for Data Science) and similar Data Science Institute courses do not count toward the CS M.S.",
+        "Waived fundamentals still require 30 graduate points; replace them with other CS courses.",
+        "All SEAS degree requirements must be completed within five years of the start of graduate study."
+      ]
+    },
+    {
+      "id": "seas-ms-computer-science-software-systems",
+      "name": "M.S. Computer Science (Software Systems Track)",
+      "school": "engineering",
+      "matchesMajors": [
+        "computer-science"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Computer Science (MS)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/academic-departments-programs/computer-science/graduate-programs/computer-science-ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: MS Program requirements",
+          "url": "https://www.cs.columbia.edu/education/ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: MS Breadth Requirement (last updated 04/11/2025 (06/01/2026))",
+          "url": "https://www.cs.columbia.edu/education/ms/breadthRequirement/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: The Software Systems Track (last updated October 25, 2026)",
+          "url": "https://www.cs.columbia.edu/education/ms/softwareSystems/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Master of Science Degree (general SEAS M.S. rules)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/graduate-studies/graduate-programs/master-science-degree/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "fundamental",
+          "label": "Fundamental courses",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "COMS W4115",
+            "COMS W4118",
+            "COMS W4156"
+          ],
+          "alternatives": {
+            "COMS W4156": [
+              "COMS W4152"
+            ]
+          },
+          "notes": "COMS W4115 Programming Languages and Translators, COMS W4118 Operating Systems I, and one of COMS W4156 Advanced Software Engineering / COMS W4152 Engineering Software-as-a-Service. Equivalent prior courses with a B or better may be waived."
+        },
+        {
+          "id": "secondary-4000",
+          "label": "Track electives: 2 at the 4000 level",
+          "rule": "choose",
+          "count": 2,
+          "credits": null,
+          "courses": [
+            "COMS W4111",
+            "COMS W4112",
+            "COMS W4113",
+            "COMS W4117",
+            "CSEE W4119",
+            "COMS W4130",
+            "COMS W4153",
+            "COMS W4170",
+            "COMS W4181",
+            "COMS W4444",
+            "CSEE W4840",
+            "COMS W4995",
+            "COMS W4187",
+            "COMS W4186"
+          ],
+          "notes": "COMS W4995 only for topics approved by the Software Systems advisor. Legacy: COMS W4187 (no longer offered) counts if already taken; COMS W4186 counts only if taken before Fall 2020."
+        },
+        {
+          "id": "secondary-6000",
+          "label": "Track electives: 2 at the 6000 level",
+          "rule": "choose",
+          "count": 2,
+          "credits": null,
+          "courses": [
+            "COMS E6111",
+            "COMS E6113",
+            "COMS E6114",
+            "COMS E6117",
+            "COMS E6118",
+            "COMS E6121",
+            "COMS E6156",
+            "COMS E6178",
+            "COMS E6184",
+            "COMS E6424",
+            "CSEE E6863",
+            "COMS E6901",
+            "COMS E6900",
+            "COMS E6998"
+          ],
+          "notes": "COMS E6901 needs Software Systems advisor approval (COMS E6900 may substitute with approval); COMS E6998 only for approved topics. COMS E6156 Cloud Computing counts only if taken before Fall 2024 (the current E6156 is Topics in Software Engineering)."
+        },
+        {
+          "id": "general",
+          "label": "General electives (3 points from track list or CS)",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [
+            "COMS W4111",
+            "COMS W4112",
+            "COMS W4113",
+            "COMS W4117",
+            "CSEE W4119",
+            "COMS W4130",
+            "COMS W4153",
+            "COMS W4170",
+            "COMS W4181",
+            "COMS W4444",
+            "CSEE W4840",
+            "COMS W4995",
+            "COMS W4187",
+            "COMS W4186",
+            "COMS E6111",
+            "COMS E6113",
+            "COMS E6114",
+            "COMS E6117",
+            "COMS E6118",
+            "COMS E6121",
+            "COMS E6156",
+            "COMS E6178",
+            "COMS E6184",
+            "COMS E6424",
+            "CSEE E6863",
+            "COMS E6901",
+            "COMS E6900",
+            "COMS E6998"
+          ],
+          "patterns": [
+            "^(COMS|CSOR|CSEE|CBMF) [A-Z]{1,2}[4-9]\\d{3}$"
+          ],
+          "notes": "Remaining points are free 4000-level+ electives; at least 3 of them must come from the track's secondary list or from CS courses at the 4000 level or higher."
+        },
+        {
+          "id": "breadth-systems",
+          "label": "Breadth: Systems",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}41(0\\d|1\\d|2[02-9]|[3-58-9]\\d)$",
+            "^COMS [A-Z]{1,2}48\\d{2}$",
+            "^COMS [A-Z]{1,2}4444$",
+            "^CSEE [A-Z]{1,2}4(119|823|824|840|868)$",
+            "^EECS [A-Z]{1,2}4340$"
+          ],
+          "notes": "One course from Group 1: COMS 41xx (except COMS 4121, 416x, 417x), COMS 48xx, COMS 4444, CSEE 4119/4823/4824/4840/4868, EECS 4340. Breadth courses may also count toward the track when the course is listed on the track page."
+        },
+        {
+          "id": "breadth-theory",
+          "label": "Breadth: Theory",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}42\\d{2}$",
+            "^CSOR [A-Z]{1,2}42(31|23)$"
+          ],
+          "notes": "One course from Group 2: COMS 42xx, CSOR 4231, CSOR 4223 (not CSOR 4246)."
+        },
+        {
+          "id": "breadth-ai",
+          "label": "Breadth: AI & Applications",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}47(0\\d|1\\d|2[02-57-9]|[3-9]\\d)$",
+            "^COMS [A-Z]{1,2}41[67]\\d$",
+            "^CBMF [A-Z]{1,2}4761$"
+          ],
+          "notes": "One course from Group 3: COMS 47xx (except COMS 4721 and 4726, and COMS 4776 if taken before Fall 2025), COMS 416x, COMS 417x, CBMF 4761. COMS 4776 is counted here regardless of term."
+        },
+        {
+          "id": "breadth-total",
+          "label": "Breadth: 4 courses in total",
+          "rule": "credits",
+          "count": null,
+          "credits": 12,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}41(0\\d|1\\d|2[02-9]|[3-58-9]\\d)$",
+            "^COMS [A-Z]{1,2}48\\d{2}$",
+            "^COMS [A-Z]{1,2}4444$",
+            "^CSEE [A-Z]{1,2}4(119|823|824|840|868)$",
+            "^EECS [A-Z]{1,2}4340$",
+            "^COMS [A-Z]{1,2}42\\d{2}$",
+            "^CSOR [A-Z]{1,2}42(31|23)$",
+            "^COMS [A-Z]{1,2}47(0\\d|1\\d|2[02-57-9]|[3-9]\\d)$",
+            "^COMS [A-Z]{1,2}41[67]\\d$",
+            "^CBMF [A-Z]{1,2}4761$"
+          ],
+          "notes": "One course from each group plus a fourth from any group (4 courses, counted here as 12 points). 6000-level courses, 'for Data Science' or certificate-only courses, and courses taken outside Columbia do not count."
+        },
+        {
+          "id": "level-6000",
+          "label": "At least 6 points at the 6000 level",
+          "rule": "credits",
+          "count": null,
+          "credits": 6,
+          "courses": [],
+          "patterns": [
+            "^[A-Z]{4} [A-Z]{1,2}[6-9]\\d{3}$"
+          ],
+          "notes": "Technical courses only. 8000-level courses are also counted here; whether they satisfy a '6000-level' rule is not stated."
+        },
+        {
+          "id": "pdl",
+          "label": "Professional Development & Leadership",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "ENGI E4000"
+          ],
+          "notes": "0-credit SEAS-wide M.S. graduation requirement (not required for CVN students)."
+        }
+      ],
+      "notes": [
+        "Every CS M.S. student must choose a track (pathway); there is no general/default track. This entry encodes the Software Systems track.",
+        "30 points, all at the 4000 level or above; individual courses must be worth at least 3 points unless the department approves.",
+        "Minimum overall GPA 2.7, with no more than one D.",
+        "Up to 3 points of non-CS / non-pathway coursework may count if a CS faculty advisor approves the syllabus (forward the approval to ms-advising@cs.columbia.edu). This limit is not checked here.",
+        "COMS W4995 / COMS E6998 topics sections count as track courses only when listed on cs.columbia.edu/education/ms/topics-courses/; they always count as general electives.",
+        "Only one of COMS 4771, ELEN 4903, IEOR 4525, STAT 4240, or STAT 4400/4241/5241 may count toward the degree (not enforced here).",
+        "COMS/CSEE W4121 (Computer Systems for Data Science) and similar Data Science Institute courses do not count toward the CS M.S.",
+        "Waived fundamentals still require 30 graduate points; replace them with other CS courses.",
+        "All SEAS degree requirements must be completed within five years of the start of graduate study."
+      ]
+    },
+    {
+      "id": "seas-ms-computer-science-nlp",
+      "name": "M.S. Computer Science (Natural Language Processing Track)",
+      "school": "engineering",
+      "matchesMajors": [
+        "computer-science"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Computer Science (MS)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/academic-departments-programs/computer-science/graduate-programs/computer-science-ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: MS Program requirements",
+          "url": "https://www.cs.columbia.edu/education/ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: MS Breadth Requirement (last updated 04/11/2025 (06/01/2026))",
+          "url": "https://www.cs.columbia.edu/education/ms/breadthRequirement/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: The Natural Language Processing Track (last updated 10/14/2025)",
+          "url": "https://www.cs.columbia.edu/education/ms/nlp/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Master of Science Degree (general SEAS M.S. rules)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/graduate-studies/graduate-programs/master-science-degree/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "fundamental",
+          "label": "Fundamental courses",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "COMS W4705",
+            "COMS W4706",
+            "COMS W4975"
+          ],
+          "alternatives": {
+            "COMS W4706": [
+              "COMS E6706",
+              "COMS W6706"
+            ],
+            "COMS W4975": [
+              "COMS E6975",
+              "COMS W4995",
+              "COMS E6998"
+            ]
+          },
+          "notes": "COMS 4705 NLP; COMS 4706 Spoken Language Processing or COMS 6706 Advanced Spoken Language Processing (formerly a COMS 6998); one of COMS 4975 / COMS 6975 Topics in NLP or another relevant COMS 4995 / 6998 topics course. Equivalent prior courses with a B or better may be waived."
+        },
+        {
+          "id": "secondary-6000",
+          "label": "Track electives: one 6000-level CS course",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "COMS E6901",
+            "COMS E6975",
+            "COMS E6998"
+          ],
+          "notes": "Two track electives are required and at least one must be a 6000-level CS course. COMS E6901 needs advisor approval; COMS E6998 only for approved topics."
+        },
+        {
+          "id": "secondary",
+          "label": "Track electives: one more",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "COMS W4170",
+            "COMS W4172",
+            "COMS W4252",
+            "COMS W4701",
+            "COMS W4771",
+            "COMS W4721",
+            "COMS W4772",
+            "COMS W4975",
+            "COMS W4995",
+            "COMS E6901",
+            "COMS E6975",
+            "COMS E6998",
+            "SIEO W4150",
+            "IEOR E4150",
+            "ECBM E6040",
+            "EECS E6894",
+            "ELEN E4810",
+            "ELEN E6829",
+            "MEEC E6600",
+            "PSYC GU4232",
+            "PSYC GU4275",
+            "PSYC GU4205",
+            "PSYC GU4236",
+            "PSYC GU4470",
+            "PSYC GR6006"
+          ],
+          "notes": "Only one of COMS W4771 / COMS W4721 counts. STAT 4001 taken Spring 2018 or earlier may substitute for SIEO W4150 (now IEOR E4150). The page's PSYC G42xx numbers are mapped to current GU numbers; confirm with the advisor."
+        },
+        {
+          "id": "general",
+          "label": "General electives (3 points from track list or CS)",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [
+            "COMS W4170",
+            "COMS W4172",
+            "COMS W4252",
+            "COMS W4701",
+            "COMS W4771",
+            "COMS W4721",
+            "COMS W4772",
+            "COMS W4975",
+            "COMS W4995",
+            "COMS E6901",
+            "COMS E6975",
+            "COMS E6998",
+            "SIEO W4150",
+            "IEOR E4150",
+            "ECBM E6040",
+            "EECS E6894",
+            "ELEN E4810",
+            "ELEN E6829",
+            "MEEC E6600",
+            "PSYC GU4232",
+            "PSYC GU4275",
+            "PSYC GU4205",
+            "PSYC GU4236",
+            "PSYC GU4470",
+            "PSYC GR6006"
+          ],
+          "patterns": [
+            "^(COMS|CSOR|CSEE|CBMF) [A-Z]{1,2}[4-9]\\d{3}$"
+          ],
+          "notes": "Remaining points are free 4000-level+ electives; at least 3 of them must come from the track's secondary list or from CS courses at the 4000 level or higher."
+        },
+        {
+          "id": "breadth-systems",
+          "label": "Breadth: Systems",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}41(0\\d|1\\d|2[02-9]|[3-58-9]\\d)$",
+            "^COMS [A-Z]{1,2}48\\d{2}$",
+            "^COMS [A-Z]{1,2}4444$",
+            "^CSEE [A-Z]{1,2}4(119|823|824|840|868)$",
+            "^EECS [A-Z]{1,2}4340$"
+          ],
+          "notes": "One course from Group 1: COMS 41xx (except COMS 4121, 416x, 417x), COMS 48xx, COMS 4444, CSEE 4119/4823/4824/4840/4868, EECS 4340. Breadth courses may also count toward the track when the course is listed on the track page."
+        },
+        {
+          "id": "breadth-theory",
+          "label": "Breadth: Theory",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}42\\d{2}$",
+            "^CSOR [A-Z]{1,2}42(31|23)$"
+          ],
+          "notes": "One course from Group 2: COMS 42xx, CSOR 4231, CSOR 4223 (not CSOR 4246)."
+        },
+        {
+          "id": "breadth-ai",
+          "label": "Breadth: AI & Applications",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}47(0\\d|1\\d|2[02-57-9]|[3-9]\\d)$",
+            "^COMS [A-Z]{1,2}41[67]\\d$",
+            "^CBMF [A-Z]{1,2}4761$"
+          ],
+          "notes": "One course from Group 3: COMS 47xx (except COMS 4721 and 4726, and COMS 4776 if taken before Fall 2025), COMS 416x, COMS 417x, CBMF 4761. COMS 4776 is counted here regardless of term."
+        },
+        {
+          "id": "breadth-total",
+          "label": "Breadth: 4 courses in total",
+          "rule": "credits",
+          "count": null,
+          "credits": 12,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}41(0\\d|1\\d|2[02-9]|[3-58-9]\\d)$",
+            "^COMS [A-Z]{1,2}48\\d{2}$",
+            "^COMS [A-Z]{1,2}4444$",
+            "^CSEE [A-Z]{1,2}4(119|823|824|840|868)$",
+            "^EECS [A-Z]{1,2}4340$",
+            "^COMS [A-Z]{1,2}42\\d{2}$",
+            "^CSOR [A-Z]{1,2}42(31|23)$",
+            "^COMS [A-Z]{1,2}47(0\\d|1\\d|2[02-57-9]|[3-9]\\d)$",
+            "^COMS [A-Z]{1,2}41[67]\\d$",
+            "^CBMF [A-Z]{1,2}4761$"
+          ],
+          "notes": "One course from each group plus a fourth from any group (4 courses, counted here as 12 points). 6000-level courses, 'for Data Science' or certificate-only courses, and courses taken outside Columbia do not count."
+        },
+        {
+          "id": "level-6000",
+          "label": "At least 6 points at the 6000 level",
+          "rule": "credits",
+          "count": null,
+          "credits": 6,
+          "courses": [],
+          "patterns": [
+            "^[A-Z]{4} [A-Z]{1,2}[6-9]\\d{3}$"
+          ],
+          "notes": "Technical courses only. 8000-level courses are also counted here; whether they satisfy a '6000-level' rule is not stated."
+        },
+        {
+          "id": "pdl",
+          "label": "Professional Development & Leadership",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "ENGI E4000"
+          ],
+          "notes": "0-credit SEAS-wide M.S. graduation requirement (not required for CVN students)."
+        }
+      ],
+      "notes": [
+        "Every CS M.S. student must choose a track (pathway); there is no general/default track. This entry encodes the Natural Language Processing track.",
+        "A COMS 4995 / 6998 topics course may satisfy either the fundamental topics slot or a track elective, depending on the course (see the topics-courses page).",
+        "30 points, all at the 4000 level or above; individual courses must be worth at least 3 points unless the department approves.",
+        "Minimum overall GPA 2.7, with no more than one D.",
+        "Up to 3 points of non-CS / non-pathway coursework may count if a CS faculty advisor approves the syllabus (forward the approval to ms-advising@cs.columbia.edu). This limit is not checked here.",
+        "COMS W4995 / COMS E6998 topics sections count as track courses only when listed on cs.columbia.edu/education/ms/topics-courses/; they always count as general electives.",
+        "Only one of COMS 4771, ELEN 4903, IEOR 4525, STAT 4240, or STAT 4400/4241/5241 may count toward the degree (not enforced here).",
+        "COMS/CSEE W4121 (Computer Systems for Data Science) and similar Data Science Institute courses do not count toward the CS M.S.",
+        "Waived fundamentals still require 30 graduate points; replace them with other CS courses.",
+        "All SEAS degree requirements must be completed within five years of the start of graduate study."
+      ]
+    },
+    {
+      "id": "seas-ms-computer-science-security",
+      "name": "M.S. Computer Science (Computer Security Track)",
+      "school": "engineering",
+      "matchesMajors": [
+        "computer-science"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Computer Science (MS)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/academic-departments-programs/computer-science/graduate-programs/computer-science-ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: MS Program requirements",
+          "url": "https://www.cs.columbia.edu/education/ms/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: MS Breadth Requirement (last updated 04/11/2025 (06/01/2026))",
+          "url": "https://www.cs.columbia.edu/education/ms/breadthRequirement/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia CS: The Computer Security Track (last updated 08/18/2025)",
+          "url": "https://www.cs.columbia.edu/education/ms/newComputerSecurity/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Master of Science Degree (general SEAS M.S. rules)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/graduate-studies/graduate-programs/master-science-degree/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "fundamental",
+          "label": "Fundamental courses",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "COMS W4118",
+            "COMS W4156",
+            "COMS W4181",
+            "COMS W4182",
+            "COMS W4261"
+          ],
+          "alternatives": {
+            "COMS W4156": [
+              "COMS W4152"
+            ],
+            "COMS W4261": [
+              "COMS E6185"
+            ]
+          },
+          "notes": "For students starting Fall 2018 or later: COMS W4118 Operating Systems; COMS W4152 or W4156; COMS W4181 Security I; COMS W4182 Security II; COMS W4261 Cryptography or COMS E6185 Intrusion and Anomaly Detection. Equivalent prior courses with a B or better may be waived."
+        },
+        {
+          "id": "secondary-6000",
+          "label": "Track electives: one at the 6000 level",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "COMS E6118",
+            "COMS E6181",
+            "COMS E6183",
+            "COMS E6184",
+            "COMS E6185",
+            "COMS E6261",
+            "COMS E6424",
+            "CSEE E6863",
+            "COMS E6901",
+            "COMS E6998",
+            "ELEN E6761",
+            "ELEN E6886",
+            "ELEN E6950",
+            "ELEN E6951"
+          ],
+          "notes": "Two track electives are required and at least one must be at the 6000 level. COMS E6184 and E6261 run in alternate years. COMS E6901 needs advisor approval; COMS E6998 only for approved topics."
+        },
+        {
+          "id": "secondary",
+          "label": "Track electives: one more",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "COMS W4115",
+            "CSEE W4119",
+            "COMS W4119",
+            "COMS W4186",
+            "COMS W4261",
+            "COMS W4995",
+            "CSEE W4824",
+            "ELEN E4703",
+            "COMS E6118",
+            "COMS E6181",
+            "COMS E6183",
+            "COMS E6184",
+            "COMS E6185",
+            "COMS E6261",
+            "COMS E6424",
+            "CSEE E6863",
+            "COMS E6901",
+            "COMS E6998",
+            "ELEN E6761",
+            "ELEN E6886",
+            "ELEN E6950",
+            "ELEN E6951"
+          ],
+          "notes": "COMS W4261 and COMS E6185 appear in both the fundamental and elective lists; a course used as a fundamental is not counted again here."
+        },
+        {
+          "id": "general",
+          "label": "General electives (3 points from track list or CS)",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [
+            "COMS W4115",
+            "CSEE W4119",
+            "COMS W4119",
+            "COMS W4186",
+            "COMS W4261",
+            "COMS W4995",
+            "CSEE W4824",
+            "ELEN E4703",
+            "COMS E6118",
+            "COMS E6181",
+            "COMS E6183",
+            "COMS E6184",
+            "COMS E6185",
+            "COMS E6261",
+            "COMS E6424",
+            "CSEE E6863",
+            "COMS E6901",
+            "COMS E6998",
+            "ELEN E6761",
+            "ELEN E6886",
+            "ELEN E6950",
+            "ELEN E6951"
+          ],
+          "patterns": [
+            "^(COMS|CSOR|CSEE|CBMF) [A-Z]{1,2}[4-9]\\d{3}$"
+          ],
+          "notes": "Remaining points are free 4000-level+ electives; at least 3 of them must come from the track's secondary list or from CS courses at the 4000 level or higher."
+        },
+        {
+          "id": "breadth-systems",
+          "label": "Breadth: Systems",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}41(0\\d|1\\d|2[02-9]|[3-58-9]\\d)$",
+            "^COMS [A-Z]{1,2}48\\d{2}$",
+            "^COMS [A-Z]{1,2}4444$",
+            "^CSEE [A-Z]{1,2}4(119|823|824|840|868)$",
+            "^EECS [A-Z]{1,2}4340$"
+          ],
+          "notes": "One course from Group 1: COMS 41xx (except COMS 4121, 416x, 417x), COMS 48xx, COMS 4444, CSEE 4119/4823/4824/4840/4868, EECS 4340. Breadth courses may also count toward the track when the course is listed on the track page."
+        },
+        {
+          "id": "breadth-theory",
+          "label": "Breadth: Theory",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}42\\d{2}$",
+            "^CSOR [A-Z]{1,2}42(31|23)$"
+          ],
+          "notes": "One course from Group 2: COMS 42xx, CSOR 4231, CSOR 4223 (not CSOR 4246)."
+        },
+        {
+          "id": "breadth-ai",
+          "label": "Breadth: AI & Applications",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}47(0\\d|1\\d|2[02-57-9]|[3-9]\\d)$",
+            "^COMS [A-Z]{1,2}41[67]\\d$",
+            "^CBMF [A-Z]{1,2}4761$"
+          ],
+          "notes": "One course from Group 3: COMS 47xx (except COMS 4721 and 4726, and COMS 4776 if taken before Fall 2025), COMS 416x, COMS 417x, CBMF 4761. COMS 4776 is counted here regardless of term."
+        },
+        {
+          "id": "breadth-total",
+          "label": "Breadth: 4 courses in total",
+          "rule": "credits",
+          "count": null,
+          "credits": 12,
+          "courses": [],
+          "patterns": [
+            "^COMS [A-Z]{1,2}41(0\\d|1\\d|2[02-9]|[3-58-9]\\d)$",
+            "^COMS [A-Z]{1,2}48\\d{2}$",
+            "^COMS [A-Z]{1,2}4444$",
+            "^CSEE [A-Z]{1,2}4(119|823|824|840|868)$",
+            "^EECS [A-Z]{1,2}4340$",
+            "^COMS [A-Z]{1,2}42\\d{2}$",
+            "^CSOR [A-Z]{1,2}42(31|23)$",
+            "^COMS [A-Z]{1,2}47(0\\d|1\\d|2[02-57-9]|[3-9]\\d)$",
+            "^COMS [A-Z]{1,2}41[67]\\d$",
+            "^CBMF [A-Z]{1,2}4761$"
+          ],
+          "notes": "One course from each group plus a fourth from any group (4 courses, counted here as 12 points). 6000-level courses, 'for Data Science' or certificate-only courses, and courses taken outside Columbia do not count."
+        },
+        {
+          "id": "level-6000",
+          "label": "At least 6 points at the 6000 level",
+          "rule": "credits",
+          "count": null,
+          "credits": 6,
+          "courses": [],
+          "patterns": [
+            "^[A-Z]{4} [A-Z]{1,2}[6-9]\\d{3}$"
+          ],
+          "notes": "Technical courses only. 8000-level courses are also counted here; whether they satisfy a '6000-level' rule is not stated."
+        },
+        {
+          "id": "pdl",
+          "label": "Professional Development & Leadership",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "ENGI E4000"
+          ],
+          "notes": "0-credit SEAS-wide M.S. graduation requirement (not required for CVN students)."
+        }
+      ],
+      "notes": [
+        "Every CS M.S. student must choose a track (pathway); there is no general/default track. This entry encodes the Computer Security track (Fall 2018+ rules).",
+        "Students who started before Fall 2018 follow the older fundamentals: COMS W4118, COMS W4156, COMS W4180, COMS W4187, and COMS W4261 or COMS E6185.",
+        "30 points, all at the 4000 level or above; individual courses must be worth at least 3 points unless the department approves.",
+        "Minimum overall GPA 2.7, with no more than one D.",
+        "Up to 3 points of non-CS / non-pathway coursework may count if a CS faculty advisor approves the syllabus (forward the approval to ms-advising@cs.columbia.edu). This limit is not checked here.",
+        "COMS W4995 / COMS E6998 topics sections count as track courses only when listed on cs.columbia.edu/education/ms/topics-courses/; they always count as general electives.",
+        "Only one of COMS 4771, ELEN 4903, IEOR 4525, STAT 4240, or STAT 4400/4241/5241 may count toward the degree (not enforced here).",
+        "COMS/CSEE W4121 (Computer Systems for Data Science) and similar Data Science Institute courses do not count toward the CS M.S.",
+        "Waived fundamentals still require 30 graduate points; replace them with other CS courses.",
+        "All SEAS degree requirements must be completed within five years of the start of graduate study."
+      ]
+    },
+    {
+      "id": "seas-ms-data-science",
+      "name": "M.S. Data Science",
+      "school": "engineering",
+      "matchesMajors": [
+        "data-science"
+      ],
+      "catalogYear": "2026-2027",
+      "totalCredits": 30,
+      "sources": [
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Data Science, Graduate Programs (MSDS curriculum requirements)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/academic-departments-programs/data-science/graduate-programs/",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Data Science Institute: MS in Data Science (Curriculum tab)",
+          "url": "https://datascience.columbia.edu/education/ms-data-science",
+          "retrieved": "2026-12-11"
+        },
+        {
+          "title": "Columbia Engineering Bulletin 2026-2027: Master of Science Degree (general SEAS M.S. rules)",
+          "url": "https://bulletin.columbia.edu/columbia-engineering/graduate-studies/graduate-programs/master-science-degree/",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Core curriculum (21 credits)",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "STAT GR5701",
+            "STAT GR5702",
+            "STAT GR5703",
+            "CSOR W4246",
+            "COMS W4121",
+            "COMS W4721",
+            "ENGI E4800"
+          ],
+          "alternatives": {
+            "COMS W4121": [
+              "CSEE W4121"
+            ]
+          },
+          "notes": "Seven 3-point courses. ENGI E4800 Data Science Capstone & Ethics is the capstone. Prior coursework may let you waive or test out of a core course (case by case, program faculty approval); a waived course is replaced with another course chosen with MSDS advising."
+        },
+        {
+          "id": "pdl",
+          "label": "Professional Development & Leadership",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "ENGI E4000"
+          ],
+          "notes": "0-credit SEAS-wide M.S. graduation requirement. Listed before the electives so the 4000-level elective pattern does not absorb it."
+        },
+        {
+          "id": "electives",
+          "label": "Electives (min 9 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 9,
+          "courses": [
+            "COMS W4705",
+            "COMS W4726",
+            "COMS W4774",
+            "COMS W4995",
+            "COMS E6998",
+            "IEOR E4570",
+            "IEOR E4571",
+            "IEOR E4572",
+            "IEOR E4573",
+            "IEOR E4577",
+            "STAT GR5265",
+            "STAT GR5293",
+            "STAT GR5294"
+          ],
+          "patterns": [
+            "^[A-Z]{4} [A-Z]{1,2}[4-9]\\d{3}$"
+          ],
+          "notes": "Graduate-level (4000+), letter-graded courses approved by the program, from DSI or departments such as CS, Statistics, IEOR, Business, Public Health and Economics. The listed courses are the DSI page's highlighted electives (IEOR E4577, STAT GR5293 and STAT GR5294 only for the named topics); any 4000-level+ course is counted here but still needs program approval."
+        }
+      ],
+      "notes": [
+        "30 points of graduate coursework: 21 core credits, at least 9 elective credits, and the integrated capstone (ENGI E4800, part of the core).",
+        "Elective course numbers on the DSI page are written without full prefixes (e.g. 'COMS 4726', 'IEOR 4570', 'STAT 5294'); they are mapped to the Directory codes COMS W4726, IEOR E4570, STAT GR5294 here.",
+        "The DSI page mentions elective tracks (entrepreneurship or a DSI center's subject area) but lists no requirements for them; they are not encoded.",
+        "SEAS M.S. minimum cumulative GPA: 2.5 (the MSDS pages state no separate minimum).",
+        "All SEAS degree requirements must be completed within five years of the start of graduate study."
+      ]
+    },
+    {
+      "id": "sipa-mia-track-1",
+      "name": "Master of International Affairs (MIA), Track I",
+      "school": "sipa",
+      "matchesMajors": [
+        "public-policy"
+      ],
+      "catalogYear": "2026-2027 (Fall 2025+ entrants)",
+      "totalCredits": 54,
+      "sources": [
+        {
+          "title": "SIPA Bulletin: Master of International Affairs (MIA), Track I / Track II requirements and graduation requirements",
+          "url": "https://www.sipa.columbia.edu/sipa-education/bulletin/mia",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "politics-1",
+          "label": "Politics I",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6110"
+          ],
+          "notes": "1.5 credits."
+        },
+        {
+          "id": "politics-2",
+          "label": "Politics II",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "SIPA IA6150",
+            "SIPA IA6151",
+            "SIPA IA6152",
+            "SIPA IA6153",
+            "SIPA IA6154",
+            "SIPA IA6155",
+            "SIPA IA6156",
+            "SIPA IA6157",
+            "SIPA IA6158",
+            "SIPA IA6159"
+          ],
+          "notes": "One 1.5-credit course from the approved list."
+        },
+        {
+          "id": "policy-skills-1",
+          "label": "Policy Skills I",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6600"
+          ],
+          "notes": "Policy Communication and Advocacy, 1.5 credits."
+        },
+        {
+          "id": "policy-skills-2",
+          "label": "Policy Skills II",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "SIPA IA6612",
+            "SIPA IA6615",
+            "SIPA IA6620",
+            "SIPA IA6621",
+            "SIPA IA6622",
+            "SIPA IA6623",
+            "SIPA IA6625",
+            "SIPA IA6630",
+            "SIPA IA6640",
+            "SIPA IA6645",
+            "SIPA IA6650",
+            "SIPA IA6651",
+            "SIPA IA6652",
+            "SIPA IA6653",
+            "SIPA IA6654",
+            "SIPA IA6655",
+            "SIPA IA6656",
+            "SIPA IA6657",
+            "SIPA IA6670",
+            "SIPA IA6673",
+            "SIPA IA6674",
+            "SIPA IA6680"
+          ],
+          "notes": "One 1.5-credit course from the approved list."
+        },
+        {
+          "id": "international-law",
+          "label": "International Law",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6850"
+          ],
+          "notes": "1.5 credits."
+        },
+        {
+          "id": "ethics",
+          "label": "Ethics in Public Policy",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6800"
+          ],
+          "notes": "1.5 credits."
+        },
+        {
+          "id": "leadership-1",
+          "label": "Leadership and Management I",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6000"
+          ],
+          "notes": "Leadership in Action, 1.5 credits."
+        },
+        {
+          "id": "leadership-2",
+          "label": "Leadership and Management II",
+          "rule": "choose",
+          "count": 2,
+          "credits": null,
+          "courses": [
+            "SIPA IA6002",
+            "SIPA IA6004",
+            "SIPA IA6005",
+            "SIPA IA6006",
+            "SIPA IA6007",
+            "SIPA IA6008",
+            "SIPA IA6009",
+            "SIPA IA6010",
+            "SIPA IA6011",
+            "SIPA IA6012",
+            "SIPA IA6014",
+            "SIPA IA6015",
+            "SIPA IA6016",
+            "SIPA IA6018",
+            "SIPA IA6019",
+            "SIPA IA6250"
+          ],
+          "notes": "At least two different courses from the approved list, minimum 3 credits in total (the listed courses are 1.5 credits each)."
+        },
+        {
+          "id": "economics",
+          "label": "Economics",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6350"
+          ],
+          "notes": "Economic Fundamentals for International Affairs, 3 credits."
+        },
+        {
+          "id": "quantitative",
+          "label": "Quantitative Analysis",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6500"
+          ],
+          "notes": "Quantitative Analysis I, 3 credits."
+        },
+        {
+          "id": "capstone",
+          "label": "Capstone Workshop or Master's Thesis",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA8000",
+            "SIPA IA9000"
+          ],
+          "alternatives": {
+            "SIPA IA8000": [
+              "SIPA IA8100"
+            ],
+            "SIPA IA9000": [
+              "SIPA IA9100"
+            ]
+          },
+          "notes": "Two-semester sequence, 4.5 credits: Capstone (SIPA IA8000 1.5 in fall + SIPA IA9000 3.0 in spring) or Master's Thesis (SIPA IA8100 1.5 + SIPA IA9100 3.0). Complete one sequence, not a mix."
+        }
+      ],
+      "notes": [
+        "Track I is for the concentrations Climate, Energy, and Environment; Development and Governance; Human Rights, Gender, and Equity; International Security and Diplomacy; Technology Policy and Innovation; Urban and Social Policy.",
+        "Credit plan (54): concentration 15, Politics & Policy 6, International Law 1.5, Global Requirement 6, Ethics 1.5, Leadership & Management 4.5, Economics 3, Quantitative Analysis 3, Capstone/Thesis 4.5, electives or minor 9.",
+        "Global Requirement (6 credits, not checked here): 6 credits of SIPA regional (REGN) / Interstate Relations coursework on the same region(s); or an international internship, a U.S. internship with a regional focus, or a traveling capstone / thesis plus 3 related REGN credits; or 6 credits of Columbia language instruction. Waived by the AUC exchange, a regional minor, a GPPN dual degree, a non-U.S. undergraduate degree, or one year of full-time work outside the U.S.",
+        "Foreign language proficiency (Intermediate II level) is required without credit: native speaker with substantial education in the language, a Columbia proficiency exam (one attempt), or a B or better in a 4th-semester Columbia course. Elementary-level courses do not count toward the 54 credits.",
+        "54 graduate-level credits in residence at SIPA (courses numbered 4000 or higher; the only exception is intermediate-level language courses used for the language requirement); non-SIPA coursework must relate directly to the degree.",
+        "4 residency units; cumulative GPA of 3.0 or higher; all grades final (no IN/CP/AR) before graduation.",
+        "These rules apply to students who entered in Fall 2025 or later; earlier entrants follow the 2024-2025 bulletin archive.",
+        "Only the core is encoded. The required 15-credit policy concentration and the 9 elective credits (or optional minor) are tracked with the concentration director on Stellic and are not checked here.",
+        "Internship and professional development are required without academic credit.",
+        "Course codes use the current 'SIPA IA' numbering printed in the bulletin. The site's course data has no SIPA sections after 2019, so these courses may need to be entered by hand.",
+        "SIPA's own Degree Audit Report (DAR) in Stellic is the unofficial guide to the core; requirements differ for dual-degree students."
+      ]
+    },
+    {
+      "id": "sipa-mia-track-2",
+      "name": "Master of International Affairs (MIA), Track II",
+      "school": "sipa",
+      "matchesMajors": [
+        "public-policy"
+      ],
+      "catalogYear": "2026-2027 (Fall 2025+ entrants)",
+      "totalCredits": 54,
+      "sources": [
+        {
+          "title": "SIPA Bulletin: Master of International Affairs (MIA), Track I / Track II requirements and graduation requirements",
+          "url": "https://www.sipa.columbia.edu/sipa-education/bulletin/mia",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "politics-1",
+          "label": "Politics I",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6110"
+          ],
+          "notes": "1.5 credits."
+        },
+        {
+          "id": "politics-2",
+          "label": "Politics II",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "SIPA IA6150",
+            "SIPA IA6151",
+            "SIPA IA6152",
+            "SIPA IA6153",
+            "SIPA IA6154",
+            "SIPA IA6155",
+            "SIPA IA6156",
+            "SIPA IA6157",
+            "SIPA IA6158",
+            "SIPA IA6159"
+          ],
+          "notes": "One 1.5-credit course from the approved list."
+        },
+        {
+          "id": "policy-skills-1",
+          "label": "Policy Skills I",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6600"
+          ],
+          "notes": "Policy Communication and Advocacy, 1.5 credits."
+        },
+        {
+          "id": "policy-skills-2",
+          "label": "Policy Skills II",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "SIPA IA6612",
+            "SIPA IA6615",
+            "SIPA IA6620",
+            "SIPA IA6621",
+            "SIPA IA6623",
+            "SIPA IA6625",
+            "SIPA IA6630",
+            "SIPA IA6640",
+            "SIPA IA6645",
+            "SIPA IA6650",
+            "SIPA IA6652",
+            "SIPA IA6653",
+            "SIPA IA6654",
+            "SIPA IA6655",
+            "SIPA IA6656",
+            "SIPA IA6657",
+            "SIPA IA6670",
+            "SIPA IA6673",
+            "SIPA IA6674",
+            "SIPA IA6680"
+          ],
+          "notes": "One 1.5-credit course from the approved list."
+        },
+        {
+          "id": "international-law",
+          "label": "International Law",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6850"
+          ],
+          "notes": "1.5 credits."
+        },
+        {
+          "id": "ethics",
+          "label": "Ethics in Public Policy",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6800"
+          ],
+          "notes": "1.5 credits."
+        },
+        {
+          "id": "leadership-1",
+          "label": "Leadership and Management I",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6000"
+          ],
+          "notes": "Leadership in Action, 1.5 credits."
+        },
+        {
+          "id": "economics",
+          "label": "Economics",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6400",
+            "SIPA IA6401"
+          ],
+          "notes": "Microeconomic and Macroeconomic Analysis, 3 credits each."
+        },
+        {
+          "id": "quantitative",
+          "label": "Quantitative Analysis",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6500",
+            "SIPA IA6501"
+          ],
+          "notes": "Quantitative Analysis I and II, 3 credits each."
+        },
+        {
+          "id": "capstone",
+          "label": "Capstone Workshop or Master's Thesis",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA8000",
+            "SIPA IA9000"
+          ],
+          "alternatives": {
+            "SIPA IA8000": [
+              "SIPA IA8100"
+            ],
+            "SIPA IA9000": [
+              "SIPA IA9100"
+            ]
+          },
+          "notes": "Two-semester sequence, 4.5 credits: Capstone (SIPA IA8000 1.5 in fall + SIPA IA9000 3.0 in spring) or Master's Thesis (SIPA IA8100 1.5 + SIPA IA9100 3.0). Complete one sequence, not a mix."
+        }
+      ],
+      "notes": [
+        "Track II is for the quantitatively intensive concentrations Data Science for Policy and International Finance and (International) Economic Policy.",
+        "Credit plan (54): concentration 15, Politics & Policy 6, International Law 1.5, Global Requirement 3, Ethics 1.5, Leadership & Management 1.5, Economics 6, Quantitative Analysis 6, Capstone/Thesis 4.5, electives or minor 9.",
+        "Global Requirement (3 credits, not checked here): 3 credits of SIPA regional (REGN) coursework, or 3 credits of Columbia language instruction. Waived by the AUC exchange, a regional minor, a GPPN dual degree, a non-U.S. undergraduate degree, or one year of full-time work outside the U.S.",
+        "Foreign language proficiency (Intermediate II level) is required without credit: native speaker with substantial education in the language, a Columbia proficiency exam (one attempt), or a B or better in a 4th-semester Columbia course. Elementary-level courses do not count toward the 54 credits.",
+        "54 graduate-level credits in residence at SIPA (courses numbered 4000 or higher; the only exception is intermediate-level language courses used for the language requirement); non-SIPA coursework must relate directly to the degree.",
+        "4 residency units; cumulative GPA of 3.0 or higher; all grades final (no IN/CP/AR) before graduation.",
+        "These rules apply to students who entered in Fall 2025 or later; earlier entrants follow the 2024-2025 bulletin archive.",
+        "Only the core is encoded. The required 15-credit policy concentration and the 9 elective credits (or optional minor) are tracked with the concentration director on Stellic and are not checked here.",
+        "Internship and professional development are required without academic credit.",
+        "Course codes use the current 'SIPA IA' numbering printed in the bulletin. The site's course data has no SIPA sections after 2019, so these courses may need to be entered by hand.",
+        "SIPA's own Degree Audit Report (DAR) in Stellic is the unofficial guide to the core; requirements differ for dual-degree students."
+      ]
+    },
+    {
+      "id": "sipa-mpa",
+      "name": "Master of Public Administration (MPA)",
+      "school": "sipa",
+      "matchesMajors": [
+        "public-policy"
+      ],
+      "catalogYear": "2026-2027 (Fall 2025+ entrants)",
+      "totalCredits": 54,
+      "sources": [
+        {
+          "title": "SIPA Bulletin: Master of Public Administration (MPA), core and graduation requirements",
+          "url": "https://www.sipa.columbia.edu/sipa-education/bulletin/mpa",
+          "retrieved": "2026-12-11"
+        }
+      ],
+      "groups": [
+        {
+          "id": "politics-1",
+          "label": "Politics I",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6120"
+          ],
+          "notes": "1.5 credits."
+        },
+        {
+          "id": "politics-2",
+          "label": "Politics II",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "SIPA IA6150",
+            "SIPA IA6151",
+            "SIPA IA6152",
+            "SIPA IA6153",
+            "SIPA IA6154",
+            "SIPA IA6155",
+            "SIPA IA6156",
+            "SIPA IA6157",
+            "SIPA IA6158",
+            "SIPA IA6159"
+          ],
+          "notes": "One 1.5-credit course from the approved list."
+        },
+        {
+          "id": "policy-skills-1",
+          "label": "Policy Skills I",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6600"
+          ],
+          "notes": "Policy Communication and Advocacy, 1.5 credits."
+        },
+        {
+          "id": "policy-skills-2",
+          "label": "Policy Skills II",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "SIPA IA6615",
+            "SIPA IA6640",
+            "SIPA IA6645",
+            "SIPA IA6650",
+            "SIPA IA6651",
+            "SIPA IA6652",
+            "SIPA IA6653",
+            "SIPA IA6654",
+            "SIPA IA6655",
+            "SIPA IA6656",
+            "SIPA IA6657",
+            "SIPA IA6670",
+            "SIPA IA6673",
+            "SIPA IA6674",
+            "SIPA IA6680"
+          ],
+          "notes": "One 1.5-credit course from the approved list."
+        },
+        {
+          "id": "ethics",
+          "label": "Ethics in Public Policy",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6800"
+          ],
+          "notes": "1.5 credits."
+        },
+        {
+          "id": "leadership-1",
+          "label": "Leadership and Management I",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6000"
+          ],
+          "notes": "Leadership in Action, 1.5 credits."
+        },
+        {
+          "id": "leadership-2",
+          "label": "Leadership and Management II",
+          "rule": "choose",
+          "count": 1,
+          "credits": null,
+          "courses": [
+            "SIPA IA6002",
+            "SIPA IA6004",
+            "SIPA IA6005",
+            "SIPA IA6006",
+            "SIPA IA6007",
+            "SIPA IA6008",
+            "SIPA IA6009",
+            "SIPA IA6010",
+            "SIPA IA6011",
+            "SIPA IA6012",
+            "SIPA IA6014",
+            "SIPA IA6015",
+            "SIPA IA6016",
+            "SIPA IA6018",
+            "SIPA IA6019"
+          ],
+          "notes": "One 1.5-credit course from the approved list."
+        },
+        {
+          "id": "financial-management",
+          "label": "Financial Management (3 credits)",
+          "rule": "credits",
+          "count": null,
+          "credits": 3,
+          "courses": [
+            "SIPA IA6250",
+            "SIPA IA6252",
+            "SIPA IA6255",
+            "SIPA IA6260",
+            "SIPA IA6200"
+          ],
+          "notes": "Either Financial Management I (SIPA IA6250 Foundations of Budgeting, 1.5) plus one Financial Management II course (SIPA IA6252, IA6255 or IA6260, 1.5 each), or SIPA IA6200 Financial Accounting (3) instead. This check only counts credits; it does not verify the combination."
+        },
+        {
+          "id": "economics",
+          "label": "Economics",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6400",
+            "SIPA IA6401"
+          ],
+          "notes": "Microeconomic and Macroeconomic Analysis, 3 credits each."
+        },
+        {
+          "id": "quantitative",
+          "label": "Quantitative Analysis",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA6500",
+            "SIPA IA6501"
+          ],
+          "notes": "Quantitative Analysis I and II, 3 credits each."
+        },
+        {
+          "id": "capstone",
+          "label": "Capstone Workshop",
+          "rule": "all",
+          "count": null,
+          "credits": null,
+          "courses": [
+            "SIPA IA8000",
+            "SIPA IA9000"
+          ],
+          "notes": "Two-semester sequence, 4.5 credits: SIPA IA8000 (1.5, fall) and SIPA IA9000 (3.0, spring). MPA students have no thesis option."
+        }
+      ],
+      "notes": [
+        "Policy concentration (15 credits, required): Climate, Energy, and Environment; Data Science for Policy; Development and Governance; Human Rights, Gender, and Equity; International Finance and International Economic Policy; International Security and Diplomacy; Technology Policy and Innovation; Urban and Social Policy.",
+        "Credit plan (54): concentration 15, Politics & Policy 6, Ethics 1.5, Leadership & Management 3, Financial Management 3, Economics 6, Quantitative Analysis 6, Capstone 4.5, electives or minor 9.",
+        "The MPA page lists no International Law, Global Requirement or language requirement.",
+        "54 graduate-level credits in residence at SIPA (courses numbered 4000 or higher); non-SIPA coursework must relate directly to the degree.",
+        "4 residency units; cumulative GPA of 3.0 or higher; all grades final (no IN/CP/AR) before graduation.",
+        "These rules apply to students who entered in Fall 2025 or later; earlier entrants follow the 2024-2025 bulletin archive.",
+        "Only the core is encoded. The required 15-credit policy concentration and the 9 elective credits (or optional minor) are tracked with the concentration director on Stellic and are not checked here.",
+        "Internship and professional development are required without academic credit.",
+        "Course codes use the current 'SIPA IA' numbering printed in the bulletin. The site's course data has no SIPA sections after 2019, so these courses may need to be entered by hand.",
+        "SIPA's own Degree Audit Report (DAR) in Stellic is the unofficial guide to the core; requirements differ for dual-degree students."
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "name": "M.A. Statistics: Theory & Methods Honors and Advanced Statistical Practice tracks",
+      "reason": "Listed only for Fall 2025 / Spring 2026 cohorts; not offered under the Fall 2026+ track structure. The honors core courses on the page have no course codes."
+    },
+    {
+      "name": "M.A. Statistics: Fall 2025 / Spring 2026 cohort rules",
+      "reason": "Older cohort rules are left out. The main difference: the General track capstone could be STAT GR5291 or STAT GR5242, and ML track rules differed. See ma.stat.columbia.edu/answers/ma-tracks-for-fall-2025-and-spring-2026-cohorts/."
+    },
+    {
+      "name": "M.S. Computer Science: other tracks (Computational Biology, Network Systems, Foundations of CS, Vision/Graphics/Interaction/Robotics, Personalized, Thesis)",
+      "reason": "Not encoded yet; only the Machine Learning, Software Systems, NLP and Computer Security tracks are. The shared breadth, 6000-level, GPA and PDL rules apply to every track. Personalized and Thesis tracks are faculty-invite only and have no fixed course list. See cs.columbia.edu/education/ms."
+    },
+    {
+      "name": "SIPA concentrations, specializations and minors (MIA / MPA)",
+      "reason": "The degree pages list the concentration names and the 15-credit total, but each concentration's course rules live on separate pages and are audited with the concentration director on Stellic. Only the core is encoded."
+    },
+    {
+      "name": "Teachers College M.A. / Ed.M. programs",
+      "reason": "No Teachers College subject codes (e.g. HUDK, HUDM, A&HL, ORLJ, MSTU) appear in any data/courses-*.json term, so no TC course could be matched by the audit. Revisit once TC sections are in the course data."
+    },
+    {
+      "name": "M.S. Data Science elective tracks (entrepreneurship / DSI center subject areas)",
+      "reason": "Mentioned on the DSI MS page without published course requirements."
+    }
+  ]
+}

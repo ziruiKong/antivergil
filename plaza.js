@@ -20,13 +20,64 @@
     html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
     html = html.replace(/__([^_\n]+)__/g, "<strong>$1</strong>");
     html = html.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+    html = html.replace(previewMode ? /!\[([^\]]*)\]\(((?:https:\/\/|blob:https?:\/\/)[^\s)]+)\)/g : /!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g,
+      '<a class="plaza-inline-image" href="$2" target="_blank" rel="noopener noreferrer"><img src="$2" alt="$1" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></a>');
     html = html.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     html = html.replace(/\s+[-*]\s+/g, "<br>• ");
     html = html.replace(/\s+(\d+\.)\s+/g, "<br>$1 ");
     return html;
   }
 
-  function postMarkdown(value) {
+  // A "> " block is a quote. When its first line is a link, it is a citation (a shared news
+  // story or another discussion): title link, excerpt, and a "— Source" line become a card.
+  function quoteMarkup(lines, context = {}) {
+    const content = lines.map((line) => line.trim());
+    while (content.length && !content[content.length - 1]) content.pop();
+    const link = content[0]?.match(/^\*{0,2}\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\*{0,2}$/);
+    if (!link) {
+      return `<blockquote class="plaza-quote">${content.map((line) => (line ? inlineMarkdown(line) : "")).join("<br>")}</blockquote>`;
+    }
+    let site = "";
+    try { site = new URL(link[2]).hostname.replace(/^www\./, ""); } catch {}
+    // News posts carry their image as "![](url)"; only the news card shows it.
+    const rest = content.slice(1).filter((line) => line && !/^!\[[^\]]*\]\(https:\/\/[^\s)]+\)$/.test(line));
+    const sourceIndex = rest.findIndex((line) => /^[—–-]{1,2}\s*\S/.test(line));
+    const source = sourceIndex >= 0 ? rest.splice(sourceIndex, 1)[0].replace(/^[—–-]{1,2}\s*/, "") : "";
+    // When the post's own title is the headline (news posts), don't repeat it in the card.
+    const sameTitle = context.title && link[1].trim().toLowerCase() === String(context.title).trim().toLowerCase();
+    const readMore = sameTitle ? `<a class="plaza-cite-open" href="${esc(link[2])}" target="_blank" rel="noopener noreferrer">Read on ${esc(site || "the source")} ↗</a>` : "";
+    return `<blockquote class="plaza-cite${sameTitle ? " is-untitled" : ""}">
+      ${sameTitle ? "" : `<a class="plaza-cite-title" href="${esc(link[2])}" target="_blank" rel="noopener noreferrer">${esc(link[1])}</a>`}
+      ${rest.length ? `<p class="plaza-cite-excerpt">${rest.map(inlineMarkdown).join("<br>")}</p>` : ""}
+      <footer class="plaza-cite-source">${source ? `<b>${esc(source)}</b>` : ""}${site && !readMore ? `<span>${esc(site)}</span>` : ""}${readMore}</footer>
+    </blockquote>`;
+  }
+
+  // A line that is only an image ("![alt](https://…)" or a bare https image link) becomes a
+  // picture; a link to an uploaded Plaza file ("[name](…/api/plaza-file/<id>)") becomes a file chip.
+  // The local preview keeps uploads in the browser, so it also accepts blob: links.
+  const mediaUrl = previewMode ? String.raw`(?:https:\/\/|blob:https?:\/\/)[^\s)]+` : String.raw`https:\/\/[^\s)]+`;
+  const imageLine = new RegExp(String.raw`^!\[([^\]]*)\]\((${mediaUrl})\)$`);
+  const bareImageLine = /^(https:\/\/[^\s<>"]+\.(?:png|jpe?g|gif|webp|avif)(?:\?[^\s<>"]*)?)$/i;
+  const fileLine = new RegExp(String.raw`^\[([^\]]+)\]\((https:\/\/[^\s)]+\/api\/plaza-file\/[0-9a-f-]{36}${previewMode ? String.raw`|blob:https?:\/\/[^\s)]+` : ""})\)$`, "i");
+  function mediaMarkup(line) {
+    const text = line.trim();
+    const image = text.match(imageLine) || text.match(bareImageLine);
+    if (image) {
+      const url = image[2] || image[1];
+      const alt = image[2] ? image[1] : "";
+      return `<figure class="plaza-post-figure"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(url)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').classList.add('is-broken')"></a></figure>`;
+    }
+    const file = text.match(fileLine);
+    if (file) {
+      const name = file[1].replace(/^📎\s*/, "");
+      const ext = (name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || "file").toUpperCase();
+      return `<a class="plaza-post-file" href="${esc(file[2])}" target="_blank" rel="noopener noreferrer"><span class="plaza-post-file-icon">${esc(ext)}</span><span class="plaza-post-file-name">${esc(name)}</span><span class="plaza-post-file-open" aria-hidden="true">↗</span></a>`;
+    }
+    return "";
+  }
+
+  function postMarkdown(value, context = {}) {
     const lines = String(value || "").replace(/\r\n?/g, "\n").split("\n");
     const output = [];
     let paragraph = [];
@@ -65,6 +116,25 @@
         flushParagraph();
         flushList();
         output.push(`<h${heading[1].length + 2}>${inlineMarkdown(heading[2])}</h${heading[1].length + 2}>`);
+        continue;
+      }
+      if (/^\s*>/.test(line)) {
+        flushParagraph();
+        flushList();
+        const quote = [];
+        while (index < lines.length && /^\s*>/.test(lines[index])) {
+          quote.push(lines[index].replace(/^\s*>\s?/, ""));
+          index += 1;
+        }
+        index -= 1;
+        output.push(quoteMarkup(quote, context));
+        continue;
+      }
+      const media = mediaMarkup(line);
+      if (media) {
+        flushParagraph();
+        flushList();
+        output.push(media);
         continue;
       }
       const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
@@ -241,10 +311,21 @@
   let loading = false;
   let loaded = false;
   let activeTopic = "all";
-  let activeScope = "all";
+  // Plaza opens on News; the other lists are a click away in the sidebar.
+  let activeScope = "news";
   let composeCategory = "";
   let activeSort = "new";
   let query = "";
+  // The sort and the news channel/source survive a reload; the list always starts on News.
+  const plazaViewKey = "antivergil-plaza-view";
+  let plazaSavedView = {};
+  try { plazaSavedView = JSON.parse(localStorage.getItem(plazaViewKey) || "{}") || {}; } catch {}
+  if (["new", "top", "unanswered"].includes(plazaSavedView.sort)) activeSort = plazaSavedView.sort;
+  const savePlazaView = () => {
+    try {
+      localStorage.setItem(plazaViewKey, JSON.stringify({ scope: activeScope, sort: activeSort, channel: newsChannel, source: newsSource }));
+    } catch {}
+  };
   let selectedPostId = null;
   let editingPostId = null;
   const plazaNarrowLayout = window.matchMedia("(max-width: 780px)");
@@ -464,20 +545,35 @@
   function topicsMarkup() {
     const counts = new Map();
     for (const post of posts) counts.set(postCategory(post), (counts.get(postCategory(post)) || 0) + 1);
-    const item = (scope, label, count, extra = "") =>
-      `<button type="button" data-plaza-scope="${esc(scope)}" class="${extra}${activeTopic === "all" && activeScope === scope ? " is-active" : ""}"><span>${label}</span><em>${count}</em></button>`;
+    // Counts are small tinted pills (hidden at zero); big counts are shortened ("500+").
+    const countLabel = (count) => (Number(count) > 999 ? "999+" : Number(count) >= 500 ? "500+" : count);
+    const item = (scope, label, count, extra = "", tint = "") =>
+      `<button type="button" data-plaza-scope="${esc(scope)}" class="${extra}${Number(count) === 0 ? " is-zero" : ""}${activeTopic === "all" && activeScope === scope ? " is-active" : ""}"${tint ? ` style="--tint:${tint}"` : ""}><span>${label}</span>${count === "" || Number(count) === 0 ? "" : `<em>${countLabel(count)}</em>`}</button>`;
+    // Each course gets a coloured department tag, so the list reads at a glance.
+    const deptTint = (code) => {
+      const dept = String(code).split(/\s+/)[0] || "";
+      let hash = 0;
+      for (const character of dept) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+      return ["#0a84ff", "#30b0c7", "#34c759", "#ff9f0a", "#ff375f", "#af52de", "#5e5ce6", "#a2845e"][hash % 8];
+    };
+    const courseLabel = (code) => {
+      const [dept, ...rest] = String(code).split(/\s+/);
+      return `<i class="plaza-course-dept" aria-hidden="true">${esc(dept)}</i><b aria-hidden="true">${esc(rest.join(" "))}</b><span class="plaza-sr-only">${esc(code)}</span>`;
+    };
     const courses = myCourses();
     const courseCount = (code) => posts.filter((post) => postCourses(post).some((course) => courseKey(course.code) === code)).length;
-    return `${item("all", "All posts", posts.length - (counts.get(SITE_CATEGORY) || 0))}
-      <p class="plaza-rail-heading">Categories</p>
+    const postsIcon = '<svg class="plaza-news-icon plaza-posts-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2H9l-3.2 2.6V12H5.5a2 2 0 0 1-2-2z"/><path d="M14.5 7.5h.5a2 2 0 0 1 2 2V14a2 2 0 0 1-2 2h-.3v2l-2.6-2H10"/></svg>';
+    return `${item("all", `${postsIcon}All posts`, posts.length - (counts.get(SITE_CATEGORY) || 0))}
+      ${newsRailMarkup(item)}
+      ${isNewsScope() ? newsRailListMarkup() : `<p class="plaza-rail-heading">Categories</p>
       ${PLAZA_CATEGORIES.filter((category) => category.key !== SITE_CATEGORY).map((category) =>
-        item(`cat:${category.key}`, `<i class="plaza-category-dot is-${category.slug}" aria-hidden="true"></i>${esc(category.label)}`, counts.get(category.key) || 0)).join("")}
+        item(`cat:${category.key}`, `<i class="plaza-category-dot is-${category.slug}" aria-hidden="true"></i>${esc(category.label)}`, counts.get(category.key) || 0, `is-cat is-${category.slug}`)).join("")}
       <p class="plaza-rail-heading">My courses</p>
       ${courses.length
-        ? courses.map((code) => item(`course:${code}`, esc(code), courseCount(code), "is-course")).join("")
+        ? courses.map((code) => item(`course:${code}`, courseLabel(code), courseCount(code), "is-course", deptTint(code))).join("")
         : '<p class="plaza-rail-empty">Add courses to a plan to follow their discussions here.</p>'}
       <p class="plaza-rail-heading">Site</p>
-      ${item(`cat:${SITE_CATEGORY}`, `<i class="plaza-category-dot is-site" aria-hidden="true"></i>Site &amp; feedback`, counts.get(SITE_CATEGORY) || 0)}`;
+      ${item(`cat:${SITE_CATEGORY}`, `<i class="plaza-category-dot is-site" aria-hidden="true"></i>Site &amp; feedback`, counts.get(SITE_CATEGORY) || 0, "is-cat is-site")}`}`;
   }
 
   function courseCatalog() {
@@ -667,7 +763,8 @@
   }
 
   function avatar(person, extra = "") {
-    const avatarUrl = String(person?.avatarUrl || "");
+    // The Columbia News account has its own default logo unless a picture was set for it.
+    const avatarUrl = String(person?.avatarUrl || (person?.code === "COLUMBIANEWS" ? "/assets/columbia-news-avatar.svg?v=2" : ""));
     let frameStyle = "";
     try {
       const parsed = new URL(avatarUrl);
@@ -754,6 +851,8 @@
     window.AntivergilScheduleCloud?.social(user, { action: "plaza-notifications-read" }).catch(() => {});
   }
 
+  window.AntivergilPlazaUpdates = { render: () => renderPlazaNotificationCenter(), markRead: () => markPlazaNotificationsRead() };
+
   function openPlazaNotifications() {
     const dialog = host.querySelector(".plaza-updates-dialog");
     if (!dialog) return;
@@ -808,6 +907,8 @@
       "miami-business-analytics": "BAIS",
       "miami-economics": "ECO",
     };
+    // Columbia news is posted by a news account, which has no major.
+    if (post?.code === "COLUMBIANEWS") return "NEWS";
     const profilePost = post?.major
       ? post
       : posts.find((item) => item.code && item.code === post?.code) || post;
@@ -860,6 +961,398 @@
     });
   }
 
+  // ---- News channels ----
+  // Headlines from public feeds and APIs, gathered by the backend (/api/news). The backend
+  // refreshes them hourly and deletes old ones; this view re-reads them every few minutes.
+  const NEWS_POLL_MS = 5 * 60 * 1000;
+  let newsData = null;
+  let newsLoading = false;
+  let newsError = "";
+  let newsSource = typeof plazaSavedView.source === "string" && plazaSavedView.source ? plazaSavedView.source : "all";
+  let newsChannel = typeof plazaSavedView.channel === "string" && plazaSavedView.channel ? plazaSavedView.channel : "all";
+  let newsLoadedAt = 0;
+  let newsTimer = null;
+
+  function newsEndpoint() {
+    if (["localhost", "127.0.0.1"].includes(location.hostname)) return "/api/news";
+    const base = window.COLUMBIA_AUTH?.scheduleApi;
+    return base ? new URL("/api/news", base).href : "";
+  }
+
+  // One "News" entry in the sidebar; the channel and source filters live on the News page.
+  const isNewsScope = () => activeScope === "news";
+  const newsChannels = () => Array.isArray(newsData?.channels) ? newsData.channels : [];
+  // Newest first, but loosely: from the next few stories, take the one that is fresh, has a picture
+  // and comes from a source not seen in the last few cards, so one outlet's burst of posts (ESPN
+  // publishing ten at once) is spread out and picture stories rise a little.
+  const mixNews = (sorted) => {
+    const WINDOW = 14, RECENT = 4, NO_IMAGE_HOURS = 4, REPEAT_HOURS = 5;
+    const now = Date.now();
+    const pool = sorted.slice();
+    const out = [];
+    const recent = [];
+    while (pool.length) {
+      let best = 0, bestScore = Infinity;
+      const span = Math.min(WINDOW, pool.length);
+      for (let i = 0; i < span; i++) {
+        const item = pool[i];
+        const age = Math.max(0, now - Date.parse(newsTime(item))) / 36e5 || 0;
+        const repeats = recent.filter((id) => id === item.sourceId).length;
+        const score = age + (item.image ? 0 : NO_IMAGE_HOURS) + repeats * REPEAT_HOURS + i * 0.01;
+        if (score < bestScore) { bestScore = score; best = i; }
+      }
+      const [pick] = pool.splice(best, 1);
+      out.push(pick);
+      recent.push(pick.sourceId);
+      if (recent.length > RECENT) recent.shift();
+    }
+    return out;
+  };
+
+  const newsItems = (channel) => (Array.isArray(newsData?.items) ? newsData.items : [])
+    .filter((item) => !channel || item.channel === channel);
+  const newsTime = (item) => item.publishedAt || item.firstSeenAt;
+
+  async function loadNews(force = false) {
+    if (newsLoading) return;
+    if (!force && newsData && Date.now() - newsLoadedAt < NEWS_POLL_MS) return;
+    const endpoint = newsEndpoint();
+    if (!endpoint) return;
+    newsLoading = true;
+    if (isNewsScope()) render();
+    try {
+      const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "News is unavailable right now.");
+      newsData = result;
+      newsLoadedAt = Date.now();
+      newsError = "";
+    } catch (error) {
+      newsError = error.message || "News is unavailable right now.";
+    } finally {
+      newsLoading = false;
+      if (host.dataset.ready === "true") render();
+    }
+  }
+
+  function scheduleNewsPolling() {
+    clearInterval(newsTimer);
+    newsTimer = setInterval(() => {
+      if (document.hidden || host.hidden) return;
+      loadNews(true);
+    }, NEWS_POLL_MS);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !host.hidden && host.dataset.ready === "true") loadNews();
+  });
+
+  function newsRailMarkup(item) {
+    const icon = '<svg class="plaza-news-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="11" height="12" rx="1.5"/><path d="M14 7h2.2a.8.8 0 0 1 .8.8v6.7a1.5 1.5 0 0 1-3 0M6 7.5h5M6 10.5h5M6 13.5h3"/></svg>';
+    // The News row stands for all news. With a channel picked, the highlight marks that channel below
+    // and the News row stays semibold as the current section.
+    const row = item("news", `${icon}News`, newsData ? newsItems().length : "", `is-news${isNewsScope() ? " is-current" : ""}`, "#0a84ff");
+    return isNewsScope() && newsChannel !== "all" ? row.replace(" is-active\"", "\"") : row;
+  }
+
+  // While News is open the sidebar lists news channels (and the chosen channel's sources) in place
+  // of post categories and courses.
+  // Sources stay folded away: the chosen channel has a settings button at the end of its row that
+  // shows its sources just below it. The button turns orange while a single source is picked.
+  let newsSourcesOpen = false;
+  function newsRailListMarkup() {
+    const channels = newsChannels();
+    if (!channels.length) return `<p class="plaza-rail-empty">${newsLoading || !newsData ? "Loading channels…" : "No channels yet."}</p>`;
+    const key = newsChannel === "all" ? "" : newsChannel;
+    const sources = key ? (newsData?.sources || []).filter((source) => source.channel === key) : [];
+    const countFor = (id) => newsItems(key).filter((item) => item.sourceId === id).length;
+    const gear = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h7M14.5 6h2M3.5 14h2M9.5 14h7"/><circle cx="12.5" cy="6" r="2"/><circle cx="7.5" cy="14" r="2"/></svg>';
+    const row = (entry) => {
+      const active = newsChannel === entry.key;
+      const settings = active && sources.length > 1
+        ? `<span class="plaza-news-sources-toggle${newsSource !== "all" ? " is-filtered" : ""}" role="button" tabindex="0" data-plaza-news-sources-toggle aria-expanded="${newsSourcesOpen}" aria-label="Choose sources" title="Choose sources">${gear}</span>`
+        : "";
+      return `<button type="button" data-plaza-news-channel="${esc(entry.key)}" class="is-channel${active ? " is-active" : ""}"><span>${channelIcon(entry.key)}${esc(entry.label)}</span>${settings || `<em>${newsItems(entry.key).length}</em>`}</button>`;
+    };
+    return `<p class="plaza-rail-heading">Channels</p>${channels.map(row).join("")}`;
+  }
+
+  // Sources card: floats beside the sidebar next to the chosen channel, on <body> so sidebar
+  // re-renders leave it open. Closes on a click elsewhere, Escape, or a resize.
+  let sourcesPop = null;
+  // Line icons for the news channels (20px grid, drawn with the channel's colour).
+  const CHANNEL_ICONS = {
+    columbia: '<path d="M3 8l7-4 7 4M4.5 8v7M8 8v7M12 8v7M15.5 8v7M3 16h14"/>',
+    nyc: '<path d="M3 16V9h3v7M6 16V5h4v11M10 16V8h4v8M14 16v-5h3v5M2.5 16h15"/>',
+    world: '<circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c-2 2-2.8 4.2-2.8 6.5s.8 4.5 2.8 6.5c2-2 2.8-4.2 2.8-6.5S12 5.5 10 3.5z"/>',
+    chinese: '<path d="M10 3.5v2M4 5.5h12M6.5 5.5c.8 3.5 3 6.5 9 10M13.5 5.5c-.8 3.5-3 6.5-9 10"/>',
+    politics: '<path d="M3 16.5h14M4.5 14.5h11M5.5 14.5V9M8.5 14.5V9M11.5 14.5V9M14.5 14.5V9M4 9h12M5 9c0-2.8 2.2-4.5 5-4.5S15 6.2 15 9M10 4.5V2.8"/>',
+    tech: '<rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/><path d="M8 3v2.5M12 3v2.5M8 14.5V17M12 14.5V17M3 8h2.5M3 12h2.5M14.5 8H17M14.5 12H17"/>',
+    science: '<path d="M8 3h4M8.5 3v5l-4 7a1.2 1.2 0 0 0 1 1.8h9a1.2 1.2 0 0 0 1-1.8l-4-7V3M6.5 12.5h7"/>',
+    health: '<path d="M10 16s-6-3.6-6-8a3.2 3.2 0 0 1 6-1.6A3.2 3.2 0 0 1 16 8c0 4.4-6 8-6 8z"/><path d="M5 9.5h2.5l1-1.8 1.6 3.3 1-1.5H15"/>',
+    business: '<rect x="3" y="6.5" width="14" height="9.5" rx="1.5"/><path d="M7.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 12.5 5v1.5M3 10.5h14"/>',
+    culture: '<path d="M10 3.5a6.5 6.5 0 0 0 0 13c1 0 1.5-.6 1.5-1.4 0-1.2-1-1.3-1-2.3 0-.8.6-1.3 1.4-1.3H14a2.5 2.5 0 0 0 2.5-2.5c0-3.1-2.9-5.5-6.5-5.5z"/><circle cx="6.8" cy="9.5" r=".9"/><circle cx="9.2" cy="6.6" r=".9"/><circle cx="12.6" cy="7.2" r=".9"/>',
+    research: '<path d="M10 4L2.5 7.5 10 11l7.5-3.5z"/><path d="M5.5 9v3.8c1.2 1.4 2.7 2.2 4.5 2.2s3.3-.8 4.5-2.2V9M17.5 7.5v4.5"/>',
+    opinion: '<path d="M4.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.5v-2.5h-1A1.5 1.5 0 0 1 3 12.5V6a1.5 1.5 0 0 1 1.5-1.5zM7 8h6M7 10.5h4"/>',
+    space: '<path d="M11.5 3.5c2.6.6 4.4 2.4 5 5l-4.8 4.8-5-5zM6.7 8.3 4 8.6 2.8 10.4l3.1.4M11.7 13.3l-.3 2.7-1.8 1.2-.4-3.1M6.2 12.3 3.5 16.5l4.2-2.7"/><circle cx="12.6" cy="7.4" r="1.1"/>',
+    climate: '<path d="M15.5 4c-6.5 0-11 3.3-11 8.4 0 2.2 1.6 3.6 3.6 3.6 5.1 0 7.4-5.1 7.4-12zM4.5 16.5c1.6-3.2 4.2-5.6 7.5-7.4"/>',
+    education: '<path d="M3.5 5.5c2.3-.9 4.5-.7 6.5.7v10c-2-1.4-4.2-1.6-6.5-.7zM16.5 5.5c-2.3-.9-4.5-.7-6.5.7v10c2-1.4 4.2-1.6 6.5-.7z"/>',
+    food: '<path d="M6 3v5.5a2 2 0 0 0 2 2V17M8 3v4M4 3v5.5a2 2 0 0 0 2 2M14.5 17V3c-1.8 1-2.7 3.4-2.7 6.5 0 1.3.9 2.2 2.7 2.2"/>',
+    money: '<rect x="2.5" y="5.5" width="15" height="9" rx="1.8"/><circle cx="10" cy="10" r="2.2"/><path d="M5 8v4M15 8v4"/>',
+    film: '<rect x="3" y="4.5" width="14" height="11" rx="1.8"/><path d="M6.5 4.5v11M13.5 4.5v11M3 8h3.5M3 12h3.5M13.5 8H17M13.5 12H17"/>',
+    games: '<path d="M6.5 6.5h7a3.5 3.5 0 0 1 3.4 4.3l-.6 2.6a1.9 1.9 0 0 1-3.3.8L11.6 12.5H8.4L7 14.2a1.9 1.9 0 0 1-3.3-.8l-.6-2.6a3.5 3.5 0 0 1 3.4-4.3zM6.8 8.6v2.4M5.6 9.8H8M12.6 9.2h.01M14.1 10.6h.01"/>',
+    travel: '<path d="M17 4.5 3 9.6l5.4 1.9 1.9 5.4zM8.4 11.5 12 8"/>',
+    sports: '<circle cx="10" cy="10" r="6.5"/><path d="M10 7.2l2.6 1.9-1 3h-3.2l-1-3zM10 3.5v3.7M12.6 9.1l3.7-1.2M11.6 12.1l2.2 3.1M8.4 12.1l-2.2 3.1M7.4 9.1L3.7 7.9"/>',
+  };
+  const channelIcon = (key) => CHANNEL_ICONS[key]
+    ? `<svg class="plaza-news-icon plaza-channel-icon is-${esc(key)}" viewBox="0 0 20 20" aria-hidden="true">${CHANNEL_ICONS[key]}</svg>`
+    : `<i class="plaza-news-dot is-${esc(key)}" aria-hidden="true"></i>`;
+  function renderSourcesPop() {
+    if (!newsSourcesOpen) { if (sourcesPop) sourcesPop.hidden = true; return; }
+    const key = newsChannel === "all" ? "" : newsChannel;
+    const sources = key ? (newsData?.sources || []).filter((source) => source.channel === key) : [];
+    const anchor = host.querySelector("[data-plaza-news-sources-toggle]");
+    if (!anchor || sources.length < 2) { newsSourcesOpen = false; if (sourcesPop) sourcesPop.hidden = true; return; }
+    if (!sourcesPop) {
+      sourcesPop = document.createElement("div");
+      sourcesPop.className = "plaza-news-pop";
+      sourcesPop.setAttribute("role", "dialog");
+      sourcesPop.setAttribute("aria-label", "News sources");
+      document.body.append(sourcesPop);
+      sourcesPop.addEventListener("click", (event) => {
+        const pick = event.target.closest("[data-news-pop-source]");
+        if (!pick) return;
+        newsSource = pick.dataset.newsPopSource;
+        render();
+        host.querySelector(".plaza-feed")?.scrollTo?.({ top: 0 });
+      });
+      document.addEventListener("pointerdown", (event) => {
+        if (!newsSourcesOpen || sourcesPop.contains(event.target) || event.target.closest?.("[data-plaza-news-sources-toggle]")) return;
+        closeSourcesPop();
+      }, true);
+      document.addEventListener("keydown", (event) => { if (event.key === "Escape" && newsSourcesOpen) closeSourcesPop(); });
+      window.addEventListener("resize", () => { if (newsSourcesOpen) closeSourcesPop(); });
+    }
+    const channel = newsChannels().find((entry) => entry.key === key);
+    const count = (id) => (id === "all" ? newsItems(key) : newsItems(key).filter((item) => item.sourceId === id)).length;
+    const check = '<svg class="plaza-news-pop-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+    sourcesPop.innerHTML = `<header><b>${esc(channel?.label || "News")} sources</b></header>
+      <div class="plaza-news-pop-list" role="menu">${[{ id: "all", name: "All sources" }, ...sources].map((source) =>
+        `<button type="button" role="menuitemradio" aria-checked="${newsSource === source.id}" data-news-pop-source="${esc(source.id)}" class="${newsSource === source.id ? "is-active" : ""}"><span>${esc(source.name)}</span><em>${count(source.id)}</em>${check}</button>`).join("")}</div>`;
+    sourcesPop.hidden = false;
+    const box = anchor.getBoundingClientRect();
+    const rail = host.querySelector(".plaza-rail")?.getBoundingClientRect();
+    sourcesPop.style.left = `${Math.round((rail ? rail.right : box.right) + 10)}px`;
+    sourcesPop.style.top = `${Math.round(Math.max(12, Math.min(box.top - 12, window.innerHeight - sourcesPop.offsetHeight - 12)))}px`;
+  }
+  function closeSourcesPop() {
+    newsSourcesOpen = false;
+    if (sourcesPop) sourcesPop.hidden = true;
+    host.querySelector("[data-plaza-news-sources-toggle]")?.setAttribute("aria-expanded", "false");
+  }
+
+  function newsCardMarkup(item) {
+    const discussion = item.discussionUrl && item.discussionUrl !== item.url
+      ? `<a class="plaza-news-link" href="${esc(item.discussionUrl)}" target="_blank" rel="noopener noreferrer">Comments</a>` : "";
+    // Image across the top (when the story has one), then source · time, the headline, and a
+    // footer with the byline and actions. The summary is kept for citations, not shown here.
+    return `<article class="plaza-post plaza-news-card${item.image ? " has-image" : ""}" data-news-id="${esc(item.id)}">
+      ${item.image ? `<a class="plaza-news-thumb" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="${esc(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"><time class="plaza-news-thumb-time" datetime="${esc(newsTime(item))}">${esc(relativeTime(newsTime(item)))}</time></a>` : ""}
+      <div class="plaza-news-main">
+        <header class="plaza-post-top"><span class="plaza-news-meta"><span class="plaza-news-source is-${esc(item.channel)}">${esc(item.sourceName)}</span>${item.image ? "" : `<time datetime="${esc(newsTime(item))}">${esc(relativeTime(newsTime(item)))}</time>`}${item.author ? `<span class="plaza-news-author" title="${esc(item.author)}">${esc(item.author)}</span>` : ""}</span><span class="plaza-news-tools">${discussion}<button type="button" class="plaza-news-discuss" data-plaza-news-discuss="${esc(item.id)}" aria-label="Discuss in Plaza" title="Discuss in Plaza"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg></button></span></header>
+        <h2><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.title)}</a></h2>
+      </div>
+    </article>`;
+  }
+
+  // Lead stories: a carousel across all columns. Each slide is a wide picture with the headline laid
+  // over it; it advances every few seconds (paused while the pointer is on it), with arrows and dots.
+  const HERO_SLIDES = 5;
+  const HERO_INTERVAL_MS = 6000;
+  let heroIndex = 0;
+  let heroIds = "";
+  let heroTimer = null;
+  let heroPaused = false;
+  function newsHeroMarkup(slides) {
+    const ids = slides.map((item) => item.id).join("|");
+    if (ids !== heroIds) {
+      // Keep showing the same story when the list refreshes, if it is still there.
+      const current = heroIds.split("|")[heroIndex];
+      heroIndex = Math.max(0, slides.findIndex((item) => item.id === current));
+      heroIds = ids;
+    }
+    const slide = (item, index) => {
+      const when = newsTime(item);
+      const off = index === heroIndex ? "" : ' tabindex="-1"';
+      return `<article class="plaza-news-hero-slide${index === heroIndex ? " is-active" : ""}" data-news-id="${esc(item.id)}" aria-hidden="${index !== heroIndex}">
+        <a class="plaza-news-hero-media" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="${esc(item.image)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.plaza-news-hero-slide').classList.add('is-broken')"></a>
+        <div class="plaza-news-hero-body">
+          <p class="plaza-news-hero-meta"><span class="plaza-news-hero-source">${esc(item.sourceName)}</span><time datetime="${esc(when)}">${esc(relativeTime(when))}</time>${item.author ? `<span>${esc(item.author)}</span>` : ""}</p>
+          <h2><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"${off}>${esc(item.title)}</a></h2>
+          ${item.summary ? `<p class="plaza-news-hero-summary">${esc(item.summary)}</p>` : ""}
+        </div>
+        <button type="button" class="plaza-news-hero-discuss" data-plaza-news-discuss="${esc(item.id)}"${off} aria-label="Discuss in Plaza" title="Discuss in Plaza"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg></button>
+      </article>`;
+    };
+    const controls = slides.length > 1
+      ? `<button type="button" class="plaza-news-hero-arrow is-prev" data-hero-step="-1" aria-label="Previous story"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4.5L6.5 10l5.5 5.5"/></svg></button>
+      <button type="button" class="plaza-news-hero-arrow is-next" data-hero-step="1" aria-label="Next story"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4.5l5.5 5.5L8 15.5"/></svg></button>
+      <div class="plaza-news-hero-dots is-running" role="tablist" aria-label="Choose story">${slides.map((item, index) =>
+        `<button type="button" role="tab" data-hero-go="${index}" aria-selected="${index === heroIndex}" aria-label="Story ${index + 1}" class="${index === heroIndex ? "is-active" : ""}"><i></i></button>`).join("")}</div>`
+      : "";
+    return `<section class="plaza-news-hero" aria-roledescription="carousel" aria-label="Top stories">${slides.map(slide).join("")}${controls}</section>`;
+  }
+  function showHeroSlide(index) {
+    const hero = host.querySelector(".plaza-news-hero");
+    const slides = hero ? [...hero.querySelectorAll(".plaza-news-hero-slide")] : [];
+    if (!slides.length) return;
+    heroIndex = (index + slides.length) % slides.length;
+    slides.forEach((slide, i) => {
+      const on = i === heroIndex;
+      slide.classList.toggle("is-active", on);
+      slide.setAttribute("aria-hidden", String(!on));
+      slide.querySelectorAll(".plaza-news-hero-body a, .plaza-news-hero-discuss").forEach((el) => {
+        if (on) el.removeAttribute("tabindex"); else el.setAttribute("tabindex", "-1");
+      });
+    });
+    hero.querySelectorAll("[data-hero-go]").forEach((dot, i) => {
+      dot.classList.toggle("is-active", i === heroIndex);
+      dot.setAttribute("aria-selected", String(i === heroIndex));
+    });
+    // Restart the active dot's progress fill.
+    const dots = hero.querySelector(".plaza-news-hero-dots");
+    if (dots) { dots.classList.remove("is-running"); void dots.offsetWidth; dots.classList.toggle("is-running", !heroPaused); }
+  }
+  function startHeroTimer() {
+    clearInterval(heroTimer);
+    heroTimer = setInterval(() => {
+      if (heroPaused || document.hidden || host.hidden || !host.querySelector(".plaza-news-hero-slide + .plaza-news-hero-slide")) return;
+      showHeroSlide(heroIndex + 1);
+    }, HERO_INTERVAL_MS);
+  }
+  startHeroTimer();
+  host.addEventListener("pointerover", (event) => {
+    if (heroPaused || !event.target.closest?.(".plaza-news-hero")) return;
+    heroPaused = true;
+    host.querySelector(".plaza-news-hero-dots")?.classList.remove("is-running");
+  });
+  host.addEventListener("pointerout", (event) => {
+    if (!event.target.closest?.(".plaza-news-hero") || event.relatedTarget?.closest?.(".plaza-news-hero")) return;
+    heroPaused = false;
+    startHeroTimer();
+    showHeroSlide(heroIndex);
+  });
+  host.addEventListener("click", (event) => {
+    const step = event.target.closest("[data-hero-step]");
+    const go = event.target.closest("[data-hero-go]");
+    if (!step && !go) return;
+    showHeroSlide(step ? heroIndex + Number(step.dataset.heroStep) : Number(go.dataset.heroGo));
+    startHeroTimer();
+  });
+
+  function renderNews(topicSummary, status, list) {
+    const channels = newsChannels();
+    // Only drop a saved channel or source once the news has loaded and it is really gone.
+    if (newsData && newsChannel !== "all" && !channels.some((entry) => entry.key === newsChannel)) newsChannel = "all";
+    const key = newsChannel === "all" ? "" : newsChannel;
+    const channel = channels.find((entry) => entry.key === key);
+    const sources = (newsData?.sources || []).filter((source) => source.channel === key);
+    if (newsData && newsSource !== "all" && !sources.some((source) => source.id === newsSource)) newsSource = "all";
+    const normalized = query.toLowerCase();
+    const items = newsItems(key)
+      .filter((item) => newsSource === "all" || item.sourceId === newsSource)
+      .filter((item) => !normalized || `${item.title} ${item.summary} ${item.sourceName}`.toLowerCase().includes(normalized))
+      .sort((a, b) => Date.parse(newsTime(b)) - Date.parse(newsTime(a)));
+    if (newsSource === "all") items.splice(0, items.length, ...mixNews(items));
+    if (topicSummary) {
+      const updated = newsData?.refreshedAt ? `Updated ${relativeTime(newsData.refreshedAt)}` : "";
+      topicSummary.hidden = false;
+      const stats = channel
+        ? [channel.hint, `${sources.length} ${sources.length === 1 ? "source" : "sources"}`]
+        : channels.length ? [`${channels.length} channels`, `${(newsData?.sources || []).length} sources`] : [];
+      const hint = stats.filter(Boolean).map((stat) => `<span>${esc(stat)}</span>`).join("");
+      const chip = (value, label, count, dot = "") =>
+        `<button type="button" role="tab" data-plaza-news-channel="${esc(value)}" aria-selected="${newsChannel === value}" class="${newsChannel === value ? "is-active" : ""}">${dot}${esc(label)}<em>${count}</em></button>`;
+      topicSummary.innerHTML = `<h1>News</h1><p class="plaza-news-stats">${hint}${updated ? `<span>${esc(updated)}</span>` : ""}</p><button type="button" class="plaza-news-refresh" data-plaza-news-refresh ${newsLoading ? "disabled" : ""} aria-label="Reload news" title="Reload news"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 9.5a5.5 5.5 0 1 1-1.7-4M14 2.8v3.4h-3.4"/></svg></button>
+        ${channels.length ? `<div class="plaza-news-channels" role="tablist" aria-label="News channels">${chip("all", "All", newsItems().length)}${channels.map((entry) =>
+          chip(entry.key, entry.label, newsItems(entry.key).length, `<i class="plaza-news-dot is-${esc(entry.key)}" aria-hidden="true"></i>`)).join("")}</div>` : ""}
+        ${sources.length > 1 ? `<div class="plaza-news-sources" role="tablist" aria-label="News sources">${[{ id: "all", name: "All sources" }, ...sources].map((source) =>
+          `<button type="button" role="tab" data-plaza-news-source="${esc(source.id)}" aria-selected="${newsSource === source.id}" class="${newsSource === source.id ? "is-active" : ""}">${esc(source.name)}</button>`).join("")}</div>` : ""}`;
+    }
+    if (!newsData && (newsLoading || !newsError)) {
+      status.textContent = "Loading news…";
+      list.innerHTML = '<div class="plaza-loading"><i></i><i></i><i></i></div>';
+      return;
+    }
+    status.textContent = "";
+    if (!newsData) {
+      list.innerHTML = `<section class="plaza-empty"><b>News is unavailable right now.</b><p>${esc(newsError)}</p><button type="button" data-plaza-news-refresh>Try again</button></section>`;
+      return;
+    }
+    // The newest stories with a picture lead in the carousel; the rest follow as cards.
+    const slides = items.slice(0, 15).filter((item) => item.image).slice(0, HERO_SLIDES);
+    // Cards come in pages: the first page renders at once, the next whenever the end of the list
+    // scrolls near (rendering hundreds of cards at once made switching channels take seconds).
+    const rest = items.filter((item) => !slides.includes(item));
+    newsRest = rest;
+    // Same channel, source and search as last time (a refresh): keep as many cards as were showing.
+    const listKey = [newsChannel, newsSource, normalized].join("|");
+    newsShown = Math.min(rest.length, listKey === newsListKey ? Math.max(newsShown, NEWS_PAGE) : NEWS_PAGE);
+    newsListKey = listKey;
+    newsPager?.disconnect();
+    list.innerHTML = items.length
+      ? (slides.length ? newsHeroMarkup(slides) : "") + rest.slice(0, newsShown).map(newsCardMarkup).join("") + (newsShown < rest.length ? NEWS_MORE : "")
+      : `<section class="plaza-empty"><b>No news here right now.</b><p>${normalized ? "Nothing matches your search." : "New stories appear here as sources publish them."}</p></section>`;
+    watchNewsMore(list);
+  }
+
+  const NEWS_PAGE = 36;
+  const NEWS_MORE = '<div class="plaza-news-more" data-plaza-news-more aria-hidden="true"></div>';
+  let newsRest = [];
+  let newsShown = 0;
+  let newsListKey = "";
+  let newsPager = null;
+  function watchNewsMore(list) {
+    const sentinel = list.querySelector("[data-plaza-news-more]");
+    if (!sentinel || !("IntersectionObserver" in window)) return;
+    newsPager = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      const next = newsRest.slice(newsShown, newsShown + NEWS_PAGE);
+      newsShown += next.length;
+      sentinel.insertAdjacentHTML("beforebegin", next.map(newsCardMarkup).join(""));
+      if (newsShown >= newsRest.length) { newsPager.disconnect(); sentinel.remove(); }
+    }, { root: list.closest(".av-posts-scroll, .plaza-feed"), rootMargin: "0px 0px 900px 0px" });
+    newsPager.observe(sentinel);
+  }
+
+  // A shared story becomes a citation block (see quoteMarkup), followed by room for the post.
+  function newsCitation(item) {
+    const title = item.title.replace(/[[\]\n]/g, " ").trim();
+    const summary = String(item.summary || "").replace(/\s+/g, " ").trim();
+    const byline = String(item.author || "").replace(/\S+@\S+/g, "").replace(/^\s*by\s+/i, "").replace(/[()[\]·]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
+    return [`> [${title}](${item.url})`, summary && `> ${summary}`, `> — ${[item.sourceName, byline].filter(Boolean).join(" · ")}`]
+      .filter(Boolean).join("\n") + "\n\n";
+  }
+
+  function discussNews(id) {
+    const item = newsItems().find((entry) => entry.id === id);
+    if (!item) return;
+    openCreate();
+    composeCategory = "Campus life";
+    renderComposeCategory();
+    if (addComposeTag("news")) renderComposeTags();
+    const form = host.querySelector("[data-plaza-create-form]");
+    const title = form?.querySelector('input[name="title"]');
+    const body = form?.querySelector('textarea[name="body"]');
+    if (title) title.value = item.title.slice(0, 140);
+    if (body) {
+      body.value = newsCitation(item);
+      const count = form.querySelector("[data-plaza-character-count]");
+      if (count) count.textContent = `${body.value.length.toLocaleString()} / 6,000`;
+      body.focus();
+      body.setSelectionRange(body.value.length, body.value.length);
+    }
+  }
+
   function shell() {
     if (host.dataset.ready === "true") return;
     host.innerHTML = `<div class="plaza-shell">
@@ -896,6 +1389,17 @@
           </div>
           <input class="plaza-compose-title" name="title" maxlength="140" required placeholder="Write a clear title">
           <textarea class="plaza-compose-details" name="body" maxlength="6000" required placeholder="Add the context, options, and details people need to respond well."></textarea>
+          <div class="plaza-compose-media">
+            <div class="plaza-compose-media-tools">
+              <button type="button" data-plaza-image-link-toggle aria-expanded="false" title="Add an image from a link"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><circle cx="7.5" cy="8.5" r="1.4"/><path d="m4 14.5 4-4 3 3 2-2 3 3"/></svg>Image link</button>
+              <label title="Upload an image (up to 1 MB) or a PDF (up to 2 MB)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.5 9.5 9 14a3 3 0 0 1-4.2-4.2l5.3-5.3a2 2 0 0 1 2.8 2.8l-5.2 5.2a1 1 0 0 1-1.4-1.4L11 6.4"/></svg>Upload file<input type="file" data-plaza-file-input accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" hidden></label>
+              <span class="plaza-compose-upload-status" data-plaza-upload-status aria-live="polite"></span>
+            </div>
+            <div class="plaza-compose-link-row" data-plaza-image-link-row hidden>
+              <input type="url" data-plaza-image-link-input inputmode="url" autocomplete="off" placeholder="Paste an image link (https://…)">
+              <button type="button" data-plaza-image-link-add>Insert</button>
+            </div>
+          </div>
         </div>
         <footer class="plaza-compose-foot"><div><span>Clear questions get better answers.</span><span data-plaza-character-count>0 / 6,000</span></div><button type="submit">Publish</button></footer>
       </form>
@@ -904,7 +1408,7 @@
       <section class="plaza-updates-center">
         <header><div><h2>Updates</h2><span>Replies, new posts and votes</span></div><button type="button" data-plaza-close aria-label="Close updates"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></header>
         <div class="plaza-updates-list" data-plaza-updates-list></div>
-        <footer><button type="button" data-plaza-updates-read>Mark All as Read</button></footer>
+        <footer><button type="button" data-plaza-updates-read>Mark all as read</button></footer>
       </section>
     </dialog>
     <div class="plaza-toast" data-plaza-toast role="status" aria-live="polite" hidden></div>`;
@@ -961,31 +1465,91 @@
     </section>`;
   }
 
+  // Columbia news posts (by the Columbia News account) get their own card. Their body is a
+  // citation block: "> [headline](url)", an optional "> ![](image)", the summary, "> — Source".
+  const isNewsPost = (post) => post?.code === "COLUMBIANEWS";
+  // Category symbols for post headers (same flat tile style as the news units below).
+  const CATEGORY_ICONS = {
+    course: '<path d="M3.5 4.5c1.6-.7 3.1-.7 4.5.3 1.4-1 2.9-1 4.5-.3v7.5c-1.6-.7-3.1-.7-4.5.3-1.4-1-2.9-1-4.5-.3zM8 4.8v7.5"/>',
+    registration: '<path d="M3.5 4.5h9v8h-9zM3.5 7h9M6 3.5v2M10 3.5v2M6 9.8l1.3 1.2L10 8.6"/>',
+    resources: '<path d="M3.5 5V12.5h9V6.5H8L6.8 5z"/>',
+    life: '<path d="M8 3.5 9.2 6.8 12.5 8 9.2 9.2 8 12.5 6.8 9.2 3.5 8l3.3-1.2z"/>',
+    site: '<circle cx="8" cy="8" r="2"/><path d="M8 3v1.5M8 11.5V13M3 8h1.5M11.5 8H13M4.5 4.5l1 1M10.5 10.5l1 1M11.5 4.5l-1 1M5.5 10.5l-1 1"/>',
+  };
+  // Each Columbia school or outlet gets its own colour, symbol and field label.
+  const NEWS_UNIT_ICONS = {
+    press: '<path d="M3.5 3.5h7v9h-7zM10.5 6h2v5.5a1 1 0 0 1-2 0M5.5 6h3M5.5 8.5h3M5.5 11h2"/>',
+    chat: '<path d="M3 4.5h10v6H7.5L4.5 13v-2.5H3z"/>',
+    leaf: '<path d="M4 12c0-5 3.5-8 9-8 0 5.5-3 9-8 9M4 12l4-4"/>',
+    code: '<path d="m6 5-3 3 3 3M10 5l3 3-3 3"/>',
+    health: '<path d="M6.5 3.5h3v3h3v3h-3v3h-3v-3h-3v-3h3z"/>',
+    pen: '<path d="M10.5 3.5 12.5 5.5 6 12H4v-2zM9 5l2 2"/>',
+    news: '<path d="M3.5 4h9v8h-9zM5.5 6.5h5M5.5 9h5"/>',
+  };
+  const NEWS_UNITS = {
+    "Columbia Spectator": { label: "Spectator", field: "Student press", color: "#0a5fb4", icon: "press" },
+    "Bwog": { label: "Bwog", field: "Campus life", color: "#e3641c", icon: "chat" },
+    "Columbia Climate School": { label: "Climate School", field: "Climate & Earth", color: "#248a3d", icon: "leaf" },
+    "Columbia CS": { label: "Computer Science", field: "Engineering", color: "#5e5ce6", icon: "code" },
+    "Columbia Public Health": { label: "Public Health", field: "Mailman School", color: "#0b8494", icon: "health" },
+    "Columbia Journalism Review": { label: "Journalism Review", field: "Journalism", color: "#d0312d", icon: "pen" },
+  };
+  // The header shows the outlet in its colour and its field; the article's author is the byline.
+  function newsUnitMarkup(source) {
+    const unit = NEWS_UNITS[source] || { label: source || "Columbia News", field: "Columbia", color: "#0a5fb4", icon: "news" };
+    return `<span class="plaza-news-unit" style="--unit:${unit.color}" title="${esc(source || unit.label)}"><i aria-hidden="true"><svg viewBox="0 0 16 16">${NEWS_UNIT_ICONS[unit.icon]}</svg></i><b>${esc(unit.label)}</b></span>`;
+  }
+  function newsPostParts(post) {
+    const lines = String(post.body || "").split("\n").map((line) => line.replace(/^\s*>\s?/, "").trim()).filter(Boolean);
+    const parts = { url: "", image: "", source: "", excerpt: [] };
+    for (const line of lines) {
+      const link = line.match(/^\[[^\]]*\]\((https:\/\/[^\s)]+)\)$/);
+      const image = line.match(/^!\[[^\]]*\]\((https:\/\/[^\s)]+)\)$/);
+      if (image) parts.image = image[1];
+      else if (link && !parts.url) parts.url = link[1];
+      else if (/^[—–-]{1,2}\s*\S/.test(line)) {
+        // "— Source · Author"
+        [parts.source, parts.author = ""] = line.replace(/^[—–-]{1,2}\s*/, "").split(/\s+·\s+/);
+      }
+      else parts.excerpt.push(line);
+    }
+    try { parts.site = new URL(parts.url).hostname.replace(/^www\./, ""); } catch { parts.site = ""; }
+    return parts;
+  }
+
   function postMarkup(post) {
     const postMenuOpen = openPostMenuId === String(post.id);
     const threadExpanded = expandedPosts.has(String(post.id));
     const bodyExpanded = expandedBodies.has(String(post.id));
     const bodyText = String(post.body || "").trim();
     // Long posts show their first few lines fading out; clicking the faded text opens the rest.
-    const canExpandBody = bodyText.length > 320 || bodyText.split("\n").filter((line) => line.trim()).length > 5;
+    // Link and image addresses don't count toward the length; an image counts as a few lines.
+    const readableBody = bodyText.replace(/!?\[([^\]]*)\]\([^)\s]+\)/g, "$1").replace(/https?:\/\/\S+/g, "");
+    const mediaCount = (bodyText.match(/!\[[^\]]*\]\([^)\s]+\)/g) || []).length;
+    const canExpandBody = readableBody.length > 320 || mediaCount > 1
+      || readableBody.split("\n").filter((line) => line.trim()).length + mediaCount * 3 > 6;
     const points = plazaPointBreakdown(post);
     const category = categoryInfo(postCategory(post));
     // Tags that only repeat the category (or an old built-in topic) are left off the card.
-    const tags = postTags(post).filter((tag) => !isCategoryKey(tag) && !legacyTopicLabels[tag.toLowerCase()]);
-    return `<article class="plaza-post is-${category.slug}${post.canDelete ? " is-own" : ""}" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}">
+    const news = isNewsPost(post) ? newsPostParts(post) : null;
+    const tags = news ? [] : postTags(post).filter((tag) => !isCategoryKey(tag) && !legacyTopicLabels[tag.toLowerCase()]);
+    const kicker = news
+      ? newsUnitMarkup(news.source)
+      : `<button type="button" class="plaza-category-chip is-${category.slug}" data-plaza-scope="cat:${esc(category.key)}" title="See all ${esc(category.label)} posts"><i aria-hidden="true"><svg viewBox="0 0 16 16">${CATEGORY_ICONS[category.slug] || CATEGORY_ICONS.life}</svg></i>${esc(category.label)}</button>${isUnanswered(post) ? '<span class="plaza-unanswered">Unanswered</span>' : ""}`;
+    return `<article class="plaza-post is-${category.slug}${news ? " is-news-post" : ""}${post.canDelete ? " is-own" : ""}" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}">
       <div class="plaza-post-main">
-        <header class="plaza-post-top"><button type="button" class="plaza-category-chip is-${category.slug}" data-plaza-scope="cat:${esc(category.key)}" title="See all ${esc(category.label)} posts">${esc(category.label)}</button>${isUnanswered(post) ? '<span class="plaza-unanswered">Unanswered</span>' : ""}<time>${esc(relativeTime(post.createdAt))}</time><div class="plaza-post-menu-wrap">
+        <header class="plaza-post-top">${kicker}<time>${esc(relativeTime(post.createdAt))}</time><div class="plaza-post-menu-wrap">
           <button type="button" class="plaza-post-menu-trigger" data-plaza-post-menu="${esc(post.id)}" aria-label="Post actions" aria-expanded="${postMenuOpen}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.35"/><circle cx="10" cy="10" r="1.35"/><circle cx="16" cy="10" r="1.35"/></svg></button>
           ${postMenuOpen ? `<div class="plaza-mini-menu" role="menu">${(post.canEdit || post.canDelete) ? `<button type="button" role="menuitem" data-plaza-post-action="edit" data-post-id="${esc(post.id)}">Edit</button>` : ""}${post.canDelete ? `<button type="button" role="menuitem" data-plaza-post-action="delete" data-post-id="${esc(post.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-post-action="share" data-post-id="${esc(post.id)}">Share</button><button type="button" role="menuitem" data-plaza-copy-post="${esc(post.id)}">Copy</button><button type="button" role="menuitem" data-plaza-copy-post-link="${esc(post.id)}">Copy link</button><button type="button" role="menuitem" data-plaza-quote-post="${esc(post.id)}">Quote</button></div>` : ""}
         </div></header>
         <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
-        ${!bodyText ? "" : canExpandBody && !bodyExpanded
-          ? `<div class="plaza-post-copy is-clamped" data-plaza-expand-body="${esc(post.id)}" role="button" tabindex="0" aria-expanded="false" aria-label="Show the full post">${postMarkdown(bodyText)}</div>`
-          : `<div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyText)}</div>${canExpandBody ? `<button type="button" class="plaza-collapse-body" data-plaza-expand-body="${esc(post.id)}" aria-expanded="true" aria-label="Collapse post" title="Collapse"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg></button>` : ""}`}
+        ${news ? `${news.excerpt.length ? `<p class="plaza-news-post-excerpt">${esc(news.excerpt.join(" "))}</p>` : ""}${news.image ? `<a class="plaza-news-post-image" href="${esc(news.url)}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="${esc(news.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"><span class="plaza-news-post-hint" aria-hidden="true">Enter</span></a>` : ""}` : !bodyText ? "" : canExpandBody && !bodyExpanded
+          ? `<div class="plaza-post-copy is-clamped" data-plaza-expand-body="${esc(post.id)}" role="button" tabindex="0" aria-expanded="false" aria-label="Show the full post">${postMarkdown(bodyText, { title: post.title })}</div>`
+          : `<div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyText, { title: post.title })}</div>${canExpandBody ? `<button type="button" class="plaza-collapse-body" data-plaza-expand-body="${esc(post.id)}" aria-expanded="true" aria-label="Collapse post" title="Collapse"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg></button>` : ""}`}
         ${attachedCoursesMarkup(post)}
         ${tags.length ? `<div class="plaza-post-label-row"><div class="plaza-post-tags">${tags.map((tag) => `<button type="button" class="plaza-topic-chip" data-plaza-tag-link="${esc(tag)}" aria-label="Open ${esc(topicLabel(tag))} discussions">${esc(topicLabel(tag))}</button>`).join("")}</div></div>` : ""}
         <footer class="plaza-post-actions">
-          <span class="plaza-post-byline">${avatar(post, "is-post-author")}<span class="plaza-post-author">${esc(post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span></span>
+          <span class="plaza-post-byline">${avatar(post, "is-post-author")}<span class="plaza-post-author"${news?.author ? ` title="Written by ${esc(news.author)} · posted by ${esc(post.name)}"` : ""}>${esc(news?.author || post.name)}</span><span class="plaza-major-chip" title="${esc(majorLabel(post))}">${esc(majorLabel(post))}</span></span>
           <span class="plaza-post-stats"><div class="plaza-votes" aria-label="Post score">
             <button type="button" data-plaza-vote="1" class="${post.myVote === 1 ? "is-active" : ""}" aria-label="Upvote" title="Upvote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg></button>
             <b>${Number(post.score) || 0}</b>
@@ -1000,6 +1564,10 @@
 
   function render() {
     shell();
+    savePlazaView();
+    if (newsSourcesOpen && !isNewsScope()) closeSourcesPop();
+    // After the sidebar is rebuilt, refresh the sources card beside it (or hide it).
+    if (sourcesPop) requestAnimationFrame(renderSourcesPop);
     host.querySelectorAll("[data-plaza-topic]").forEach((button) =>
       button.classList.toggle("is-active", button.dataset.plazaTopic === activeTopic));
     host.querySelectorAll("[data-plaza-sort]").forEach((button) => {
@@ -1008,8 +1576,22 @@
       button.setAttribute("aria-selected", String(active));
     });
     const topicNav = host.querySelector(".plaza-topics");
-    if (topicNav) topicNav.innerHTML = topicsMarkup();
+    if (topicNav) {
+      // Keep the sidebar where it was scrolled: replacing its rows would snap it back to the top.
+      const railTop = topicNav.scrollTop;
+      topicNav.innerHTML = topicsMarkup();
+      topicNav.scrollTop = railTop;
+    }
     const topicSummary = host.querySelector("[data-plaza-topic-summary]");
+    const sortbar = host.querySelector(".plaza-sortbar");
+    const feedList = host.querySelector("[data-plaza-list]");
+    const newsView = isNewsScope() && activeTopic === "all";
+    if (sortbar) sortbar.hidden = newsView;
+    feedList?.classList.toggle("is-news", newsView);
+    if (newsView) {
+      renderNews(topicSummary, host.querySelector("[data-plaza-status]"), feedList);
+      return;
+    }
     const visible = visiblePosts();
     if (topicSummary) {
       const count = `${visible.length} ${visible.length === 1 ? "discussion" : "discussions"}`;
@@ -1049,7 +1631,7 @@
       <header class="plaza-detail-head"><button type="button" data-plaza-close aria-label="Close">←</button><span>${esc(postTags(post).map(topicLabel).join(" · "))}</span>${post.canDelete ? `<button type="button" class="plaza-delete-post" data-plaza-delete-post="${esc(post.id)}" aria-label="Delete this discussion" title="Delete discussion"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2m2 0-.7 10H6.7L6 6m3 3v4m2-4v4"/></svg></button>` : ""}</header>
       <div class="plaza-detail-author">${avatar(post, "is-large")}<div><b>${esc(post.name)}</b><span>${esc(relativeTime(post.createdAt))}</span></div></div>
       <h2 id="plaza-post-title">${esc(post.title)}</h2>
-      <div class="plaza-detail-copy">${postMarkdown(post.body)}</div>
+      <div class="plaza-detail-copy">${postMarkdown(post.body, { title: post.title })}</div>
       ${attachedCoursesMarkup(post, true)}
       <div class="plaza-detail-votes"><button type="button" data-plaza-vote="1" data-detail-vote class="${post.myVote === 1 ? "is-active" : ""}">↑ Upvote</button><b>${post.score}</b><button type="button" data-plaza-vote="-1" data-detail-vote class="${post.myVote === -1 ? "is-active" : ""}">↓</button></div>
       <section class="plaza-comments"><h3>${thread.length} ${thread.length === 1 ? "comment" : "comments"}</h3>
@@ -1061,6 +1643,126 @@
     if (!dialog.open) dialog.showModal?.() || (dialog.open = true);
   }
 
+  // Composer media: an image link or an uploaded file is inserted into the body as its own line.
+  let composeUploading = false;
+  function resetComposeMedia() {
+    const row = host.querySelector("[data-plaza-image-link-row]");
+    const toggle = host.querySelector("[data-plaza-image-link-toggle]");
+    const input = host.querySelector("[data-plaza-image-link-input]");
+    if (row) row.hidden = true;
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+    if (input) input.value = "";
+    if (!composeUploading) setUploadStatus("");
+  }
+
+  function setUploadStatus(message, state = "") {
+    const status = host.querySelector("[data-plaza-upload-status]");
+    if (!status) return;
+    status.textContent = message;
+    status.className = `plaza-compose-upload-status${state ? ` is-${state}` : ""}`;
+  }
+
+  function insertIntoCompose(text) {
+    const area = host.querySelector(".plaza-compose-details");
+    if (!area) return;
+    const start = area.selectionStart ?? area.value.length;
+    const end = area.selectionEnd ?? start;
+    const before = area.value.slice(0, start);
+    const after = area.value.slice(end);
+    const lead = before && !before.endsWith("\n") ? "\n" : "";
+    const trail = after && !after.startsWith("\n") ? "\n" : "";
+    const insert = `${lead}${text}${trail}`;
+    if (area.value.length - (end - start) + insert.length > 6000) {
+      setUploadStatus("The post is too long to add this.", "error");
+      return;
+    }
+    area.value = `${before}${insert}${after}`;
+    const caret = before.length + insert.length;
+    area.focus();
+    area.setSelectionRange(caret, caret);
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  const markdownLabel = (name) => String(name || "file").replace(/[[\]()\n\r]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "file";
+
+  function addImageLink() {
+    const input = host.querySelector("[data-plaza-image-link-input]");
+    const value = String(input?.value || "").trim();
+    let url = null;
+    try { url = new URL(value); } catch {}
+    if (!url || url.protocol !== "https:") {
+      setUploadStatus("Use an https:// image link.", "error");
+      input?.focus();
+      return;
+    }
+    insertIntoCompose(`![image](${url.href.replace(/[()\s]/g, (c) => encodeURIComponent(c))})`);
+    resetComposeMedia();
+  }
+
+  // Large photos are resized in the browser (longest side 1600px) so they fit the 1 MB upload limit.
+  async function shrinkImage(file) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size <= 900_000) return file;
+    const bitmap = await createImageBitmap(file).catch(() => null);
+    if (!bitmap) return file;
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    for (const quality of [0.86, 0.75, 0.62]) {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (blob && blob.size <= 1_000_000) {
+        return new File([blob], file.name.replace(/\.[a-z0-9]+$/i, "") + ".jpg", { type: "image/jpeg" });
+      }
+    }
+    return file;
+  }
+
+  const fileToBase64 = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(new Error("The file could not be read."));
+    reader.readAsDataURL(file);
+  });
+
+  async function uploadComposeFile(original) {
+    if (!original || composeUploading) return;
+    const isImage = /^image\/(png|jpeg|webp|gif)$/.test(original.type);
+    const isPdf = original.type === "application/pdf";
+    if (!isImage && !isPdf) {
+      setUploadStatus("Choose a PNG, JPEG, WebP, GIF or PDF file.", "error");
+      return;
+    }
+    composeUploading = true;
+    try {
+      setUploadStatus(`Preparing ${original.name}…`, "busy");
+      const file = isImage ? await shrinkImage(original) : original;
+      const limit = isImage ? 1_150_000 : 2_097_152;
+      if (file.size > limit) throw new Error(isImage ? "Images must be under 1 MB." : "PDFs must be under 2 MB.");
+      let url = "";
+      if (previewMode) {
+        url = URL.createObjectURL(file);
+      } else {
+        if (!user?.sub) throw new Error("Sign in to upload files.");
+        if (!window.AntivergilScheduleCloud?.plazaUpload) throw new Error("Uploads are temporarily unavailable.");
+        setUploadStatus(`Checking ${file.name} against the community guidelines…`, "busy");
+        const result = await window.AntivergilScheduleCloud.plazaUpload(user, {
+          name: file.name, mimeType: file.type, content: await fileToBase64(file),
+        });
+        url = String(result?.file?.url || "");
+        if (!/^https:\/\//.test(url)) throw new Error("The upload did not finish. Try again.");
+      }
+      const label = markdownLabel(file.name);
+      insertIntoCompose(isImage ? `![${label}](${url})` : `[📎 ${label}](${url})`);
+      setUploadStatus(`Added ${file.name}`, "done");
+    } catch (error) {
+      setUploadStatus(error?.message || "The file could not be uploaded.", "error");
+    } finally {
+      composeUploading = false;
+    }
+  }
+
   function openCreate(editId = "") {
     const dialog = host.querySelector(".plaza-create-dialog");
     const post = editId ? posts.find((item) => String(item.id) === String(editId)) : null;
@@ -1070,6 +1772,7 @@
     renderComposeCategory();
     renderComposeTags();
     showComposeMessage("");
+    resetComposeMedia();
     composeCourses = post
       ? (Array.isArray(post.courses) && post.courses.length ? post.courses : post.course ? [post.course] : [])
         .map(normalizeCourse)
@@ -1128,7 +1831,21 @@
     if (["post-create", "post-update", "comment-create", "vote"].includes(body?.action)) {
       return { ok: true };
     }
-    return { posts: structuredClone(previewPosts), comments: structuredClone(previewComments) };
+    // The backend posts new Columbia stories as "Columbia News" (netlify/functions/lib/plaza-news.mjs);
+    // the preview does the same from the local news feed.
+    await loadNews();
+    const newsPosts = newsItems("columbia")
+      .filter((item) => !/^daily mini\b|crossword/i.test(item.title))
+      .sort((a, b) => Date.parse(newsTime(b)) - Date.parse(newsTime(a)))
+      .slice(0, 6)
+      .map((item) => ({
+        id: `preview-news-${item.id}`, code: "COLUMBIANEWS", name: "Columbia News", points: 0,
+        tags: ["Campus life", "Columbia news"], topic: "Campus life",
+        title: item.title.slice(0, 140),
+        body: newsCitation(item).trim().replace("\n", /^https:\/\//.test(item.image || "") ? `\n> ![](${item.image})\n` : "\n"),
+        createdAt: newsTime(item), score: 0, myVote: 0, commentCount: 0, courses: [],
+      }));
+    return { posts: [...structuredClone(previewPosts), ...newsPosts], comments: structuredClone(previewComments) };
   }
 
   async function load(force = false) {
@@ -1287,7 +2004,15 @@
       const form = host.querySelector(`[data-plaza-inline-comment-form][data-post-id="${CSS.escape(String(post.id))}"]`);
       const textarea = form?.querySelector("textarea");
       if (!textarea) return;
-      textarea.value = `> ${String(post.title || "").trim()}\n\n`;
+      // Quote the post as a citation: its title (linked back to the post), an excerpt, and the author.
+      const title = String(post.title || "").replace(/[[\]\n]/g, " ").trim();
+      const link = `${location.origin}/plaza/#post-${post.id}`;
+      const excerpt = String(post.body || "").replace(/^\s*>.*$/gm, "").replace(/\s+/g, " ").trim();
+      textarea.value = [
+        link.startsWith("https://") ? `> [${title}](${link})` : `> **${title}**`,
+        excerpt && `> ${excerpt.length > 180 ? `${excerpt.slice(0, 179).trimEnd()}…` : excerpt}`,
+        `> — ${String(post.name || "Plaza").trim()}`,
+      ].filter(Boolean).join("\n") + "\n\n";
       textarea.focus();
       textarea.setSelectionRange(textarea.value.length, textarea.value.length);
       form.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -1331,7 +2056,49 @@
   }
 
   function bind() {
+    // News photos: the "Enter" label follows the pointer.
+    host.addEventListener("pointermove", (event) => {
+      const link = event.target.closest?.(".plaza-news-post-image");
+      if (!link) return;
+      const box = link.getBoundingClientRect();
+      link.style.setProperty("--hint-x", `${event.clientX - box.left}px`);
+      link.style.setProperty("--hint-y", `${event.clientY - box.top}px`);
+    });
+    host.addEventListener("change", (event) => {
+      if (!event.target.matches("[data-plaza-file-input]")) return;
+      const [file] = event.target.files || [];
+      event.target.value = "";
+      uploadComposeFile(file);
+    });
+    host.addEventListener("keydown", (event) => {
+      if ((event.key === "Enter" || event.key === " ") && event.target.matches("[data-plaza-news-sources-toggle]")) {
+        event.preventDefault();
+        event.stopPropagation();
+        newsSourcesOpen = !newsSourcesOpen;
+        render();
+        requestAnimationFrame(renderSourcesPop);
+        host.querySelector("[data-plaza-news-sources-toggle]")?.focus();
+      }
+    });
+    host.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || !event.target.matches("[data-plaza-image-link-input]")) return;
+      event.preventDefault();
+      addImageLink();
+    });
     host.addEventListener("click", (event) => {
+      const imageToggle = event.target.closest("[data-plaza-image-link-toggle]");
+      if (imageToggle) {
+        const row = host.querySelector("[data-plaza-image-link-row]");
+        const opening = row.hidden;
+        row.hidden = !opening;
+        imageToggle.setAttribute("aria-expanded", String(opening));
+        if (opening) row.querySelector("input")?.focus();
+        return;
+      }
+      if (event.target.closest("[data-plaza-image-link-add]")) {
+        addImageLink();
+        return;
+      }
       if (event.target.closest("[data-plaza-sidebar-toggle]")) {
         plazaSidebarCollapsed = !plazaSidebarCollapsed;
         plazaSidebarUserSet = true;
@@ -1406,9 +2173,45 @@
       }
       const removeTag = event.target.closest("[data-plaza-remove-tag]");
       if (removeTag) return;
+      const newsRefresh = event.target.closest("[data-plaza-news-refresh]");
+      if (newsRefresh) {
+        loadNews(true);
+        return;
+      }
+      if (event.target.closest("[data-plaza-news-sources-toggle]")) {
+        newsSourcesOpen = !newsSourcesOpen;
+        render();
+        requestAnimationFrame(renderSourcesPop);
+        return;
+      }
+      const newsChannelButton = event.target.closest("[data-plaza-news-channel]");
+      if (newsChannelButton) {
+        const nextChannel = newsChannelButton.dataset.plazaNewsChannel || "all";
+        if (nextChannel !== newsChannel) newsSourcesOpen = false;
+        newsChannel = nextChannel;
+        newsSource = "all";
+        render();
+        host.querySelector(".plaza-feed")?.scrollTo?.({ top: 0 });
+        return;
+      }
+      const newsSourceButton = event.target.closest("[data-plaza-news-source]");
+      if (newsSourceButton) {
+        newsSource = newsSourceButton.dataset.plazaNewsSource || "all";
+        render();
+        return;
+      }
+      const newsDiscuss = event.target.closest("[data-plaza-news-discuss]");
+      if (newsDiscuss) {
+        discussNews(newsDiscuss.dataset.plazaNewsDiscuss);
+        return;
+      }
       const scope = event.target.closest("[data-plaza-scope]");
       if (scope) {
+        // Clicking News while in News goes back to all news.
+        if (scope.dataset.plazaScope === "news" && isNewsScope()) newsChannel = "all";
         activeScope = scope.dataset.plazaScope || "all";
+        newsSource = "all";
+        if (isNewsScope()) loadNews();
         if (activeTopic !== "all") openTopic("all");
         render();
         host.querySelector(".plaza-feed")?.scrollTo?.({ top: 0 });
@@ -1787,6 +2590,8 @@
       shell();
       syncVisibleSidebarState();
       load();
+      loadNews();
+      scheduleNewsPolling();
       loadPlazaNotifications();
       if (location.hash === "#create") requestAnimationFrame(openCreate);
     },
@@ -1805,4 +2610,63 @@
     activeTopic = next || "all";
     render();
   }
+
+  // The orb's tantrum on News (pull it until it's angry and let go): the stories glitch and stay
+  // glitched while it sulks. Headlines, summaries and source lines churn into random glyphs, the
+  // photos flip to negative and the cards jitter. Soothing the orb (resting the pointer on it), leaving
+  // News, or a minute and a half passing decodes every line back, left to right, and returns the photos.
+  // Returns false when News isn't on screen, so the orb can fall back to its ordinary grumble.
+  const GLITCH_GLYPHS = "▓▒░█#%&@$*!?<>/\|=+~^01ΣΔΞΨЖЯ§¤¥ß∑∂≠≈";
+  const GLITCH_SELECTOR = ".plaza-news-card h2 a, .plaza-news-meta, .plaza-news-hero-slide :is(h2 a, .plaza-news-hero-summary, .plaza-news-hero-meta)";
+  const glitch = { on: false, list: null, timer: 0, safety: 0, texts: new Map() };
+  const glitchJunk = (ch) => (/\s/.test(ch) ? ch : GLITCH_GLYPHS[Math.floor(Math.random() * GLITCH_GLYPHS.length)]);
+  const glitchList = () => document.querySelector("#community-plaza-root:not([hidden]) .plaza-posts.is-news");
+  const glitchChurn = () => {
+    const list = glitchList();
+    // News was left (or re-rendered away): end the tantrum quietly.
+    if (!list) { window.AntivergilNewsRestore(); return; }
+    if (list !== glitch.list) { glitch.list = list; glitch.texts.clear(); list.classList.add("is-orb-glitch"); }
+    // Cards rendered since (scrolling, a refresh) glitch too.
+    for (const el of list.querySelectorAll(GLITCH_SELECTOR)) {
+      if (!glitch.texts.has(el)) glitch.texts.set(el, el.textContent);
+    }
+    for (const [el, text] of glitch.texts) {
+      if (!el.isConnected) { glitch.texts.delete(el); continue; }
+      el.textContent = [...text].map(glitchJunk).join("");
+    }
+    glitch.timer = setTimeout(glitchChurn, matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 90);
+  };
+  window.AntivergilNewsGlitch = () => {
+    const list = glitchList();
+    if (!list || glitch.on || !list.querySelector(GLITCH_SELECTOR)) return false;
+    glitch.on = true;
+    glitch.list = null;
+    glitchChurn();
+    glitch.safety = setTimeout(() => window.AntivergilNewsRestore(), 90000);
+    return true;
+  };
+  window.AntivergilNewsRestore = () => {
+    if (!glitch.on) return false;
+    glitch.on = false;
+    clearTimeout(glitch.timer);
+    clearTimeout(glitch.safety);
+    const entries = [...glitch.texts].filter(([el]) => el.isConnected);
+    const list = glitch.list;
+    glitch.texts = new Map();
+    glitch.list = null;
+    list?.classList.remove("is-orb-glitch");
+    const DECODE = 1100;
+    const started = performance.now();
+    const decode = () => {
+      const t = Math.min(1, (performance.now() - started) / DECODE);
+      for (const [el, text] of entries) {
+        const keep = Math.floor(t * text.length);
+        el.textContent = t >= 1 ? text : text.slice(0, keep) + [...text.slice(keep)].map(glitchJunk).join("");
+      }
+      if (t < 1) setTimeout(decode, 50);
+    };
+    decode();
+    document.dispatchEvent(new CustomEvent("antivergil-board-restored"));
+    return true;
+  };
 })();

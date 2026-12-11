@@ -49,3 +49,32 @@ test("real catalog class IDs carry the section number", () => {
   const bad = sections.filter((s) => catalogToVergil(s.code) && !sectionOf(s.classId)).length;
   assert.ok(bad / sections.length < 0.01, `class IDs without a section number: ${bad}`);
 });
+
+test("site-plan.js reads the schedule and Planner semesters, and marks the page", async () => {
+  const { readFileSync } = await import("node:fs");
+  const vm = await import("node:vm");
+  const source = readFileSync(new URL("../src/content/site-plan.js", import.meta.url), "utf8");
+  const store = {
+    "cu-auth-user": JSON.stringify({ email: " Student@Columbia.edu " }),
+    "antivergil-profile-v1:student@columbia.edu:schedules": JSON.stringify({ "2027-Spring": [{ classId: "W4111-20271-001", code: "COMS W4111", title: "not read" }], "oxford:2027-Spring": [{}] }),
+    "antivergil-profile-v1:student@columbia.edu:planner-sections": JSON.stringify({ "2027-Spring": [{ classId: "G4235-20271-001", code: "STAT GU4235" }] }),
+  };
+  const sent = [];
+  const dataset = {};
+  const context = {
+    window: {}, localStorage: { getItem: (key) => store[key] ?? null },
+    document: { hidden: false, documentElement: { dataset }, addEventListener() {} },
+    chrome: { runtime: { sendMessage: (message) => { sent.push(message); return Promise.resolve(); } } },
+    setInterval() {},
+  };
+  context.window.addEventListener = () => {};
+  vm.runInNewContext(source, context);
+  assert.equal(dataset.antivergilVergilSync, "on");
+  const plan = JSON.parse(JSON.stringify(sent[0].plan));
+  assert.deepEqual(plan, {
+    signedIn: true,
+    schedules: { "2027-Spring": [{ classId: "W4111-20271-001", code: "COMS W4111" }] },
+    planner: { "2027-Spring": [{ classId: "G4235-20271-001", code: "STAT GU4235" }] },
+  });
+  assert.deepEqual(cleanSitePlan(plan.planner), plan.planner);
+});

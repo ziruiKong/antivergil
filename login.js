@@ -130,7 +130,7 @@ function setGoogleControlVisible(visible) {
   $("#google-login").hidden = visible && googleButtonRendered ? true : !visible;
 }
 
-$("#login-back").href = "/about/";
+$("#login-back").href = "/lobby/";
 if (window.AntivergilScheduleCloud?.enabled) {
   const button = $("#google-login");
   const mount = $("#google-login-mount");

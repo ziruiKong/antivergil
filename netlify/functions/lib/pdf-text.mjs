@@ -1,7 +1,8 @@
 import "../../../assets/pdf.worker.min.mjs";
 import * as pdfjs from "../../../assets/pdf.min.mjs";
 
-const MAX_PDF_BYTES = 1048576;
+// Callers keep their own, smaller limits (Plaza 2 MB, Scholar Publish 4 MB); this is the ceiling.
+const MAX_PDF_BYTES = 4194304;
 const MAX_TEXT_CHARACTERS = 120000;
 
 export class PdfTextError extends Error {
@@ -14,13 +15,13 @@ export class PdfTextError extends Error {
 }
 
 export async function extractPdfTextFromBase64(value) {
-  if (typeof value !== "string" || !value || value.length > 1398104 || !/^[a-z0-9+/]+={0,2}$/i.test(value)) {
-    throw new PdfTextError("Choose a valid PDF up to 1 MB.", "INVALID_PDF");
+  if (typeof value !== "string" || !value || value.length > Math.ceil(MAX_PDF_BYTES / 3) * 4 || !/^[a-z0-9+/]+={0,2}$/i.test(value)) {
+    throw new PdfTextError("Choose a valid PDF up to 4 MB.", "INVALID_PDF");
   }
 
   const bytes = Buffer.from(value, "base64");
   if (bytes.length > MAX_PDF_BYTES || bytes.subarray(0, 5).toString() !== "%PDF-") {
-    throw new PdfTextError("Choose a valid PDF up to 1 MB.", "INVALID_PDF");
+    throw new PdfTextError("Choose a valid PDF up to 4 MB.", "INVALID_PDF");
   }
 
   let document;

@@ -24,9 +24,16 @@ function moderationFailure(message = "The official file safety review is tempora
   return error;
 }
 
-async function reviewCoursePdf(request, name, content) {
+function reviewCoursePdf(request, name, content) {
+  return reviewUploadedFile(request, { name, content, mimeType: "application/pdf", label: "Course PDF" });
+}
+
+// The official AI safety gate for every user upload: PDFs are reviewed as extracted text,
+// images (png, jpeg, webp, gif) are reviewed visually. Throws when the file must not be stored.
+export async function reviewUploadedFile(request, { name, content, mimeType, label = "Upload" }) {
   const authorization = request.headers.get("authorization") || "";
-  if (!authorization) throw moderationFailure("Sign in again before uploading a PDF.", "FILE_REVIEW_UNAUTHORIZED");
+  if (!authorization) throw moderationFailure("Sign in again before uploading a file.", "FILE_REVIEW_UNAUTHORIZED");
+  const isImage = /^image\//.test(mimeType);
 
   const response = await fetch(new URL("/api/ai", request.url), {
     method: "POST",
@@ -38,8 +45,12 @@ async function reviewCoursePdf(request, name, content) {
       action: "moderate",
       useOfficial: true,
       officialRequestId: randomUUID(),
-      messages: [{ role: "user", content: "Review this uploaded course PDF in full." }],
-      document: { name, content },
+      ...(isImage
+        ? { messages: [{ role: "user", content: [
+            { type: "text", text: `Review this image uploaded to a university community discussion in full. Filename: ${name}` },
+            { type: "image", mimeType, data: content },
+          ] }] }
+        : { messages: [{ role: "user", content: `Review this uploaded ${label} in full.` }], document: { name, content } }),
     }),
     signal: AbortSignal.timeout(55000),
   });
@@ -73,7 +84,7 @@ async function reviewCoursePdf(request, name, content) {
     || /political|propaganda|abuse|profan|harass|hate|threat|sexual|doxx|privacy|malware|illegal|self.?harm/.test(category)
   ));
   if (verdict?.allowed !== true || blocked.length) {
-    console.warn("Course PDF blocked by community guidelines", {
+    console.warn(`${label} blocked by community guidelines`, {
       categories: blocked.slice(0, 8),
       reviewedCharacters: Number(verdict?.reviewedCharacters) || 0,
     });

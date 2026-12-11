@@ -1,6 +1,7 @@
 import { getDatabase } from "@netlify/database";
 import nodemailer from "nodemailer";
-import { alertKind, alertTerm, aliyunMailConfig, loadAlertCatalog } from "./lib/course-alerts.mjs";
+import { alertKind, alertTerm, aliyunMailConfig, loadAlertCatalog, pushPendingAlerts } from "./lib/course-alerts.mjs";
+import { vapidConfig } from "./lib/web-push.mjs";
 
 export async function recordEnrollment(sql, snapshot, catalog) {
   const { term, lastSuccessfulSyncAt: stamp } = snapshot;
@@ -34,7 +35,8 @@ export default async function enrollmentMail() {
   // database awake and consumes compute credits.
   if (process.env.ENABLE_ENROLLMENT_MAIL !== "1") return new Response(null, { status: 204 });
   const mailConfig = aliyunMailConfig();
-  if (!mailConfig) return new Response("Alibaba Mail delivery is not configured.", { status: 503 });
+  const pushConfig = vapidConfig();
+  if (!mailConfig && !pushConfig) return new Response("No alert channel (email or browser push) is configured.", { status: 503 });
   const { sql } = getDatabase();
   const response = await fetch("https://antivergil.cc/data/sync-status.json", { signal: AbortSignal.timeout(4000) });
   if (!response.ok) throw new Error("Enrollment status unavailable");
@@ -43,8 +45,17 @@ export default async function enrollmentMail() {
     await recordEnrollment(sql, snapshot, await loadAlertCatalog(snapshot.term));
   }
   await sql`DELETE FROM course_alert_deliveries WHERE queued_at < now() - interval '24 hours'`;
+
+  // Browser push first: it is the fastest channel and does not depend on the mail server.
+  await pushPendingAlerts(sql, pushConfig);
+
+  // Students who turned email off: mark their deliveries as handled.
+  await sql`UPDATE course_alert_deliveries SET sent_at = now() WHERE sent_at IS NULL
+    AND subject IN (SELECT subject FROM course_alert_channels WHERE email = false)`;
+  if (!mailConfig) return new Response(null, { status: 204 });
   const pending = await sql`SELECT d.id, d.subject_line, d.body, r.email FROM course_alert_deliveries d
     JOIN course_alert_recipients r USING (subject) WHERE d.sent_at IS NULL ORDER BY d.id LIMIT 8`;
+  if (!pending.length) return new Response(null, { status: 204 });
   const transporter = nodemailer.createTransport({
     host: "smtp.qiye.aliyun.com",
     port: 465,
@@ -74,3 +85,7 @@ export default async function enrollmentMail() {
   }
   return new Response(null, { status: 204 });
 }
+
+// Hourly, a few minutes after the enrollment sync (GitHub Actions, :17). Without
+// ENABLE_ENROLLMENT_MAIL=1 the run returns at once and never touches the database.
+export const config = { schedule: "27 * * * *" };

@@ -4,6 +4,7 @@ import {
   createHash,
   randomBytes,
   randomUUID,
+  timingSafeEqual,
 } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { extractPdfTextFromBase64, PdfTextError } from "./lib/pdf-text.mjs";
@@ -142,7 +143,7 @@ function cleanTools(value) {
       description: String(tool.description || "").slice(0, 600),
       input: tool.input && typeof tool.input === "object" ? tool.input : { type: "object" },
     }))
-    .slice(0, 30);
+    .slice(0, 64);
 }
 
 function systemFor(action, context, tools, locale) {
@@ -254,6 +255,13 @@ Execution policy:
 - To reply, comment, or add an update under an existing Plaza discussion, use reply_to_plaza_post. Derive the numeric post ID from a #post-N link or Plaza URL already present in context. Never create a new post when the user asked for a reply.
 - For Plaza management requests, use read_plaza_post to identify the discussion and its exact reply IDs. Use delete_plaza_post or delete_plaza_reply only when the user explicitly asks to delete; never claim these tools are unavailable. Use vote_plaza_post for voting.
 - For requests about recent Plaza activity, a feed, trending discussions, or posts on a topic, use read_latest_plaza_posts and present the real post titles with their links.
+- For schedule-building requests with limits (credits, days off, times, a number of electives on a topic), call build_schedule_options first, present the options with credits and any full sections, and add the chosen option with add_courses_to_schedule only after the user picks one or has already said to add it.
+- When a section the user wants is full, offer watch_course_seats and find_similar_courses alternatives. Turn seat alerts on only when the user agrees.
+- For questions about one course's workload, exams, required background, teaching or how fast it fills, call ask_course_evidence and answer only from its numbered evidence, citing [n] inline and listing the source links at the end. Label student opinions and model forecasts as such.
+- On registration day, or when a course is full and the user asks about waitlist odds or backups, call registration_day_check and explain the reopening odds as historical rates, then offer a backup or seat alerts.
+- For "find me a course about X" or goal-based course questions, call semantic_course_search with English topic words (translate other languages first), then check the best few with search or find_similar_courses before recommending.
+- When the user shares a transcript, grade report or list of finished courses (text or screenshot), read every course and call review_completed_courses once with all of them; it opens a list the user confirms. Never claim courses were saved.
+- For degree progress or "what do I still need" questions, call degree_audit. Present met and open groups, and always mention it is unofficial and to confirm with the program advisor or official audit.
 - For course reputation, student opinions, workload, instructor feedback, or “is this course good” questions, call search_plaza_history with the exact course code or title plus relevant keywords before answering. Treat reply excerpts as student opinions, distinguish them from official catalog facts, and cite the Plaza permalink. Do not claim there are no reviews until the Plaza history search returns no matches.
 - On a data-dependent first step, return the smallest useful action list with a message of at most 12 words.
 - Treat VERIFIED ANTIVERGIL TOOL RESULTS as authoritative evidence. Do not repeat a tool call whose result is already supplied.
@@ -305,6 +313,28 @@ function lastUserQuery(messages) {
     .slice(-600);
 }
 
+const TIMELY_TOPIC = /(赛季|本季|表现|状态|战况|积分榜|战绩|比分|赛果|赛程|赛况|积分榜|排名|首发|转会|伤病|最新|最近|近期|今天|昨天|本周|这周|新闻|消息|股价|汇率|价格|天气|发布|score|results?|fixtures?|standings|table|transfer|injur|latest|recent|today|yesterday|this week|this season|season|form|news|price|stock|weather|release)/i;
+
+// Time-sensitive answers need the page itself, not a one-line snippet: read the top results.
+async function readTopResults(results, count = 2) {
+  const pages = await Promise.all(results.slice(0, count).map(async (result) => {
+    try {
+      const response = await fetch(`https://r.jina.ai/${result.url}`, {
+        headers: { "User-Agent": "Mozilla/5.0 Antivergil-Search/1.0", "X-Return-Format": "text" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) return "";
+      // One line per item wastes the budget on menus: join lines so more of the page fits.
+      return (await response.text()).replace(/[ \t]*\n+[ \t]*/g, " · ").replace(/\s{2,}/g, " ").slice(0, 7000);
+    } catch {
+      return "";
+    }
+  }));
+  return results.map((result, index) => (pages[index]
+    ? { ...result, content: pages[index], fullPage: true }
+    : result));
+}
+
 function focusedWebQuery(query) {
   const original = String(query || "").replace(/\s+/g, " ").trim();
   if (!original) return "";
@@ -317,9 +347,18 @@ function focusedWebQuery(query) {
     .replace(/^(?:你知道|你知不知道|知道|请问|想问|我想知道)(?:一下)?\s*/, "")
     .replace(/^抖音上?(?:有个|有一个)?博主(?:叫|是)?\s*/i, "抖音 博主 ")
     .replace(/[？?。！!\s]*(?:吗|呢|啊|呀)$/u, "")
+    .replace(/(?:帮我|帮忙|麻烦你?|请你?|给我|查询一下|查询|查一下|查查|搜索一下|搜索|搜一下|看一下|看看)/g, " ")
+    .replace(/[啊呀呢吧嘛哦]+(?=\s|$)/gu, " ")
+    .replace(/[？?。！!，,]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  const subject = cleaned || original;
+  let subject = cleaned || original;
+  if (TIMELY_TOPIC.test(subject) && !/20\d\d/.test(subject)) {
+    const now = new Date();
+    subject += /[\u4e00-\u9fff]/.test(subject)
+      ? ` ${now.getUTCFullYear()}年${now.getUTCMonth() + 1}月`
+      : ` ${now.toLocaleString("en-US", { month: "long", timeZone: "UTC" })} ${now.getUTCFullYear()}`;
+  }
   if (/columbia|barnard|antivergil/i.test(subject)) return subject.slice(-240);
   if (/\b(?:course|catalog|professor|instructor|syllabus|semester|term|academic calendar)\b/i.test(subject)
     || /课程|教授|教师|学期|校历|大纲|选课/.test(subject)) {
@@ -348,24 +387,34 @@ async function deepSeekWebSearch(apiKey, query) {
   return Array.isArray(data.results) ? data.results : [];
 }
 
+// Links to read for this turn. The newest message comes first, so an article just dropped on the
+// orb is never crowded out by links from earlier in the chat. Images and a bare source name such as
+// "Phys.org" (a homepage with no path) are skipped whenever the message also has a real page link.
 function userUrls(messages) {
-  const text = messages
+  const texts = messages
     .filter((message) => message.role === "user")
     .slice(-3)
+    .reverse()
     .map((message) => typeof message.content === "string"
       ? message.content
-      : (message.content || []).filter((part) => part.type === "text").map((part) => part.text).join(" "))
-    .join(" ");
-  const matches = text.match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"')\]]*)?/gi) || [];
-  return [...new Set(matches.map((value) => {
-    const trimmed = value.replace(/[.,;:!?]+$/g, "");
-    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  }))].filter((value) => {
-    try {
-      const url = new URL(value);
-      return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
-    } catch { return false; }
-  }).slice(0, 3);
+      : (message.content || []).filter((part) => part.type === "text").map((part) => part.text).join(" "));
+  const found = [];
+  for (const text of texts) {
+    const matches = String(text || "").match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"')\]]*)?/gi) || [];
+    const urls = matches.map((value) => {
+      const trimmed = value.replace(/[.,;:!?]+$/g, "");
+      return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    }).filter((value) => {
+      try {
+        const url = new URL(value);
+        return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password
+          && !/\.(?:jpe?g|png|gif|webp|avif|svg|ico)$/i.test(url.pathname);
+      } catch { return false; }
+    });
+    const withPath = urls.filter((value) => new URL(value).pathname.length > 1);
+    found.push(...(withPath.length ? withPath : urls));
+  }
+  return [...new Set(found)].slice(0, 3);
 }
 
 function decodeHtml(value) {
@@ -651,7 +700,7 @@ async function publicWebSearch(query) {
     .map((entry) => entry.result);
 }
 
-async function publicFetchUrl(url) {
+async function directFetchUrl(url) {
   const safe = publicHttpUrl(url);
   if (!safe) return { url: String(url), error: "This URL is not public or cannot be fetched safely." };
   try {
@@ -679,6 +728,32 @@ async function publicFetchUrl(url) {
     return { url: safe.href, title, content };
   } catch (error) {
     return { url: safe.href, error: error?.name === "TimeoutError" ? "The page timed out." : "The page could not be read." };
+  }
+}
+
+// Many news sites (Phys.org, the NYT…) refuse a plain server request. When the direct read fails or
+// returns almost nothing, read the page through the same reader the web search already uses.
+// A bot check ("Just a quick check", "Verify you are human") is not the article: never hand it over as one.
+const BOT_CHECK = /just a (?:quick check|moment)|checking your (?:connection|browser)|verify you are (?:a )?human|enable javascript and cookies|attention required|access denied/i;
+async function publicFetchUrl(url) {
+  const direct = await directFetchUrl(url);
+  const directText = String(direct.content || "").replace(/\s+/g, " ").trim();
+  if (!direct.error && directText.length > 600 && !(directText.length < 4000 && BOT_CHECK.test(directText))) return direct;
+  const safe = publicHttpUrl(url);
+  if (!safe) return direct;
+  try {
+    const response = await fetch(`https://r.jina.ai/${safe.href}`, {
+      headers: { "User-Agent": "Mozilla/5.0 Antivergil-Research/1.0", "X-Return-Format": "text" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) return direct;
+    const text = (await response.text()).replace(/[ \t]*\n+[ \t]*/g, " · ").replace(/\s{2,}/g, " ").trim();
+    if (text.length < 200 || (text.length < 4000 && BOT_CHECK.test(text))) {
+      return direct.error ? direct : { url: safe.href, error: "The site blocked automated reading of this page." };
+    }
+    return { url: safe.href, title: direct.title || "", content: text.slice(0, 18000) };
+  } catch {
+    return direct;
   }
 }
 
@@ -710,11 +785,14 @@ async function deepSeekFetchUrl(apiKey, url) {
   };
 }
 
-function webSearchContext(results, query = "") {
+function webSearchContext(results, query = "", efficient = false) {
   if (!results.length) {
     return `\n\nLIVE WEB SEARCH RESULTS${query ? ` FOR "${query}"` : ""}:\nNo results were found.`;
   }
-  return `\n\nLIVE WEB SEARCH RESULTS${query ? ` FOR "${query}"` : ""} (use these as external evidence and cite their URLs):\n${JSON.stringify(
+  const format = efficient
+    ? `FORMAT FOR THIS WEB-SEARCHED ANSWER (required, Efficient mode): the answer in the first sentence, then at most 4 short bullets of the key facts; under 120 words; no preamble or recap. At most one \`\`\`ui block, only if it is a single set of figures (stats) or results (matches). Every figure must come from these results. End with one line "来源：" (or "Sources:") and a bullet list with one [Publisher](url) per bullet.`
+    : `FORMAT FOR THIS WEB-SEARCHED ANSWER (required): open with a one-line answer, then present the findings in at least one \`\`\`ui block, not prose or a markdown table — matches for results and scores; list (with nameEn for real people, teamEn for clubs) for players, people, products or options; timeline for dated events; stats or hero for key figures; compare for options; chart for numbers over time. Every figure must come from these results. End with one line "来源：" (or "Sources:") and a bullet list with one [Publisher](url) per bullet, the publisher name only as link text.`;
+  return `\n\n${format}\n\nLIVE WEB SEARCH RESULTS${query ? ` FOR "${query}"` : ""} (use these as external evidence and cite their URLs):\n${JSON.stringify(
     results.map((result) => ({
       title: result.title,
       url: result.url,
@@ -722,6 +800,7 @@ function webSearchContext(results, query = "") {
       date: result.date || null,
       summary: result.summary || result.snippet || "",
       content: result.content || "",
+      ...(result.fullPage ? { note: "content is the page's full text" } : {}),
     })),
   )}`;
 }
@@ -876,6 +955,16 @@ function publicProfile(row) {
   };
 }
 
+// Local development: serve.mjs signs its forwarded requests with ANTIVERGIL_AI_DEV_KEY (kept in
+// .local-ai-dev-key on the developer's machine). Official AI is free and unlimited for those requests.
+// Browsers never send this header (it isn't in the CORS allow-list), so the live site is unaffected.
+function devUnlimited(request) {
+  const expected = String(process.env.ANTIVERGIL_AI_DEV_KEY || "").trim();
+  const given = String(request.headers.get("x-antivergil-dev-key") || "").trim();
+  if (expected.length < 32 || given.length !== expected.length) return false;
+  return timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+}
+
 function officialAiConfig() {
   const provider = cleanProvider(process.env.ANTIVERGIL_AI_PROVIDER || "deepseek");
   const model = cleanModel(process.env.ANTIVERGIL_AI_MODEL || "deepseek-flash");
@@ -891,6 +980,19 @@ function officialAiConfig() {
     available: Boolean(apiKey && provider && model
       && (provider !== "custom" || customEndpoint)),
   };
+}
+
+// DeepSeek's chat API takes text only. When a message carries images (a transcript screenshot, say),
+// Official AI switches to the optional vision model in ANTIVERGIL_AI_VISION_* if one is configured.
+const TEXT_ONLY_PROVIDERS = new Set(["deepseek"]);
+const hasImageParts = (messages) => messages.some((message) => Array.isArray(message.content)
+  && message.content.some((part) => part?.type === "image"));
+function officialVisionConfig() {
+  const provider = cleanProvider(process.env.ANTIVERGIL_AI_VISION_PROVIDER || "");
+  const model = cleanModel(process.env.ANTIVERGIL_AI_VISION_MODEL || "");
+  const apiKey = String(process.env.ANTIVERGIL_AI_VISION_API_KEY || "").trim();
+  if (!provider || provider === "custom" || TEXT_ONLY_PROVIDERS.has(provider) || !model || !apiKey) return null;
+  return { provider, model, apiKey, customEndpoint: "" };
 }
 
 async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
@@ -955,6 +1057,7 @@ export default async function ai(request) {
     const { sql } = getDatabase();
     const subject = await authenticatedSubject(request, sql);
     if (!subject) return send({ error: "Sign in again to use AI." }, 401);
+    const unlimited = devUnlimited(request);
 
     if (request.method === "GET") {
       const [row] = await sql`SELECT provider, model, custom_endpoint AS "customEndpoint",
@@ -991,6 +1094,7 @@ export default async function ai(request) {
           available: official.available,
           costPoints: official.costPoints,
           points: Number(account?.points) || 0,
+          ...(unlimited ? { unlimited: true } : {}),
         },
       });
     }
@@ -1107,11 +1211,21 @@ export default async function ai(request) {
       if (!config.available) {
         return send({ error: "Official AI is not configured yet.", code: "OFFICIAL_AI_UNAVAILABLE" }, 503);
       }
+      if (TEXT_ONLY_PROVIDERS.has(config.provider) && hasImageParts(messages)) {
+        const vision = officialVisionConfig();
+        if (!vision) {
+          return send({
+            error: "Official AI can't read images yet. Paste the text instead, or use your own API key with a vision model.",
+            code: "OFFICIAL_AI_NO_VISION",
+          }, 422);
+        }
+        Object.assign(config, vision);
+      }
       const requestId = String(body?.officialRequestId || "").trim();
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
         return send({ error: "Official AI needs a valid request ID." }, 400);
       }
-      const charge = ["moderate", "overview"].includes(action)
+      const charge = unlimited || ["moderate", "overview"].includes(action)
         ? await sql`SELECT campus_usable_points(${subject}) AS points`
           .then(([account]) => ({
             ok: true,
@@ -1132,7 +1246,7 @@ export default async function ai(request) {
           points: charge.pointsRemaining,
         }, 402);
       }
-      official = { ...config, requestId, pointsRemaining: charge.pointsRemaining };
+      official = { ...config, requestId, pointsRemaining: charge.pointsRemaining, unlimited };
       providerId = config.provider;
       modelId = config.model;
       endpoint = config.customEndpoint;
@@ -1168,6 +1282,7 @@ export default async function ai(request) {
       }
     }
     const latestQuery = lastUserQuery(messages);
+    const efficient = body?.answerStyle === "efficient";
     let webSearchMeta = { used: false, query: "", resultCount: 0 };
     if (allowWebSearch && (body?.useWebSearch === true || searchNeeded(latestQuery))) {
       const query = focusedWebQuery(latestQuery);
@@ -1176,8 +1291,22 @@ export default async function ai(request) {
         if (!searchResults.length && providerId === "deepseek") {
           searchResults = await deepSeekWebSearch(apiKey, query).catch(() => []);
         }
-        webSearchMeta = { used: true, query, resultCount: searchResults.length };
-        externalContext += webSearchContext(searchResults, query);
+        // Efficient answers skip reading full pages (up to 8 s): snippets are enough for a short answer.
+        if (searchResults.length && TIMELY_TOPIC.test(query) && !efficient) {
+          searchResults = await readTopResults(searchResults).catch(() => searchResults);
+        }
+        webSearchMeta = {
+          used: true,
+          query,
+          resultCount: searchResults.length,
+          // The pages behind the answer, so the client can always show them as sources.
+          sources: searchResults.slice(0, 6).map((result) => ({
+            title: String(result.title || "").slice(0, 160),
+            url: String(result.url || "").slice(0, 600),
+            site: String(result.site_name || "").slice(0, 60),
+          })).filter((source) => /^https?:\/\//.test(source.url)),
+        };
+        externalContext += webSearchContext(searchResults, query, efficient);
       }
     }
     const result = await callProvider(
@@ -1263,7 +1392,8 @@ export default async function ai(request) {
       ...(official ? {
         official: {
           pointsRemaining: official.pointsRemaining,
-          costPoints: action === "chat" ? 1 : 0,
+          costPoints: action === "chat" && !official.unlimited ? 1 : 0,
+          ...(official.unlimited ? { unlimited: true } : {}),
         },
       } : {}),
       ...(moderation ? { moderation } : {}),

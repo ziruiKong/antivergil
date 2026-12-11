@@ -9,10 +9,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { fetchAllNews, fillMissingImages, newsPayload, pruneNewsItems } from "./netlify/functions/lib/plaza-news.mjs";
+import { answer as answerScholar, normaliseRequest as scholarRequest } from "./netlify/functions/lib/scholar-papers.mjs";
+import { createPreviewArchive } from "./serve-archive.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv[2]) || 8000;
 const SYNC_INTERVAL_MINUTES = Math.max(1, Number(process.env.DATA_SYNC_INTERVAL_MINUTES) || 60);
+const previewDataReports = [];
+let previewSemesterPlan = { plan: null, updated: 0 };
 const SYNC_INTERVAL_MS = SYNC_INTERVAL_MINUTES * 60_000;
 const SYNC_ENABLED = process.env.DATA_SYNC_ENABLED !== "0";
 const STATUS_FILE = path.join(__dirname, "data", "sync-status.json");
@@ -29,6 +34,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".jpg": "image/jpeg",
   ".ico": "image/x-icon",
 };
@@ -131,6 +137,7 @@ async function getCulpaCourse(code) {
 // It mirrors the shapes of netlify/functions/schedule.mjs and billing.mjs closely enough for
 // the points kiosk and member cards to be exercised end to end.
 const PREVIEW_STATE_FILE = path.join(__dirname, ".preview-state.tmp");
+const previewArchive = createPreviewArchive(__dirname);
 const PREVIEW_PACKS = [
   { id: "quick", label: "Quick", points: 50, amountCents: 100, currency: "usd" },
   { id: "starter", label: "Starter", points: 300, amountCents: 500, currency: "usd" },
@@ -336,6 +343,60 @@ function previewCourseCommunity(req, send, state, params, body) {
   return send({ own: reviews.own, comments: [] });
 }
 
+const LOCAL_AI_SESSION_FILE = path.join(__dirname, ".local-ai-session");
+const OFFICIAL_AI_URL = "https://antivergil-schedule.netlify.app/api/ai";
+// Same value as ANTIVERGIL_AI_DEV_KEY in Netlify: makes the test account's Official AI free and unlimited.
+const LOCAL_AI_DEV_KEY_FILE = path.join(__dirname, ".local-ai-dev-key");
+
+function localAiDevKey() {
+  try { return fs.readFileSync(LOCAL_AI_DEV_KEY_FILE, "utf8").trim(); } catch { return ""; }
+}
+
+function localAiToken() {
+  let raw = "";
+  try { raw = fs.readFileSync(LOCAL_AI_SESSION_FILE, "utf8").trim(); } catch { return ""; }
+  if (raw.startsWith("{")) {
+    try { raw = String(JSON.parse(raw).token || ""); } catch { return ""; }
+  }
+  return /^[\w-]{43}$/.test(raw) ? raw : "";
+}
+
+async function forwardOfficialAi(req, res) {
+  const token = localAiToken();
+  if (!token) {
+    res.writeHead(401, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ error: "To use Official AI locally, put your antivergil.cc session token in .local-ai-session and reload." }));
+    return;
+  }
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const body = chunks.length ? Buffer.concat(chunks) : undefined;
+  const target = new URL(OFFICIAL_AI_URL);
+  target.search = new URL(req.url, "http://localhost").search;
+  const upstream = await fetch(target, {
+    method: req.method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(localAiDevKey() ? { "X-Antivergil-Dev-Key": localAiDevKey() } : {}),
+      ...(req.headers["content-type"] ? { "Content-Type": req.headers["content-type"] } : {}),
+    },
+    body: ["GET", "HEAD"].includes(req.method) ? undefined : body,
+    signal: AbortSignal.timeout(90_000),
+  });
+  res.writeHead(upstream.status, {
+    "Content-Type": upstream.headers.get("content-type") || "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  res.end(Buffer.from(await upstream.arrayBuffer()));
+}
+
+const previewAlerts = { watches: [], email: true, push: new Map(), feed: [] };
+// The public half of .local-vapid-keys (node vapid-keys.mjs), so the preview can subscribe like the live site.
+function previewVapidPublicKey() {
+  try { return fs.readFileSync(new URL("./.local-vapid-keys", import.meta.url), "utf8").match(/^VAPID_PUBLIC_KEY=(\S+)$/m)?.[1] || null; }
+  catch { return null; }
+}
+
 async function handlePreviewApi(req, res, urlPath) {
   const send = (data, status = 200) => {
     res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -366,6 +427,38 @@ async function handlePreviewApi(req, res, urlPath) {
     }
     writePreviewState(state);
     return send({ url: "/points/?checkout=success&session_id=preview" });
+  }
+
+  // Seat alerts (netlify/functions/lib/course-alerts.mjs), kept in memory for this run.
+  if (params.has("alerts")) {
+    const alerts = previewAlerts;
+    if (req.method === "GET" && params.has("feed")) {
+      const since = Number(params.get("since")) || 0;
+      return send({ alerts: alerts.feed.filter((item) => item.id > since) });
+    }
+    if (req.method === "GET") {
+      return send({ watches: alerts.watches, ready: false, email: alerts.email, pushKey: previewVapidPublicKey(), pushEndpoints: [...alerts.push.keys()] });
+    }
+    if (req.method !== "PUT") return send({ error: "Method not allowed." }, 405);
+    if (body.channel === "email") { alerts.email = Boolean(body.enabled); return send({ email: alerts.email }); }
+    if (body.channel === "push") {
+      if (body.enabled === false) { alerts.push.delete(String(body.endpoint || "")); return send({ push: false }); }
+      const { validPushEndpoint } = await import("./netlify/functions/lib/web-push.mjs");
+      const endpoint = String(body.subscription?.endpoint || "");
+      if (!validPushEndpoint(endpoint) || !body.subscription?.keys?.p256dh) return send({ error: "This browser sent an invalid push subscription." }, 400);
+      alerts.push.set(endpoint, { label: String(body.label || "") });
+      return send({ push: true });
+    }
+    const term = String(body.term || "");
+    const callNumber = String(body.callNumber || "");
+    if (!/^\d{4}-(Spring|Summer|Fall)$/.test(term) || !/^\d{4,6}$/.test(callNumber) || typeof body.enabled !== "boolean") return send({ error: "Invalid section." }, 400);
+    alerts.watches = alerts.watches.filter((watch) => !(watch.term === term && watch.callNumber === callNumber));
+    if (body.enabled) {
+      alerts.watches.push({ term, callNumber });
+      // A sample delivery, so the extension feed has something to show in the preview.
+      alerts.feed.push({ id: alerts.feed.length + 1, title: `Seats reopened · call ${callNumber}`, body: "Preview alert · 39/40 → 38/40", url: "https://antivergil.cc/", tag: `seat-${term}-${callNumber}`, term, callNumber, at: new Date().toISOString() });
+    }
+    return send({ enabled: body.enabled, ready: false });
   }
 
   const action = params.get("preview");
@@ -454,15 +547,57 @@ async function handlePreviewApi(req, res, urlPath) {
   }
   if (params.has("reviews")) return previewCourseCommunity(req, send, state, params, body);
   if (params.has("name") && req.method === "GET") return send({ name: null });
-  if (params.has("profile") && req.method === "GET") return send({ profile: null });
+  if (params.has("profile") && req.method === "GET") return send({ profile: state.profile || null, updatedAt: state.profileUpdatedAt || null });
+  if (params.has("profile") && req.method === "PUT") {
+    // Local preview keeps the study profile in its state file, like the cloud profile row.
+    const next = body.profile && typeof body.profile === "object" ? body.profile : null;
+    if (!next && !body.avatarUrl) return send({ error: "Complete your study profile first." }, 400);
+    state.profile = { ...(state.profile || {}), ...(next || {}), ...(body.avatarUrl && !(body.onlyIfMissing && state.profile?.avatarUrl) ? { avatarUrl: body.avatarUrl } : {}) };
+    state.profileUpdatedAt = new Date().toISOString();
+    writePreviewState(state);
+    return send({ profile: state.profile });
+  }
   return send({ error: "This feature is not available in the local preview." }, 501);
+}
+
+const localScholarRows = new Map();
+const localScholarStore = {
+  get: async (key) => localScholarRows.get(key) || null,
+  put: async (key, row) => { localScholarRows.set(key, row); },
+  touch: async () => {},
+};
+
+// Local stand-in for netlify/functions/news.mjs: same sources and pruning, kept in memory.
+const localNews = { items: new Map(), refreshedAt: null, refreshing: null };
+async function localNewsStore() {
+  const stale = !localNews.refreshedAt || Date.now() - Date.parse(localNews.refreshedAt) > 30 * 60_000;
+  if (stale && !localNews.refreshing) {
+    localNews.refreshing = fetchAllNews().then(async ({ items }) => {
+      // Same as the database refresh: keep known pictures, look up new stories' pages first.
+      for (const item of items) if (!item.image && localNews.items.get(item.id)?.image) item.image = localNews.items.get(item.id).image;
+      await fillMissingImages(items, { later: (item) => localNews.items.has(item.id) });
+      const now = new Date().toISOString();
+      for (const item of items) {
+        const known = localNews.items.get(item.id);
+        localNews.items.set(item.id, { ...item, firstSeenAt: known?.firstSeenAt || now, publishedAt: item.publishedAt || known?.publishedAt || null });
+      }
+      localNews.items = new Map(pruneNewsItems([...localNews.items.values()]).map((item) => [item.id, item]));
+      localNews.refreshedAt = now;
+    }).finally(() => { localNews.refreshing = null; });
+  }
+  if (!localNews.refreshedAt) await localNews.refreshing;
+  const items = [...localNews.items.values()].sort((a, b) =>
+    Date.parse(b.publishedAt || b.firstSeenAt) - Date.parse(a.publishedAt || a.firstSeenAt));
+  return newsPayload({ items, refreshedAt: localNews.refreshedAt });
 }
 
 const server = http.createServer(async (req, res) => {
   let urlPath = decodeURIComponent(req.url.split("?")[0]);
   if (urlPath === "/") urlPath = "/index.html";
   const cleanPath = urlPath.replace(/\/+$/, "") || "/";
-  if (cleanPath === "/home" || cleanPath === "/about") urlPath = "/home.html";
+  if (cleanPath === "/home" || cleanPath === "/lobby") urlPath = "/home.html";
+  else if (cleanPath === "/about") urlPath = "/about.html";
+  else if (cleanPath === "/about/careers" || cleanPath === "/careers") urlPath = "/careers.html";
   else if (cleanPath === "/devlog") urlPath = "/devlog.html";
   else if (cleanPath === "/login") urlPath = "/login.html";
   else if (cleanPath === "/membership") urlPath = "/membership.html";
@@ -470,15 +605,22 @@ const server = http.createServer(async (req, res) => {
   else if (cleanPath === "/guidelines") urlPath = "/guidelines.html";
   else if (cleanPath === "/contact") urlPath = "/contact.html";
   else if (cleanPath === "/features") urlPath = "/features.html";
+  else if (cleanPath === "/guide") urlPath = "/guide.html";
   else if (cleanPath === "/onboarding") urlPath = "/profile.html";
   else if (cleanPath === "/extension-link") urlPath = "/extension-link.html";
   else if (cleanPath === "/extension") urlPath = "/extension.html";
   else if (cleanPath === "/browse-preview") urlPath = "/browse-preview.html";
+  else if (cleanPath === "/skills") urlPath = "/skills.html";
+  else if (cleanPath === "/academic") urlPath = "/academic.html";
+  else if (cleanPath === "/reports") urlPath = "/reports.html";
   // Course permalinks (/course/coms-w3107/?term=…) are client routes, like on the live site.
   else if (/^\/course\/[^/.]+$/.test(cleanPath)) urlPath = "/index.html";
   // The Lab and each of its tabs (/lab/, /lab/campus/, …).
   else if (/^\/lab(\/[a-z-]+)?$/.test(cleanPath)) urlPath = "/index.html";
+  // Scholar Publish: a paper's permanent link (/p/2612.0417) and the submission page.
+  else if (/^\/(p\/\d{4}\.\d{4,5}|scholar\/archive\/new)$/.test(cleanPath)) urlPath = "/index.html";
   else if (new Set([
+    "/board",
     "/browse",
     "/rankings",
     "/ranking",
@@ -486,6 +628,12 @@ const server = http.createServer(async (req, res) => {
     "/analysis",
     "/planner",
     "/calendar",
+    "/scholar",
+    "/scholar/stacks",
+    "/scholar/resources",
+    "/scholar/library",
+    "/scholar/journals",
+    "/scholar/archive",
     "/plan",
     "/map",
     "/history",
@@ -501,11 +649,116 @@ const server = http.createServer(async (req, res) => {
     "/instructor",
     "/department",
   ]).has(cleanPath)) urlPath = "/index.html";
+  if (urlPath === "/api/papers") {
+    try { previewArchive.publicApi(req, res); }
+    catch (error) { res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" }); res.end(JSON.stringify({ error: error.message })); }
+    return;
+  }
+  if (urlPath === "/api/preview/schedule" && new URL(req.url, "http://localhost").searchParams.has("archive")) {
+    try { await previewArchive.signedApi(req, res); }
+    catch (error) { res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" }); res.end(JSON.stringify({ error: error.message })); }
+    return;
+  }
+  // Local stand-in for netlify/functions/semester-plan.mjs: one plan, kept in memory for this run.
+  if (urlPath === "/api/preview/semester-plan") {
+    const send = (status, body) => { res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(body)); };
+    if (req.method === "GET") return send(200, previewSemesterPlan);
+    if (req.method !== "PUT") return send(405, { error: "Method not allowed" });
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    let body;
+    try { body = JSON.parse(raw); } catch { return send(400, { error: "Invalid JSON." }); }
+    const { cleanSemesterPlan } = await import("./netlify/functions/semester-plan.mjs");
+    const plan = cleanSemesterPlan(body?.plan);
+    if (!plan || !Number.isSafeInteger(body?.updated)) return send(400, { error: "Invalid semester plan." });
+    if (body.updated > previewSemesterPlan.updated) previewSemesterPlan = { plan, updated: body.updated };
+    return send(200, previewSemesterPlan);
+  }
+  // Local stand-in for netlify/functions/data-reports.mjs: reports stay in memory for this run.
+  if (urlPath === "/api/preview/data-reports") {
+    const send = (status, body) => { res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(body)); };
+    const params = new URL(req.url, "http://localhost").searchParams;
+    // The preview user is an admin here, so the review page (/reports/) can be tried locally.
+    if (req.method === "GET" && params.has("review")) {
+      const status = params.get("status") || "open";
+      const q = String(params.get("q") || "").toUpperCase().replace(/\s+/g, "");
+      const rows = previewDataReports.filter((report) => (status === "all" || report.status === status)
+        && (!params.get("field") || report.field === params.get("field"))
+        && (!params.get("term") || report.term === params.get("term"))
+        && (!q || String(report.code).replace(/\s+/g, "").includes(q)))
+        .map((report) => ({ ...report, reporters: previewDataReports.filter((other) => other.term === report.term && other.code === report.code && (other.callNumber || "") === (report.callNumber || "") && other.field === report.field).length }));
+      const counts = {};
+      for (const report of previewDataReports) counts[report.status] = (counts[report.status] || 0) + 1;
+      return send(200, { reports: rows.slice().reverse(), counts });
+    }
+    if (req.method === "PATCH") {
+      let raw = "";
+      for await (const chunk of req) raw += chunk;
+      const { cleanReviewPatch } = await import("./netlify/functions/data-reports.mjs");
+      const patch = cleanReviewPatch(JSON.parse(raw || "{}"));
+      if (!patch) return send(400, { error: "Choose reports and a status." });
+      const updated = previewDataReports.filter((report) => patch.ids.includes(report.id));
+      for (const report of updated) {
+        report.status = patch.status;
+        if (patch.note) report.reviewNote = patch.note;
+        report.reviewedAt = new Date().toISOString();
+        report.resolvedAt = ["fixed", "dismissed"].includes(patch.status) ? report.resolvedAt || report.reviewedAt : null;
+      }
+      return send(200, { updated: updated.map(({ id, status }) => ({ id, status })) });
+    }
+    if (req.method === "GET") return send(200, { reports: previewDataReports.slice().reverse(), admin: true });
+    if (req.method !== "POST") return send(405, { error: "Method not allowed" });
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    let body;
+    try { body = JSON.parse(raw); } catch { return send(400, { error: "Invalid JSON." }); }
+    if (!body?.code || !body?.field) return send(400, { error: "Choose what looks wrong." });
+    const report = { id: previewDataReports.length + 1, ...body, status: "open", createdAt: new Date().toISOString() };
+    previewDataReports.push(report);
+    console.log(`[data-report] ${report.term} ${report.code} ${report.callNumber || ""} · ${report.field}: ${report.note || ""}`);
+    return send(201, { ok: true, id: report.id });
+  }
   if (urlPath === "/api/preview/schedule" || urlPath === "/api/preview/billing") {
     try { await handlePreviewApi(req, res, urlPath); }
     catch (error) {
       res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ error: error.message }));
+    }
+    return;
+  }
+  // Official AI in the local preview: forward to the real /api/ai, signed with the developer's own
+  // antivergil.cc session token kept in .local-ai-session (git-ignored, never sent to the page).
+  if (urlPath === "/api/preview/ai") {
+    try { await forwardOfficialAi(req, res); }
+    catch (error) {
+      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: "Official AI could not be reached from the local preview." }));
+    }
+    return;
+  }
+  // Local stand-in for netlify/functions/scholar-papers.mjs: same fetching and fallbacks, stored in memory.
+  if (urlPath === "/api/scholar-papers") {
+    const params = new URL(req.url, "http://localhost").searchParams;
+    const request = scholarRequest(params.get("kind"), params.get("q"));
+    const send = (status, body) => { res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(body)); };
+    if (!request) return send(400, { error: "Unknown request." });
+    try {
+      const row = await answerScholar(localScholarStore, request);
+      return send(200, request.kind === "sources"
+        ? { ...row.payload, source: row.source, fetchedAt: row.fetchedAt, stale: row.stale }
+        : { list: row.payload, source: row.source, fetchedAt: row.fetchedAt, stale: row.stale });
+    } catch (error) {
+      return send(503, { error: "The paper index is unavailable right now.", limit: Boolean(error?.limit) });
+    }
+  }
+  if (urlPath === "/api/news") {
+    try {
+      const payload = await localNewsStore();
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(payload));
+    } catch (error) {
+      res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: "News is unavailable right now." }));
     }
     return;
   }
@@ -556,6 +809,14 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
+    // Opt-in for browser checks: PREVIEW_LOCAL_USER=1 signs every page in as a local test
+    // account (the same kind a localhost email sign-in creates) before the page's own scripts run.
+    if (ext === ".html" && process.env.PREVIEW_LOCAL_USER === "1") {
+      const user = JSON.stringify({ name: "Preview Student", email: "preview.student@columbia.edu", picture: null, provider: "local" });
+      const profile = JSON.stringify({ version: 1, email: "preview.student@columbia.edu", stage: "undergraduate", school: "columbia-college", major: "Computer Science", interests: ["Computer Science"], workload: "exploratory", startYear: 2025, graduationYear: 2029, avatarUrl: "/assets/favicon.png", updatedAt: new Date().toISOString() });
+      const script = `<script>try{if(!localStorage.getItem("cu-auth-user"))localStorage.setItem("cu-auth-user",${JSON.stringify(user)});var k="antivergil-profile-v1:preview.student@columbia.edu";if(!localStorage.getItem(k))localStorage.setItem(k,${JSON.stringify(profile)})}catch(e){}</script>`;
+      data = Buffer.from(String(data).replace(/<head([^>]*)>/i, (tag) => tag + script));
+    }
     res.writeHead(200, {
       "Content-Type": MIME[ext] || "application/octet-stream",
       "Cache-Control": [".html", ".js", ".json"].includes(ext) ? "no-cache" : "public, max-age=3600",

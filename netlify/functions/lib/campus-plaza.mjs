@@ -1,14 +1,9 @@
+import { adminSubjects as siteAdmins } from "./admins.mjs";
 function cleanText(value, maxLength) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
-const adminSubjects = new Set([
-  "official:antivergil",
-  ...String(process.env.ANTIVERGIL_PLAZA_ADMINS || "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean),
-]);
+const adminSubjects = siteAdmins();
 
 function cleanTags(value, legacyTopic = "") {
   const source = Array.isArray(value) ? value : [legacyTopic];

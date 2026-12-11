@@ -3,3 +3,9 @@ _site/
 node_modules/
 .netlify/
 *.tmp
+.local-ai-session
+.local-ai-dev-key
+.local-vapid-keys
+.build-cache/
+evals/results/
+evals/.neural/

@@ -1,134 +1,186 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script src="/desktop-only.js?v=4"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base href="/">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#f6f6f4">
   <title>Contact · Antivergil</title>
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png">
   <style>
-    :root { color-scheme: light; --paper: #fff; --surface: #f5f5f7; --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --link: #0066cc; }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
-    a { color: inherit; }
-    .shell { width: min(980px, calc(100% - 40px)); margin: 0 auto; padding: 0 0 80px; }
-    header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 18px; height: 52px; border-bottom: 1px solid #0000001a; background: #ffffffd1; -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); }
-    .brand { display: inline-flex; align-items: center; text-decoration: none; }
-    .brand img { width: 78px; height: auto; }
-    .back { color: var(--link); font-size: 12px; text-decoration: none; }
-    .back:hover { text-decoration: underline; }
+@font-face { font-family: "Instrument Sans"; src: url("assets/fonts/instrument-sans-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("assets/fonts/dm-mono-regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --card: rgba(255,255,255,.72); --ink: #111318; --ink-2: #3c414b; --muted: #6b717c;
+  --rule: rgba(17,19,24,.08);
+  --sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: "DM Mono", ui-monospace, Consolas, monospace;
+  --glass: linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.62));
+  --glass-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 0 0 .5px rgba(17,19,24,.08), 0 10px 30px -18px rgba(17,19,24,.25);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body {
+  margin: 0; min-height: 100vh; color: var(--ink); font: 16px/1.62 var(--sans); -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(1200px 520px at 12% -8%, rgba(238,111,45,.07), transparent 60%),
+    radial-gradient(900px 480px at 100% 0%, rgba(120,150,255,.06), transparent 60%),
+    var(--bg);
+}
+a { color: inherit; }
+h1, h2 { margin: 0; font-weight: 560; letter-spacing: -.025em; line-height: 1.15; }
 
-    main { padding: 76px 0 0; }
-    .eyebrow { margin: 0 0 10px; color: var(--muted); font-size: 17px; font-weight: 600; text-align: center; }
-    h1 { max-width: 820px; margin: 0 auto; font-size: clamp(40px, 6.4vw, 72px); font-weight: 600; line-height: 1.06; letter-spacing: -.02em; text-align: center; }
-    .lead { max-width: 660px; margin: 22px auto 0; color: var(--muted); font-size: clamp(17px, 2.1vw, 21px); line-height: 1.45; text-align: center; }
+.pv-bar {
+  position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 18px;
+  padding: 14px clamp(18px, 4vw, 48px);
+  background: rgba(246,246,244,.72); backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  border-bottom: .5px solid var(--rule);
+}
+.pv-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; letter-spacing: -.01em; }
+.pv-brand img { height: 24px; display: block; }
+.pv-brand span { color: var(--muted); font-weight: 500; }
+.pv-bar nav { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.pv-bar nav a { text-decoration: none; font-size: 14px; color: var(--ink-2); padding: 7px 12px; border-radius: 999px; transition: background .2s; }
+.pv-bar nav a:hover { background: rgba(17,19,24,.05); }
+.pv-bar nav a.pv-open { background: var(--ink); color: #fff; }
+.pv-bar nav a.pv-open:hover { background: #2a2e36; }
 
-    .primary { display: grid; justify-items: center; gap: 12px; max-width: 820px; margin: 48px auto 0; padding: 40px 30px; border-radius: 18px; background: var(--surface); text-align: center; }
-    .primary small { color: var(--muted); font-size: 14px; }
-    .primary .address { font-size: clamp(24px, 3.4vw, 34px); font-weight: 600; letter-spacing: -.015em; text-decoration: none; }
-    .primary .address:hover { color: var(--link); }
-    .pill { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 20px; border-radius: 980px; background: #0071e3; color: #fff; font-size: 15px; font-weight: 500; text-decoration: none; transition: background .16s; }
-    .pill:hover { background: #0077ed; }
-    .pill.secondary { background: transparent; color: var(--link); box-shadow: inset 0 0 0 1px var(--link); }
-    .pill.secondary:hover { background: #0066cc0d; }
+main { max-width: 1180px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px) 120px; }
+.pv-head { padding: 64px 0 28px; }
+.pv-head h1 { font-size: clamp(40px, 5vw, 58px); }
+.pv-head p { margin: 12px 0 0; color: var(--muted); font-size: 18px; max-width: 680px; }
+.pv-head .pv-date { margin-top: 14px; font: 13px var(--mono); color: var(--muted); }
 
-    section { margin-top: 80px; }
-    h2 { margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 600; line-height: 1.1; letter-spacing: -.015em; text-align: center; }
-    .section-lead { max-width: 620px; margin: 12px auto 0; color: var(--muted); font-size: 17px; line-height: 1.47; text-align: center; }
+.pv-short {
+  margin: 8px 0 34px; padding: 20px 24px; border-radius: 18px; background: var(--glass); box-shadow: var(--glass-shadow);
+  font-size: 16px; line-height: 1.6; color: var(--ink-2);
+}
+.pv-short strong { display: block; margin-bottom: 4px; color: var(--ink); font-weight: 560; }
 
-    .team { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 36px; }
-    .person { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 20px; padding: 30px 32px; border-radius: 18px; background: var(--surface); }
-    .avatar { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #1d1d1f; color: #f5f5f7; font-size: 21px; font-weight: 600; letter-spacing: .02em; }
-    .person h3 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.01em; }
-    .person .role { margin: 4px 0 10px; color: var(--muted); font-size: 15px; }
-    .person a { color: var(--link); font-size: 15px; text-decoration: none; overflow-wrap: anywhere; }
-    .person a:hover { text-decoration: underline; }
+.pv-layout { display: block; }
 
-    .join { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 36px; }
-    .area { padding: 30px 32px; border-radius: 18px; background: var(--surface); }
-    .area h3 { margin: 0 0 8px; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
-    .area p { margin: 0; color: var(--ink); font-size: 15px; line-height: 1.55; }
-    .join-cta { display: grid; justify-items: center; gap: 10px; margin-top: 28px; text-align: center; }
-    .join-cta p { margin: 0; color: var(--muted); font-size: 14px; }
+.rules { border-radius: 20px; overflow: hidden; background: var(--card); box-shadow: var(--glass-shadow); }
+.rule { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 28px; padding: 30px 32px; border-bottom: .5px solid var(--rule); }
+.rule:last-child { border-bottom: 0; }
+.rule h2 { font-size: 18px; }
+.rule p, .rule ul { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.65; }
+.rule p + p, .rule ul + p, .rule p + ul { margin-top: 10px; }
+.rule ul { padding-left: 18px; }
+.rule li + li { margin-top: 4px; }
+.rule b { color: var(--ink); font-weight: 560; }
+.rule a { text-decoration: underline; text-decoration-color: rgba(17,19,24,.25); text-underline-offset: 3px; }
+.rule a:hover { text-decoration-color: currentColor; }
+.rule code { padding: 1px 6px; border-radius: 6px; background: rgba(17,19,24,.06); font: .88em var(--mono); }
 
-    footer { margin-top: 72px; color: var(--muted); font-size: 12px; text-align: center; }
-    footer a { color: var(--link); text-decoration: none; }
+footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
 
-    @media (max-width: 760px) {
-      .shell { width: calc(100% - 32px); }
-      main { padding-top: 48px; }
-      .team, .join { grid-template-columns: 1fr; }
-      .person, .area { padding: 24px 22px; }
-      section { margin-top: 60px; }
-    }
+@media (max-width: 900px) {
+      .rule { grid-template-columns: 1fr; gap: 10px; padding: 24px 22px; }
+}
+  
+.ct-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.ct-card { border-radius: 20px; background: var(--card); box-shadow: var(--glass-shadow); padding: 26px 28px; }
+.ct-main { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; background: var(--glass); }
+.ct-label { margin: 0 0 6px; color: var(--muted); font-size: 13.5px; }
+.ct-address { font-size: clamp(26px, 3vw, 34px); font-weight: 560; letter-spacing: -.025em; text-decoration: none; }
+.ct-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ct-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border: 0; border-radius: 999px; font: 14px var(--sans); text-decoration: none; cursor: pointer; background: rgba(17,19,24,.06); color: var(--ink); }
+.ct-btn:hover { background: rgba(17,19,24,.1); }
+.ct-btn.dark { background: var(--ink); color: #fff; }
+.ct-btn.dark:hover { background: #2a2e36; }
+.ct-reply { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.6; }
+.ct-reply b { display: block; margin-bottom: 4px; color: var(--ink); font-weight: 560; font-size: 16px; }
+.ct-reply + .ct-reply { margin-top: 18px; padding-top: 18px; border-top: .5px solid var(--rule); }
+.ct-topics { border-radius: 20px; background: var(--card); box-shadow: var(--glass-shadow); overflow: hidden; margin-bottom: 48px; }
+.ct-topic { display: grid; grid-template-columns: 220px minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 20px 28px; border-bottom: .5px solid var(--rule); text-decoration: none; transition: background .2s; }
+.ct-topic:last-child { border-bottom: 0; }
+.ct-topic:hover { background: rgba(255,255,255,.8); }
+.ct-topic strong { font-weight: 560; font-size: 16px; }
+.ct-topic span { color: var(--ink-2); font-size: 15px; line-height: 1.55; }
+.ct-topic em { font-style: normal; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.ct-section { margin-bottom: 48px; }
+.ct-section > h2 { font-size: 26px; margin-bottom: 6px; }
+.ct-section > p { margin: 0 0 20px; color: var(--muted); font-size: 16px; }
+.ct-team { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ct-person { display: flex; gap: 18px; align-items: center; }
+.ct-avatar { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(180deg, #fff, #ecebe7); box-shadow: 0 0 0 .5px rgba(17,19,24,.12), 0 6px 16px -10px rgba(17,19,24,.4); font-weight: 600; letter-spacing: .02em; }
+.ct-person h3 { margin: 0; font-size: 17px; font-weight: 560; letter-spacing: -.01em; }
+.ct-person p { margin: 1px 0 4px; color: var(--muted); font-size: 14px; }
+.ct-person a { color: var(--ink-2); font-size: 14px; text-underline-offset: 3px; text-decoration-color: rgba(17,19,24,.25); }
+.ct-join { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.ct-join h3 { margin: 0 0 4px; font-size: 20px; font-weight: 560; letter-spacing: -.015em; }
+.ct-join p { margin: 0; color: var(--ink-2); font-size: 15px; }
+footer a { color: inherit; text-underline-offset: 3px; }
+@media (max-width: 900px) {
+  .ct-hero, .ct-team { grid-template-columns: 1fr; }
+  .ct-topic { grid-template-columns: 1fr; gap: 4px; }
+  .ct-join { flex-direction: column; align-items: flex-start; }
+}
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header>
-      <a class="brand" href="/about/" aria-label="Antivergil"><img src="/assets/antivergil-logo-cutout.png?v=20261124-logo-cutout-1" alt=""></a>
-      <a class="back" href="/browse/">Back to Antivergil</a>
-    </header>
-    <main>
-      <p class="eyebrow">Contact</p>
-      <h1>We read every message.</h1>
-      <p class="lead">Questions, bug reports, course data that looks wrong, or an idea for what Antivergil should do next: write to us and a real person will reply.</p>
+<header class="pv-bar">
+  <a class="pv-brand" href="/contact/"><img src="assets/antivergil-logo-cutout.png?v=20261124-logo-cutout-1" alt="Antivergil"><span>Contact</span></a>
+  <nav aria-label="Site">
+    <a href="/about/">About</a>
+    <a href="/guide/">Guide</a>
+    <a class="pv-open" href="/browse/">Open Antivergil</a>
+  </nav>
+</header>
+<main>
+  <header class="pv-head">
+    <h1>Contact</h1>
+    <p>Questions, bug reports, course data that looks wrong, or an idea for what Antivergil should do next. Write to us and a real person will reply.</p>
+  </header>
 
-      <div class="primary">
-        <small>General enquiries</small>
-        <a class="address" href="mailto:contact@antivergil.cc">contact@antivergil.cc</a>
-        <a class="pill" href="mailto:contact@antivergil.cc">Email us</a>
+  <div class="ct-hero">
+    <div class="ct-card ct-main">
+      <div>
+        <p class="ct-label">Email</p>
+        <a class="ct-address" href="mailto:contact@antivergil.cc">contact@antivergil.cc</a>
       </div>
-
-      <section aria-labelledby="team-title">
-        <h2 id="team-title">Our team</h2>
-        <p class="section-lead">A small student team building the tools we wanted when planning our own semesters.</p>
-        <div class="team">
-          <article class="person">
-            <span class="avatar" aria-hidden="true">ZK</span>
-            <div>
-              <h3>Zirui Kong</h3>
-              <p class="role">Team lead</p>
-              <a href="mailto:zirui.kong@antivergil.cc">zirui.kong@antivergil.cc</a>
-            </div>
-          </article>
-          <article class="person">
-            <span class="avatar" aria-hidden="true">BL</span>
-            <div>
-              <h3>Bingjun Li</h3>
-              <p class="role">Lead, User Experience &amp; UI</p>
-              <a href="mailto:bingjun.li@antivergil.cc">bingjun.li@antivergil.cc</a>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section aria-labelledby="join-title">
-        <h2 id="join-title">Join us</h2>
-        <p class="section-lead">We are looking for students who want to ship things other students use every day.</p>
-        <div class="join">
-          <div class="area">
-            <h3>Engineering</h3>
-            <p>Front end, data pipelines and the services behind course search, plans and Plaza.</p>
-          </div>
-          <div class="area">
-            <h3>Design</h3>
-            <p>Interaction, visual design and the small details that make a page feel calm and clear.</p>
-          </div>
-          <div class="area">
-            <h3>Content &amp; community</h3>
-            <p>Keeping course information accurate and helping Plaza stay useful and kind.</p>
-          </div>
-        </div>
-        <div class="join-cta">
-          <a class="pill" href="mailto:contact@antivergil.cc?subject=Joining%20Antivergil">Apply by email</a>
-          <p>Tell us what you would like to work on and include anything you have made.</p>
-        </div>
-      </section>
-
-      <footer>Antivergil · <a href="/privacy/">Privacy</a> · <a href="/guidelines/">Guidelines</a></footer>
-    </main>
+      <div class="ct-actions">
+        <a class="ct-btn dark" href="mailto:contact@antivergil.cc">Email us</a>
+        <button class="ct-btn" type="button" id="ct-copy">Copy address</button>
+      </div>
+    </div>
+    <div class="ct-card">
+      <p class="ct-reply"><b>Who reads it</b>Every message is read by the team, not a bot, and answered by email.</p>
+      <p class="ct-reply"><b>What helps</b>The page address, your term, and a screenshot if something looks off.</p>
+    </div>
   </div>
+
+  <div class="ct-topics" aria-label="What to write about">
+    <a class="ct-topic" href="mailto:contact@antivergil.cc?subject=Bug%20report"><strong>Something is broken</strong><span>A page that won't load, a button that does nothing, or anything that looks wrong. A screenshot and the page address help most.</span><em>Write →</em></a>
+    <a class="ct-topic" href="mailto:contact@antivergil.cc?subject=Course%20data"><strong>Course data looks wrong</strong><span>A section time, room, instructor or seat count that doesn't match the official directory.</span><em>Write →</em></a>
+    <a class="ct-topic" href="mailto:contact@antivergil.cc?subject=Idea"><strong>An idea or feature request</strong><span>Something Antivergil should do next, or a way an existing page could work better.</span><em>Write →</em></a>
+    <a class="ct-topic" href="mailto:contact@antivergil.cc?subject=Privacy%20request"><strong>Privacy and your data</strong><span>A copy of your data, or deleting your account. Write from the address you sign in with.</span><em>Write →</em></a>
+    <a class="ct-topic" href="mailto:contact@antivergil.cc?subject=Content%20report"><strong>Content on Plaza or Scholar</strong><span>A post, review, file or paper that breaks the community guidelines.</span><em>Write →</em></a>
+  </div>
+
+  <section class="ct-section" aria-labelledby="team-title">
+    <h2 id="team-title">The team</h2>
+    <p>A small student team building the tools we wanted when planning our own semesters.</p>
+    <div class="ct-team">
+      <article class="ct-card ct-person"><span class="ct-avatar" aria-hidden="true">ZK</span><div><h3>Zirui Kong</h3><p>Team lead</p><a href="mailto:zirui.kong@antivergil.cc">zirui.kong@antivergil.cc</a></div></article>
+      <article class="ct-card ct-person"><span class="ct-avatar" aria-hidden="true">BL</span><div><h3>Bingjun Li</h3><p>Lead, User Experience &amp; UI</p><a href="mailto:bingjun.li@antivergil.cc">bingjun.li@antivergil.cc</a></div></article>
+    </div>
+  </section>
+
+  <section class="ct-card ct-join" aria-label="Careers">
+    <div><h3>Join the team</h3><p>Six open roles across design, product, engineering, research and marketing.</p></div>
+    <a class="ct-btn dark" href="/about/careers/">See open roles</a>
+  </section>
+
+  <footer>Antivergil · <a href="/privacy/">Privacy</a> · <a href="/guidelines/">Guidelines</a> · <a href="/devlog/">Devlog</a></footer>
+</main>
+<script>
+document.getElementById("ct-copy").addEventListener("click", async (ev) => {
+  const b = ev.currentTarget;
+  try { await navigator.clipboard.writeText("contact@antivergil.cc"); b.textContent = "Copied"; } catch { b.textContent = "contact@antivergil.cc"; }
+  setTimeout(() => { b.textContent = "Copy address"; }, 1800);
+});
+</script>
 </body>
 </html>

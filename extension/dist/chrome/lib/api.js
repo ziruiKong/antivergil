@@ -197,6 +197,22 @@ export async function getSyncStatus(term) {
   return (await local.get(STATUS_KEY, {}))[term] || null;
 }
 
+/* ---------- seat alerts (GET /api/schedule?alerts&feed) ---------- */
+
+/** Recent seat alerts for the linked account, or null when there is no session. */
+export async function fetchSeatAlerts(since = 0) {
+  const session = await getSession();
+  if (!session) return null;
+  const url = `${SCHEDULE_API}?alerts=1&feed=1&since=${Math.max(0, Number(since) || 0)}`;
+  try {
+    const { data } = await request("GET", url, { token: session.token });
+    return data;
+  } catch (error) {
+    if (error.status === 401) await local.remove(SESSION_KEY);
+    throw error;
+  }
+}
+
 /* ---------- diagnostics ---------- */
 
 /** Real, unauthenticated check of what the backend answers to this extension. Sends no token, no personal data. */

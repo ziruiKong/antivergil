@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" class="app-booting">
-<head>
+<head><script src="/desktop-only.js?v=4"></script>
+  <script>document.documentElement.dataset.look="flat"</script>
   <style>
     html.app-booting body{visibility:hidden}
     body > #app-boot-screen{display:none}
@@ -12,11 +13,14 @@
     @keyframes app-boot-rise{from{opacity:0;transform:translateY(10px) scale(.97);filter:blur(8px)}}
     @keyframes app-boot-fill{to{-webkit-mask-position:0 0;mask-position:0 0}}
     html.app-boot-leave body > #app-boot-screen{pointer-events:none;animation:app-boot-out .6s cubic-bezier(.7,0,.84,0) .05s forwards}
+    #app-boot-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#app-boot-probe{position:absolute;width:0;height:0;visibility:hidden}
     html.app-boot-leave #app-boot-wordmark{animation:app-boot-away .6s cubic-bezier(.7,0,.3,1) forwards}
     html.app-boot-leave body > .app-shell{animation:app-boot-in .8s cubic-bezier(.16,1,.3,1) .12s both}
     @keyframes app-boot-out{to{opacity:0;visibility:hidden}}
     @keyframes app-boot-away{from{transform:none;filter:none}to{transform:scale(1.06);opacity:0;filter:blur(6px)}}
     @keyframes app-boot-in{from{opacity:0}}
+    html.app-booting #antivergil-ai,html.app-booting::after,html.app-booting::before{visibility:hidden!important}
+    html.app-boot-leave #antivergil-ai{z-index:2147483646!important;animation:app-boot-in .8s cubic-bezier(.16,1,.3,1) .12s both}
     @media(prefers-reduced-motion:reduce){#app-boot-wordmark,html.app-boot-leave #app-boot-wordmark,html.app-boot-leave body > .app-shell{animation:none}#app-boot-wordmark .is-progress{animation:none;-webkit-mask-position:0 0;mask-position:0 0}html.app-boot-leave body > #app-boot-screen{animation-duration:.2s;animation-delay:0s}}
   </style>
   <script>
@@ -29,7 +33,7 @@
       window.setTimeout(() => root.classList.remove("app-boot-leave"), 900);
     };
     window.__antivergilFinishBoot = () => {
-      const remaining = Math.max(0, 1600 - (performance.now() - window.__antivergilBootStart));
+      const remaining = Math.max(0, 2500 - (performance.now() - window.__antivergilBootStart));
       window.setTimeout(window.__antivergilEndBoot, remaining);
     };
   </script>
@@ -63,10 +67,10 @@
       };
       const isDocumentRoot = location.pathname === "/" || /\/index\.html?$/i.test(location.pathname);
       const next = isDocumentRoot
-        ? (legacy ? `${legacyPaths[legacy.split("/")[0]] || "/browse/"}${location.search}` : "/about/")
+        ? (legacy ? `${legacyPaths[legacy.split("/")[0]] || "/browse/"}${location.search}` : "/lobby/")
         : `${location.pathname}${location.search}`;
-      if (next === "/about/" || next === "/") {
-        location.replace("/about/");
+      if (next === "/lobby/" || next === "/") {
+        location.replace("/lobby/");
       } else {
         try { sessionStorage.setItem("antivergil-next", next); } catch {}
         location.replace("/login/");
@@ -82,21 +86,113 @@
   <link rel="preload" as="image" href="/assets/antivergil-connected-logo.png" />
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-<link rel="stylesheet" href="styles.css?v=lab-forecast-4" />
+<link rel="stylesheet" href="styles.css?v=roadmap-2" />
 <link rel="stylesheet" href="plan-board.css?v=plan-text-1" />
-<link rel="stylesheet" href="/browse-intro.css?v=24" />
+<link rel="stylesheet" href="/browse-intro.css?v=41" />
 <link rel="stylesheet" href="/academy.css?v=19" />
 <link rel="stylesheet" href="/recharge-atm.css?v=atm-mobile-11" />
 <link rel="stylesheet" href="/member-card.css?v=lock-1" />
-<link rel="stylesheet" href="ai-shell.css?v=mobile-tab-1" />
+<link rel="stylesheet" href="/scholar.css?v=scholar-91" />
+<link rel="stylesheet" href="/publish.css?v=publish-33" />
+<link rel="stylesheet" href="ai-shell.css?v=plan-save-1" />
+<link rel="stylesheet" href="/transcript-import.css?v=2" />
+<link rel="stylesheet" href="/planner-tools.css?v=4" />
+<link rel="stylesheet" href="inbox-chat.css?v=inbox-4" />
 </head>
 <body>
   <div id="app-boot-screen" role="status" aria-label="Loading Antivergil">
-    <div id="app-boot-wordmark" aria-hidden="true">
-      <img src="/assets/antivergil-connected-logo.png" alt="">
-      <span class="is-progress"><img src="/assets/antivergil-connected-logo.png" alt=""></span>
-    </div>
+    <canvas id="app-boot-canvas" aria-hidden="true"></canvas>
+    <svg id="app-boot-probe" width="0" height="0" aria-hidden="true"></svg>
   </div>
+  <script>
+    // Loading animation: the Antivergil wordmark resolves out of soft focus, the other letters step
+    // back, and the shared V+A stroke springs into the symbol, warming to orange on the way.
+    (() => {
+      const cv = document.getElementById("app-boot-canvas");
+      const probe = document.getElementById("app-boot-probe");
+      const ctx = cv && cv.getContext && cv.getContext("2d");
+      if (!ctx) return;
+      const WORD = [[584,324],[660,324],[762,452],[715,452],[637,354],[607,354],[427,610],[381,610],[290,482],[340,482],[405,575]];
+      const MARK = [[718,289],[934,289],[1140,597],[1023,597],[878,384],[776,384],[425,932],[326,932],[110,618],[248,618],[377,821]];
+      const WO = [-89.5, -17.5], MS = 0.66, MC = [625, 610.5];
+      const A0 = WORD.map(([x, y]) => [x + WO[0], y + WO[1]]);
+      const A1 = MARK.map(([x, y]) => [800 + (x - MC[0]) * MS, 450 + (y - MC[1]) * MS]);
+      const XN = WORD.map(([x]) => (x - 290) / (762 - 290));
+      const LETTERS = [
+        { d: "M534 482H736V507H575V531H723V557H575V582H736V610H534Z", ro: 0 },
+        { d: "M763 482H929C952 482 967 500 967 522C967 545 948 562 922 564L976 610H927L874 564H802V610H763ZM802 507V537H912C922 537 928 530 928 522C928 514 922 507 912 507Z", ro: 2 },
+        { d: "M776 324H812L944 415V324H980V452H942L810 361V452H776Z", ro: 1 },
+        { d: "M1047 481H1212V508H1062C1044 508 1031 525 1031 545C1031 566 1044 583 1062 583H1166C1172 583 1175 579 1175 574V559H1104V534H1213V588C1213 601 1201 611 1186 611H1047C1015 611 990 581 990 546C990 510 1015 481 1047 481Z", ro: 4 },
+        { d: "M1005 324H1215V354H1134V452H1093V354H1005Z", ro: 3 },
+        { d: "M1246 324H1287V610H1246Z", ro: 5 },
+        { d: "M1323 482H1364V580H1490V610H1323Z", ro: 6 },
+      ];
+      LETTERS.forEach((L) => {
+        L.p2d = new Path2D(L.d);
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", L.d); probe.appendChild(p);
+        let b; try { b = p.getBBox(); } catch { b = null; }
+        if (!b || !b.width) b = { x: 534, y: 324, width: 956, height: 286 };
+        L.cx = b.x + b.width / 2 + WO[0]; L.cy = b.y + b.height / 2 + WO[1]; L.xn = (L.cx - 200) / 1200;
+      });
+      const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const seg = (t, s, d) => clamp((t - s) / d);
+      const lerp = (a, b, k) => a + (b - a) * k;
+      const outCubic = (x) => 1 - Math.pow(1 - x, 3);
+      const spring = (x) => x >= 1 ? 1 : 1 - Math.exp(-9 * x) * (Math.cos(7 * x) + (9 / 7) * Math.sin(7 * x));
+      const smooth = (x) => x * x * x * (x * (6 * x - 15) + 10);
+      // Site colours: cream page, near-black ink, the orange accent as the passing warmth.
+      const BG = "#f7f6f1", INK = [23, 23, 19], WARM = [232, 112, 47];
+      const tint = (k) => `rgb(${INK.map((c, i) => Math.round(lerp(c, WARM[i], k))).join(",")})`;
+      let W = 0, H = 0, DPR = 1, SC = 1, OX = 0, OY = 0;
+      const resize = () => {
+        DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+        cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+        // The artwork stage is 1600 x 900; keep the symbol a modest size on large screens.
+        SC = Math.min(W / (W < 700 ? 1350 : 2400), H / 1300, 0.48); OX = (W - 1600 * SC) / 2; OY = (H - 900 * SC) / 2;
+      };
+      const poly = (P) => { ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
+      const render = (t) => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY);
+        const z = lerp(1.035, 1, smooth(seg(t, 0, 1.6)));
+        ctx.translate(800, 450); ctx.scale(z, z); ctx.translate(-800, -450);
+        const inK = (x) => outCubic(seg(t, .05 + x * .32, .6));
+        for (const L of LETTERS) {
+          const a = inK(L.xn), o = smooth(seg(t, .95 + L.ro * .045, .42));
+          const alpha = a * (1 - o); if (alpha <= .001) continue;
+          const blur = (1 - a) * 10 + o * 8, s = lerp(1, .94, o), dy = (1 - a) * 14 - o * 6;
+          ctx.save();
+          ctx.globalAlpha = alpha; ctx.filter = blur > .05 ? `blur(${(blur * SC * DPR).toFixed(2)}px)` : "none";
+          ctx.translate(L.cx, L.cy + dy); ctx.scale(s, s); ctx.translate(-L.cx + WO[0], -L.cy + WO[1]);
+          ctx.fillStyle = tint(0); ctx.fill(L.p2d);
+          ctx.restore();
+        }
+        const a = inK(.12);
+        const P = A0.map((p0, i) => { const k = spring(seg(t, 1.02 + XN[i] * .14, 1.3)); return [lerp(p0[0], A1[i][0], k), lerp(p0[1], A1[i][1], k)]; });
+        const warm = Math.sin(Math.PI * smooth(seg(t, 1.0, 1.55)));
+        ctx.save();
+        ctx.globalAlpha = a; const blur = (1 - a) * 10; ctx.filter = blur > .05 ? `blur(${(blur * SC * DPR).toFixed(2)}px)` : "none";
+        ctx.translate(0, (1 - a) * 14);
+        ctx.fillStyle = tint(warm); poly(P); ctx.fill();
+        ctx.restore();
+      };
+      const T = 2.6;
+      const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const start = performance.now();
+      resize();
+      addEventListener("resize", resize);
+      const frame = (now) => {
+        const root = document.documentElement;
+        // Stop once the loading screen has gone.
+        if (!root.classList.contains("app-booting") && !root.classList.contains("app-boot-leave")) { removeEventListener("resize", resize); return; }
+        render(still ? T : Math.min(T, (now - start) / 1000));
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    })();
+  </script>
   <svg class="ink-filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
       <filter id="nav-pencil-edge" x="-8%" y="-12%" width="116%" height="124%">
@@ -119,7 +215,7 @@
             <div class="term-menu" id="term-menu" role="listbox" hidden></div>
           </div>
           <button class="mobile-nav-toggle" id="mobile-nav-toggle" type="button" aria-controls="nav" aria-expanded="false">
-            <span id="mobile-nav-label">Browse</span>
+            <span id="mobile-nav-label">Board</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <nav class="nav" id="nav" aria-label="Main navigation"></nav>
@@ -137,7 +233,7 @@
         </div>
         <div class="topbar-search">
           <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-          <input id="search" class="search" type="search" placeholder="Search courses, departments, instructors with AI" />
+          <input id="search" class="search" type="search" placeholder="" aria-label="Search courses, departments, instructors with AI" />
           <span class="search-caret" id="search-caret" aria-hidden="true"></span>
           <button class="filter-toggle" id="filter-toggle" type="button" aria-expanded="false" aria-controls="filter-panel">
             <span>Filters</span>
@@ -172,6 +268,7 @@
     <section class="view" id="view-browse">
       <div id="course-list" class="course-list"></div>
       <button id="load-more" class="btn ghost center" hidden>Load more</button>
+      <nav id="browse-pager" class="pager" aria-label="Course pages" hidden></nav>
     </section>
 
     <!-- Search results -->
@@ -278,43 +375,79 @@
 
     <!-- Planner -->
     <section class="view" id="view-planner" hidden>
-      <div class="view-head row planner-head">
-        <div>
-          <h1>Academic Plan & Modeling</h1>
-          <p class="sub">Check degree progress, build a semester plan, and visualize prerequisite graphs.</p>
-        </div>
-        <button class="btn small ghost plan-receipt-trigger" id="plan-print-receipt" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>
-          <span>Print receipt</span>
-        </button>
-      </div>
-      <div class="planner-grid">
-        <div class="card">
-          <h2 class="section-title">Degree progress</h2>
-          <div class="plan-template-field">
-            <div class="plan-template-caption">Plan template</div>
-            <div class="plan-template-select">
-              <button class="plan-template-btn" id="plan-template-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
-                <span id="plan-template-label">IEOR (sample)</span>
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-              </button>
-              <div class="plan-template-menu" id="plan-template-menu" role="listbox" hidden></div>
-            </div>
+      <div class="planner-layout">
+        <aside class="planner-sidebar" aria-label="Academic plan">
+          <div class="ps-head"><b>Plan</b></div>
+          <label class="ps-program">
+            <select id="degree-audit-program" aria-label="Program"><option value="">Loading…</option></select>
+          </label>
+          <div class="ps-progress" id="planner-side-progress" aria-live="polite">
+            <div class="ps-ring" style="--p:0"><b>–</b></div>
+            <div class="ps-progress-text"><b>No program</b></div>
           </div>
-          <div id="plan-progress"></div>
+          <nav class="ps-nav" aria-label="Plan sections">
+            <a href="#degree-audit" data-plan-nav="degree-audit">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="3"/></svg>
+              <span>Audit</span><em id="ps-count-audit"></em>
+            </a>
+            <a href="#registration-day" data-plan-nav="registration-day">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+              <span>Registration</span>
+            </a>
+          </nav>
+          <section class="ps-section" id="plan-semester-card" aria-label="Semesters">
+            <h3 class="ps-label">Semesters <em id="ps-count-semester"></em></h3>
+            <label class="ps-start">Starts <select id="plan-start-term" aria-label="Term of semester 1"></select></label>
+            <p class="ps-sync" id="plan-sync-status" aria-live="polite"></p>
+            <div class="plan-buckets" id="plan-buckets"></div>
+          </section>
+          <section class="ps-section" id="plan-progress-card" aria-label="Plan progress">
+            <h3 class="ps-label">Plan progress</h3>
+            <div class="plan-progress-program" id="plan-progress-program"></div>
+            <div id="plan-progress"></div>
+          </section>
+          <div class="ps-actions">
+            <button class="ps-action" id="planner-ask-ai" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+              <span>Ask AI</span>
+            </button>
+            <button class="ps-action" id="planner-import" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+              <span>Import transcript</span>
+            </button>
+            <button class="ps-action" id="planner-share" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.8M8.2 13.1l7.6 3.8"/></svg>
+              <span>Share plan</span>
+            </button>
+            <button class="ps-action" id="planner-vergil" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+              <span>Send to Vergil</span>
+            </button>
+            <button class="ps-action plan-receipt-trigger" id="plan-print-receipt" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>
+              <span>Receipt</span>
+            </button>
+          </div>
+          <p class="ps-foot">Unofficial</p>
+        </aside>
+
+        <div class="planner-content">
+          <h1 class="sr-only">Academic Plan &amp; Modeling</h1>
+          <section class="card planner-card degree-audit" id="degree-audit" aria-labelledby="degree-audit-title">
+            <div class="planner-card-head">
+              <h2 class="section-title" id="degree-audit-title">Audit</h2>
+            </div>
+            <div id="degree-audit-body" aria-live="polite"></div>
+          </section>
+
+          <section class="card planner-card registration-day" id="registration-day" aria-labelledby="registration-day-title">
+            <div class="planner-card-head">
+              <h2 class="section-title" id="registration-day-title">Registration</h2>
+            </div>
+            <div id="registration-day-body" aria-live="polite"></div>
+          </section>
+
         </div>
-        <div class="card">
-          <h2 class="section-title">Semester plan</h2>
-          <div class="plan-buckets" id="plan-buckets"></div>
-        </div>
-      </div>
-      <div class="card">
-        <h2 class="section-title">Prerequisite graph</h2>
-        <label>Course code
-          <input id="graph-input" class="input" type="text" placeholder="e.g. COMS W4111" />
-        </label>
-        <button id="graph-run" class="btn primary">Generate graph</button>
-        <div id="graph-holder" class="graph-holder"></div>
       </div>
     </section>
 
@@ -377,6 +510,7 @@
                 <button data-calview="week" role="tab">Week</button>
                 <button data-calview="month" role="tab">Month</button>
                 <button data-calview="agenda" role="tab">Agenda</button>
+                <button data-calmap type="button" role="tab" aria-selected="false">Map</button>
               </div>
             </div>
           </header>
@@ -393,10 +527,18 @@
       <div class="pb-root" id="plan-board-root"></div>
     </section>
 
+    <section class="view scholar-view" id="view-scholar" hidden>
+      <div class="sch-root" id="scholar-root"></div>
+    </section>
+
     <section class="view" id="view-map" hidden>
       <div class="campus-model-shell">
         <div class="campus-model-main">
           <div class="campus-model-viewport" id="campus-model-viewport">
+            <div class="calendar-view-switch map-calendar-switch" role="tablist" aria-label="Calendar view">
+              <button data-calback type="button" role="tab" aria-selected="false">Calendar</button>
+              <button class="active" type="button" role="tab" aria-selected="true">Map</button>
+            </div>
             <svg id="campus-model-svg" viewBox="0 0 1500 960" role="img" aria-label="Columbia University main campus map"></svg>
             <div class="campus-live-controls">
               <button type="button" id="campus-locate" aria-pressed="false">Locate me</button>
@@ -469,16 +611,23 @@
   <script src="data/maps-config.js"></script>
   <script src="data/auth-config.js?v=billing-checkout-1"></script>
 <script src="profile-store.js?v=forest-avatar-2"></script>
-<script src="schedule-cloud.js?v=gcal-connect-1"></script>
-<script src="plaza.js?v=categories-12"></script>
+<script src="schedule-cloud.js?v=roadmap-2"></script>
+<script src="degree-audit.js?v=2"></script>
+<script src="transcript-import.js?v=1"></script>
+<script src="registration-day.js?v=2"></script>
+<script src="plan-share.js?v=3"></script>
+<script src="plaza.js?v=plaza-news-49"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
-<script src="campus-social.js?v=account-balance-3"></script>
-  <script src="app.js?v=lab-forecast-4"></script>
-  <button class="browse-intro-open" id="browse-intro-open" type="button" title="Watch how Browse works"><span aria-hidden="true">▶</span> Guide</button>
-  <script src="browse-intro.js?v=11" defer></script>
-  <script src="course-intro.js?v=9" defer></script>
-  <script src="atm-intro.js?v=7" defer></script>
+<script src="campus-social.js?v=account-balance-4"></script>
+  <script src="/scholar-stacks.js?v=stacks-3"></script>
+  <script src="/scholar.js?v=scholar-66"></script>
+  <script src="/publish.js?v=publish-28"></script>
+  <script src="lab.js?v=1"></script>
+  <script src="app.js?v=roadmap-8"></script>
+  <script src="browse-intro.js?v=16" defer></script>
+  <script src="course-intro.js?v=10" defer></script>
+  <script src="atm-intro.js?v=8" defer></script>
   <script src="academy.js?v=13" defer></script>
-  <script src="ai-shell.js?v=plan-ai-1" defer></script>
+  <script src="ai-shell.js?v=roadmap-3" defer></script>
 </body>
 </html>

@@ -14,7 +14,9 @@ test("build produces chrome and edge with minimal permissions", () => {
   for (const browser of ["chrome", "edge"]) {
     const manifest = JSON.parse(readFileSync(path.join(root, "dist", browser, "manifest.json"), "utf8"));
     assert.equal(manifest.manifest_version, 3);
-    assert.deepEqual(manifest.permissions.sort(), ["activeTab", "contextMenus", "scripting", "sidePanel", "storage"]);
+    // "alarms" (no install warning) polls seat alerts; "notifications" is optional, asked for on use.
+    assert.deepEqual(manifest.permissions.sort(), ["activeTab", "alarms", "contextMenus", "scripting", "sidePanel", "storage"]);
+    assert.deepEqual(manifest.optional_permissions, ["notifications"]);
     assert.deepEqual(manifest.host_permissions, ["https://antivergil.cc/*", "https://antivergil-schedule.netlify.app/*"]);
     assert.deepEqual(manifest.optional_host_permissions, ["https://*.columbia.edu/*"]);
     assert.equal(manifest.content_scripts, undefined, "no always-on content scripts");

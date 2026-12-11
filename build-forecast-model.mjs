@@ -131,6 +131,51 @@ const complete = terms.filter((t) => t.complete);
 const current = terms.filter((t) => !t.complete).at(-1);
 const prevOf = (term) => complete.filter((t) => t.season === term.season && order(t.term) < order(term.term)).at(-1) || null;
 
+/* ---------- Waitlist odds: how often a full section opens a seat again ----------
+   For every finished term, each section that is full (enrolled ≥ capacity) on an observation day is
+   followed forward to the drop deadline: does a seat open again (a drop or a capacity increase), and
+   how soon? Cells are timing against the start of classes × section size. Used by the registration
+   day assistant to give "chance a seat opens" for a full section. */
+const OPEN_PHASES = [["4+ weeks before classes", -Infinity, -29], ["1–4 weeks before classes", -28, -8], ["Last week before classes", -7, 0], ["First two weeks of classes", 1, 14], ["Later", 15, Infinity]];
+const OPEN_SIZES = [["Under 30 seats", 0, 29], ["30–99 seats", 30, 99], ["100+ seats", 100, Infinity]];
+function seatOpenings() {
+  const cells = OPEN_PHASES.map(() => OPEN_SIZES.map(() => ({ n: 0, open7: 0, openByDrop: 0, waits: [] })));
+  for (const term of complete) {
+    const days = [];
+    for (let t = 0; t < term.dd; t += 3) days.push(t);
+    for (const sec of term.sections.values()) {
+      const cap = Math.max(...sec.C);
+      if (cap < MIN_CAPACITY) continue;
+      let lastCounted = -Infinity;
+      for (const t of days) {
+        if (!(sec.C[t] > 0 && sec.E[t] >= sec.C[t])) continue;
+        if (t - lastCounted < 6) continue; // at most one observation every 6 days per section
+        lastCounted = t;
+        let opened = -1;
+        for (let u = t + 1; u <= term.dd; u += 1) if (sec.E[u] < sec.C[u]) { opened = u - t; break; }
+        const rel = t - term.cs;
+        const phase = OPEN_PHASES.findIndex(([, lo, hi]) => rel >= lo && rel <= hi);
+        const size = OPEN_SIZES.findIndex(([, lo, hi]) => sec.C[t] >= lo && sec.C[t] <= hi);
+        const cell = cells[phase][size];
+        cell.n += 1;
+        if (opened >= 0) { cell.openByDrop += 1; cell.waits.push(opened); if (opened <= 7) cell.open7 += 1; }
+      }
+    }
+  }
+  return {
+    phases: OPEN_PHASES.map(([label, lo, hi]) => [label, Number.isFinite(lo) ? lo : null, Number.isFinite(hi) ? hi : null]),
+    sizes: OPEN_SIZES.map(([label, lo, hi]) => [label, lo, Number.isFinite(hi) ? hi : null]),
+    fields: ["observations", "openWithin7Days", "openByDropDeadline", "medianDaysToOpen"],
+    cells: cells.map((row) => row.map((cell) => {
+      const waits = cell.waits.sort((a, b) => a - b);
+      return [cell.n, cell.n ? Math.round((cell.open7 / cell.n) * 1000) / 1000 : null, cell.n ? Math.round((cell.openByDrop / cell.n) * 1000) / 1000 : null, waits.length ? Math.round(quantile(waits, 0.5)) : null];
+    })),
+    terms: complete.map((t) => t.term),
+  };
+}
+const seatOpeningTable = seatOpenings();
+console.log("Seat openings:", JSON.stringify(seatOpeningTable.cells));
+
 /* ---------- Features ---------- */
 const FEATURES = [
   ["t", "Days since registration opened"],
@@ -604,6 +649,7 @@ const out = {
   sectionFields: ["code", "enrolled", "capacity", "classesLow", "classesMid", "classesHigh", "dropLow", "dropMid", "dropHigh", "chanceFull"],
   sections,
   depts,
+  seatOpenings: seatOpeningTable,
 };
 fs.writeFileSync(OUT, JSON.stringify(out));
 console.log(`Wrote ${path.relative(ROOT, OUT)} (${(fs.statSync(OUT).size / 1024).toFixed(0)} KB), ${Object.keys(sections).length} sections, day ${tNow} of ${current.dd}`);
