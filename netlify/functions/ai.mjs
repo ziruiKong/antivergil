@@ -835,7 +835,43 @@ function webPageContext(pages) {
   return `\n\nLIVE WEBPAGE CONTENT REQUESTED BY THE USER (external evidence; cite each URL):\n${JSON.stringify(pages)}`;
 }
 
-async function callProvider(providerId, model, endpoint, apiKey, system, messages, maxTokens, allowWebSearch) {
+// Netlify ends a function at 60 s, and the response it cuts carries no CORS headers, so the browser
+// sees only a network error. Every step of a request shares one budget that leaves time to answer
+// in JSON. File checks run nested inside the course-files function, which has its own 60 s, so they
+// get less.
+const REQUEST_BUDGET_MS = 50000;
+const FILE_CHECK_BUDGET_MS = 32000;
+const MODEL_RESERVE_MS = 24000;
+function withinBudget(promise, ms, fallback) {
+  if (!(ms > 500)) return Promise.resolve(fallback);
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise).catch(() => fallback),
+    new Promise((resolve) => { timer = setTimeout(() => resolve(fallback), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+// A failed Official AI message gives its point back. The charge is keyed by the request ID, so a
+// retry of the same message charges again only once.
+async function refundOfficialRequest(sql, subject, requestId) {
+  try {
+    await sql`WITH removed AS (
+        DELETE FROM campus_ai_official_charges
+        WHERE subject = ${subject} AND request_id = ${requestId}::uuid
+        RETURNING subject, request_id, cost_points
+      ), restored AS (
+        UPDATE campus_people person SET points = person.points + removed.cost_points
+        FROM removed WHERE person.subject = removed.subject
+        RETURNING person.subject
+      )
+      INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
+      SELECT subject, cost_points, 'points_refund', request_id, 'Antivergil Official AI' FROM removed`;
+  } catch (error) {
+    console.error("Official AI refund failed", error?.message || "unknown");
+  }
+}
+
+async function callProvider(providerId, model, endpoint, apiKey, system, messages, maxTokens, allowWebSearch, timeoutMs = 40000) {
   const provider = providers[providerId];
   const requestUrl = providerId === "custom" ? endpoint : provider.endpoint;
   if (!requestUrl) throw new Error("The custom provider endpoint is missing.");
@@ -857,7 +893,7 @@ async function callProvider(providerId, model, endpoint, apiKey, system, message
         max_tokens: maxTokens,
         temperature: 0.2,
       }),
-      signal: AbortSignal.timeout(40000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     data = await responseJson(response);
     if (!response.ok) throw providerError(response);
@@ -884,7 +920,7 @@ async function callProvider(providerId, model, endpoint, apiKey, system, message
         })),
         generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens },
       }),
-      signal: AbortSignal.timeout(40000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     data = await responseJson(response);
     if (!response.ok) throw providerError(response);
@@ -928,7 +964,7 @@ async function callProvider(providerId, model, endpoint, apiKey, system, message
           }
         : {}),
     }),
-    signal: AbortSignal.timeout(40000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   data = await responseJson(response);
   if (!response.ok) throw providerError(response);
@@ -1066,6 +1102,10 @@ async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
 }
 
 export default async function ai(request) {
+  const startedAt = Date.now();
+  let budgetMs = REQUEST_BUDGET_MS;
+  const remaining = () => budgetMs - (Date.now() - startedAt);
+  let refund = null;
   const origin = request.headers.get("origin");
   const requestOrigin = new URL(request.url).origin;
   const headers = { "Cache-Control": "no-store", Vary: "Origin" };
@@ -1224,6 +1264,7 @@ export default async function ai(request) {
         }],
       }];
     }
+    if (["moderate", "syllabus"].includes(action)) budgetMs = FILE_CHECK_BUDGET_MS;
     const useOfficial = body?.useOfficial === true;
     let row = null;
     let providerId = "";
@@ -1277,12 +1318,14 @@ export default async function ai(request) {
         }, 402);
       }
       official = { ...config, requestId, pointsRemaining: charge.pointsRemaining, unlimited };
+      if (charge.charged) refund = () => refundOfficialRequest(sql, subject, requestId);
       providerId = config.provider;
       modelId = config.model;
       endpoint = config.customEndpoint;
       apiKey = config.apiKey;
       allowWebSearch = action !== "moderate" && action !== "syllabus";
-      maxTokens = action === "moderate" ? 320 : action === "syllabus" ? 900 : action === "overview" ? 450 : config.provider === "deepseek" ? 40960 : 4096;
+      // 8k output tokens is a long answer; a larger cap only lets one answer outrun the time limit.
+      maxTokens = action === "moderate" ? 320 : action === "syllabus" ? 900 : action === "overview" ? 450 : 8192;
     } else {
       [row] = await sql`SELECT provider, model, custom_endpoint AS "customEndpoint",
           encrypted_api_key AS "encryptedApiKey", key_iv AS "keyIv", key_tag AS "keyTag",
@@ -1295,20 +1338,20 @@ export default async function ai(request) {
       endpoint = row.customEndpoint;
       apiKey = decryptSecret(row);
       allowWebSearch = action !== "moderate" && action !== "syllabus";
-      maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : action === "syllabus" ? 900 : action === "overview" ? 450 : row.provider === "deepseek" ? 40960 : 4096;
+      maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : action === "syllabus" ? 900 : action === "overview" ? 450 : row.provider === "deepseek" ? 8192 : 4096;
     }
     let externalContext = "";
     if (allowWebSearch) {
       const urls = userUrls(messages);
       if (urls.length) {
-        const pages = await Promise.all(urls.map(async (url) => {
+        const pages = await withinBudget(Promise.all(urls.map(async (url) => {
           const page = await publicFetchUrl(url);
           if (page.error && providerId === "deepseek") {
             return deepSeekFetchUrl(apiKey, url).catch(() => page);
           }
           return page;
-        }));
-        externalContext += webPageContext(pages);
+        })), Math.min(15000, remaining() - MODEL_RESERVE_MS), []);
+        if (pages.length) externalContext += webPageContext(pages);
       }
     }
     const latestQuery = lastUserQuery(messages);
@@ -1317,13 +1360,14 @@ export default async function ai(request) {
     if (allowWebSearch && (body?.useWebSearch === true || searchNeeded(latestQuery))) {
       const query = focusedWebQuery(latestQuery);
       if (query) {
-        let searchResults = await publicWebSearch(query);
+        // Each search step takes only what the budget can spare and still leave the model its time.
+        let searchResults = await withinBudget(publicWebSearch(query), Math.min(15000, remaining() - MODEL_RESERVE_MS), []);
         if (!searchResults.length && providerId === "deepseek") {
-          searchResults = await deepSeekWebSearch(apiKey, query).catch(() => []);
+          searchResults = await withinBudget(deepSeekWebSearch(apiKey, query), Math.min(15000, remaining() - MODEL_RESERVE_MS), []);
         }
         // Efficient answers skip reading full pages (up to 8 s): snippets are enough for a short answer.
         if (searchResults.length && TIMELY_TOPIC.test(query) && !efficient) {
-          searchResults = await readTopResults(searchResults).catch(() => searchResults);
+          searchResults = await withinBudget(readTopResults(searchResults), Math.min(9000, remaining() - MODEL_RESERVE_MS), searchResults);
         }
         webSearchMeta = {
           used: true,
@@ -1348,6 +1392,7 @@ export default async function ai(request) {
       messages,
       maxTokens,
       false,
+      Math.max(8000, remaining() - 2500),
     );
     let moderation = null;
     if (action === "moderate") {
@@ -1401,6 +1446,7 @@ export default async function ai(request) {
         COUNT(*)::int AS "requestCount"
       FROM campus_ai_usage WHERE subject = ${subject}`;
     if (!String(result.text || "").trim()) {
+      if (refund) await refund();
       return send({
         error: "The provider returned no final answer. It may have exhausted its output budget or blocked the response.",
         code: "EMPTY_PROVIDER_RESPONSE",
@@ -1430,9 +1476,15 @@ export default async function ai(request) {
       web: webSearchMeta,
     });
   } catch (error) {
+    if (refund) await refund();
     if (error instanceof SyntaxError) return send({ error: "Invalid JSON." }, 400);
     if (error instanceof PdfTextError) return send({ error: error.message, code: error.code }, error.status);
-    if (error?.name === "TimeoutError") return send({ error: "The model took too long to respond." }, 504);
+    if (error?.name === "TimeoutError") {
+      return send({
+        error: `The AI took too long to answer.${refund ? " Your point was returned." : ""} Try again, or ask a shorter question.`,
+        code: "AI_TIMEOUT",
+      }, 504);
+    }
     if (Number(error?.status) === 429) return send({ error: "The model provider is rate limiting requests. Try again shortly." }, 429);
     if (Number(error?.status) === 402) return send({ error: "The model provider account has insufficient balance." }, 402);
     if (Number(error?.status) === 403) return send({ error: "The model provider denied this request." }, 403);

@@ -46,6 +46,7 @@ export async function fileLibrary(request, send, sql, subject) {
     SELECT file.id, file.course, file.course_title AS "courseTitle", file.name, file.kind, file.term,
       file.instructor, file.facts, file.page_count AS "pageCount", file.byte_size AS "byteSize",
       file.created_at AS "createdAt", file.subject = ${subject} AS own, matched.rank,
+      (file.body_text IS NULL) AS unread,
       CASE WHEN query.tsq IS NULL OR file.body_text IS NULL THEN NULL
         ELSE ts_headline('english', left(file.body_text, 20000), query.tsq,
           'MaxWords=26, MinWords=12, MaxFragments=1, StartSel=<<, StopSel=>>, FragmentDelimiter=" … "')
@@ -61,7 +62,7 @@ export async function fileLibrary(request, send, sql, subject) {
     offset,
   };
   if (offset === 0) {
-    const [counts, terms, depts, wanted, mine] = await Promise.all([
+    const [counts, terms, depts, wanted, mine, unread] = await Promise.all([
       sql`SELECT kind, count(*)::int AS n, count(DISTINCT course)::int AS courses FROM course_files GROUP BY kind`,
       sql`SELECT DISTINCT term FROM course_files WHERE term IS NOT NULL ORDER BY term DESC LIMIT 12`,
       sql`SELECT split_part(course, ' ', 1) AS dept, count(*)::int AS n FROM course_files
@@ -74,6 +75,12 @@ export async function fileLibrary(request, send, sql, subject) {
         GROUP BY request.course ORDER BY n DESC, request.course LIMIT 10`,
       sql`SELECT course FROM course_syllabus_requests WHERE subject = ${subject} AND notified_at IS NULL
         ORDER BY created_at DESC LIMIT 20`,
+      // Files shared before the library existed and not read yet; the page reads them in turn.
+      sql`SELECT id, course FROM course_files
+        WHERE body_text IS NULL
+          AND (facts IS NULL OR (facts->>'readingSince' IS NOT NULL
+            AND (facts->>'readingSince')::timestamptz < now() - interval '2 minutes'))
+        ORDER BY created_at LIMIT 12`,
     ]);
     result.facets = {
       kinds: Object.fromEntries(counts.map((row) => [row.kind, { files: row.n, courses: row.courses }])),
@@ -81,6 +88,7 @@ export async function fileLibrary(request, send, sql, subject) {
       depts: depts.map((row) => ({ dept: row.dept, files: row.n })),
       wanted: wanted.map((row) => ({ course: row.course, requests: row.n })),
       myRequests: mine.map((row) => row.course),
+      unread: unread.map((row) => ({ id: row.id, course: row.course })),
     };
   }
   return send(result);

@@ -310,7 +310,10 @@ const PREVIEW_SYLLABI = [
 ];
 
 function seedPreviewLibrary(state) {
-  if (state.librarySeeded) return;
+  if (state.librarySeeded === 2) return;
+  if (state.librarySeeded) for (const files of Object.values(state.courseFiles || {})) {
+    for (let i = files.length - 1; i >= 0; i -= 1) if (files[i].id.startsWith("syl-")) files.splice(i, 1);
+  }
   state.courseFiles ||= {};
   for (const item of PREVIEW_SYLLABI) {
     const files = state.courseFiles[item.course] ||= [];
@@ -324,10 +327,16 @@ function seedPreviewLibrary(state) {
       createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
     });
   }
-  state.librarySeeded = true;
+  // A file shared before the library existed: never read, the way old uploads arrive in production.
+  (state.courseFiles["QMSS GR5070"] ||= []).push({
+    id: "old-qmss-gr5070", name: "QMSS GR5070 Fall26.pdf", own: false, kind: "file", unread: true,
+    content: previewSamplePdf("QMSS GR5070 Syllabus Fall 2026 Midterm exam 30% Final project 50% Participation 20%"),
+    createdAt: new Date(Date.now() - 86400000 * 20).toISOString(),
+  });
+  state.librarySeeded = 2;
 }
 
-const previewFileView = ({ content, text, ...file }) => ({ kind: "file", term: null, instructor: null, facts: null, pageCount: null, byteSize: null, ...file });
+const previewFileView = ({ content, text, ...file }) => ({ kind: "file", term: null, instructor: null, facts: null, pageCount: null, byteSize: null, ...file, unread: file.unread === true });
 
 // The syllabus library for the preview account, searched in memory the way Postgres ranks it.
 function previewFileLibrary(send, state, params) {
@@ -368,6 +377,7 @@ function previewFileLibrary(send, state, params) {
         ...Object.keys(requests).map((course) => ({ course, requests: 1 }))]
         .filter((row) => !all.some((file) => file.course === row.course && file.kind === "syllabus")),
       myRequests: Object.keys(requests),
+      unread: all.filter((file) => file.unread).slice(0, 12).map((file) => ({ id: file.id, course: file.course })),
     } } : {}),
   });
 }
@@ -408,6 +418,24 @@ async function previewCourseCommunity(req, send, state, params, body) {
     if (req.method === "GET") {
       writePreviewState(state);
       return send(listing());
+    }
+    // Old files are read on first sight. Production asks the AI; here the plain-text reading stands in.
+    if (req.method === "PUT" && body.action === "read-file") {
+      const file = files.find((item) => item.id === String(body.fileId || ""));
+      if (!file) return send({ error: "File unavailable." }, 404);
+      if (file.unread) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        const extracted = await extractPdfTextFromBase64(file.content).catch(() => ({ text: "", pageCount: null }));
+        const facts = { ...plainSyllabusFacts(extracted.text), kind: /syllabus/i.test(`${file.name} ${extracted.text}`) ? "syllabus" : "file" };
+        const kind = file.kind === "file" ? finalKind("auto", facts) : file.kind;
+        Object.assign(file, {
+          unread: false, kind, term: file.term || facts.term || null, instructor: file.instructor || facts.instructor || null,
+          courseTitle: file.courseTitle || cleanCourseTitle(body.courseTitle) || null, facts: storedFacts(kind, facts),
+          pageCount: extracted.pageCount || null, byteSize: Buffer.byteLength(file.content, "base64"), text: extracted.text.slice(0, 20000),
+        });
+        writePreviewState(state);
+      }
+      return send({ file: previewFileView(file) });
     }
     if (req.method === "PUT" && body.action === "syllabus-request") {
       if (body.on === false) delete state.syllabusRequests[code];

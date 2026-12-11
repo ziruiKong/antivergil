@@ -333,7 +333,7 @@
       const syllabi = files.filter((file) => file.kind === "syllabus");
       list.innerHTML = files.map((file, index) => {
         const isSyllabus = file.kind === "syllabus";
-        const meta = [KIND_LABEL[file.kind] || "PDF", termName(file.term), file.instructor, file.pageCount ? `${file.pageCount} pp.` : "", sizeLabel(file.byteSize)].filter(Boolean).join(" · ");
+        const meta = file.unread ? "The AI is reading this file…" : [KIND_LABEL[file.kind] || "PDF", termName(file.term), file.instructor, file.pageCount ? `${file.pageCount} pp.` : "", sizeLabel(file.byteSize)].filter(Boolean).join(" · ");
         const facts = isSyllabus ? factsHTML(file, code) : "";
         return `<li class="syl-file${isSyllabus ? " is-syllabus" : ""}" data-kind="${h(file.kind || "file")}">
           <div class="syl-file-row">
@@ -355,6 +355,12 @@
           <button type="button" class="btn ${result.syllabusRequested ? "ghost is-on" : "primary"}" data-syl-ask="${result.syllabusRequested ? "off" : "on"}">${result.syllabusRequested ? "Asked ✓ · Cancel" : "Ask for the syllabus"}</button>`;
       }
       if (!unlocked && files.length) statusCard(status, "info", "Downloads locked", "Upload a course PDF to unlock downloads. Uploading does not use points.");
+      const unread = files.filter((file) => file.unread);
+      if (unread.length) {
+        Promise.allSettled(unread.map((file) => readOldFile(code, file.id))).then((done) => {
+          if (done.some((item) => item.status === "fulfilled" && item.value) && host.isConnected) load();
+        });
+      }
     }
     async function load() {
       try { render(await call("GET")); }
@@ -412,6 +418,27 @@
       finally { action.disabled = false; }
     });
     load();
+  }
+
+  // Files shared before the library existed were never read. The first student to see one has it
+  // read now, one file at a time; each file is asked for once per page visit.
+  const oldReads = new Map();
+  let oldReadQueue = Promise.resolve();
+  function readOldFile(course, id) {
+    if (oldReads.has(id)) return oldReads.get(id);
+    const job = oldReadQueue.then(async () => {
+      const { byCode } = await courseCatalog().catch(() => ({ byCode: new Map() }));
+      const entry = byCode.get(course);
+      const result = await cloud().courseCommunity(user(), course, {
+        method: "PUT",
+        files: true,
+        body: { action: "read-file", fileId: id, courseTitle: entry?.title || "", department: entry?.deptName || "" },
+      });
+      return result?.file || null;
+    });
+    oldReadQueue = job.catch(() => null);
+    oldReads.set(id, job);
+    return job;
   }
 
   async function downloadFile(course, id) {
@@ -539,8 +566,8 @@
     const title = courseTitleCase(file.courseTitle) || fileTitle(file);
     const who = [termName(file.term), file.instructor].filter(Boolean).join(" · ");
     const pages = Number(file.pageCount) || 0;
-    return `<article class="syl-card" data-kind="${h(file.kind)}">
-      <p class="syl-card-kicker"><button type="button" data-syl-open="${h(file.course)}">${h(file.course)}</button><span>${h(KIND_LABEL[file.kind] || "File")}</span></p>
+    return `<article class="syl-card${file.unread ? " is-reading" : ""}" data-kind="${h(file.kind)}">
+      <p class="syl-card-kicker"><button type="button" data-syl-open="${h(file.course)}">${h(file.course)}</button><span${file.unread ? ' data-tip="The AI is reading this file for the first time"' : ""}>${file.unread ? "Reading…" : h(KIND_LABEL[file.kind] || "File")}</span></p>
       <h3 title="${h(file.name)}">${h(title)}</h3>
       <p class="syl-card-meta">${h(who) || "&nbsp;"}</p>
       ${file.snippet ? `<p class="syl-snippet">…${snippetHTML(file.snippet)}…</p>` : ""}
@@ -643,6 +670,23 @@
     }
   }
 
+  // Old files on this page, and a few more from anywhere, are read in the background; each card
+  // updates as its file is read, then the counts refresh.
+  function readLibraryUnread() {
+    const targets = new Map();
+    for (const file of library.results) if (file.unread) targets.set(file.id, file.course);
+    for (const row of library.facets?.unread || []) targets.set(row.id, row.course);
+    const fresh = [...targets].filter(([id]) => !oldReads.has(id));
+    if (!fresh.length) return;
+    Promise.allSettled(fresh.map(([id, course]) => readOldFile(course, id).then((file) => {
+      if (!file) return;
+      const index = library.results.findIndex((row) => row.id === file.id);
+      if (index < 0) return;
+      library.results[index] = { ...library.results[index], ...file, course: library.results[index].course };
+      renderLibrary();
+    }))).then(() => { if (library.root?.isConnected) searchLibrary(); });
+  }
+
   async function searchLibrary({ append = false } = {}) {
     const seq = ++library.seq;
     library.loading = true;
@@ -662,6 +706,7 @@
       if (seq === library.seq) {
         library.loading = false;
         renderLibrary();
+        if (!library.error) readLibraryUnread();
       }
     }
   }

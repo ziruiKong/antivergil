@@ -62,7 +62,7 @@ export async function reviewUploadedFile(request, { name, content, mimeType, lab
           ] }] }
         : { messages: [{ role: "user", content: `Review this uploaded ${label} in full.` }], document: { name, content } }),
     }),
-    signal: AbortSignal.timeout(55000),
+    signal: AbortSignal.timeout(34000),
   });
   const result = await response.json().catch(() => null);
   if (!response.ok) {
@@ -189,7 +189,7 @@ async function readCourseFileFacts(request, { name, course, text }) {
           content: JSON.stringify({ course, filename: name, documentText: text.slice(0, 45000) }),
         }],
       }),
-      signal: AbortSignal.timeout(50000),
+      signal: AbortSignal.timeout(34000),
     });
     if (!response.ok) return null;
     const result = await response.json().catch(() => null);
@@ -212,7 +212,8 @@ async function courseFiles(request, send, sql, subject, course, id) {
     }
     // A syllabus is pinned first, newest term first; everything else follows by date.
     const files = await sql`SELECT id, name, subject = ${subject} AS own, kind, term, instructor,
-        facts, page_count AS "pageCount", byte_size AS "byteSize", created_at AS "createdAt"
+        facts, page_count AS "pageCount", byte_size AS "byteSize", created_at AS "createdAt",
+        (body_text IS NULL) AS unread
       FROM course_files WHERE course = ${course}
       ORDER BY (kind = 'syllabus') DESC, term DESC NULLS LAST, created_at DESC, id LIMIT 50`;
     const [person] = await sql`SELECT campus_usable_points(${subject}) AS points,
@@ -281,6 +282,56 @@ async function courseFiles(request, send, sql, subject, course, id) {
     return send({ syllabusRequested: body.on !== false, syllabusRequests: Number(count?.n) || 0 });
   }
 
+  // Files shared before the library existed were never read. The first student to see one asks for
+  // it to be read now: the file's type, term, instructor and facts are filled in once.
+  if (body?.action === "read-file") {
+    const fileId = String(body.fileId || "");
+    if (!/^[0-9a-f-]{36}$/i.test(fileId)) return send({ error: "Invalid file." }, 400);
+    // Claim the file so two viewers never read it at once. A claim that is two minutes old was cut
+    // off (the function hit its time limit) and can be taken again.
+    const [claimed] = await sql`UPDATE course_files SET facts = jsonb_build_object('readingSince', now())
+      WHERE id::text = ${fileId} AND course = ${course} AND body_text IS NULL
+        AND (facts IS NULL OR (facts->>'readingSince' IS NOT NULL
+          AND (facts->>'readingSince')::timestamptz < now() - interval '2 minutes'))
+      RETURNING name, content, kind`;
+    if (!claimed) {
+      const [current] = await sql`SELECT id, name, subject = ${subject} AS own, kind, term, instructor,
+          course_title AS "courseTitle", facts, page_count AS "pageCount", byte_size AS "byteSize",
+          created_at AS "createdAt", (body_text IS NULL) AS unread
+        FROM course_files WHERE id::text = ${fileId} AND course = ${course}`;
+      return current ? send({ file: current }) : send({ error: "File unavailable." }, 404);
+    }
+    let extracted = { text: "", pageCount: null };
+    try {
+      extracted = await extractPdfTextFromBase64(claimed.content);
+    } catch {}
+    let facts = extracted.text ? await readCourseFileFacts(request, { name: claimed.name, course, text: extracted.text }) : null;
+    if (extracted.text && !facts) {
+      // The AI read failed: release the claim so a later visit tries again.
+      await sql`UPDATE course_files SET facts = NULL WHERE id::text = ${fileId} AND body_text IS NULL`;
+      return send({ error: "The AI couldn't read this file right now.", code: "FILE_READ_UNAVAILABLE" }, 503);
+    }
+    if (facts?.containsStudentRecord) facts = null;
+    const bytes = Buffer.byteLength(claimed.content, "base64");
+    // Only a file still marked as a plain file changes type; a type someone chose stays.
+    const kind = claimed.kind === "file" && facts ? finalKind("auto", facts) : claimed.kind;
+    const courseTitle = cleanCourseTitle(body?.courseTitle) || null;
+    const [file] = await sql`UPDATE course_files SET
+        kind = ${kind}::text,
+        term = COALESCE(term, ${facts?.term || null}::text),
+        instructor = COALESCE(instructor, ${facts?.instructor || null}::text),
+        course_title = COALESCE(course_title, ${courseTitle}::text),
+        facts = ${JSON.stringify(storedFacts(kind, facts))}::jsonb,
+        body_text = ${extracted.text.slice(0, 100000)},
+        page_count = ${extracted.pageCount || null}::int,
+        byte_size = ${bytes}::int
+      WHERE id::text = ${fileId} AND course = ${course}
+      RETURNING id, name, subject = ${subject} AS own, kind, term, instructor,
+        course_title AS "courseTitle", facts, page_count AS "pageCount", byte_size AS "byteSize",
+        created_at AS "createdAt", false AS unread`;
+    return send({ file });
+  }
+
   const [restriction] = await sql`SELECT uploads_muted_until AS "uploadsMutedUntil",
       community_muted_until AS "communityMutedUntil",
       points_muted_until AS "pointsMutedUntil", reason
@@ -328,6 +379,12 @@ async function courseFiles(request, send, sql, subject, course, id) {
       readCourseFileFacts(request, { name, course, text: extracted.text }),
     ]);
   } catch (error) {
+    if (error?.name === "TimeoutError") {
+      return send({
+        error: "The safety check took too long, so the file was not uploaded. Try again in a moment.",
+        code: "FILE_REVIEW_TIMEOUT",
+      }, 504);
+    }
     return send({
       error: error?.message || "The official file safety review failed. The file was not uploaded.",
       code: error?.code || "FILE_REVIEW_UNAVAILABLE",

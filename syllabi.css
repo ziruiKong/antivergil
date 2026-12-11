@@ -295,3 +295,13 @@ html:has(body[data-view="syllabi"])::-webkit-scrollbar, body[data-view="syllabi"
   .syl-fields { grid-template-columns: minmax(0, 1fr); }
   #course-files .syl-request { flex-direction: column; align-items: stretch; }
 }
+
+/* An old file the AI is reading for the first time: its empty charts shimmer until the facts arrive. */
+@keyframes syl-reading { to { background-position: 64px 0; } }
+.syl-card.is-reading .syl-card-kicker span { color: var(--syl-accent); }
+.syl-card.is-reading .syl-bar.is-empty, .syl-card.is-reading .syl-track.is-empty::before {
+  background: repeating-linear-gradient(-45deg, rgb(31 95 168 / 16%) 0 8px, rgb(31 95 168 / 5%) 8px 16px);
+  background-size: 64px 100%;
+  animation: syl-reading 1.1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .syl-card.is-reading .syl-bar.is-empty, .syl-card.is-reading .syl-track.is-empty::before { animation: none; } }

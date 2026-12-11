@@ -1010,19 +1010,42 @@
       error.status = 401;
       throw error;
     }
-    const response = await fetch(aiEndpoint(), {
-      method,
-      headers: {
-        ...(body ? { "Content-Type": "application/json" } : {}),
-        Authorization: `Bearer ${token}`,
-        ...extraHeaders,
-      },
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(method === "POST" ? 70000 : 15000),
-    });
+    // A dropped connection gets one quiet retry. Official AI charges by request ID, so the retry of
+    // the same message is never charged twice.
+    let response;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        response = await fetch(aiEndpoint(), {
+          method,
+          headers: {
+            ...(body ? { "Content-Type": "application/json" } : {}),
+            Authorization: `Bearer ${token}`,
+            ...extraHeaders,
+          },
+          body: body ? JSON.stringify(body) : undefined,
+          signal: AbortSignal.timeout(method === "POST" ? 70000 : 15000),
+        });
+        // Netlify's own gateway errors (a function cut off at its time limit) come back without JSON.
+        if (attempt === 0 && [502, 504].includes(response.status)
+          && !/json/i.test(response.headers.get("content-type") || "")) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          continue;
+        }
+        break;
+      } catch (error) {
+        if (attempt > 0 || !(error instanceof TypeError) || navigator.onLine === false) {
+          if (error instanceof TypeError) error.serverRequest = true;
+          throw error;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      }
+    }
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const error = new Error(result.error || "AI profile request failed.");
+      const gateway = [502, 504].includes(response.status) && !result.error;
+      const error = new Error(result.error || (gateway
+        ? "The AI server took too long to answer. Try again."
+        : "AI profile request failed."));
       error.status = response.status;
       error.payload = result;
       throw error;
@@ -8869,8 +8892,12 @@ Do not mention that you are an AI model.`,
           ? "Not enough points."
         : error?.name === "TimeoutError"
           ? "Timed out. Try again."
+          : error instanceof TypeError && navigator.onLine === false
+            ? "You're offline. Reconnect and try again."
+          : error instanceof TypeError && error.serverRequest
+            ? "Couldn't reach Antivergil's AI server. Check your connection and try again."
           : error instanceof TypeError && /fetch/i.test(error.message)
-            ? "Request blocked. Try OpenRouter."
+            ? "This provider doesn't accept requests from a browser. Use Official AI or OpenRouter."
             : error?.message || errorFallback();
       addMessage("assistant", message, { error: true });
     } finally {
