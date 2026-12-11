@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f6f4">
   <base href="/">
   <title>Devlog · Antivergil</title>
-  <meta name="description" content="Every change shipped to Antivergil, day by day, from the commit history.">
+  <meta name="description" content="What's new in Antivergil: release notes for every stage of the site.">
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1">
   <style>
@@ -81,40 +81,63 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
       .rule { grid-template-columns: 1fr; gap: 10px; padding: 24px 22px; }
 }
   
-.dl-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 4px 0 28px; }
-.dl-stat { padding: 18px 20px; border-radius: 18px; background: var(--glass); box-shadow: var(--glass-shadow); }
-.dl-stat b { display: block; font-size: 28px; font-weight: 560; letter-spacing: -.02em; line-height: 1.1; }
-.dl-stat span { color: var(--muted); font-size: 13.5px; }
-.dl-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 26px; }
-.dl-search { flex: 1 1 320px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; border-radius: 14px; background: var(--glass); box-shadow: var(--glass-shadow); color: var(--muted); }
-.dl-search input { flex: 1; border: 0; outline: 0; background: none; font: 15px var(--sans); color: var(--ink); }
-.dl-seg { display: inline-flex; padding: 3px; border-radius: 12px; background: rgba(17,19,24,.05); }
-.dl-seg button { border: 0; background: none; font: 14px var(--sans); color: var(--ink-2); padding: 7px 14px; border-radius: 9px; cursor: pointer; }
-.dl-seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(17,19,24,.08), 0 0 0 .5px rgba(17,19,24,.06); }
-.dl-day { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; padding: 26px 0; border-top: .5px solid var(--rule); }
-.dl-day:first-child { border-top: 0; padding-top: 0; }
-.dl-date { position: sticky; top: 84px; align-self: start; }
-.dl-date strong { display: block; font-size: 18px; font-weight: 560; letter-spacing: -.015em; }
-.dl-date span { color: var(--muted); font-size: 13.5px; }
-.dl-list { border-radius: 18px; background: var(--card); box-shadow: var(--glass-shadow); overflow: hidden; }
-.dl-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 20px; padding: 16px 22px; border-bottom: .5px solid var(--rule); }
-.dl-entry:last-child { border-bottom: 0; }
-.dl-entry.is-data { color: var(--muted); }
-.dl-main { min-width: 0; }
-.dl-area { display: inline-block; margin: 0 8px 4px 0; padding: 1px 8px; border-radius: 6px; background: rgba(17,19,24,.06); color: var(--ink-2); font-size: 12.5px; font-weight: 500; vertical-align: 1px; }
-.dl-title { font-size: 15.5px; line-height: 1.5; color: var(--ink); }
-.dl-entry.is-data .dl-title { color: var(--muted); }
-.dl-more { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; line-height: 1.55; }
-.dl-meta { text-align: right; white-space: nowrap; font: 12.5px var(--mono); color: var(--muted); line-height: 1.9; }
-.dl-meta span { display: block; }
-.dl-meta a { display: block; color: var(--muted); text-decoration: none; }
-.dl-meta a:hover { color: var(--ink); }
-.dl-empty { padding: 48px 0; text-align: center; color: var(--muted); }
-.dl-older { display: block; margin: 28px auto 0; border: 0; padding: 10px 20px; border-radius: 999px; background: var(--glass); box-shadow: var(--glass-shadow); font: 14px var(--sans); color: var(--ink); cursor: pointer; }
+main { max-width: 1040px; }
+.rl { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; padding: 44px 0; border-top: .5px solid var(--rule); }
+.era + .rl { border-top: 0; padding-top: 22px; }
+.era { display: flex; align-items: center; gap: 14px; margin-top: 56px; }
+.era:first-of-type { margin-top: 8px; }
+.era::after { content: ""; flex: 1; height: 1px; background: #ee6f2d; opacity: .7; }
+.era-v { margin: 0; font-size: 20px; font-weight: 560; letter-spacing: -.015em; color: #ee6f2d; white-space: nowrap; }
+.era-line { display: none; }
+.rl-v { display: block; margin-bottom: 4px; font: 500 12.5px var(--mono); color: var(--muted); letter-spacing: .02em; }
+.rl-when { display: flex; align-items: center; gap: 10px; white-space: nowrap; position: sticky; top: 84px; align-self: start; }
+.rl-when time { display: inline; font-size: 14.5px; font-weight: 500; color: var(--ink); }
+.rl-pill { display: inline-block; margin-right: 0; padding: 1px 9px; border-radius: 999px; background: rgba(17,19,24,.06); box-shadow: inset 0 0 0 .5px rgba(17,19,24,.06); color: var(--ink-2); font-size: 12.5px; font-weight: 500; line-height: 1.6; }
+.rl-when span { display: flex; align-items: center; margin-top: 0; color: var(--muted); font-size: 13.5px; }
+.rl-body h2 { font-size: clamp(24px, 2.6vw, 30px); letter-spacing: -.025em; }
+.rl-sum { margin: 10px 0 0; color: var(--ink-2); font-size: 17px; line-height: 1.6; }
+.rl-points { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.rl-points li { position: relative; padding-left: 20px; color: var(--ink-2); font-size: 15.5px; line-height: 1.6; }
+.rl-points li::before { content: ""; position: absolute; left: 3px; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: rgba(17,19,24,.35); }
+.rl-all { margin-top: 22px; }
+.rl-all summary { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: rgba(17,19,24,.05); color: var(--ink-2); font-size: 14px; cursor: pointer; list-style: none; user-select: none; }
+.rl-all summary::-webkit-details-marker { display: none; }
+.rl-all summary::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translate(-1px, -1px); transition: transform .2s; }
+.rl-all[open] summary::after { transform: rotate(-135deg) translate(-1px, -1px); }
+.rl-all summary:hover { background: rgba(17,19,24,.08); }
+.rl-list { margin: 14px 0 0; padding: 4px 0; border-radius: 16px; background: var(--card); box-shadow: var(--glass-shadow); list-style: none; }
+.rl-list li { display: flex; gap: 16px; justify-content: space-between; padding: 9px 18px; font-size: 14px; color: var(--ink-2); border-bottom: .5px solid var(--rule); }
+.rl-list li:last-child { border-bottom: 0; }
+.rl-list code { flex: none; font: 12.5px var(--mono); color: var(--muted); }
+.gt { position: relative; margin: 0 0 40px; padding: 24px 26px 20px; border-radius: 24px;
+  background: linear-gradient(160deg, rgba(255,255,255,.42), rgba(255,255,255,.12) 55%, rgba(255,255,255,.28));
+  backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  border: 1px solid rgba(255,255,255,.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(17,19,24,.04), 0 0 0 .5px rgba(17,19,24,.06), 0 18px 40px -24px rgba(17,19,24,.3); }
+.gt-grid { position: relative; display: grid; grid-template-columns: 330px repeat(var(--days), minmax(0, 1fr)); grid-template-rows: 28px repeat(var(--rows), 30px) 46px; row-gap: 6px; align-items: center; }
+.gt-head { grid-column: 1; }
+.gt-tick { align-self: end; padding-bottom: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: visible; border-bottom: .5px solid var(--rule); height: 100%; display: flex; align-items: flex-end; }
+.gt-label { grid-column: 1; display: flex; gap: 10px; align-items: baseline; min-width: 0; padding-right: 16px; font-size: 13.5px; }
+.gt-label b { flex: none; width: 26px; font-weight: 560; color: var(--ink); }
+.gt-label span { white-space: nowrap; color: var(--ink-2); }
+.gt-bar { position: relative; z-index: 1; height: 18px; margin: 0 1px; border-radius: 5px; text-decoration: none; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; transition: filter .15s, transform .15s; }
+.gt-bar span { font-size: 11px; font-weight: 500; color: rgba(255,255,255,.92); }
+.gt-bar.e1 { background: #c9cbd0; } .gt-bar.e1 span { color: #3c414b; }
+.gt-bar.e2 { background: #7d838e; }
+.gt-bar.e3 { background: #2a2e36; }
+.gt-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.gt-era { grid-row: 1 / -1; position: relative; z-index: 0; align-self: stretch; margin-top: -6px; border-left: 1px solid #ee6f2d; pointer-events: none; }
+.gt-era em { position: absolute; top: -24px; left: 0; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 12px; font-weight: 600; color: #ee6f2d;  }
+.gt-vol-label { margin-top: 10px; }
+.gt-vol-label span { color: var(--muted); font-size: 12.5px; }
+.gt-vol { margin-top: 10px; height: 30px; display: flex; align-items: flex-end; padding: 0 3px; border-bottom: .5px solid var(--rule); }
+.gt-vol b { display: block; width: 100%; border-radius: 3px 3px 0 0; background: rgba(17,19,24,.22); }
+.gt-tip { position: absolute; z-index: 5; pointer-events: none; padding: 6px 10px; border-radius: 9px; background: #111318; color: #fff; font-size: 12.5px; white-space: nowrap; box-shadow: 0 6px 18px -8px rgba(0,0,0,.5); }
 @media (max-width: 900px) {
-  .dl-stats { grid-template-columns: repeat(2, 1fr); }
-  .dl-day { grid-template-columns: 1fr; gap: 12px; }
-  .dl-date { position: static; }
+  .gt-grid { grid-template-columns: 60px repeat(var(--days), minmax(0, 1fr)); }
+  .gt-label span { display: none; }
+  .rl { grid-template-columns: 1fr; gap: 12px; padding: 32px 0; }
+  .rl-when { position: static; }
 }
   </style>
 </head>
@@ -130,53 +153,703 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
 <main>
   <header class="pv-head">
     <h1>Devlog</h1>
-    <p>Every change shipped to Antivergil, day by day. Each entry is a real commit to the site, newest first.</p>
+    <p>What's new in Antivergil. Each release sums up a stretch of work; open it to see every change that went into it.</p>
   </header>
-  <div class="dl-stats">
-    <div class="dl-stat"><b>496</b><span>changes shipped</span></div>
-    <div class="dl-stat"><b>17</b><span>days with a release</span></div>
-    <div class="dl-stat"><b>36</b><span>data refreshes</span></div>
-    <div class="dl-stat"><b>Nov 24, 2026</b><span>first release</span></div>
-  </div>
-  <div class="dl-tools">
-    <label class="dl-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="dl-q" type="search" placeholder="Search changes…" autocomplete="off"></label>
-    <div class="dl-seg" role="tablist" aria-label="Show">
-      <button class="on" data-show="ship">Changes</button><button data-show="all">Everything</button><button data-show="data">Data refreshes</button>
+<section class="gt" aria-label="Release timeline" style="--days:18;--rows:9"><div class="gt-grid"><div class="gt-tick" style="grid-row:1;grid-column:2">Nov 24</div><div class="gt-tick" style="grid-row:1;grid-column:3"></div><div class="gt-tick" style="grid-row:1;grid-column:4"></div><div class="gt-tick" style="grid-row:1;grid-column:5"></div><div class="gt-tick" style="grid-row:1;grid-column:6">Nov 28</div><div class="gt-tick" style="grid-row:1;grid-column:7"></div><div class="gt-tick" style="grid-row:1;grid-column:8"></div><div class="gt-tick" style="grid-row:1;grid-column:9"></div><div class="gt-tick" style="grid-row:1;grid-column:10"></div><div class="gt-tick" style="grid-row:1;grid-column:11"></div><div class="gt-tick" style="grid-row:1;grid-column:12"></div><div class="gt-tick" style="grid-row:1;grid-column:13"></div><div class="gt-tick" style="grid-row:1;grid-column:14"></div><div class="gt-tick" style="grid-row:1;grid-column:15"></div><div class="gt-tick" style="grid-row:1;grid-column:16"></div><div class="gt-tick" style="grid-row:1;grid-column:17"></div><div class="gt-tick" style="grid-row:1;grid-column:18"></div><div class="gt-tick" style="grid-row:1;grid-column:19">Dec 11</div><i class="gt-era" style="grid-row:2 / -1;grid-column:16"><em>3.0 · Dec 8</em></i><i class="gt-era" style="grid-row:2 / -1;grid-column:9"><em>2.0 · Dec 1</em></i><div class="gt-label" style="grid-row:2"><b>1.0</b><span>Accounts, cloud sync and the campus map</span></div><a class="gt-bar e1" href="#r-2026-11-24" style="grid-row:2;grid-column:2 / 4" data-tip="Version 1.0 · Nov 24–25, 2026 · 46 changes"><span>46</span></a>
+<div class="gt-label" style="grid-row:3"><b>1.1</b><span>Community chat</span></div><a class="gt-bar e1" href="#r-2026-11-26" style="grid-row:3;grid-column:4 / 6" data-tip="Version 1.1 · Nov 26–27, 2026 · 69 changes"><span>69</span></a>
+<div class="gt-label" style="grid-row:4"><b>1.2</b><span>Profiles, avatars and group chats</span></div><a class="gt-bar e1" href="#r-2026-11-28" style="grid-row:4;grid-column:6 / 9" data-tip="Version 1.2 · Nov 28–30, 2026 · 32 changes"><span>32</span></a>
+<div class="gt-label" style="grid-row:5"><b>2.0</b><span>Plaza and the first AI assistant</span></div><a class="gt-bar e2" href="#r-2026-12-01" style="grid-row:5;grid-column:9 / 11" data-tip="Version 2.0 · Dec 1–2, 2026 · 148 changes"><span>148</span></a>
+<div class="gt-label" style="grid-row:6"><b>2.1</b><span>Points, membership and private notes</span></div><a class="gt-bar e2" href="#r-2026-12-03" style="grid-row:6;grid-column:11 / 14" data-tip="Version 2.1 · Dec 3–5, 2026 · 77 changes"><span>77</span></a>
+<div class="gt-label" style="grid-row:7"><b>2.2</b><span>Plan, deeper Lab analysis and the browser extension</span></div><a class="gt-bar e2" href="#r-2026-12-06" style="grid-row:7;grid-column:14 / 16" data-tip="Version 2.2 · Dec 6–7, 2026 · 61 changes"><span>61</span></a>
+<div class="gt-label" style="grid-row:8"><b>3.0</b><span>The assistant moves into a side panel</span></div><a class="gt-bar e3" href="#r-2026-12-08" style="grid-row:8;grid-column:16 / 17" data-tip="Version 3.0 · Dec 8, 2026 · 23 changes"><span>23</span></a>
+<div class="gt-label" style="grid-row:9"><b>3.1</b><span>Scholar and the student archive</span></div><a class="gt-bar e3" href="#r-2026-12-09" style="grid-row:9;grid-column:17 / 18" data-tip="Version 3.1 · Dec 9, 2026 · 12 changes"><span>12</span></a>
+<div class="gt-label" style="grid-row:10"><b>3.2</b><span>Visual AI answers, the Guide and a new About</span></div><a class="gt-bar e3" href="#r-2026-12-10" style="grid-row:10;grid-column:18 / 20" data-tip="Version 3.2 · Dec 10–11, 2026 · 29 changes"><span>29</span></a><div class="gt-label gt-vol-label" style="grid-row:11"><span>Changes per day</span></div><div class="gt-vol" style="grid-row:11;grid-column:2" title="Nov 24: 1 changes"><b style="height:3%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:3" title="Nov 25: 45 changes"><b style="height:45%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:4" title="Nov 26: 64 changes"><b style="height:64%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:5" title="Nov 27: 5 changes"><b style="height:5%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:6" title="Nov 28: 4 changes"><b style="height:4%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:7" title="Nov 29: 2 changes"><b style="height:3%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:8" title="Nov 30: 26 changes"><b style="height:26%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:9" title="Dec 1: 100 changes"><b style="height:100%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:10" title="Dec 2: 48 changes"><b style="height:48%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:11" title="Dec 3: 38 changes"><b style="height:38%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:12" title="Dec 4: 19 changes"><b style="height:19%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:13" title="Dec 5: 20 changes"><b style="height:20%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:14" title="Dec 6: 40 changes"><b style="height:40%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:15" title="Dec 7: 21 changes"><b style="height:21%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:16" title="Dec 8: 23 changes"><b style="height:23%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:17" title="Dec 9: 12 changes"><b style="height:12%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:18" title="Dec 10: 28 changes"><b style="height:28%"></b></div><div class="gt-vol" style="grid-row:11;grid-column:19" title="Dec 11: 1 changes"><b style="height:3%"></b></div></div><div class="gt-tip" hidden></div></section>
+
+  <section class="era" id="v3"><p class="era-v">Antivergil 3.0 · from Dec 8</p><p class="era-line">The assistant beside every page. From December 8, 2026, the AI lives in a side panel that can read and drive the whole site.</p></section>
+  <article class="rl" id="r-2026-12-10">
+    <div class="rl-when"><time datetime="2026-12-10">Dec 10–11, 2026</time><span><b class="rl-pill">Version 3.2</b></span></div>
+    <div class="rl-body">
+      <h2>Visual AI answers, the Guide and a new About</h2>
+      <p class="rl-sum">The assistant now answers with cards, charts and tables instead of walls of text, and the site gained a proper guide to every feature.</p>
+      <ul class="rl-points">
+        <li>AI answers draw as cards, stats, tables, standings and match results, with sources gathered into one pill. Switch between Visual and Efficient modes.</li>
+        <li>A daily brief in the AI chat and a recap of your year on the site.</li>
+        <li>The Guide at /guide/ explains every feature in detail and replaces the old Features page.</li>
+        <li>A long-form About page and a Careers page with six open roles.</li>
+        <li>Board and Lab get left panels, and the Lab opens on a new Overview.</li>
+        <li>Scholar authors can delete their own work, and the submission form is calmer.</li>
+      </ul>
+      <details class="rl-all"><summary>All 29 changes</summary>
+        <ul class="rl-list">
+          <li><span>Info pages in the Guide style; Devlog from the real commit history; fresh Guide screenshots</span><code>03df954</code></li>
+          <li><span>Scholar: authors can delete a work outright; AI tables with class times are no longer drawn as match results</span><code>9855f76</code></li>
+          <li><span>Scholar: calmer submission form, open papers use the full width; AI stats size text values down</span><code>0bcd169</code></li>
+          <li><span>About: a Careers page with six open roles, linked from About</span><code>f2de696</code></li>
+          <li><span>AI: read the newest article link first, with a reader fallback for sites that refuse</span><code>76612fa</code></li>
+          <li><span>AI panel: a Widen button in the toolbar instead of automatic widening</span><code>e8d14ce</code></li>
+          <li><span>AI panel widens while you read a reply; profile email stays inside its card</span><code>b127f1c</code></li>
+          <li><span>AI panel: flat replies, no input placeholder; Guide in settings Help</span><code>f178613</code></li>
+          <li><span>Chat cards without an outer bubble; Guide back link as a glass pill</span><code>f5830dd</code></li>
+          <li><span>Retire the Features page: /features/ now redirects to the Guide</span><code>b178dc5</code></li>
+          <li><span>Guide: drop the featured cards from the index</span><code>fb6136e</code></li>
+          <li><span>Guide: a cookbook-style guide to every feature at /guide/</span><code>61c48fa</code></li>
+          <li><span>Top-bar search per page, daily brief in the AI chat, year recap, UI polish</span><code>5092465</code></li>
+          <li><span>AI: cards dropped on the orb show as a card, not the prompt</span><code>bd2139f</code></li>
+          <li><span>AI answers: standings and table blocks; Board tickets never get stuck</span><code>3c3912c</code></li>
+          <li><span>AI orb: feed it news and course cards, with suction and a burp</span><code>f0ed5a6</code></li>
+          <li><span>AI chat: unfenced ui blocks draw, all pages openable, Efficient mode for real</span><code>2d46943</code></li>
+          <li><span>AI chat: web answers always visual with sources; lists with photos</span><code>954b01f</code></li>
+          <li><span>Onboarding: year pickers open as a full five-column grid</span><code>00638d6</code></li>
+          <li><span>About: new long-form page; the old About becomes the Lobby</span><code>e5849b5</code></li>
+          <li><span>AI chat: team crests in match results</span><code>653a734</code></li>
+          <li><span>AI chat: match results as a form guide, sturdier source pill, icon mode button</span><code>bde9317</code></li>
+          <li><span>AI chat: Efficient / Visual answer modes, search when the model lacks live data</span><code>6a57f86</code></li>
+          <li><span>AI chat: visual answers by default, smarter web search, top bar fixes</span><code>52c5ac1</code></li>
+          <li><span>AI chat: generative UI blocks, roomy panel, smaller sources pill</span><code>dab6443</code></li>
+          <li><span>AI chat: sources as one pill, smarter web search, points pop-over fix</span><code>95ce4f0</code></li>
+          <li><span>Profile settings panel, Browse tour and validator fixes, news read cap</span><code>0eecbc9</code></li>
+          <li><span>Plaza news: nine more channels and brighter channel icons</span><code>0b16486</code></li>
+          <li><span>Left panels for Board and Lab, a Lab Overview page, and inbox chat styles</span><code>3a1d564</code></li>
+        </ul>
+      </details>
     </div>
-  </div>
-  <section id="dl-log" aria-live="polite"></section>
+  </article>
+
+  <article class="rl" id="r-2026-12-09">
+    <div class="rl-when"><time datetime="2026-12-09">Dec 9, 2026</time><span><b class="rl-pill">Version 3.1</b></span></div>
+    <div class="rl-body">
+      <h2>Scholar and the student archive</h2>
+      <p class="rl-sum">A research space for finding papers and publishing your own, plus a liquid-glass profile.</p>
+      <ul class="rl-points">
+        <li>Scholar: a research map, reading roadmaps, real course links, citations and fact-checked answers.</li>
+        <li>Scholar Publish: a student archive with permanent links, versions and notes on each page.</li>
+        <li>A liquid-glass profile, a reworked onboarding flow and a new avatar builder.</li>
+        <li>The term menu becomes a year-by-season grid.</li>
+        <li>Phones see an &quot;open on a computer&quot; page; tablets and unfolded foldables can use the full site.</li>
+      </ul>
+      <details class="rl-all"><summary>All 12 changes</summary>
+        <ul class="rl-list">
+          <li><span>Profile in liquid glass, reworked onboarding flow and avatar builder</span><code>47956a9</code></li>
+          <li><span>Scholar Publish: student archive with permanent links, versions and page notes</span><code>88f67d2</code></li>
+          <li><span>Term menu as a glass year-by-season grid; glass slash menu</span><code>cc809f1</code></li>
+          <li><span>Scholar: real courses, citations, Saved, fact-checked answers</span><code>5ca9341</code></li>
+          <li><span>Let tablets and unfolded foldables use the site</span><code>d5b83b5</code></li>
+          <li><span>Show a &quot;open on a computer&quot; page on phones and tablets</span><code>3ed9b36</code></li>
+          <li><span>Scholar: research map, roadmaps, resources and a stored paper index</span><code>8fd28dc</code></li>
+          <li><span>Lab Times &amp; buildings: flat control bar</span><code>2ad1291</code></li>
+          <li><span>Sidebar close fix, round mini orb, flat nav pill, compact calendar dialog</span><code>c59e407</code></li>
+          <li><span>Assistant sidebar: smoother open and close</span><code>fa4888c</code></li>
+          <li><span>Assistant orb: round mini orb peeking at the right edge; mid-width nav and boot logo fixes</span><code>1c931b2</code></li>
+          <li><span>Screen-size polish: phone top bar, menu, full-screen assistant, Lab sheet, Plaza drawer</span><code>0237187</code></li>
+        </ul>
+      </details>
+    </div>
+  </article>
+
+  <article class="rl" id="r-2026-12-08">
+    <div class="rl-when"><time datetime="2026-12-08">Dec 8, 2026</time><span><b class="rl-pill">Version 3.0</b></span></div>
+    <div class="rl-body">
+      <h2>The assistant moves into a side panel</h2>
+      <p class="rl-sum">The AI now lives in a panel beside every page and can drive the site for you.</p>
+      <ul class="rl-points">
+        <li>A side panel with the orb, a slash-command menu and one-line suggestions.</li>
+        <li>The AI can set Board filters and the term, read Lab data and forecasts, and open reviews and the map.</li>
+        <li>Plaza news channels with Columbia news, and image and file uploads in posts.</li>
+        <li>One glass top bar. Browse is renamed Board and moves to /board/, Map sits inside Calendar, and Plaza comes first in the nav.</li>
+      </ul>
+      <details class="rl-all"><summary>All 23 changes</summary>
+        <ul class="rl-list">
+          <li><span>Plaza first in the nav, glass panel with the assistant closed, peeking orb</span><code>b4439ed</code></li>
+          <li><span>Open on Plaza, Board at /board/, launcher tab reads OBI</span><code>8c5aa9d</code></li>
+          <li><span>Plaza news Research channel, Apple-style calendar, orb tantrums; Browse renamed Board</span><code>8c0a2a1</code></li>
+          <li><span>Top bar: fixed width, centred instead of stretching with the page</span><code>97b04af</code></li>
+          <li><span>Top bar: one glass row, Map inside Calendar, points usage ring</span><code>b167aaf</code></li>
+          <li><span>AI panel: slash command menu for the orb, one-line suggestion chips</span><code>5b6d3c3</code></li>
+          <li><span>Orb: new faces, page effects, chat commands and a border-ramming antic</span><code>64f0308</code></li>
+          <li><span>Docked course popup keeps full-screen proportions; Lab row count stays on one line</span><code>e0029a3</code></li>
+          <li><span>Browse pager: fixed 24 per page, flatter page numbers</span><code>113c1a1</code></li>
+          <li><span>Browse polish: AI-opened guide, sync pill, short type codes, sulk kept across panel, edge sway room</span><code>a5260f0</code></li>
+          <li><span>AI panel: room above the chat-header orb so the top bar never clips it</span><code>dee2185</code></li>
+          <li><span>Browse: keep the board bare until the orb is soothed, fix stray marks on falling cards</span><code>afe22dd</code></li>
+          <li><span>Browse pages, orb moods and small talk, search shows cards only</span><code>cfae1cc</code></li>
+          <li><span>AI panel: original orb design centred under the top bar; orange Ask AI edge tab without the dot</span><code>be3e6cc</code></li>
+          <li><span>AI panel: flat orange compact orb and full-width header strip, no pale haze under the top bar</span><code>f8e65d6</code></li>
+          <li><span>AI panel: solid orange compact orb without the milky highlight; no caret or selection on the orb</span><code>a0677b9</code></li>
+          <li><span>Remove the injected notes widget; clean edge under the AI panel orb header</span><code>ade7733</code></li>
+          <li><span>AI panel: bigger orb in a solid header strip, messages fade below it and stop above the input</span><code>a8edb61</code></li>
+          <li><span>Skills: light plugin-directory layout with flat rows and a privacy-style top bar; solid orb header</span><code>fdfaf65</code></li>
+          <li><span>AI: control Browse filters, terms, Lab data, forecasts, reviews and map; file cards with type icons</span><code>a56c652</code></li>
+          <li><span>AI panel: thinking trace, flat confirmation card, full-width tables; Browse: no ticket sway, footer bar</span><code>3adac3e</code></li>
+          <li><span>AI side panel: flat chat, compact orb header, edge tab, pickers; topbar tucks on scroll</span><code>b836186</code></li>
+          <li><span>Plaza: news channels, Columbia news posts, image/file uploads, flatter styling</span><code>86367c2</code></li>
+        </ul>
+      </details>
+    </div>
+  </article>
+
+  <section class="era" id="v2"><p class="era-v">Antivergil 2.0 · from Dec 1</p><p class="era-line">The AI era. From December 1, 2026, an assistant that knows every course, alongside Plaza, points and planning tools.</p></section>
+  <article class="rl" id="r-2026-12-06">
+    <div class="rl-when"><time datetime="2026-12-06">Dec 6–7, 2026</time><span><b class="rl-pill">Version 2.2</b></span></div>
+    <div class="rl-body">
+      <h2>Plan, deeper Lab analysis and the browser extension</h2>
+      <p class="rl-sum">A whiteboard for building a term, new ways to read enrollment, and Antivergil inside Vergil itself.</p>
+      <ul class="rl-points">
+        <li>Plan: a programmable whiteboard with Me, Build schedules and Roadmap blocks, synced to your account.</li>
+        <li>Lab: Distributions, Campus and a calibrated enrollment forecast inside Fill speed.</li>
+        <li>The Antivergil extension for Chrome and Edge puts seats, trends and reviews on Vergil pages and adds your plan to My Planner.</li>
+        <li>The campus map gains detailed buildings and walking routes between classes.</li>
+        <li>A privacy policy, opt-in Google Calendar sync and a Contact page.</li>
+      </ul>
+      <details class="rl-all"><summary>All 61 changes</summary>
+        <ul class="rl-list">
+          <li><span>Data: sync 2027 Spring enrollment through 2026-12-07</span><code>0afdbc0</code></li>
+          <li><span>About films: turn the corner tiles into &quot;next up&quot; cards</span><code>8f5e8d2</code></li>
+          <li><span>Lab forecast: rebuilt model with calibrated fill chances and diagnostics</span><code>4de53cc</code></li>
+          <li><span>Lab: fold the forecast into Fill speed and add model-check charts</span><code>293b9e1</code></li>
+          <li><span>Lab: add a Forecast tab with an ML enrollment forecast</span><code>57e4f1e</code></li>
+          <li><span>Lab: add a Distributions tab with a ridgeline of seats filled and class size</span><code>10cdc6f</code></li>
+          <li><span>Homepage films: add Film No. 2 and stack the two corner tiles</span><code>048c243</code></li>
+          <li><span>Homepage film: corner loop opens the film in a popup; larger plan card text</span><code>a9dc065</code></li>
+          <li><span>Top bar: term button shows season and two-digit year (SP27)</span><code>4fbc302</code></li>
+          <li><span>Browse tickets: swing more when the pointer brushes past</span><code>295ec04</code></li>
+          <li><span>Browse tickets: paper swing and a real tear off the tack</span><code>5e744d8</code></li>
+          <li><span>Course popup: drop Add to plan; Elsewhere card stacks in its narrow column</span><code>2736e86</code></li>
+          <li><span>Nav: collapsed navigation opens as one floating card</span><code>c9567da</code></li>
+          <li><span>Plan: Me, Build schedules and Roadmap blocks on the board</span><code>d79b7d5</code></li>
+          <li><span>Plan: legible block icons, port labels and card small print</span><code>d0984e6</code></li>
+          <li><span>Map: Lab-style class callouts at the sides; Plan-style rail without a header</span><code>18346aa</code></li>
+          <li><span>Map: equal margins around the map frame</span><code>5d338c4</code></li>
+          <li><span>Map: one fixed angle, opens on Morningside, flat rail; Plan: coloured blocks, narrower panels, flat buttons</span><code>62a9601</code></li>
+          <li><span>Map: the Lab's campus model as a fixed, still picture; greyer Plan board</span><code>9857312</code></li>
+          <li><span>Features page with real screenshots; Lab open to all; smoother ticket drag</span><code>f24d862</code></li>
+          <li><span>Plan: canvas tools, cloud sync and a cleaner sidebar</span><code>817fa2d</code></li>
+          <li><span>Plan: a programmable whiteboard for building a term</span><code>90892ad</code></li>
+          <li><span>Contact page, Browse guide, Plaza updates sheet and sidebar polish</span><code>ec9d895</code></li>
+          <li><span>Lab: new analysis tabs, Campus map, /lab/ routes; typewriter sound with mute</span><code>30fcc84</code></li>
+          <li><span>Login: straighten the typewriter and type the hopeful close of Inferno XXXIV</span><code>3786aa6</code></li>
+          <li><span>Extension: link the Edge button to the live Edge Add-ons listing</span><code>bb68771</code></li>
+          <li><span>Login: make the Google nameplate button clickable again</span><code>f746f74</code></li>
+          <li><span>Login: 3D typewriter typing Dante, vintage nameplate Google button</span><code>e9849dd</code></li>
+          <li><span>About: rename the Privacy button to Cookies</span><code>d70893c</code></li>
+          <li><span>Site: smoother loading screen, typewriter about headline, unified profile side tabs, Community out of the top nav</span><code>4e0169e</code></li>
+          <li><span>Site: 3D photo ring about page, glass privacy dialog, Apple-style privacy and guidelines, Microsoft in tech stack</span><code>e67532e</code></li>
+          <li><span>Site: /extension/ page for the Antivergil browser extension (incl. its privacy policy)</span><code>9b1fe0b</code></li>
+          <li><span>Extension: Antivergil name and site icon, store package, /extension/ page</span><code>8b48f95</code></li>
+          <li><span>Extension: fix the sign-in message test pattern</span><code>d39e931</code></li>
+          <li><span>Extension: plain sign-in status while extension sign-in is not deployed</span><code>48b5240</code></li>
+          <li><span>Extension 0.5.0: add your antivergil.cc plan to Vergil's My Planner</span><code>dcac9cd</code></li>
+          <li><span>Extension 0.4.0: information right on Vergil pages, light modern style</span><code>a86c783</code></li>
+          <li><span>Extension: sci-fi HUD skin on Vergil (dark, cyan edges, glow, segmented meters)</span><code>ff2a471</code></li>
+          <li><span>Extension 0.3.0: HUD on Vergil, page hints, My Planner, trends and reviews</span><code>019bb85</code></li>
+          <li><span>Extension: version 0.2.0 (Vergil page following)</span><code>2971df7</code></li>
+          <li><span>Extension: follow vergil.columbia.edu in the side panel</span><code>93e7463</code></li>
+          <li><span>Extension sign-in backend: /api/extension-auth and /extension-link/ confirmation</span><code>eaa45e4</code></li>
+          <li><span>Extension: account link and plan sync client, side-by-side conflicts, generated term list</span><code>e76acee</code></li>
+          <li><span>Extension: Vergil Extension for Chrome and Edge (MV3, phase 1 + plan MVP)</span><code>89c0b73</code></li>
+          <li><span>Map: walking routes between classes, bake the drawing for speed, drop Locate me</span><code>e135d30</code></li>
+          <li><span>Map: model Curl as a swept square steel beam; green Uris window frames</span><code>0d4a678</code></li>
+          <li><span>Map: detail Uris Hall from the aerial reference</span><code>8a216b1</code></li>
+          <li><span>Map: rework Low, Butler and Uris massing and facades</span><code>0cd4c67</code></li>
+          <li><span>Map: hide building dots, drop the terrace retaining walls</span><code>d1a4173</code></li>
+          <li><span>Map: fill the surrounding blocks, vary materials, terrace walls, whole-building hover, sculptures</span><code>5bfbb00</code></li>
+          <li><span>Map: color every block, give more McKim halls hipped roofs, connect footpaths</span><code>910d207</code></li>
+          <li><span>Map: model Low, St. Paul's and Earl Hall massing; drop underground Avery Extension</span><code>7cbd6de</code></li>
+          <li><span>Calendar sidebar: drop the class reminder row, flatten the Google Calendar link</span><code>6192937</code></li>
+          <li><span>Show when Google events fail to load instead of &quot;Synced&quot;</span><code>e5207b0</code></li>
+          <li><span>Fix calendar scope check splitting on &quot;s&quot; instead of whitespace</span><code>1f03662</code></li>
+          <li><span>Opt-in Google Calendar connect; English guidelines summary; hide legal line on code step</span><code>99f0810</code></li>
+          <li><span>Add a privacy policy page and link it from home and sign-in</span><code>642cf53</code></li>
+          <li><span>Restore basic Google sign-in without calendar access</span><code>868c239</code></li>
+          <li><span>Document the Google OAuth environment variables</span><code>95bd731</code></li>
+          <li><span>Google sign-in also grants calendar access in one step</span><code>6915917</code></li>
+          <li><span>Add course and kiosk guided tours, Resources shelf, phone kiosk layout</span><code>08b9388</code></li>
+        </ul>
+      </details>
+    </div>
+  </article>
+
+  <article class="rl" id="r-2026-12-03">
+    <div class="rl-when"><time datetime="2026-12-03">Dec 3–5, 2026</time><span><b class="rl-pill">Version 2.1</b></span></div>
+    <div class="rl-body">
+      <h2>Points, membership and private notes</h2>
+      <p class="rl-sum">Ways to support the site, notes you can pin anywhere, and a much richer calendar.</p>
+      <ul class="rl-points">
+        <li>Buy points with Stripe or start a monthly membership. Points history and member cards live in a kiosk.</li>
+        <li>Private notes on courses, sections and posts, pinned as colored paper sheets and synced to your account.</li>
+        <li>Calendar: repeating events, reminders, drag to reschedule and a Google Calendar sync backend.</li>
+        <li>Plaza gains fixed categories, a My courses view and an Unanswered tab.</li>
+        <li>The course validator: drag a ticket into the machine to add the section to your schedule.</li>
+        <li>Email sign-in is protected by reCAPTCHA.</li>
+      </ul>
+      <details class="rl-all"><summary>All 77 changes</summary>
+        <ul class="rl-list">
+          <li><span>Move points history into the ATM kiosk and drop the leaderboard</span><code>225de31</code></li>
+          <li><span>Smooth calendar event dragging; keep Plaza empty state in one box</span><code>0af87df</code></li>
+          <li><span>Calendar: repeating events, reminders, drag preview, Google sync backend; AI bubble colors</span><code>51542bd</code></li>
+          <li><span>Plaza: fixed categories, My courses, Unanswered tab and cleaner post cards</span><code>25d6f3c</code></li>
+          <li><span>Let members choose which card they use at the kiosk</span><code>e368c13</code></li>
+          <li><span>Fix member card migration: read balances in a subquery</span><code>3ad1555</code></li>
+          <li><span>Let the points kiosk fill the page width</span><code>2340d20</code></li>
+          <li><span>Member card kiosk: card wheel, buying cards with points, receipts, grouped tech stack</span><code>db51c40</code></li>
+          <li><span>Handle preview accounts without a balance</span><code>7c9697a</code></li>
+          <li><span>Model the recharge terminal and keep account balances authoritative</span><code>25a1cf0</code></li>
+          <li><span>Include membership card script in Pages build</span><code>d0db290</code></li>
+          <li><span>Refine membership and secure sign-in</span><code>afdfebb</code></li>
+          <li><span>Make CAPTCHA the email sign-in step</span><code>3cdfb2b</code></li>
+          <li><span>Wait for reCAPTCHA before rendering</span><code>b48c11d</code></li>
+          <li><span>Add reCAPTCHA to email sign-in</span><code>7abf9dc</code></li>
+          <li><span>Match term label size to points balance</span><code>09ca9ee</code></li>
+          <li><span>Restore Browse ticket edge on desktop</span><code>7ddad76</code></li>
+          <li><span>Share the round perforated paper mask across ticket sizes</span><code>039b520</code></li>
+          <li><span>Use Browse perforations for every search ticket</span><code>78a1aad</code></li>
+          <li><span>Preserve ticket layout during drag and accept paper over the rollers</span><code>b32b751</code></li>
+          <li><span>Load historical catalog from site root</span><code>0769130</code></li>
+          <li><span>Bust cached search script</span><code>973e683</code></li>
+          <li><span>Fix numeric historical course search</span><code>301f91e</code></li>
+          <li><span>Unify search ticket canvas and validator</span><code>8a8d58e</code></li>
+          <li><span>Fix assistant launcher initialization</span><code>bf5ced3</code></li>
+          <li><span>Register private note creation as an AI tool</span><code>140c5fa</code></li>
+          <li><span>Dock both chat controls in the input bar and extend the notes board</span><code>d646d81</code></li>
+          <li><span>Close saved notes immediately and dock assistant menu in composer</span><code>675eae3</code></li>
+          <li><span>Coordinate hover preview, interactive notes and chat dismissal</span><code>12bc8ae</code></li>
+          <li><span>Extend the chat transcript to the viewport top</span><code>386590a</code></li>
+          <li><span>Sync private notes per account and offer custom labels and six paper colors</span><code>7ac6e1f</code></li>
+          <li><span>Anchor restored paper positions to their rendered size</span><code>71148c3</code></li>
+          <li><span>Move notes upward and remember free placement on the left</span><code>3315b19</code></li>
+          <li><span>Keep the sticky note editor compact</span><code>ee0aa7a</code></li>
+          <li><span>Keep the AI notebook open during edits and refine paper tape</span><code>9d75010</code></li>
+          <li><span>Pin each private note as an individual colored paper sheet</span><code>e2b440a</code></li>
+          <li><span>Refresh cached assistant assets for the transcript fade</span><code>4f93b6c</code></li>
+          <li><span>Fade the scrolled edge of AI conversations</span><code>4126c71</code></li>
+          <li><span>Reveal four paper note sheets alongside open AI conversations</span><code>008d436</code></li>
+          <li><span>Load notes on all generated site routes</span><code>18c1a1e</code></li>
+          <li><span>Add resident private course, section and Plaza notes</span><code>07f9d59</code></li>
+          <li><span>Add earning limits moderation penalties and search precision</span><code>27507fc</code></li>
+          <li><span>Match profile membership badge to metadata pills</span><code>b7703b2</code></li>
+          <li><span>Refine profile membership badge</span><code>864b3ca</code></li>
+          <li><span>Inline membership status in profile identity</span><code>71b2f00</code></li>
+          <li><span>Move membership status into profile card</span><code>67e0ba1</code></li>
+          <li><span>Backfill official instructors and align membership progress</span><code>a1d07b0</code></li>
+          <li><span>Flatten membership progress and remove badge</span><code>1c66ac4</code></li>
+          <li><span>Refine membership summary hierarchy</span><code>a0f3c1f</code></li>
+          <li><span>Increase pricing card height</span><code>1d61214</code></li>
+          <li><span>Compact membership status card</span><code>3b79f9a</code></li>
+          <li><span>Fix card labels touch dragging and leaderboard privacy</span><code>5418a96</code></li>
+          <li><span>Make AI course additions single-pass</span><code>64adc26</code></li>
+          <li><span>Simplify points balance summary</span><code>9c1b913</code></li>
+          <li><span>Refine AI live search routing</span><code>5b15c2c</code></li>
+          <li><span>Improve AI chat search and membership points</span><code>7bde92a</code></li>
+          <li><span>Restyle membership offer as side card</span><code>76931e4</code></li>
+          <li><span>Add seven-day membership activation</span><code>070670d</code></li>
+          <li><span>Raise plans footnote</span><code>3b1de20</code></li>
+          <li><span>Flatten plan cards and refine spacing</span><code>a74e768</code></li>
+          <li><span>Tighten fixed plans layout</span><code>106b196</code></li>
+          <li><span>Refine fixed plan cards</span><code>d577f60</code></li>
+          <li><span>Group plans into free points and supporter</span><code>4377fc4</code></li>
+          <li><span>Remove plans page headings</span><code>800e3d6</code></li>
+          <li><span>Restyle AI plans page</span><code>214fafa</code></li>
+          <li><span>Add Stripe monthly membership</span><code>be6f2b9</code></li>
+          <li><span>Complete Stripe points checkout</span><code>f4fdf82</code></li>
+          <li><span>Refine points checkout layout</span><code>c8117fa</code></li>
+          <li><span>Fix points checkout layout</span><code>4c7222f</code></li>
+          <li><span>Add Stripe points checkout and credit ledger</span><code>9047bd3</code></li>
+          <li><span>Match search result cards to Browse tickets</span><code>2477530</code></li>
+          <li><span>Adjust Browse spacing and Community tab alignment</span><code>351ec17</code></li>
+          <li><span>Refresh validator asset cache version</span><code>a697e85</code></li>
+          <li><span>Hide validator status copy and deploy machine refinements</span><code>9c19be7</code></li>
+          <li><span>Fix validator ticket pin return</span><code>d19ec4f</code></li>
+          <li><span>Keep dragged ticket under pointer</span><code>fe79d00</code></li>
+          <li><span>Smooth validator canvas reveal</span><code>6681f7e</code></li>
+        </ul>
+      </details>
+    </div>
+  </article>
+
+  <article class="rl" id="r-2026-12-01">
+    <div class="rl-when"><time datetime="2026-12-01">Dec 1–2, 2026</time><span><b class="rl-pill">Version 2.0</b></span></div>
+    <div class="rl-body">
+      <h2>Plaza and the first AI assistant</h2>
+      <p class="rl-sum">A place for students to ask and answer, and an assistant that knows every course.</p>
+      <ul class="rl-points">
+        <li>Plaza: posts with tags and up to two courses, replies, votes, notifications and moderation.</li>
+        <li>A page-aware AI assistant with chat history. It can search the catalog, add calendar events, research the web and draft Plaza posts.</li>
+        <li>AI overviews at the top of course search, including searches written in Chinese.</li>
+        <li>Uploaded course PDFs are checked by AI against the community guidelines before they go live.</li>
+        <li>Enrollment becomes the Lab, with a semester development index.</li>
+      </ul>
+      <details class="rl-all"><summary>All 148 changes</summary>
+        <ul class="rl-list">
+          <li><span>Polish course tickets and remove tour</span><code>1820e5f</code></li>
+          <li><span>Polish interactive course tickets</span><code>d21feb4</code></li>
+          <li><span>Remove Lab navigation and reposition filters</span><code>758f847</code></li>
+          <li><span>Remove Lab sidebar and expose filters</span><code>ddd453d</code></li>
+          <li><span>Default Lab sidebar to collapsed</span><code>ce50ace</code></li>
+          <li><span>Recalibrate Lab rigor and normalize trend scale</span><code>82653bc</code></li>
+          <li><span>Refine Lab index priorities and logit scale</span><code>f9f11b8</code></li>
+          <li><span>Add semester Lab development index chart</span><code>87c6b95</code></li>
+          <li><span>Center Plaza sidebar toggle on divider</span><code>3ec7f0b</code></li>
+          <li><span>Raise specificity for mobile Plaza layout</span><code>1143174</code></li>
+          <li><span>Fix mobile Plaza stacked layout</span><code>0925d72</code></li>
+          <li><span>Refine profile identity and mobile Plaza alignment</span><code>e9a3f00</code></li>
+          <li><span>Move enrollment to Lab nav and refine mobile Plaza</span><code>7a48855</code></li>
+          <li><span>Add search intents and mobile overview layout</span><code>6b05b9b</code></li>
+          <li><span>Improve course search and live web research</span><code>46688a4</code></li>
+          <li><span>Redeploy Browse card layout</span><code>c85ad55</code></li>
+          <li><span>Refine Browse card grid and labels</span><code>18c91a0</code></li>
+          <li><span>Scale and separate Browse course cards</span><code>639fdfe</code></li>
+          <li><span>Redeploy latest Antivergil build</span><code>2ba3f64</code></li>
+          <li><span>Expand AI recommendations and shrink boot logo</span><code>959b266</code></li>
+          <li><span>Align AI course table with recommendations</span><code>0b6c262</code></li>
+          <li><span>Add Plaza navigation and advisor voice</span><code>6047517</code></li>
+          <li><span>Fix short AI search keyword matches</span><code>4bf6d3d</code></li>
+          <li><span>Tighten AI search relevance</span><code>284f965</code></li>
+          <li><span>Hide top bar behind course details</span><code>0eb2f6c</code></li>
+          <li><span>Reuse native course modal from Plaza</span><code>417f164</code></li>
+          <li><span>Show Plaza course details in a modal</span><code>65fe512</code></li>
+          <li><span>Flatten Plaza and Enrollment sidebar controls</span><code>80bb2ec</code></li>
+          <li><span>Refine Plaza post actions and collapsed layout</span><code>e786a40</code></li>
+          <li><span>Refine profile and Plaza notification UI</span><code>5272499</code></li>
+          <li><span>Fit points viewport and simplify assistant language</span><code>d9c0d86</code></li>
+          <li><span>Keep AI search inside results page</span><code>67224ca</code></li>
+          <li><span>Tighten Chinese accounting search results</span><code>042e739</code></li>
+          <li><span>Enable AI-assisted Chinese course search</span><code>5f9ab38</code></li>
+          <li><span>Pin assistant composer to viewport bottom</span><code>83935b4</code></li>
+          <li><span>Preserve historical lifetime points</span><code>92433f7</code></li>
+          <li><span>Add account starting points and assistant language settings</span><code>7283952</code></li>
+          <li><span>Label global search as AI powered</span><code>3da54c3</code></li>
+          <li><span>Move Plaza alerts and add idle assistant bubbles</span><code>a3dd1e6</code></li>
+          <li><span>Center study profile title</span><code>c8133fb</code></li>
+          <li><span>Notify authors about Plaza votes</span><code>ce7cfc9</code></li>
+          <li><span>Tighten fuzzy search word matching</span><code>4161cb1</code></li>
+          <li><span>Tighten Chinese visualization search</span><code>5f48f84</code></li>
+          <li><span>Prefer specific Chinese search concepts</span><code>6ab093d</code></li>
+          <li><span>Preserve Unicode in course search</span><code>db73f21</code></li>
+          <li><span>Add Plaza notifications editing and lifetime ranking</span><code>dd449ad</code></li>
+          <li><span>Turn study profile title into editable side tab</span><code>a8f5a6f</code></li>
+          <li><span>Rebuild study profile hierarchy</span><code>5e74648</code></li>
+          <li><span>Match enrollment search to community sidebars</span><code>bebe708</code></li>
+          <li><span>Fit enrollment filters cleanly</span><code>1b9f243</code></li>
+          <li><span>Compact enrollment filters and remove snapshot</span><code>675310e</code></li>
+          <li><span>Hide redundant chart heading</span><code>c4232e8</code></li>
+          <li><span>Remove duplicate upload dividers</span><code>6a1483e</code></li>
+          <li><span>Align PDF controls on one row</span><code>bf0e47f</code></li>
+          <li><span>Add file list divider</span><code>66e704e</code></li>
+          <li><span>Add community guidelines and clearer upload status</span><code>7813287</code></li>
+          <li><span>Flatten upload form and simplify points label</span><code>1680aa7</code></li>
+          <li><span>Fix enrollment search and bundle PDF worker</span><code>e3a2061</code></li>
+          <li><span>Enforce server-side PDF review and refine controls</span><code>6052355</code></li>
+          <li><span>Add official AI review for uploaded course PDFs</span><code>c242fb6</code></li>
+          <li><span>Finish enrollment sidebar layout and snapshots</span><code>f77c842</code></li>
+          <li><span>Polish enrollment sidebar toggle and topbar controls</span><code>caee1bc</code></li>
+          <li><span>Compact enrollment workspace and history scroll</span><code>86ebecb</code></li>
+          <li><span>Refine enrollment workspace and loading polish</span><code>12f82bd</code></li>
+          <li><span>Refresh enrollment script version</span><code>d640e7b</code></li>
+          <li><span>Add enrollment sidebar and branded boot logo</span><code>d8f4615</code></li>
+          <li><span>Add branded loading and community enrollment tab</span><code>f314744</code></li>
+          <li><span>Give the term balance control a neumorphic treatment</span><code>de59d82</code></li>
+          <li><span>Filter course results by instructor rating intent</span><code>fe3f64b</code></li>
+          <li><span>Expand points layout and history controls</span><code>6e7863c</code></li>
+          <li><span>Refine profile modules and modal</span><code>6f586ba</code></li>
+          <li><span>Add chat user avatars and refine surfaces</span><code>1f8de05</code></li>
+          <li><span>Align AI overview with search results</span><code>3967476</code></li>
+          <li><span>Refine exact search and account points</span><code>dcc7ea2</code></li>
+          <li><span>Gate search cards on AI completion</span><code>e6a838b</code></li>
+          <li><span>Remove term selector arrow</span><code>703d077</code></li>
+          <li><span>Match profile activity rows to course cells</span><code>f7939b9</code></li>
+          <li><span>Keep assistant menu above chat bubbles</span><code>fa618e8</code></li>
+          <li><span>Refine profile, points, and assistant navigation</span><code>7c861c9</code></li>
+          <li><span>Ground search AI in instructor rankings and detailed course data</span><code>5074369</code></li>
+          <li><span>Compact search AI and unify hover opening</span><code>8a3a945</code></li>
+          <li><span>Improve search AI detail, loading, and floating assistant</span><code>d980a66</code></li>
+          <li><span>Refresh official search overview after profile sync</span><code>8d6589d</code></li>
+          <li><span>Use official search AI and a right-side assistant drawer</span><code>953d48f</code></li>
+          <li><span>Add search AI overview and official AI settings</span><code>b3ca17c</code></li>
+          <li><span>Add point-paid Official AI and academic term picker</span><code>9d62419</code></li>
+          <li><span>Restore full Community avatar backgrounds</span><code>aa07ca0</code></li>
+          <li><span>Fix AI web research timeouts and instructor resolution</span><code>a4fc908</code></li>
+          <li><span>Center the Community sidebar toggle on its divider</span><code>a26e609</code></li>
+          <li><span>Collapse Plaza mode tabs with its sidebar</span><code>0b03880</code></li>
+          <li><span>Add manageable post history and polish workspace layouts</span><code>91cb7ed</code></li>
+          <li><span>Collapse Community section tabs with the sidebar</span><code>4638528</code></li>
+          <li><span>Align search placeholder caret to content start</span><code>80d921a</code></li>
+          <li><span>Fix workspace borders and add collapsible Community sidebar</span><code>9b7f92f</code></li>
+          <li><span>Refine skills navigation and modernize tool cards</span><code>b5beb69</code></li>
+          <li><span>Simplify avatars and make usage heatmap interactive</span><code>0e006ae</code></li>
+          <li><span>Add academic hub, skills catalog, research and avatar upgrades</span><code>a2d7d05</code></li>
+          <li><span>Add academic records, all-term AI catalog, and avatar polish</span><code>b70157b</code></li>
+          <li><span>Allow up to two courses on Plaza posts</span><code>0a58fb5</code></li>
+          <li><span>Fix AI parsing, white post cards, and catalog restrictions</span><code>0580a5e</code></li>
+          <li><span>Add mobile long-press tools and reset cancelled publish state</span><code>8efd9f6</code></li>
+          <li><span>Restore original avatar and add history search</span><code>15d69e8</code></li>
+          <li><span>Add premium avatar aura and keep composer anchored</span><code>2038b6a</code></li>
+          <li><span>Match API docs to cream-and-white reference style</span><code>20551c9</code></li>
+          <li><span>Add typewriter replies and API tools documentation</span><code>55b7fcc</code></li>
+          <li><span>Prevent chat cards from collapsing</span><code>6e73e91</code></li>
+          <li><span>Keep confirmations visible and preserve pending publish</span><code>0dc2147</code></li>
+          <li><span>Move usage chart into API settings and close panel outside</span><code>f96fb66</code></li>
+          <li><span>Move AI usage heatmap into profile tabs</span><code>971571f</code></li>
+          <li><span>Remove full badge and restore course title layout</span><code>d893cea</code></li>
+          <li><span>Render AI usage history on the main profile page</span><code>29ed711</code></li>
+          <li><span>Disable background AI previews and award Plaza points</span><code>a6e27db</code></li>
+          <li><span>Add AI usage activity heatmap and refine settings</span><code>ebeb7f4</code></li>
+          <li><span>Show full course status and expose it to AI</span><code>91a700a</code></li>
+          <li><span>Add Plaza post management and latest feed tools</span><code>12fd1eb</code></li>
+          <li><span>Fix course routing Plaza replies and in-chat confirmations</span><code>b0d4753</code></li>
+          <li><span>Add AI-assisted public Plaza publishing</span><code>d1d4d4e</code></li>
+          <li><span>Speed up DeepSeek tool routing and expand output budget</span><code>5265031</code></li>
+          <li><span>Fix all DSML control token variants</span><code>42b369a</code></li>
+          <li><span>Navigate to latest chat on reopen</span><code>c5bb25c</code></li>
+          <li><span>Fix fullwidth DSML and improve chat tools</span><code>a289af1</code></li>
+          <li><span>Dock avatar add chat history and instructor tools</span><code>1724106</code></li>
+          <li><span>Process DSML tools and fetch webpages</span><code>6d58d63</code></li>
+          <li><span>Put thinking inside chat and dock avatar</span><code>1c72b07</code></li>
+          <li><span>Add deterministic DeepSeek web search</span><code>4f82f02</code></li>
+          <li><span>Prevent DSML leaks and auto retry</span><code>0efa9f9</code></li>
+          <li><span>Add multi chat history and clean AI output</span><code>41cb665</code></li>
+          <li><span>Fix DSML tool calls and long answer scroll</span><code>cbbe2da</code></li>
+          <li><span>Add optional DeepSeek web search</span><code>899485d</code></li>
+          <li><span>Improve fuzzy search context and calendar</span><code>943caf4</code></li>
+          <li><span>Add multi step department catalog agent</span><code>00aa625</code></li>
+          <li><span>Prefer site native AI tools</span><code>f32739c</code></li>
+          <li><span>Add AI calendar creation tools</span><code>1aa288c</code></li>
+          <li><span>Render markdown hide scrollbars sync avatar</span><code>96c3747</code></li>
+          <li><span>Render markdown and add action suggestions</span><code>9b99364</code></li>
+          <li><span>Add realtime action suggestions</span><code>7511e1d</code></li>
+          <li><span>Fix saved key chat submission</span><code>d22b715</code></li>
+          <li><span>Set DeepSeek V4 1 Flash default</span><code>0f521df</code></li>
+          <li><span>Persist AI keys and track token usage</span><code>53b9d12</code></li>
+          <li><span>Add page aware global AI layer</span><code>b032416</code></li>
+          <li><span>Polish profile layout and add paid identity controls</span><code>6731b83</code></li>
+          <li><span>Refine profile module labels</span><code>57c789b</code></li>
+          <li><span>Polish profile module chrome and Plaza activity</span><code>1308b94</code></li>
+          <li><span>Finalize profile cards and page framing</span><code>0ca9e6a</code></li>
+          <li><span>Add deep Plaza tag routes and finish layout polish</span><code>92b83d0</code></li>
+          <li><span>Polish Plaza threads and profile activity</span><code>dfcb70d</code></li>
+          <li><span>Refine Plaza discussions and community navigation</span><code>25eb470</code></li>
+          <li><span>Add Plaza community, tags, and post moderation</span><code>362f0ee</code></li>
+        </ul>
+      </details>
+    </div>
+  </article>
+
+  <section class="era" id="v1"><p class="era-v">Antivergil 1.0 · Nov 24–30</p><p class="era-line">The foundation. Accounts, cloud sync, the campus map and Community chat, November 24–30, 2026.</p></section>
+  <article class="rl" id="r-2026-11-28">
+    <div class="rl-when"><time datetime="2026-11-28">Nov 28–30, 2026</time><span><b class="rl-pill">Version 1.2</b></span></div>
+    <div class="rl-body">
+      <h2>Profiles, avatars and group chats</h2>
+      <p class="rl-sum">Your profile gets a face, and conversations get bigger.</p>
+      <ul class="rl-points">
+        <li>An avatar studio with custom features and colors, synced across devices.</li>
+        <li>Points for contributing, and point-gated downloads of shared files.</li>
+        <li>Group chats in Community.</li>
+        <li>Course details show whether you are eligible to register.</li>
+        <li>Background sync was trimmed so the site does less work while you are away.</li>
+      </ul>
+      <details class="rl-all"><summary>All 32 changes</summary>
+        <ul class="rl-list">
+          <li><span>Refine private chat avatars and delivery status</span><code>5c21405</code></li>
+          <li><span>Align own chat messages and restore head avatars</span><code>6f906b9</code></li>
+          <li><span>Fix enrollment frame and avatar backgrounds</span><code>d16d44e</code></li>
+          <li><span>Workspace layout and avatar sync</span><code>0705b1f</code></li>
+          <li><span>Group management and avatar refresh</span><code>d9836b2</code></li>
+          <li><span>Pause cloud polling after user inactivity</span><code>4299152</code></li>
+          <li><span>Strengthen onboarding dropdown labels</span><code>1482743</code></li>
+          <li><span>Finish onboarding avatar and year flow</span><code>f4da8bc</code></li>
+          <li><span>Require complete onboarding avatar and academic years</span><code>b4e68c3</code></li>
+          <li><span>Limit cloud sync to visible pages</span><code>4c53a7b</code></li>
+          <li><span>Reduce background cloud sync</span><code>a716818</code></li>
+          <li><span>Add Community group chats and profile avatars</span><code>0cafcfc</code></li>
+          <li><span>Add dice icon to avatar randomizer</span><code>8eaa3d2</code></li>
+          <li><span>Align profile metadata with avatar</span><code>ed2e578</code></li>
+          <li><span>Reduce Netlify usage and align avatar colors</span><code>af30661</code></li>
+          <li><span>Retry profile sync after cloud outage</span><code>e79a34e</code></li>
+          <li><span>Simplify custom avatar color controls</span><code>4661aa6</code></li>
+          <li><span>Polish avatar background spacing</span><code>2ebb4db</code></li>
+          <li><span>Finish avatar studio and cross-device profile sync</span><code>60cdd57</code></li>
+          <li><span>Refresh avatar editor asset version</span><code>93d3874</code></li>
+          <li><span>Polish avatar color controls</span><code>6576b40</code></li>
+          <li><span>Expand avatar features and simplify editor footer</span><code>25184b8</code></li>
+          <li><span>Refine avatar editor controls and layout</span><code>9660ea2</code></li>
+          <li><span>Add customizable non-portrait avatar editor</span><code>60196b1</code></li>
+          <li><span>Add point-gated downloads and contribution rewards</span><code>e3263a4</code></li>
+          <li><span>Deploy Community profiles, points, and account polish</span><code>2015ead</code></li>
+          <li><span>Add interactive guide and community profile updates</span><code>5264e3c</code></li>
+          <li><span>Improve Community empty state and eligibility warnings</span><code>940af0b</code></li>
+          <li><span>Refine campus map and community chat</span><code>a387dc1</code></li>
+          <li><span>Improve course eligibility and shared files</span><code>581157a</code></li>
+          <li><span>Show registration eligibility in course details</span><code>2a9783d</code></li>
+          <li><span>Lock school to signed-in account and rename Google sign-in</span><code>7a9f6db</code></li>
+        </ul>
+      </details>
+    </div>
+  </article>
+
+  <article class="rl" id="r-2026-11-26">
+    <div class="rl-when"><time datetime="2026-11-26">Nov 26–27, 2026</time><span><b class="rl-pill">Version 1.1</b></span></div>
+    <div class="rl-body">
+      <h2>Community chat</h2>
+      <p class="rl-sum">Message friends, share schedules and files, all inside Antivergil.</p>
+      <ul class="rl-points">
+        <li>Direct messages with read receipts, images and files, and an official broadcast account.</li>
+        <li>Share a schedule in chat and it arrives as a course table.</li>
+        <li>A new profile page in the style of onboarding.</li>
+        <li>A second school: Miami University, with school switching.</li>
+        <li>Privacy-first analytics that only run with your consent.</li>
+      </ul>
+      <details class="rl-all"><summary>All 69 changes</summary>
+        <ul class="rl-list">
+          <li><span>Match search ticket scale to browse</span><code>75ad704</code></li>
+          <li><span>Match search cards to browse grid</span><code>7c8dfb7</code></li>
+          <li><span>Enrich Miami course cards and search</span><code>eea0905</code></li>
+          <li><span>Fix Miami search and add school-specific onboarding</span><code>31e1c40</code></li>
+          <li><span>Keep about navigation collapsed by default</span><code>a2afe5c</code></li>
+          <li><span>Add Miami Oxford catalog and school switching</span><code>b41b058</code></li>
+          <li><span>Polish community friends and broadcast controls</span><code>9d8e532</code></li>
+          <li><span>Add read receipts and the official broadcast account</span><code>a84107e</code></li>
+          <li><span>Scroll after image dimensions settle</span><code>587ab66</code></li>
+          <li><span>Pin recent image messages above the composer</span><code>bd1574a</code></li>
+          <li><span>Show avatars in the community conversation list</span><code>6fa3e4c</code></li>
+          <li><span>Keep image loading pinned to the conversation bottom</span><code>77c60d1</code></li>
+          <li><span>Match attachments and schedules to the blue chat palette</span><code>7af1e3e</code></li>
+          <li><span>Keep loaded chat images aligned with the composer</span><code>4b8abfa</code></li>
+          <li><span>Simplify image cards and auto-download file cards</span><code>2544d75</code></li>
+          <li><span>Render chat images and files as rich attachments</span><code>5b1a2f3</code></li>
+          <li><span>Show schedule confirmation as a passive toast</span><code>f52ca55</code></li>
+          <li><span>Flatten shared schedule card styling</span><code>0f4049e</code></li>
+          <li><span>Move community search and confirm schedule with popup</span><code>06edbc4</code></li>
+          <li><span>Render shared schedules as course tables</span><code>d417b09</code></li>
+          <li><span>Serve the Community route in local preview</span><code>6929736</code></li>
+          <li><span>Align message composer with chat and refresh stylesheet version</span><code>ab9893c</code></li>
+          <li><span>Fit incoming bubbles to text and hide chat scrollbar</span><code>f9c8684</code></li>
+          <li><span>Refine community messaging and support shared attachments and schedules</span><code>55eb937</code></li>
+          <li><span>Use Browse canvas and refine conversation spacing</span><code>e6b6bac</code></li>
+          <li><span>Match reference conversation list, transcript and floating composer</span><code>71ac50d</code></li>
+          <li><span>Separate Community chat from Profile</span><code>9777675</code></li>
+          <li><span>Give Community its own route and refine chat</span><code>228c210</code></li>
+          <li><span>Apply centered community layout overrides</span><code>2747cbd</code></li>
+          <li><span>Center community workspace and prevent view flash</span><code>cc9130a</code></li>
+          <li><span>Hide course search in community</span><code>f47443b</code></li>
+          <li><span>Restore main navigation above community</span><code>8b5101d</code></li>
+          <li><span>Redesign community conversations</span><code>2accd3e</code></li>
+          <li><span>Add friend messaging backend</span><code>9e873d4</code></li>
+          <li><span>Join adjacent search result ticket edges</span><code>a8fdbb9</code></li>
+          <li><span>Remove duplicate inner ticket perforation</span><code>23bfe69</code></li>
+          <li><span>Connect adjacent search result tickets</span><code>6c8c2fc</code></li>
+          <li><span>Bridge perforation between search tickets</span><code>6610113</code></li>
+          <li><span>Connect adjacent search tickets</span><code>823fce5</code></li>
+          <li><span>Prevent search ticket overlap from scaling</span><code>e712216</code></li>
+          <li><span>Left align search result tickets</span><code>d9b8877</code></li>
+          <li><span>Give search ticket credits enough room</span><code>8be57ca</code></li>
+          <li><span>Prevent search ticket credit overlap</span><code>dddc415</code></li>
+          <li><span>Collapse empty search result tracks</span><code>84c2b75</code></li>
+          <li><span>Connect search result cards</span><code>f4077a6</code></li>
+          <li><span>Replace ranking nav with community</span><code>a70e4f4</code></li>
+          <li><span>Clarify incoming friend requests</span><code>b61b7c4</code></li>
+          <li><span>Tighten development log rows</span><code>b3b54d9</code></li>
+          <li><span>Simplify deployment log design</span><code>f5b30ac</code></li>
+          <li><span>Add deployment log page</span><code>b578305</code></li>
+          <li><span>Align Friends profile panel heights</span><code>9332e02</code></li>
+          <li><span>Refine profile friends and sign-out actions</span><code>b8b3c95</code></li>
+          <li><span>Restore complete application assets</span><code>f58ac3a</code></li>
+          <li><span>Improve narrow course modal layout</span><code>7427e33</code></li>
+          <li><span>Redesign profile page like onboarding</span><code>581e03b</code></li>
+          <li><span>Skip sign-in screen for saved users</span><code>361339e</code></li>
+          <li><span>Clear verification state on browser back</span><code>8fc38e4</code></li>
+          <li><span>Refine onboarding layout and school major flow</span><code>0ed73ec</code></li>
+          <li><span>Match onboarding cards to verification style</span><code>167e4a2</code></li>
+          <li><span>Restore email sign-in underline</span><code>e80bd7f</code></li>
+          <li><span>Pin verification return link to viewport bottom</span><code>7803104</code></li>
+          <li><span>Add local auth previews and verification return link</span><code>0e3fe09</code></li>
+          <li><span>Tune login action typography hierarchy</span><code>adc857a</code></li>
+          <li><span>Apply consistent typography to sign-in buttons</span><code>7cd65c8</code></li>
+          <li><span>Make email sign-in typography visibly match privacy style</span><code>12053eb</code></li>
+          <li><span>Match email sign-in typography to privacy settings</span><code>02bd0a4</code></li>
+          <li><span>Stabilize homepage gallery and Safari privacy control</span><code>2b9a8b7</code></li>
+          <li><span>Add consent-gated privacy analytics and refresh homepage</span><code>ca2aaf3</code></li>
+          <li><span>Ship latest site UI and privacy experience</span><code>d3bc29c</code></li>
+        </ul>
+      </details>
+    </div>
+  </article>
+
+  <article class="rl" id="r-2026-11-24">
+    <div class="rl-when"><time datetime="2026-11-24">Nov 24–25, 2026</time><span><b class="rl-pill">Version 1.0</b></span></div>
+    <div class="rl-body">
+      <h2>Accounts, cloud sync and the campus map</h2>
+      <p class="rl-sum">The groundwork: sign in, keep your schedule everywhere, and see campus in 3D.</p>
+      <ul class="rl-points">
+        <li>Sign in with Google or any email address, confirmed with a one-time code.</li>
+        <li>Schedules and private calendar events sync across browsers.</li>
+        <li>Friends, shared courses and short-lived live locations on the campus map.</li>
+        <li>Seat alerts by email, and a permanent link for every course.</li>
+        <li>Course discussion: anonymous reviews with ratings, comments and shared PDFs.</li>
+        <li>A 3D Morningside campus map with the Broadway subway entrance and course pins.</li>
+      </ul>
+      <details class="rl-all"><summary>All 46 changes</summary>
+        <ul class="rl-list">
+          <li><span>Polish universal account experience</span><code>44b4e4d</code></li>
+          <li><span>Preserve applied database migration</span><code>fdea083</code></li>
+          <li><span>Allow email signup for any address</span><code>402031c</code></li>
+          <li><span>Revert &quot;Add Outlook sign-in flow&quot;</span><code>7872d0f</code></li>
+          <li><span>Add Outlook sign-in flow</span><code>ceead89</code></li>
+          <li><span>Redeploy after billing restored</span><code>53d06f3</code></li>
+          <li><span>Refresh signup login assets</span><code>2d246db</code></li>
+          <li><span>Match email signup control to LionMail button</span><code>5bb0596</code></li>
+          <li><span>Align UBC email and continue controls</span><code>d30ce23</code></li>
+          <li><span>Add UBC email account registration</span><code>4a19dc3</code></li>
+          <li><span>Update verification email identity template</span><code>26a7d74</code></li>
+          <li><span>Remember successful Google email verification for 24 hours</span><code>8fa5d59</code></li>
+          <li><span>Polish square verification card with automatic validation feedback</span><code>56a36c9</code></li>
+          <li><span>Remove redundant verification heading</span><code>769d9bb</code></li>
+          <li><span>Simplify email verification controls and typography</span><code>e4ac2af</code></li>
+          <li><span>Refresh login assets and recover verification after resend cooldown</span><code>f01d4f9</code></li>
+          <li><span>Require Google account selection before email activation</span><code>2d3b86e</code></li>
+          <li><span>Add email verification sign-in and branded verification emails</span><code>8169fb2</code></li>
+          <li><span>Align course ticket perforations and contain footer controls</span><code>7d2783b</code></li>
+          <li><span>Simplify registration status in enrollment history</span><code>f2d57a2</code></li>
+          <li><span>Polish course tabs and show missing description placeholder</span><code>d4fd09f</code></li>
+          <li><span>Combine comments and star ratings in the review form</span><code>bc02817</code></li>
+          <li><span>Anonymize classroom reviews and persist optional ratings</span><code>cc92589</code></li>
+          <li><span>Organize course overview, materials and discussion tabs</span><code>8560bfd</code></li>
+          <li><span>Store course comments and shared PDFs for signed-in students</span><code>ec766ef</code></li>
+          <li><span>Use labeled course folders and automatic section URLs</span><code>67721c5</code></li>
+          <li><span>Correct Vergil teaching section links in enrollment email</span><code>bab39e3</code></li>
+          <li><span>Flatten the course detail dialog and emphasize enrollment</span><code>5086fef</code></li>
+          <li><span>Expose enrollment mail configuration status</span><code>e421713</code></li>
+          <li><span>Add course permalinks, Vergil links and enrollment alert controls</span><code>71a344d</code></li>
+          <li><span>Store section alert subscriptions and queue enrollment emails</span><code>fab7fcb</code></li>
+          <li><span>Add friends profiles and live campus map controls</span><code>1cd1478</code></li>
+          <li><span>Add authenticated friends, course shares and expiring campus presence</span><code>43ea504</code></li>
+          <li><span>Sync private calendars and restore courses across browsers</span><code>c4cb7f0</code></li>
+          <li><span>Expose calendar API version for deployment verification</span><code>39b4278</code></li>
+          <li><span>Persist private calendar events through the schedule API</span><code>5e597c0</code></li>
+          <li><span>Reconnect legacy sessions and refresh shared course schedules</span><code>7c3412c</code></li>
+          <li><span>Enable production cloud course schedule sync</span><code>c130408</code></li>
+          <li><span>Add authenticated cloud storage for course schedules</span><code>6e2037d</code></li>
+          <li><span>Save course schedules in profiles and streamline calendar access</span><code>8b3fd03</code></li>
+          <li><span>Use a black location pin for the Broadway subway entrance</span><code>7e4fc10</code></li>
+          <li><span>Add Broadway subway entrance and flat course pins</span><code>9422ed3</code></li>
+          <li><span>Lock responsive campus map framing</span><code>2e0182d</code></li>
+          <li><span>Anchor campus gates and refine Alma Mater sculpture</span><code>6fec83c</code></li>
+          <li><span>Refine Morningside campus map geometry and terrain</span><code>042a219</code></li>
+          <li><span>Balance instructor chart margins</span><code>db288d6</code></li>
+        </ul>
+      </details>
+    </div>
+  </article>
   <footer>Times are New York time. Questions about a change: <a href="mailto:contact@antivergil.cc">contact@antivergil.cc</a></footer>
 </main>
-<script id="dl-data" type="application/json">[{"s":"9855f76","d":"2026-12-10","t":"10:06 PM","a":"Scholar","k":"ship","i":["Authors can delete a work outright","AI tables with class times are no longer drawn as match results"]},{"s":"0bcd169","d":"2026-12-10","t":"9:20 PM","a":"Scholar","k":"ship","i":["Calmer submission form, open papers use the full width","AI stats size text values down"]},{"s":"f2de696","d":"2026-12-10","t":"8:44 PM","a":"About","k":"ship","i":["A Careers page with six open roles, linked from About"]},{"s":"76612fa","d":"2026-12-10","t":"8:20 PM","a":"AI","k":"ship","i":["Read the newest article link first, with a reader fallback for sites that refuse"]},{"s":"e8d14ce","d":"2026-12-10","t":"8:16 PM","a":"AI panel","k":"ship","i":["A Widen button in the toolbar instead of automatic widening"]},{"s":"b127f1c","d":"2026-12-10","t":"8:10 PM","a":"","k":"ship","i":["AI panel widens while you read a reply","Profile email stays inside its card"]},{"s":"f178613","d":"2026-12-10","t":"8:00 PM","a":"AI panel","k":"ship","i":["Flat replies, no input placeholder","Guide in settings Help"]},{"s":"f5830dd","d":"2026-12-10","t":"7:53 PM","a":"","k":"ship","i":["Chat cards without an outer bubble","Guide back link as a glass pill"]},{"s":"b178dc5","d":"2026-12-10","t":"7:43 PM","a":"Retire the Features page","k":"ship","i":["/features/ now redirects to the Guide"]},{"s":"fb6136e","d":"2026-12-10","t":"7:39 PM","a":"Guide","k":"ship","i":["Drop the featured cards from the index"]},{"s":"61c48fa","d":"2026-12-10","t":"7:35 PM","a":"Guide","k":"ship","i":["A cookbook-style guide to every feature at /guide/"]},{"s":"974e526","d":"2026-12-10","t":"7:19 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"5092465","d":"2026-12-10","t":"1:26 PM","a":"","k":"ship","i":["Top-bar search per page, daily brief in the AI chat, year recap, UI polish"]},{"s":"bd2139f","d":"2026-12-10","t":"12:37 PM","a":"AI","k":"ship","i":["Cards dropped on the orb show as a card, not the prompt"]},{"s":"3c3912c","d":"2026-12-10","t":"9:47 AM","a":"AI answers","k":"ship","i":["Standings and table blocks","Board tickets never get stuck"]},{"s":"f0ed5a6","d":"2026-12-10","t":"9:39 AM","a":"AI orb","k":"ship","i":["Feed it news and course cards, with suction and a burp"]},{"s":"2d46943","d":"2026-12-10","t":"9:27 AM","a":"AI chat","k":"ship","i":["Unfenced ui blocks draw, all pages openable, Efficient mode for real"]},{"s":"954b01f","d":"2026-12-10","t":"9:19 AM","a":"AI chat","k":"ship","i":["Web answers always visual with sources","Lists with photos"]},{"s":"00638d6","d":"2026-12-10","t":"9:17 AM","a":"Onboarding","k":"ship","i":["Year pickers open as a full five-column grid"]},{"s":"e5849b5","d":"2026-12-10","t":"9:15 AM","a":"About","k":"ship","i":["New long-form page","The old About becomes the Lobby"]},{"s":"653a734","d":"2026-12-10","t":"9:07 AM","a":"AI chat","k":"ship","i":["Team crests in match results"]},{"s":"bde9317","d":"2026-12-10","t":"9:03 AM","a":"AI chat","k":"ship","i":["Match results as a form guide, sturdier source pill, icon mode button"]},{"s":"6a57f86","d":"2026-12-10","t":"8:51 AM","a":"AI chat","k":"ship","i":["Efficient / Visual answer modes, search when the model lacks live data"]},{"s":"52c5ac1","d":"2026-12-10","t":"8:44 AM","a":"AI chat","k":"ship","i":["Visual answers by default, smarter web search, top bar fixes"]},{"s":"dab6443","d":"2026-12-10","t":"8:24 AM","a":"AI chat","k":"ship","i":["Generative UI blocks, roomy panel, smaller sources pill"]},{"s":"95ce4f0","d":"2026-12-10","t":"8:14 AM","a":"AI chat","k":"ship","i":["Sources as one pill, smarter web search, points pop-over fix"]},{"s":"0eecbc9","d":"2026-12-10","t":"8:00 AM","a":"","k":"ship","i":["Profile settings panel, Browse tour and validator fixes, news read cap"]},{"s":"0b16486","d":"2026-12-10","t":"7:23 AM","a":"Plaza news","k":"ship","i":["Nine more channels and brighter channel icons"]},{"s":"3a1d564","d":"2026-12-10","t":"7:12 AM","a":"","k":"ship","i":["Left panels for Board and Lab, a Lab Overview page, and inbox chat styles"]},{"s":"0a18ebe","d":"2026-12-10","t":"1:56 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"47956a9","d":"2026-12-09","t":"9:16 PM","a":"","k":"ship","i":["Profile in liquid glass, reworked onboarding flow and avatar builder"]},{"s":"88f67d2","d":"2026-12-09","t":"8:30 PM","a":"Scholar Publish","k":"ship","i":["Student archive with permanent links, versions and page notes"]},{"s":"cc809f1","d":"2026-12-09","t":"7:18 PM","a":"","k":"ship","i":["Term menu as a glass year-by-season grid","Glass slash menu"]},{"s":"5ca9341","d":"2026-12-09","t":"7:07 PM","a":"Scholar","k":"ship","i":["Real courses, citations, Saved, fact-checked answers"]},{"s":"d5b83b5","d":"2026-12-09","t":"6:01 PM","a":"","k":"ship","i":["Let tablets and unfolded foldables use the site"]},{"s":"3ed9b36","d":"2026-12-09","t":"2:06 PM","a":"","k":"ship","i":["Show a \"open on a computer\" page on phones and tablets"]},{"s":"6420b0f","d":"2026-12-09","t":"11:58 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"8fd28dc","d":"2026-12-09","t":"11:43 AM","a":"Scholar","k":"ship","i":["Research map, roadmaps, resources and a stored paper index"]},{"s":"2ad1291","d":"2026-12-09","t":"9:32 AM","a":"Lab Times & buildings","k":"ship","i":["Flat control bar"]},{"s":"c59e407","d":"2026-12-09","t":"9:17 AM","a":"","k":"ship","i":["Sidebar close fix, round mini orb, flat nav pill, compact calendar dialog"]},{"s":"fa4888c","d":"2026-12-09","t":"8:59 AM","a":"Assistant sidebar","k":"ship","i":["Smoother open and close"]},{"s":"1c931b2","d":"2026-12-09","t":"8:47 AM","a":"Assistant orb","k":"ship","i":["Round mini orb peeking at the right edge","Mid-width nav and boot logo fixes"]},{"s":"0237187","d":"2026-12-09","t":"8:32 AM","a":"Screen-size polish","k":"ship","i":["Phone top bar, menu, full-screen assistant, Lab sheet, Plaza drawer"]},{"s":"b4439ed","d":"2026-12-08","t":"10:34 PM","a":"","k":"ship","i":["Plaza first in the nav, glass panel with the assistant closed, peeking orb"]},{"s":"8c5aa9d","d":"2026-12-08","t":"10:22 PM","a":"","k":"ship","i":["Open on Plaza, Board at /board/, launcher tab reads OBI"]},{"s":"8c0a2a1","d":"2026-12-08","t":"10:15 PM","a":"","k":"ship","i":["Plaza news Research channel, Apple-style calendar, orb tantrums","Browse renamed Board"]},{"s":"486efe1","d":"2026-12-08","t":"9:43 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"97b04af","d":"2026-12-08","t":"7:35 PM","a":"Top bar","k":"ship","i":["Fixed width, centred instead of stretching with the page"]},{"s":"b167aaf","d":"2026-12-08","t":"7:30 PM","a":"Top bar","k":"ship","i":["One glass row, Map inside Calendar, points usage ring"]},{"s":"5b6d3c3","d":"2026-12-08","t":"1:48 PM","a":"AI panel","k":"ship","i":["Slash command menu for the orb, one-line suggestion chips"]},{"s":"64f0308","d":"2026-12-08","t":"1:43 PM","a":"Orb","k":"ship","i":["New faces, page effects, chat commands and a border-ramming antic"]},{"s":"e0029a3","d":"2026-12-08","t":"1:19 PM","a":"","k":"ship","i":["Docked course popup keeps full-screen proportions","Lab row count stays on one line"]},{"s":"113c1a1","d":"2026-12-08","t":"1:10 PM","a":"Browse pager","k":"ship","i":["Fixed 24 per page, flatter page numbers"]},{"s":"a5260f0","d":"2026-12-08","t":"1:07 PM","a":"Browse polish","k":"ship","i":["AI-opened guide, sync pill, short type codes, sulk kept across panel, edge sway room"]},{"s":"dee2185","d":"2026-12-08","t":"12:41 PM","a":"AI panel","k":"ship","i":["Room above the chat-header orb so the top bar never clips it"]},{"s":"8b6c952","d":"2026-12-08","t":"11:51 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"afe22dd","d":"2026-12-08","t":"7:44 AM","a":"Browse","k":"ship","i":["Keep the board bare until the orb is soothed, fix stray marks on falling cards"]},{"s":"cfae1cc","d":"2026-12-08","t":"7:30 AM","a":"","k":"ship","i":["Browse pages, orb moods and small talk, search shows cards only"]},{"s":"be3e6cc","d":"2026-12-08","t":"4:51 AM","a":"AI panel","k":"ship","i":["Original orb design centred under the top bar","Orange Ask AI edge tab without the dot"]},{"s":"f8e65d6","d":"2026-12-08","t":"4:44 AM","a":"AI panel","k":"ship","i":["Flat orange compact orb and full-width header strip, no pale haze under the top bar"]},{"s":"a0677b9","d":"2026-12-08","t":"4:39 AM","a":"AI panel","k":"ship","i":["Solid orange compact orb without the milky highlight","No caret or selection on the orb"]},{"s":"ade7733","d":"2026-12-08","t":"4:34 AM","a":"","k":"ship","i":["Remove the injected notes widget","Clean edge under the AI panel orb header"]},{"s":"a8edb61","d":"2026-12-08","t":"4:27 AM","a":"AI panel","k":"ship","i":["Bigger orb in a solid header strip, messages fade below it and stop above the input"]},{"s":"fdfaf65","d":"2026-12-08","t":"4:17 AM","a":"Skills","k":"ship","i":["Light plugin-directory layout with flat rows and a privacy-style top bar","Solid orb header"]},{"s":"a56c652","d":"2026-12-08","t":"4:07 AM","a":"AI","k":"ship","i":["Control Browse filters, terms, Lab data, forecasts, reviews and map","File cards with type icons"]},{"s":"3adac3e","d":"2026-12-08","t":"3:52 AM","a":"AI panel","k":"ship","i":["Thinking trace, flat confirmation card, full-width tables","Browse: no ticket sway, footer bar"]},{"s":"b836186","d":"2026-12-08","t":"3:47 AM","a":"AI side panel","k":"ship","i":["Flat chat, compact orb header, edge tab, pickers","Topbar tucks on scroll"]},{"s":"86367c2","d":"2026-12-08","t":"2:11 AM","a":"Plaza","k":"ship","i":["News channels, Columbia news posts, image/file uploads, flatter styling"]},{"s":"b66859a","d":"2026-12-08","t":"12:08 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"0afdbc0","d":"2026-12-07","t":"3:50 PM","a":"Data","k":"ship","i":["Sync 2027 Spring enrollment through 2026-12-07"]},{"s":"8f5e8d2","d":"2026-12-07","t":"3:50 PM","a":"About films","k":"ship","i":["Turn the corner tiles into \"next up\" cards"]},{"s":"4de53cc","d":"2026-12-07","t":"3:59 PM","a":"Lab forecast","k":"ship","i":["Rebuilt model with calibrated fill chances and diagnostics"]},{"s":"293b9e1","d":"2026-12-07","t":"3:57 PM","a":"Lab","k":"ship","i":["Fold the forecast into Fill speed and add model-check charts"]},{"s":"57e4f1e","d":"2026-12-07","t":"3:50 PM","a":"Lab","k":"ship","i":["Add a Forecast tab with an ML enrollment forecast"]},{"s":"10cdc6f","d":"2026-12-07","t":"1:30 PM","a":"Lab","k":"ship","i":["Add a Distributions tab with a ridgeline of seats filled and class size"]},{"s":"048c243","d":"2026-12-07","t":"11:25 AM","a":"Homepage films","k":"ship","i":["Add Film No. 2 and stack the two corner tiles"]},{"s":"1c800be","d":"2026-12-07","t":"10:39 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"a9dc065","d":"2026-12-07","t":"5:05 AM","a":"Homepage film","k":"ship","i":["Corner loop opens the film in a popup","Larger plan card text"]},{"s":"4fbc302","d":"2026-12-07","t":"4:28 AM","a":"Top bar","k":"ship","i":["Term button shows season and two-digit year (SP27)"]},{"s":"295ec04","d":"2026-12-07","t":"3:56 AM","a":"Browse tickets","k":"ship","i":["Swing more when the pointer brushes past"]},{"s":"5e744d8","d":"2026-12-07","t":"3:44 AM","a":"Browse tickets","k":"ship","i":["Paper swing and a real tear off the tack"]},{"s":"2736e86","d":"2026-12-07","t":"3:23 AM","a":"Course popup","k":"ship","i":["Drop Add to plan","Elsewhere card stacks in its narrow column"]},{"s":"c9567da","d":"2026-12-07","t":"3:13 AM","a":"Nav","k":"ship","i":["Collapsed navigation opens as one floating card"]},{"s":"d79b7d5","d":"2026-12-07","t":"3:02 AM","a":"Plan","k":"ship","i":["Me, Build schedules and Roadmap blocks on the board"]},{"s":"d0984e6","d":"2026-12-07","t":"2:30 AM","a":"Plan","k":"ship","i":["Legible block icons, port labels and card small print"]},{"s":"18346aa","d":"2026-12-07","t":"2:22 AM","a":"Map","k":"ship","i":["Lab-style class callouts at the sides","Plan-style rail without a header"]},{"s":"5d338c4","d":"2026-12-07","t":"2:13 AM","a":"Map","k":"ship","i":["Equal margins around the map frame"]},{"s":"62a9601","d":"2026-12-07","t":"2:11 AM","a":"Map","k":"ship","i":["One fixed angle, opens on Morningside, flat rail","Plan: coloured blocks, narrower panels, flat buttons"]},{"s":"9857312","d":"2026-12-07","t":"2:05 AM","a":"Map","k":"ship","i":["The Lab's campus model as a fixed, still picture","Greyer Plan board"]},{"s":"f24d862","d":"2026-12-07","t":"1:39 AM","a":"","k":"ship","i":["Features page with real screenshots","Lab open to all","Smoother ticket drag"]},{"s":"817fa2d","d":"2026-12-07","t":"12:16 AM","a":"Plan","k":"ship","i":["Canvas tools, cloud sync and a cleaner sidebar"]},{"s":"90892ad","d":"2026-12-06","t":"11:28 PM","a":"Plan","k":"ship","i":["A programmable whiteboard for building a term"]},{"s":"ec9d895","d":"2026-12-06","t":"10:43 PM","a":"","k":"ship","i":["Contact page, Browse guide, Plaza updates sheet and sidebar polish"]},{"s":"30fcc84","d":"2026-12-06","t":"10:40 PM","a":"Lab","k":"ship","i":["New analysis tabs, Campus map, /lab/ routes","Typewriter sound with mute"]},{"s":"a0e9c1a","d":"2026-12-06","t":"10:35 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"3786aa6","d":"2026-12-06","t":"8:23 PM","a":"Login","k":"ship","i":["Straighten the typewriter and type the hopeful close of Inferno XXXIV"]},{"s":"bb68771","d":"2026-12-06","t":"7:53 PM","a":"Extension","k":"ship","i":["Link the Edge button to the live Edge Add-ons listing"]},{"s":"a8f17bf","d":"2026-12-06","t":"4:56 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"f746f74","d":"2026-12-06","t":"11:44 AM","a":"Login","k":"ship","i":["Make the Google nameplate button clickable again"]},{"s":"e9849dd","d":"2026-12-06","t":"11:33 AM","a":"Login","k":"ship","i":["3D typewriter typing Dante, vintage nameplate Google button"]},{"s":"d70893c","d":"2026-12-06","t":"10:46 AM","a":"About","k":"ship","i":["Rename the Privacy button to Cookies"]},{"s":"4e0169e","d":"2026-12-06","t":"10:43 AM","a":"Site","k":"ship","i":["Smoother loading screen, typewriter about headline, unified profile side tabs, Community out of the top nav"]},{"s":"e67532e","d":"2026-12-06","t":"10:35 AM","a":"Site","k":"ship","i":["3D photo ring about page, glass privacy dialog, Apple-style privacy and guidelines, Microsoft in tech stack"]},{"s":"98168a9","d":"2026-12-06","t":"8:39 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"9b1fe0b","d":"2026-12-06","t":"8:13 AM","a":"Site","k":"ship","i":["/extension/ page for the Antivergil browser extension (incl. its privacy policy)"]},{"s":"8b48f95","d":"2026-12-06","t":"7:43 AM","a":"Extension","k":"ship","i":["Antivergil name and site icon, store package, /extension/ page"]},{"s":"d39e931","d":"2026-12-06","t":"7:33 AM","a":"Extension","k":"ship","i":["Fix the sign-in message test pattern"]},{"s":"48b5240","d":"2026-12-06","t":"7:33 AM","a":"Extension","k":"ship","i":["Plain sign-in status while extension sign-in is not deployed"]},{"s":"dcac9cd","d":"2026-12-06","t":"7:31 AM","a":"","k":"ship","i":["Extension 0.5.0: add your antivergil.cc plan to Vergil's My Planner"]},{"s":"a86c783","d":"2026-12-06","t":"7:23 AM","a":"","k":"ship","i":["Extension 0.4.0: information right on Vergil pages, light modern style"]},{"s":"ff2a471","d":"2026-12-06","t":"7:08 AM","a":"Extension","k":"ship","i":["Sci-fi HUD skin on Vergil (dark, cyan edges, glow, segmented meters)"]},{"s":"019bb85","d":"2026-12-06","t":"7:04 AM","a":"","k":"ship","i":["Extension 0.3.0: HUD on Vergil, page hints, My Planner, trends and reviews"]},{"s":"2971df7","d":"2026-12-06","t":"6:46 AM","a":"Extension","k":"ship","i":["Version 0.2.0 (Vergil page following)"]},{"s":"93e7463","d":"2026-12-06","t":"6:42 AM","a":"Extension","k":"ship","i":["Follow vergil.columbia.edu in the side panel"]},{"s":"eaa45e4","d":"2026-12-06","t":"6:20 AM","a":"Extension sign-in backend","k":"ship","i":["/api/extension-auth and /extension-link/ confirmation"]},{"s":"e76acee","d":"2026-12-06","t":"6:14 AM","a":"Extension","k":"ship","i":["Account link and plan sync client, side-by-side conflicts, generated term list"]},{"s":"89c0b73","d":"2026-12-06","t":"6:10 AM","a":"Extension","k":"ship","i":["Vergil Extension for Chrome and Edge (MV3, phase 1 + plan MVP)"]},{"s":"e135d30","d":"2026-12-06","t":"5:50 AM","a":"Map","k":"ship","i":["Walking routes between classes, bake the drawing for speed, drop Locate me"]},{"s":"0d4a678","d":"2026-12-06","t":"5:36 AM","a":"Map","k":"ship","i":["Model Curl as a swept square steel beam","Green Uris window frames"]},{"s":"8a216b1","d":"2026-12-06","t":"5:35 AM","a":"Map","k":"ship","i":["Detail Uris Hall from the aerial reference"]},{"s":"0cd4c67","d":"2026-12-06","t":"5:32 AM","a":"Map","k":"ship","i":["Rework Low, Butler and Uris massing and facades"]},{"s":"d1a4173","d":"2026-12-06","t":"5:22 AM","a":"Map","k":"ship","i":["Hide building dots, drop the terrace retaining walls"]},{"s":"5bfbb00","d":"2026-12-06","t":"5:21 AM","a":"Map","k":"ship","i":["Fill the surrounding blocks, vary materials, terrace walls, whole-building hover, sculptures"]},{"s":"910d207","d":"2026-12-06","t":"5:03 AM","a":"Map","k":"ship","i":["Color every block, give more McKim halls hipped roofs, connect footpaths"]},{"s":"7cbd6de","d":"2026-12-06","t":"4:56 AM","a":"Map","k":"ship","i":["Model Low, St. Paul's and Earl Hall massing","Drop underground Avery Extension"]},{"s":"6192937","d":"2026-12-06","t":"4:43 AM","a":"Calendar sidebar","k":"ship","i":["Drop the class reminder row, flatten the Google Calendar link"]},{"s":"e5207b0","d":"2026-12-06","t":"4:41 AM","a":"","k":"ship","i":["Show when Google events fail to load instead of \"Synced\""]},{"s":"1f03662","d":"2026-12-06","t":"12:51 AM","a":"","k":"ship","i":["Fix calendar scope check splitting on \"s\" instead of whitespace"]},{"s":"99f0810","d":"2026-12-06","t":"12:39 AM","a":"","k":"ship","i":["Opt-in Google Calendar connect","English guidelines summary","Hide legal line on code step"]},{"s":"642cf53","d":"2026-12-06","t":"12:22 AM","a":"","k":"ship","i":["Add a privacy policy page and link it from home and sign-in"]},{"s":"868c239","d":"2026-12-06","t":"12:16 AM","a":"","k":"ship","i":["Restore basic Google sign-in without calendar access"]},{"s":"95bd731","d":"2026-12-06","t":"12:10 AM","a":"","k":"ship","i":["Document the Google OAuth environment variables"]},{"s":"6915917","d":"2026-12-06","t":"12:08 AM","a":"","k":"ship","i":["Google sign-in also grants calendar access in one step"]},{"s":"08b9388","d":"2026-12-06","t":"12:01 AM","a":"","k":"ship","i":["Add course and kiosk guided tours, Resources shelf, phone kiosk layout"]},{"s":"126968c","d":"2026-12-05","t":"11:00 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"225de31","d":"2026-12-05","t":"10:29 PM","a":"","k":"ship","i":["Move points history into the ATM kiosk and drop the leaderboard"]},{"s":"0af87df","d":"2026-12-05","t":"10:25 PM","a":"","k":"ship","i":["Smooth calendar event dragging","Keep Plaza empty state in one box"]},{"s":"51542bd","d":"2026-12-05","t":"10:21 PM","a":"Calendar","k":"ship","i":["Repeating events, reminders, drag preview, Google sync backend","AI bubble colors"]},{"s":"25d6f3c","d":"2026-12-05","t":"9:39 PM","a":"Plaza","k":"ship","i":["Fixed categories, My courses, Unanswered tab and cleaner post cards"]},{"s":"e368c13","d":"2026-12-05","t":"9:17 PM","a":"","k":"ship","i":["Let members choose which card they use at the kiosk"]},{"s":"3ad1555","d":"2026-12-05","t":"9:11 PM","a":"Fix member card migration","k":"ship","i":["Read balances in a subquery"]},{"s":"2340d20","d":"2026-12-05","t":"8:47 PM","a":"","k":"ship","i":["Let the points kiosk fill the page width"]},{"s":"db51c40","d":"2026-12-05","t":"8:16 PM","a":"Member card kiosk","k":"ship","i":["Card wheel, buying cards with points, receipts, grouped tech stack"]},{"s":"7c9697a","d":"2026-12-05","t":"5:26 PM","a":"","k":"ship","i":["Handle preview accounts without a balance"]},{"s":"25a1cf0","d":"2026-12-05","t":"5:25 PM","a":"","k":"ship","i":["Model the recharge terminal and keep account balances authoritative"]},{"s":"a9eb6c9","d":"2026-12-05","t":"5:21 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"47e2a18","d":"2026-12-05","t":"9:29 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"d0db290","d":"2026-12-05","t":"4:24 AM","a":"","k":"ship","i":["Include membership card script in Pages build"]},{"s":"afdfebb","d":"2026-12-05","t":"4:08 AM","a":"","k":"ship","i":["Refine membership and secure sign-in"]},{"s":"3cdfb2b","d":"2026-12-05","t":"2:13 AM","a":"","k":"ship","i":["Make CAPTCHA the email sign-in step"]},{"s":"b48c11d","d":"2026-12-05","t":"2:03 AM","a":"","k":"ship","i":["Wait for reCAPTCHA before rendering"]},{"s":"7abf9dc","d":"2026-12-05","t":"1:54 AM","a":"","k":"ship","i":["Add reCAPTCHA to email sign-in"]},{"s":"09ca9ee","d":"2026-12-05","t":"1:21 AM","a":"","k":"ship","i":["Match term label size to points balance"]},{"s":"7ddad76","d":"2026-12-05","t":"1:11 AM","a":"","k":"ship","i":["Restore Browse ticket edge on desktop"]},{"s":"039b520","d":"2026-12-05","t":"1:03 AM","a":"","k":"ship","i":["Share the round perforated paper mask across ticket sizes"]},{"s":"78a1aad","d":"2026-12-05","t":"1:00 AM","a":"","k":"ship","i":["Use Browse perforations for every search ticket"]},{"s":"b32b751","d":"2026-12-05","t":"12:56 AM","a":"","k":"ship","i":["Preserve ticket layout during drag and accept paper over the rollers"]},{"s":"0769130","d":"2026-12-04","t":"11:33 PM","a":"","k":"ship","i":["Load historical catalog from site root"]},{"s":"973e683","d":"2026-12-04","t":"11:29 PM","a":"","k":"ship","i":["Bust cached search script"]},{"s":"709ce54","d":"2026-12-04","t":"11:27 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"301f91e","d":"2026-12-04","t":"11:25 PM","a":"","k":"ship","i":["Fix numeric historical course search"]},{"s":"8a8d58e","d":"2026-12-04","t":"11:01 PM","a":"","k":"ship","i":["Unify search ticket canvas and validator"]},{"s":"bf5ced3","d":"2026-12-04","t":"10:35 PM","a":"","k":"ship","i":["Fix assistant launcher initialization"]},{"s":"f043dcd","d":"2026-12-04","t":"5:35 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"166a1b9","d":"2026-12-04","t":"10:00 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"140c5fa","d":"2026-12-04","t":"6:29 AM","a":"","k":"ship","i":["Register private note creation as an AI tool"]},{"s":"d646d81","d":"2026-12-04","t":"6:18 AM","a":"","k":"ship","i":["Dock both chat controls in the input bar and extend the notes board"]},{"s":"675eae3","d":"2026-12-04","t":"6:17 AM","a":"","k":"ship","i":["Close saved notes immediately and dock assistant menu in composer"]},{"s":"12bc8ae","d":"2026-12-04","t":"6:01 AM","a":"","k":"ship","i":["Coordinate hover preview, interactive notes and chat dismissal"]},{"s":"386590a","d":"2026-12-04","t":"5:55 AM","a":"","k":"ship","i":["Extend the chat transcript to the viewport top"]},{"s":"7ac6e1f","d":"2026-12-04","t":"5:53 AM","a":"","k":"ship","i":["Sync private notes per account and offer custom labels and six paper colors"]},{"s":"71148c3","d":"2026-12-04","t":"5:32 AM","a":"","k":"ship","i":["Anchor restored paper positions to their rendered size"]},{"s":"3315b19","d":"2026-12-04","t":"5:32 AM","a":"","k":"ship","i":["Move notes upward and remember free placement on the left"]},{"s":"ee0aa7a","d":"2026-12-04","t":"5:29 AM","a":"","k":"ship","i":["Keep the sticky note editor compact"]},{"s":"9d75010","d":"2026-12-04","t":"5:21 AM","a":"","k":"ship","i":["Keep the AI notebook open during edits and refine paper tape"]},{"s":"e2b440a","d":"2026-12-04","t":"5:09 AM","a":"","k":"ship","i":["Pin each private note as an individual colored paper sheet"]},{"s":"b496173","d":"2026-12-04","t":"1:02 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"4f93b6c","d":"2026-12-04","t":"12:09 AM","a":"","k":"ship","i":["Refresh cached assistant assets for the transcript fade"]},{"s":"4126c71","d":"2026-12-04","t":"12:07 AM","a":"","k":"ship","i":["Fade the scrolled edge of AI conversations"]},{"s":"008d436","d":"2026-12-04","t":"12:07 AM","a":"","k":"ship","i":["Reveal four paper note sheets alongside open AI conversations"]},{"s":"18c1a1e","d":"2026-12-03","t":"11:56 PM","a":"","k":"ship","i":["Load notes on all generated site routes"]},{"s":"07f9d59","d":"2026-12-03","t":"11:55 PM","a":"","k":"ship","i":["Add resident private course, section and Plaza notes"]},{"s":"27507fc","d":"2026-12-03","t":"11:34 PM","a":"","k":"ship","i":["Add earning limits moderation penalties and search precision"]},{"s":"b7703b2","d":"2026-12-03","t":"10:42 PM","a":"","k":"ship","i":["Match profile membership badge to metadata pills"]},{"s":"864b3ca","d":"2026-12-03","t":"10:39 PM","a":"","k":"ship","i":["Refine profile membership badge"]},{"s":"71b2f00","d":"2026-12-03","t":"10:32 PM","a":"","k":"ship","i":["Inline membership status in profile identity"]},{"s":"67e0ba1","d":"2026-12-03","t":"10:28 PM","a":"","k":"ship","i":["Move membership status into profile card"]},{"s":"a1d07b0","d":"2026-12-03","t":"10:17 PM","a":"","k":"ship","i":["Backfill official instructors and align membership progress"]},{"s":"1c66ac4","d":"2026-12-03","t":"10:12 PM","a":"","k":"ship","i":["Flatten membership progress and remove badge"]},{"s":"a0f3c1f","d":"2026-12-03","t":"10:08 PM","a":"","k":"ship","i":["Refine membership summary hierarchy"]},{"s":"1d61214","d":"2026-12-03","t":"10:05 PM","a":"","k":"ship","i":["Increase pricing card height"]},{"s":"3b79f9a","d":"2026-12-03","t":"10:01 PM","a":"","k":"ship","i":["Compact membership status card"]},{"s":"5418a96","d":"2026-12-03","t":"9:52 PM","a":"","k":"ship","i":["Fix card labels touch dragging and leaderboard privacy"]},{"s":"64adc26","d":"2026-12-03","t":"5:28 PM","a":"","k":"ship","i":["Make AI course additions single-pass"]},{"s":"9c1b913","d":"2026-12-03","t":"5:26 PM","a":"","k":"ship","i":["Simplify points balance summary"]},{"s":"5b15c2c","d":"2026-12-03","t":"7:07 AM","a":"","k":"ship","i":["Refine AI live search routing"]},{"s":"7bde92a","d":"2026-12-03","t":"7:04 AM","a":"","k":"ship","i":["Improve AI chat search and membership points"]},{"s":"76931e4","d":"2026-12-03","t":"6:42 AM","a":"","k":"ship","i":["Restyle membership offer as side card"]},{"s":"070670d","d":"2026-12-03","t":"6:36 AM","a":"","k":"ship","i":["Add seven-day membership activation"]},{"s":"3b1de20","d":"2026-12-03","t":"6:11 AM","a":"","k":"ship","i":["Raise plans footnote"]},{"s":"a74e768","d":"2026-12-03","t":"6:08 AM","a":"","k":"ship","i":["Flatten plan cards and refine spacing"]},{"s":"106b196","d":"2026-12-03","t":"6:03 AM","a":"","k":"ship","i":["Tighten fixed plans layout"]},{"s":"d577f60","d":"2026-12-03","t":"5:59 AM","a":"","k":"ship","i":["Refine fixed plan cards"]},{"s":"4377fc4","d":"2026-12-03","t":"5:51 AM","a":"","k":"ship","i":["Group plans into free points and supporter"]},{"s":"800e3d6","d":"2026-12-03","t":"5:48 AM","a":"","k":"ship","i":["Remove plans page headings"]},{"s":"214fafa","d":"2026-12-03","t":"5:44 AM","a":"","k":"ship","i":["Restyle AI plans page"]},{"s":"be6f2b9","d":"2026-12-03","t":"5:37 AM","a":"","k":"ship","i":["Add Stripe monthly membership"]},{"s":"f4fdf82","d":"2026-12-03","t":"5:20 AM","a":"","k":"ship","i":["Complete Stripe points checkout"]},{"s":"c8117fa","d":"2026-12-03","t":"4:55 AM","a":"","k":"ship","i":["[skip netlify] Refine points checkout layout"]},{"s":"4c7222f","d":"2026-12-03","t":"4:52 AM","a":"","k":"ship","i":["[skip netlify] Fix points checkout layout"]},{"s":"9047bd3","d":"2026-12-03","t":"4:48 AM","a":"","k":"ship","i":["Add Stripe points checkout and credit ledger"]},{"s":"2477530","d":"2026-12-03","t":"4:21 AM","a":"","k":"ship","i":["[skip netlify] Match search result cards to Browse tickets"]},{"s":"351ec17","d":"2026-12-03","t":"4:16 AM","a":"","k":"ship","i":["[skip netlify] Adjust Browse spacing and Community tab alignment"]},{"s":"a697e85","d":"2026-12-03","t":"3:48 AM","a":"","k":"ship","i":["Refresh validator asset cache version"]},{"s":"9c19be7","d":"2026-12-03","t":"3:46 AM","a":"","k":"ship","i":["Hide validator status copy and deploy machine refinements"]},{"s":"d19ec4f","d":"2026-12-03","t":"3:09 AM","a":"","k":"ship","i":["[skip netlify] Fix validator ticket pin return"]},{"s":"fe79d00","d":"2026-12-03","t":"12:27 AM","a":"","k":"ship","i":["[skip netlify] Keep dragged ticket under pointer"]},{"s":"6681f7e","d":"2026-12-03","t":"12:23 AM","a":"","k":"ship","i":["[skip netlify] Smooth validator canvas reveal"]},{"s":"d815d99","d":"2026-12-03","t":"12:11 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"1820e5f","d":"2026-12-02","t":"10:46 PM","a":"","k":"ship","i":["[skip netlify] Polish course tickets and remove tour"]},{"s":"d21feb4","d":"2026-12-02","t":"10:44 PM","a":"","k":"ship","i":["[skip netlify] Polish interactive course tickets"]},{"s":"758f847","d":"2026-12-02","t":"9:46 PM","a":"","k":"ship","i":["Remove Lab navigation and reposition filters"]},{"s":"ddd453d","d":"2026-12-02","t":"9:44 PM","a":"","k":"ship","i":["Remove Lab sidebar and expose filters"]},{"s":"ce50ace","d":"2026-12-02","t":"9:37 PM","a":"","k":"ship","i":["Default Lab sidebar to collapsed"]},{"s":"82653bc","d":"2026-12-02","t":"7:52 PM","a":"","k":"ship","i":["Recalibrate Lab rigor and normalize trend scale"]},{"s":"f9f11b8","d":"2026-12-02","t":"7:46 PM","a":"","k":"ship","i":["Refine Lab index priorities and logit scale"]},{"s":"87c6b95","d":"2026-12-02","t":"7:43 PM","a":"","k":"ship","i":["Add semester Lab development index chart"]},{"s":"3ec7f0b","d":"2026-12-02","t":"7:02 PM","a":"","k":"ship","i":["Center Plaza sidebar toggle on divider"]},{"s":"1143174","d":"2026-12-02","t":"6:59 PM","a":"","k":"ship","i":["Raise specificity for mobile Plaza layout"]},{"s":"0925d72","d":"2026-12-02","t":"6:56 PM","a":"","k":"ship","i":["Fix mobile Plaza stacked layout"]},{"s":"e9a3f00","d":"2026-12-02","t":"6:52 PM","a":"","k":"ship","i":["Refine profile identity and mobile Plaza alignment"]},{"s":"7a48855","d":"2026-12-02","t":"6:47 PM","a":"","k":"ship","i":["Move enrollment to Lab nav and refine mobile Plaza"]},{"s":"6b05b9b","d":"2026-12-02","t":"6:43 PM","a":"","k":"ship","i":["Add search intents and mobile overview layout"]},{"s":"46688a4","d":"2026-12-02","t":"6:37 PM","a":"","k":"ship","i":["Improve course search and live web research"]},{"s":"c85ad55","d":"2026-12-02","t":"1:26 PM","a":"","k":"ship","i":["Redeploy Browse card layout"]},{"s":"18c91a0","d":"2026-12-02","t":"1:24 PM","a":"","k":"ship","i":["Refine Browse card grid and labels"]},{"s":"639fdfe","d":"2026-12-02","t":"1:18 PM","a":"","k":"ship","i":["Scale and separate Browse course cards"]},{"s":"2ba3f64","d":"2026-12-02","t":"12:57 PM","a":"","k":"ship","i":["Redeploy latest Antivergil build"]},{"s":"959b266","d":"2026-12-02","t":"12:45 PM","a":"","k":"ship","i":["Expand AI recommendations and shrink boot logo"]},{"s":"0b6c262","d":"2026-12-02","t":"12:43 PM","a":"","k":"ship","i":["Align AI course table with recommendations"]},{"s":"6047517","d":"2026-12-02","t":"12:40 PM","a":"","k":"ship","i":["Add Plaza navigation and advisor voice"]},{"s":"4bf6d3d","d":"2026-12-02","t":"12:36 PM","a":"","k":"ship","i":["Fix short AI search keyword matches"]},{"s":"284f965","d":"2026-12-02","t":"12:33 PM","a":"","k":"ship","i":["Tighten AI search relevance"]},{"s":"0eb2f6c","d":"2026-12-02","t":"12:15 PM","a":"","k":"ship","i":["Hide top bar behind course details"]},{"s":"417f164","d":"2026-12-02","t":"12:07 PM","a":"","k":"ship","i":["Reuse native course modal from Plaza"]},{"s":"65fe512","d":"2026-12-02","t":"12:02 PM","a":"","k":"ship","i":["Show Plaza course details in a modal"]},{"s":"80bb2ec","d":"2026-12-02","t":"11:55 AM","a":"","k":"ship","i":["Flatten Plaza and Enrollment sidebar controls"]},{"s":"e786a40","d":"2026-12-02","t":"11:51 AM","a":"","k":"ship","i":["Refine Plaza post actions and collapsed layout"]},{"s":"5272499","d":"2026-12-02","t":"11:46 AM","a":"","k":"ship","i":["Refine profile and Plaza notification UI"]},{"s":"d9c0d86","d":"2026-12-02","t":"11:40 AM","a":"","k":"ship","i":["Fit points viewport and simplify assistant language"]},{"s":"67224ca","d":"2026-12-02","t":"3:17 AM","a":"","k":"ship","i":["Keep AI search inside results page"]},{"s":"042e739","d":"2026-12-02","t":"2:58 AM","a":"","k":"ship","i":["Tighten Chinese accounting search results"]},{"s":"5f9ab38","d":"2026-12-02","t":"2:55 AM","a":"","k":"ship","i":["Enable AI-assisted Chinese course search"]},{"s":"83935b4","d":"2026-12-02","t":"2:50 AM","a":"","k":"ship","i":["Pin assistant composer to viewport bottom"]},{"s":"92433f7","d":"2026-12-02","t":"2:42 AM","a":"","k":"ship","i":["Preserve historical lifetime points"]},{"s":"7283952","d":"2026-12-02","t":"2:38 AM","a":"","k":"ship","i":["Add account starting points and assistant language settings"]},{"s":"3da54c3","d":"2026-12-02","t":"2:26 AM","a":"","k":"ship","i":["Label global search as AI powered"]},{"s":"a3dd1e6","d":"2026-12-02","t":"2:23 AM","a":"","k":"ship","i":["Move Plaza alerts and add idle assistant bubbles"]},{"s":"c8133fb","d":"2026-12-02","t":"1:26 AM","a":"","k":"ship","i":["Center study profile title [skip netlify]"]},{"s":"ce7cfc9","d":"2026-12-02","t":"1:24 AM","a":"","k":"ship","i":["Notify authors about Plaza votes"]},{"s":"4161cb1","d":"2026-12-02","t":"1:19 AM","a":"","k":"ship","i":["Tighten fuzzy search word matching [skip netlify]"]},{"s":"5f48f84","d":"2026-12-02","t":"1:16 AM","a":"","k":"ship","i":["Tighten Chinese visualization search [skip netlify]"]},{"s":"6ab093d","d":"2026-12-02","t":"1:14 AM","a":"","k":"ship","i":["Prefer specific Chinese search concepts [skip netlify]"]},{"s":"db73f21","d":"2026-12-02","t":"1:11 AM","a":"","k":"ship","i":["Preserve Unicode in course search [skip netlify]"]},{"s":"dd449ad","d":"2026-12-02","t":"1:07 AM","a":"","k":"ship","i":["Add Plaza notifications editing and lifetime ranking"]},{"s":"a8f5a6f","d":"2026-12-02","t":"12:55 AM","a":"","k":"ship","i":["Turn study profile title into editable side tab [skip netlify]"]},{"s":"5e74648","d":"2026-12-02","t":"12:04 AM","a":"","k":"ship","i":["Rebuild study profile hierarchy [skip netlify]"]},{"s":"bebe708","d":"2026-12-01","t":"11:44 PM","a":"","k":"ship","i":["Match enrollment search to community sidebars [skip netlify]"]},{"s":"1b9f243","d":"2026-12-01","t":"11:40 PM","a":"","k":"ship","i":["Fit enrollment filters cleanly [skip netlify]"]},{"s":"092e38b","d":"2026-12-01","t":"11:38 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"675310e","d":"2026-12-01","t":"11:37 PM","a":"","k":"ship","i":["Compact enrollment filters and remove snapshot [skip netlify]"]},{"s":"c4232e8","d":"2026-12-01","t":"11:34 PM","a":"","k":"ship","i":["Hide redundant chart heading [skip netlify]"]},{"s":"6a1483e","d":"2026-12-01","t":"11:32 PM","a":"","k":"ship","i":["Remove duplicate upload dividers [skip netlify]"]},{"s":"bf0e47f","d":"2026-12-01","t":"11:29 PM","a":"","k":"ship","i":["Align PDF controls on one row [skip netlify]"]},{"s":"66e704e","d":"2026-12-01","t":"11:25 PM","a":"","k":"ship","i":["Add file list divider [skip netlify]"]},{"s":"7813287","d":"2026-12-01","t":"11:21 PM","a":"","k":"ship","i":["Add community guidelines and clearer upload status"]},{"s":"1680aa7","d":"2026-12-01","t":"11:14 PM","a":"","k":"ship","i":["Flatten upload form and simplify points label"]},{"s":"e3a2061","d":"2026-12-01","t":"11:12 PM","a":"","k":"ship","i":["Fix enrollment search and bundle PDF worker"]},{"s":"6052355","d":"2026-12-01","t":"10:35 PM","a":"","k":"ship","i":["Enforce server-side PDF review and refine controls"]},{"s":"c242fb6","d":"2026-12-01","t":"10:22 PM","a":"","k":"ship","i":["Add official AI review for uploaded course PDFs"]},{"s":"f77c842","d":"2026-12-01","t":"10:14 PM","a":"","k":"ship","i":["[skip netlify] Finish enrollment sidebar layout and snapshots"]},{"s":"caee1bc","d":"2026-12-01","t":"10:09 PM","a":"","k":"ship","i":["[skip netlify] Polish enrollment sidebar toggle and topbar controls"]},{"s":"86ebecb","d":"2026-12-01","t":"10:04 PM","a":"","k":"ship","i":["[skip netlify] Compact enrollment workspace and history scroll"]},{"s":"12f82bd","d":"2026-12-01","t":"10:00 PM","a":"","k":"ship","i":["[skip netlify] Refine enrollment workspace and loading polish"]},{"s":"d640e7b","d":"2026-12-01","t":"9:53 PM","a":"","k":"ship","i":["[skip netlify] Refresh enrollment script version"]},{"s":"d8f4615","d":"2026-12-01","t":"9:51 PM","a":"","k":"ship","i":["[skip netlify] Add enrollment sidebar and branded boot logo"]},{"s":"f314744","d":"2026-12-01","t":"9:42 PM","a":"","k":"ship","i":["[skip netlify] Add branded loading and community enrollment tab"]},{"s":"de59d82","d":"2026-12-01","t":"9:33 PM","a":"","k":"ship","i":["[skip netlify] Give the term balance control a neumorphic treatment"]},{"s":"fe3f64b","d":"2026-12-01","t":"9:32 PM","a":"","k":"ship","i":["[skip netlify] Filter course results by instructor rating intent"]},{"s":"6e7863c","d":"2026-12-01","t":"9:27 PM","a":"","k":"ship","i":["[skip netlify] Expand points layout and history controls"]},{"s":"6f586ba","d":"2026-12-01","t":"9:24 PM","a":"","k":"ship","i":["[skip netlify] Refine profile modules and modal"]},{"s":"1f8de05","d":"2026-12-01","t":"9:21 PM","a":"","k":"ship","i":["[skip netlify] Add chat user avatars and refine surfaces"]},{"s":"3967476","d":"2026-12-01","t":"9:17 PM","a":"","k":"ship","i":["[skip netlify] Align AI overview with search results"]},{"s":"dcc7ea2","d":"2026-12-01","t":"9:14 PM","a":"","k":"ship","i":["[skip netlify] Refine exact search and account points"]},{"s":"e6a838b","d":"2026-12-01","t":"9:09 PM","a":"","k":"ship","i":["[skip netlify] Gate search cards on AI completion"]},{"s":"703d077","d":"2026-12-01","t":"9:06 PM","a":"","k":"ship","i":["[skip netlify] Remove term selector arrow"]},{"s":"f7939b9","d":"2026-12-01","t":"9:04 PM","a":"","k":"ship","i":["[skip netlify] Match profile activity rows to course cells"]},{"s":"fa618e8","d":"2026-12-01","t":"9:01 PM","a":"","k":"ship","i":["[skip netlify] Keep assistant menu above chat bubbles"]},{"s":"7c861c9","d":"2026-12-01","t":"8:49 PM","a":"","k":"ship","i":["[skip netlify] Refine profile, points, and assistant navigation"]},{"s":"5074369","d":"2026-12-01","t":"8:31 PM","a":"","k":"ship","i":["Ground search AI in instructor rankings and detailed course data"]},{"s":"8a3a945","d":"2026-12-01","t":"8:23 PM","a":"","k":"ship","i":["Compact search AI and unify hover opening"]},{"s":"d980a66","d":"2026-12-01","t":"8:16 PM","a":"","k":"ship","i":["Improve search AI detail, loading, and floating assistant"]},{"s":"8d6589d","d":"2026-12-01","t":"8:07 PM","a":"","k":"ship","i":["Refresh official search overview after profile sync"]},{"s":"953d48f","d":"2026-12-01","t":"8:04 PM","a":"","k":"ship","i":["Use official search AI and a right-side assistant drawer"]},{"s":"b3ca17c","d":"2026-12-01","t":"7:53 PM","a":"","k":"ship","i":["Add search AI overview and official AI settings"]},{"s":"9d62419","d":"2026-12-01","t":"7:30 PM","a":"","k":"ship","i":["Add point-paid Official AI and academic term picker"]},{"s":"aa07ca0","d":"2026-12-01","t":"7:09 PM","a":"","k":"ship","i":["[skip netlify] Restore full Community avatar backgrounds"]},{"s":"a4fc908","d":"2026-12-01","t":"7:06 PM","a":"","k":"ship","i":["Fix AI web research timeouts and instructor resolution"]},{"s":"a26e609","d":"2026-12-01","t":"6:47 PM","a":"","k":"ship","i":["Center the Community sidebar toggle on its divider"]},{"s":"0b03880","d":"2026-12-01","t":"6:45 PM","a":"","k":"ship","i":["Collapse Plaza mode tabs with its sidebar"]},{"s":"91cb7ed","d":"2026-12-01","t":"6:28 PM","a":"","k":"ship","i":["Add manageable post history and polish workspace layouts"]},{"s":"4638528","d":"2026-12-01","t":"6:16 PM","a":"","k":"ship","i":["Collapse Community section tabs with the sidebar"]},{"s":"80d921a","d":"2026-12-01","t":"6:09 PM","a":"","k":"ship","i":["Align search placeholder caret to content start"]},{"s":"9b7f92f","d":"2026-12-01","t":"6:08 PM","a":"","k":"ship","i":["Fix workspace borders and add collapsible Community sidebar"]},{"s":"b5beb69","d":"2026-12-01","t":"6:05 PM","a":"","k":"ship","i":["Refine skills navigation and modernize tool cards"]},{"s":"0e006ae","d":"2026-12-01","t":"6:01 PM","a":"","k":"ship","i":["Simplify avatars and make usage heatmap interactive"]},{"s":"a2d7d05","d":"2026-12-01","t":"5:54 PM","a":"","k":"ship","i":["Add academic hub, skills catalog, research and avatar upgrades"]},{"s":"b70157b","d":"2026-12-01","t":"1:04 PM","a":"","k":"ship","i":["Add academic records, all-term AI catalog, and avatar polish"]},{"s":"0a58fb5","d":"2026-12-01","t":"12:44 PM","a":"","k":"ship","i":["Allow up to two courses on Plaza posts"]},{"s":"0580a5e","d":"2026-12-01","t":"12:35 PM","a":"","k":"ship","i":["Fix AI parsing, white post cards, and catalog restrictions"]},{"s":"8efd9f6","d":"2026-12-01","t":"7:15 AM","a":"","k":"ship","i":["[skip netlify] Add mobile long-press tools and reset cancelled publish state"]},{"s":"15d69e8","d":"2026-12-01","t":"7:07 AM","a":"","k":"ship","i":["[skip netlify] Restore original avatar and add history search"]},{"s":"2038b6a","d":"2026-12-01","t":"7:01 AM","a":"","k":"ship","i":["[skip netlify] Add premium avatar aura and keep composer anchored"]},{"s":"20551c9","d":"2026-12-01","t":"6:56 AM","a":"","k":"ship","i":["[skip netlify] Match API docs to cream-and-white reference style"]},{"s":"55b7fcc","d":"2026-12-01","t":"6:54 AM","a":"","k":"ship","i":["[skip netlify] Add typewriter replies and API tools documentation"]},{"s":"6e73e91","d":"2026-12-01","t":"6:46 AM","a":"","k":"ship","i":["[skip netlify] Prevent chat cards from collapsing"]},{"s":"0dc2147","d":"2026-12-01","t":"6:40 AM","a":"","k":"ship","i":["[skip netlify] Keep confirmations visible and preserve pending publish"]},{"s":"f96fb66","d":"2026-12-01","t":"6:33 AM","a":"","k":"ship","i":["[skip netlify] Move usage chart into API settings and close panel outside"]},{"s":"971571f","d":"2026-12-01","t":"6:27 AM","a":"","k":"ship","i":["[skip netlify] Move AI usage heatmap into profile tabs"]},{"s":"d893cea","d":"2026-12-01","t":"6:23 AM","a":"","k":"ship","i":["Remove full badge and restore course title layout"]},{"s":"29ed711","d":"2026-12-01","t":"6:20 AM","a":"","k":"ship","i":["Render AI usage history on the main profile page"]},{"s":"a6e27db","d":"2026-12-01","t":"6:15 AM","a":"","k":"ship","i":["Disable background AI previews and award Plaza points"]},{"s":"ebeb7f4","d":"2026-12-01","t":"6:08 AM","a":"","k":"ship","i":["Add AI usage activity heatmap and refine settings"]},{"s":"91a700a","d":"2026-12-01","t":"5:59 AM","a":"","k":"ship","i":["Show full course status and expose it to AI"]},{"s":"12fd1eb","d":"2026-12-01","t":"5:56 AM","a":"","k":"ship","i":["Add Plaza post management and latest feed tools"]},{"s":"b0d4753","d":"2026-12-01","t":"5:52 AM","a":"","k":"ship","i":["Fix course routing Plaza replies and in-chat confirmations"]},{"s":"d1d4d4e","d":"2026-12-01","t":"5:42 AM","a":"","k":"ship","i":["Add AI-assisted public Plaza publishing"]},{"s":"5265031","d":"2026-12-01","t":"5:35 AM","a":"","k":"ship","i":["Speed up DeepSeek tool routing and expand output budget"]},{"s":"42b369a","d":"2026-12-01","t":"5:28 AM","a":"","k":"ship","i":["[skip netlify] Fix all DSML control token variants"]},{"s":"c5bb25c","d":"2026-12-01","t":"5:20 AM","a":"","k":"ship","i":["Navigate to latest chat on reopen"]},{"s":"a289af1","d":"2026-12-01","t":"5:17 AM","a":"","k":"ship","i":["Fix fullwidth DSML and improve chat tools"]},{"s":"1724106","d":"2026-12-01","t":"5:13 AM","a":"","k":"ship","i":["Dock avatar add chat history and instructor tools"]},{"s":"6d58d63","d":"2026-12-01","t":"5:09 AM","a":"","k":"ship","i":["Process DSML tools and fetch webpages"]},{"s":"1c72b07","d":"2026-12-01","t":"4:59 AM","a":"","k":"ship","i":["Put thinking inside chat and dock avatar"]},{"s":"4f82f02","d":"2026-12-01","t":"4:54 AM","a":"","k":"ship","i":["Add deterministic DeepSeek web search"]},{"s":"0efa9f9","d":"2026-12-01","t":"4:50 AM","a":"","k":"ship","i":["Prevent DSML leaks and auto retry"]},{"s":"41cb665","d":"2026-12-01","t":"4:47 AM","a":"","k":"ship","i":["Add multi chat history and clean AI output"]},{"s":"cbbe2da","d":"2026-12-01","t":"4:36 AM","a":"","k":"ship","i":["Fix DSML tool calls and long answer scroll"]},{"s":"899485d","d":"2026-12-01","t":"4:31 AM","a":"","k":"ship","i":["Add optional DeepSeek web search"]},{"s":"943caf4","d":"2026-12-01","t":"4:27 AM","a":"","k":"ship","i":["Improve fuzzy search context and calendar"]},{"s":"00aa625","d":"2026-12-01","t":"4:17 AM","a":"","k":"ship","i":["Add multi step department catalog agent"]},{"s":"f32739c","d":"2026-12-01","t":"4:11 AM","a":"","k":"ship","i":["Prefer site native AI tools"]},{"s":"1aa288c","d":"2026-12-01","t":"4:06 AM","a":"","k":"ship","i":["Add AI calendar creation tools"]},{"s":"96c3747","d":"2026-12-01","t":"4:03 AM","a":"","k":"ship","i":["Render markdown hide scrollbars sync avatar"]},{"s":"9b99364","d":"2026-12-01","t":"4:00 AM","a":"","k":"ship","i":["Render markdown and add action suggestions"]},{"s":"7511e1d","d":"2026-12-01","t":"3:57 AM","a":"","k":"ship","i":["Add realtime action suggestions"]},{"s":"d22b715","d":"2026-12-01","t":"3:48 AM","a":"","k":"ship","i":["Fix saved key chat submission"]},{"s":"0f521df","d":"2026-12-01","t":"3:43 AM","a":"","k":"ship","i":["Set DeepSeek V4 1 Flash default"]},{"s":"53b9d12","d":"2026-12-01","t":"3:36 AM","a":"","k":"ship","i":["Persist AI keys and track token usage"]},{"s":"b032416","d":"2026-12-01","t":"3:22 AM","a":"","k":"ship","i":["Add page aware global AI layer"]},{"s":"6731b83","d":"2026-12-01","t":"2:45 AM","a":"","k":"ship","i":["Polish profile layout and add paid identity controls"]},{"s":"57c789b","d":"2026-12-01","t":"2:25 AM","a":"","k":"ship","i":["[skip netlify] Refine profile module labels"]},{"s":"1308b94","d":"2026-12-01","t":"2:21 AM","a":"","k":"ship","i":["[skip netlify] Polish profile module chrome and Plaza activity"]},{"s":"0ca9e6a","d":"2026-12-01","t":"2:15 AM","a":"","k":"ship","i":["[skip netlify] Finalize profile cards and page framing"]},{"s":"92b83d0","d":"2026-12-01","t":"2:04 AM","a":"","k":"ship","i":["Add deep Plaza tag routes and finish layout polish"]},{"s":"dfcb70d","d":"2026-12-01","t":"2:00 AM","a":"","k":"ship","i":["Polish Plaza threads and profile activity"]},{"s":"60964d5","d":"2026-12-01","t":"2:00 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"25eb470","d":"2026-12-01","t":"1:39 AM","a":"","k":"ship","i":["Refine Plaza discussions and community navigation"]},{"s":"362f0ee","d":"2026-12-01","t":"1:04 AM","a":"","k":"ship","i":["Add Plaza community, tags, and post moderation"]},{"s":"5c21405","d":"2026-11-30","t":"11:31 PM","a":"","k":"ship","i":["[skip netlify] Refine private chat avatars and delivery status"]},{"s":"6f906b9","d":"2026-11-30","t":"11:25 PM","a":"","k":"ship","i":["[skip netlify] Align own chat messages and restore head avatars"]},{"s":"d16d44e","d":"2026-11-30","t":"11:08 PM","a":"","k":"ship","i":["[skip netlify] Fix enrollment frame and avatar backgrounds"]},{"s":"0705b1f","d":"2026-11-30","t":"10:58 PM","a":"","k":"ship","i":["Workspace layout and avatar sync"]},{"s":"d9836b2","d":"2026-11-30","t":"10:43 PM","a":"","k":"ship","i":["Group management and avatar refresh"]},{"s":"4299152","d":"2026-11-30","t":"9:01 PM","a":"","k":"ship","i":["Pause cloud polling after user inactivity"]},{"s":"1482743","d":"2026-11-30","t":"8:55 PM","a":"","k":"ship","i":["Strengthen onboarding dropdown labels"]},{"s":"f4da8bc","d":"2026-11-30","t":"8:52 PM","a":"","k":"ship","i":["Finish onboarding avatar and year flow"]},{"s":"b4e68c3","d":"2026-11-30","t":"8:49 PM","a":"","k":"ship","i":["Require complete onboarding avatar and academic years"]},{"s":"4c53a7b","d":"2026-11-30","t":"8:25 PM","a":"","k":"ship","i":["Limit cloud sync to visible pages"]},{"s":"a716818","d":"2026-11-30","t":"8:19 PM","a":"","k":"ship","i":["Reduce background cloud sync"]},{"s":"0cafcfc","d":"2026-11-30","t":"8:14 PM","a":"","k":"ship","i":["Add Community group chats and profile avatars"]},{"s":"8eaa3d2","d":"2026-11-30","t":"7:33 PM","a":"","k":"ship","i":["Add dice icon to avatar randomizer"]},{"s":"ed2e578","d":"2026-11-30","t":"7:30 PM","a":"","k":"ship","i":["Align profile metadata with avatar"]},{"s":"af30661","d":"2026-11-30","t":"7:28 PM","a":"","k":"ship","i":["Reduce Netlify usage and align avatar colors"]},{"s":"e79a34e","d":"2026-11-30","t":"7:22 PM","a":"","k":"ship","i":["Retry profile sync after cloud outage"]},{"s":"4661aa6","d":"2026-11-30","t":"7:08 PM","a":"","k":"ship","i":["Simplify custom avatar color controls"]},{"s":"2ebb4db","d":"2026-11-30","t":"7:04 PM","a":"","k":"ship","i":["Polish avatar background spacing"]},{"s":"60cdd57","d":"2026-11-30","t":"7:01 PM","a":"","k":"ship","i":["Finish avatar studio and cross-device profile sync"]},{"s":"93d3874","d":"2026-11-30","t":"5:47 PM","a":"","k":"ship","i":["Refresh avatar editor asset version"]},{"s":"6576b40","d":"2026-11-30","t":"5:45 PM","a":"","k":"ship","i":["Polish avatar color controls"]},{"s":"25184b8","d":"2026-11-30","t":"5:41 PM","a":"","k":"ship","i":["Expand avatar features and simplify editor footer"]},{"s":"9660ea2","d":"2026-11-30","t":"5:37 PM","a":"","k":"ship","i":["Refine avatar editor controls and layout"]},{"s":"60196b1","d":"2026-11-30","t":"5:35 PM","a":"","k":"ship","i":["Add customizable non-portrait avatar editor"]},{"s":"e3263a4","d":"2026-11-30","t":"4:52 PM","a":"","k":"ship","i":["Add point-gated downloads and contribution rewards"]},{"s":"2015ead","d":"2026-11-30","t":"4:23 PM","a":"","k":"ship","i":["Deploy Community profiles, points, and account polish"]},{"s":"7a6eb8e","d":"2026-11-30","t":"10:40 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"5264e3c","d":"2026-11-29","t":"11:31 PM","a":"","k":"ship","i":["Add interactive guide and community profile updates"]},{"s":"dcb14d6","d":"2026-11-29","t":"10:30 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"ac06dd8","d":"2026-11-29","t":"4:49 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"940af0b","d":"2026-11-29","t":"4:13 PM","a":"","k":"ship","i":["Improve Community empty state and eligibility warnings"]},{"s":"fe5ffe0","d":"2026-11-29","t":"8:30 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"f0ff767","d":"2026-11-28","t":"10:48 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"a387dc1","d":"2026-11-28","t":"7:38 PM","a":"","k":"ship","i":["Refine campus map and community chat"]},{"s":"581157a","d":"2026-11-28","t":"6:21 PM","a":"","k":"ship","i":["Improve course eligibility and shared files"]},{"s":"3e664e5","d":"2026-11-28","t":"5:50 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"2a9783d","d":"2026-11-28","t":"4:12 PM","a":"","k":"ship","i":["Show registration eligibility in course details"]},{"s":"7a9f6db","d":"2026-11-28","t":"4:04 PM","a":"","k":"ship","i":["Lock school to signed-in account and rename Google sign-in"]},{"s":"2428ed0","d":"2026-11-28","t":"11:57 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"8b39659","d":"2026-11-28","t":"3:00 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"b712fde","d":"2026-11-27","t":"6:33 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"50d42d8","d":"2026-11-27","t":"10:14 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"75ad704","d":"2026-11-27","t":"1:54 AM","a":"","k":"ship","i":["Match search ticket scale to browse"]},{"s":"7c8dfb7","d":"2026-11-27","t":"1:51 AM","a":"","k":"ship","i":["Match search cards to browse grid"]},{"s":"eea0905","d":"2026-11-27","t":"1:03 AM","a":"","k":"ship","i":["Enrich Miami course cards and search"]},{"s":"31e1c40","d":"2026-11-27","t":"12:28 AM","a":"","k":"ship","i":["Fix Miami search and add school-specific onboarding"]},{"s":"a2afe5c","d":"2026-11-27","t":"12:16 AM","a":"","k":"ship","i":["Keep about navigation collapsed by default"]},{"s":"8f624b1","d":"2026-11-27","t":"12:07 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"b41b058","d":"2026-11-26","t":"11:58 PM","a":"","k":"ship","i":["Add Miami Oxford catalog and school switching"]},{"s":"9d8e532","d":"2026-11-26","t":"11:06 PM","a":"","k":"ship","i":["Polish community friends and broadcast controls"]},{"s":"a84107e","d":"2026-11-26","t":"10:47 PM","a":"","k":"ship","i":["Add read receipts and the official broadcast account"]},{"s":"587ab66","d":"2026-11-26","t":"10:36 PM","a":"","k":"ship","i":["Scroll after image dimensions settle"]},{"s":"bd1574a","d":"2026-11-26","t":"10:34 PM","a":"","k":"ship","i":["Pin recent image messages above the composer"]},{"s":"6fa3e4c","d":"2026-11-26","t":"10:32 PM","a":"","k":"ship","i":["Show avatars in the community conversation list"]},{"s":"77c60d1","d":"2026-11-26","t":"10:30 PM","a":"","k":"ship","i":["Keep image loading pinned to the conversation bottom"]},{"s":"7af1e3e","d":"2026-11-26","t":"10:28 PM","a":"","k":"ship","i":["Match attachments and schedules to the blue chat palette"]},{"s":"4b8abfa","d":"2026-11-26","t":"10:25 PM","a":"","k":"ship","i":["Keep loaded chat images aligned with the composer"]},{"s":"2544d75","d":"2026-11-26","t":"10:23 PM","a":"","k":"ship","i":["Simplify image cards and auto-download file cards"]},{"s":"5b1a2f3","d":"2026-11-26","t":"10:20 PM","a":"","k":"ship","i":["Render chat images and files as rich attachments"]},{"s":"f52ca55","d":"2026-11-26","t":"10:15 PM","a":"","k":"ship","i":["Show schedule confirmation as a passive toast"]},{"s":"0f4049e","d":"2026-11-26","t":"10:13 PM","a":"","k":"ship","i":["Flatten shared schedule card styling"]},{"s":"06edbc4","d":"2026-11-26","t":"10:11 PM","a":"","k":"ship","i":["Move community search and confirm schedule with popup"]},{"s":"d417b09","d":"2026-11-26","t":"10:09 PM","a":"","k":"ship","i":["Render shared schedules as course tables"]},{"s":"6929736","d":"2026-11-26","t":"10:00 PM","a":"","k":"ship","i":["Serve the Community route in local preview"]},{"s":"ab9893c","d":"2026-11-26","t":"9:47 PM","a":"","k":"ship","i":["Align message composer with chat and refresh stylesheet version"]},{"s":"f9c8684","d":"2026-11-26","t":"9:44 PM","a":"","k":"ship","i":["Fit incoming bubbles to text and hide chat scrollbar"]},{"s":"55eb937","d":"2026-11-26","t":"9:44 PM","a":"","k":"ship","i":["Refine community messaging and support shared attachments and schedules"]},{"s":"e6b6bac","d":"2026-11-26","t":"9:36 PM","a":"","k":"ship","i":["Use Browse canvas and refine conversation spacing"]},{"s":"71ac50d","d":"2026-11-26","t":"9:16 PM","a":"","k":"ship","i":["Match reference conversation list, transcript and floating composer"]},{"s":"9777675","d":"2026-11-26","t":"9:01 PM","a":"","k":"ship","i":["Separate Community chat from Profile"]},{"s":"228c210","d":"2026-11-26","t":"8:43 PM","a":"","k":"ship","i":["Give Community its own route and refine chat"]},{"s":"2747cbd","d":"2026-11-26","t":"8:14 PM","a":"","k":"ship","i":["Apply centered community layout overrides"]},{"s":"cc9130a","d":"2026-11-26","t":"8:11 PM","a":"","k":"ship","i":["Center community workspace and prevent view flash"]},{"s":"f47443b","d":"2026-11-26","t":"8:02 PM","a":"","k":"ship","i":["Hide course search in community"]},{"s":"8b5101d","d":"2026-11-26","t":"8:01 PM","a":"","k":"ship","i":["Restore main navigation above community"]},{"s":"2accd3e","d":"2026-11-26","t":"7:57 PM","a":"","k":"ship","i":["Redesign community conversations"]},{"s":"9e873d4","d":"2026-11-26","t":"7:55 PM","a":"","k":"ship","i":["Add friend messaging backend"]},{"s":"442a927","d":"2026-11-26","t":"6:04 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"a8fdbb9","d":"2026-11-26","t":"4:10 PM","a":"","k":"ship","i":["Join adjacent search result ticket edges"]},{"s":"23bfe69","d":"2026-11-26","t":"4:06 PM","a":"","k":"ship","i":["Remove duplicate inner ticket perforation"]},{"s":"6c8c2fc","d":"2026-11-26","t":"4:04 PM","a":"","k":"ship","i":["Connect adjacent search result tickets"]},{"s":"6610113","d":"2026-11-26","t":"3:59 PM","a":"","k":"ship","i":["Bridge perforation between search tickets"]},{"s":"823fce5","d":"2026-11-26","t":"3:55 PM","a":"","k":"ship","i":["Connect adjacent search tickets"]},{"s":"e712216","d":"2026-11-26","t":"3:52 PM","a":"","k":"ship","i":["Prevent search ticket overlap from scaling"]},{"s":"d9b8877","d":"2026-11-26","t":"3:46 PM","a":"","k":"ship","i":["Left align search result tickets"]},{"s":"8be57ca","d":"2026-11-26","t":"3:42 PM","a":"","k":"ship","i":["Give search ticket credits enough room"]},{"s":"dddc415","d":"2026-11-26","t":"3:38 PM","a":"","k":"ship","i":["Prevent search ticket credit overlap"]},{"s":"84c2b75","d":"2026-11-26","t":"3:29 PM","a":"","k":"ship","i":["Collapse empty search result tracks"]},{"s":"f4077a6","d":"2026-11-26","t":"3:25 PM","a":"","k":"ship","i":["Connect search result cards"]},{"s":"a70e4f4","d":"2026-11-26","t":"3:16 PM","a":"","k":"ship","i":["Replace ranking nav with community"]},{"s":"b61b7c4","d":"2026-11-26","t":"3:11 PM","a":"","k":"ship","i":["Clarify incoming friend requests"]},{"s":"b3b54d9","d":"2026-11-26","t":"2:44 PM","a":"","k":"ship","i":["Tighten development log rows"]},{"s":"f5b30ac","d":"2026-11-26","t":"2:41 PM","a":"","k":"ship","i":["Simplify deployment log design"]},{"s":"b578305","d":"2026-11-26","t":"1:10 PM","a":"","k":"ship","i":["Add deployment log page"]},{"s":"9332e02","d":"2026-11-26","t":"11:41 AM","a":"","k":"ship","i":["Align Friends profile panel heights"]},{"s":"b8b3c95","d":"2026-11-26","t":"11:33 AM","a":"","k":"ship","i":["Refine profile friends and sign-out actions"]},{"s":"b1f33d7","d":"2026-11-26","t":"9:00 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"f58ac3a","d":"2026-11-26","t":"3:28 AM","a":"","k":"ship","i":["Restore complete application assets"]},{"s":"7427e33","d":"2026-11-26","t":"3:20 AM","a":"","k":"ship","i":["Improve narrow course modal layout"]},{"s":"581e03b","d":"2026-11-26","t":"2:28 AM","a":"","k":"ship","i":["Redesign profile page like onboarding"]},{"s":"361339e","d":"2026-11-26","t":"2:24 AM","a":"","k":"ship","i":["Skip sign-in screen for saved users"]},{"s":"8fc38e4","d":"2026-11-26","t":"2:21 AM","a":"","k":"ship","i":["Clear verification state on browser back"]},{"s":"0ed73ec","d":"2026-11-26","t":"2:16 AM","a":"","k":"ship","i":["Refine onboarding layout and school major flow"]},{"s":"167e4a2","d":"2026-11-26","t":"2:03 AM","a":"","k":"ship","i":["Match onboarding cards to verification style"]},{"s":"e80bd7f","d":"2026-11-26","t":"2:00 AM","a":"","k":"ship","i":["Restore email sign-in underline"]},{"s":"7803104","d":"2026-11-26","t":"1:59 AM","a":"","k":"ship","i":["Pin verification return link to viewport bottom"]},{"s":"0e3fe09","d":"2026-11-26","t":"1:57 AM","a":"","k":"ship","i":["Add local auth previews and verification return link"]},{"s":"adc857a","d":"2026-11-26","t":"1:50 AM","a":"","k":"ship","i":["Tune login action typography hierarchy"]},{"s":"7cd65c8","d":"2026-11-26","t":"1:48 AM","a":"","k":"ship","i":["Apply consistent typography to sign-in buttons"]},{"s":"12053eb","d":"2026-11-26","t":"1:46 AM","a":"","k":"ship","i":["Make email sign-in typography visibly match privacy style"]},{"s":"02bd0a4","d":"2026-11-26","t":"1:44 AM","a":"","k":"ship","i":["Match email sign-in typography to privacy settings"]},{"s":"2b9a8b7","d":"2026-11-26","t":"1:39 AM","a":"","k":"ship","i":["Stabilize homepage gallery and Safari privacy control"]},{"s":"ca2aaf3","d":"2026-11-26","t":"1:35 AM","a":"","k":"ship","i":["Add consent-gated privacy analytics and refresh homepage"]},{"s":"d3bc29c","d":"2026-11-26","t":"1:16 AM","a":"","k":"ship","i":["Ship latest site UI and privacy experience"]},{"s":"5f74a22","d":"2026-11-25","t":"11:12 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"44b4e4d","d":"2026-11-25","t":"4:49 PM","a":"","k":"ship","i":["Polish universal account experience"]},{"s":"f81f5bf","d":"2026-11-25","t":"4:48 PM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"fdea083","d":"2026-11-25","t":"4:41 PM","a":"","k":"ship","i":["Preserve applied database migration"]},{"s":"402031c","d":"2026-11-25","t":"4:39 PM","a":"","k":"ship","i":["Allow email signup for any address"]},{"s":"7872d0f","d":"2026-11-25","t":"4:37 PM","a":"","k":"ship","i":["Revert \"Add Outlook sign-in flow\""]},{"s":"ceead89","d":"2026-11-25","t":"4:17 PM","a":"","k":"ship","i":["Add Outlook sign-in flow"]},{"s":"53d06f3","d":"2026-11-25","t":"4:06 PM","a":"","k":"ship","i":["Redeploy after billing restored"]},{"s":"2d246db","d":"2026-11-25","t":"4:01 PM","a":"","k":"ship","i":["Refresh signup login assets"]},{"s":"5bb0596","d":"2026-11-25","t":"4:00 PM","a":"","k":"ship","i":["Match email signup control to LionMail button"]},{"s":"d30ce23","d":"2026-11-25","t":"3:58 PM","a":"","k":"ship","i":["Align UBC email and continue controls"]},{"s":"4a19dc3","d":"2026-11-25","t":"3:57 PM","a":"","k":"ship","i":["Add UBC email account registration"]},{"s":"26a7d74","d":"2026-11-25","t":"3:33 PM","a":"","k":"ship","i":["Update verification email identity template"]},{"s":"8fa5d59","d":"2026-11-25","t":"3:22 PM","a":"","k":"ship","i":["Remember successful Google email verification for 24 hours"]},{"s":"56a36c9","d":"2026-11-25","t":"3:21 PM","a":"","k":"ship","i":["Polish square verification card with automatic validation feedback"]},{"s":"769d9bb","d":"2026-11-25","t":"3:09 PM","a":"","k":"ship","i":["Remove redundant verification heading"]},{"s":"e4ac2af","d":"2026-11-25","t":"3:09 PM","a":"","k":"ship","i":["Simplify email verification controls and typography"]},{"s":"f01d4f9","d":"2026-11-25","t":"3:05 PM","a":"","k":"ship","i":["Refresh login assets and recover verification after resend cooldown"]},{"s":"2d3b86e","d":"2026-11-25","t":"3:02 PM","a":"","k":"ship","i":["Require Google account selection before email activation"]},{"s":"8169fb2","d":"2026-11-25","t":"2:57 PM","a":"","k":"ship","i":["Add email verification sign-in and branded verification emails"]},{"s":"7d2783b","d":"2026-11-25","t":"12:59 PM","a":"","k":"ship","i":["Align course ticket perforations and contain footer controls"]},{"s":"f2d57a2","d":"2026-11-25","t":"12:51 PM","a":"","k":"ship","i":["Simplify registration status in enrollment history"]},{"s":"d4fd09f","d":"2026-11-25","t":"12:49 PM","a":"","k":"ship","i":["Polish course tabs and show missing description placeholder"]},{"s":"bc02817","d":"2026-11-25","t":"12:32 PM","a":"","k":"ship","i":["Combine comments and star ratings in the review form"]},{"s":"cc92589","d":"2026-11-25","t":"12:32 PM","a":"","k":"ship","i":["Anonymize classroom reviews and persist optional ratings"]},{"s":"8560bfd","d":"2026-11-25","t":"12:26 PM","a":"","k":"ship","i":["Organize course overview, materials and discussion tabs"]},{"s":"ec766ef","d":"2026-11-25","t":"12:26 PM","a":"","k":"ship","i":["Store course comments and shared PDFs for signed-in students"]},{"s":"67721c5","d":"2026-11-25","t":"12:18 PM","a":"","k":"ship","i":["Use labeled course folders and automatic section URLs"]},{"s":"bab39e3","d":"2026-11-25","t":"12:18 PM","a":"","k":"ship","i":["Correct Vergil teaching section links in enrollment email"]},{"s":"5086fef","d":"2026-11-25","t":"12:10 PM","a":"","k":"ship","i":["Flatten the course detail dialog and emphasize enrollment"]},{"s":"e421713","d":"2026-11-25","t":"12:08 PM","a":"","k":"ship","i":["Expose enrollment mail configuration status"]},{"s":"71a344d","d":"2026-11-25","t":"12:08 PM","a":"","k":"ship","i":["Add course permalinks, Vergil links and enrollment alert controls"]},{"s":"fab7fcb","d":"2026-11-25","t":"12:08 PM","a":"","k":"ship","i":["Store section alert subscriptions and queue enrollment emails"]},{"s":"1cd1478","d":"2026-11-25","t":"11:59 AM","a":"","k":"ship","i":["Add friends profiles and live campus map controls"]},{"s":"43ea504","d":"2026-11-25","t":"11:58 AM","a":"","k":"ship","i":["Add authenticated friends, course shares and expiring campus presence"]},{"s":"c4cb7f0","d":"2026-11-25","t":"11:50 AM","a":"","k":"ship","i":["Sync private calendars and restore courses across browsers"]},{"s":"39b4278","d":"2026-11-25","t":"11:50 AM","a":"","k":"ship","i":["Expose calendar API version for deployment verification"]},{"s":"5e597c0","d":"2026-11-25","t":"11:48 AM","a":"","k":"ship","i":["Persist private calendar events through the schedule API"]},{"s":"7c3412c","d":"2026-11-25","t":"11:38 AM","a":"","k":"ship","i":["Reconnect legacy sessions and refresh shared course schedules"]},{"s":"cc2a0af","d":"2026-11-25","t":"6:27 AM","a":"Data","k":"data","i":["Course and enrollment data refreshed"]},{"s":"c130408","d":"2026-11-25","t":"1:32 AM","a":"","k":"ship","i":["Enable production cloud course schedule sync"]},{"s":"6e2037d","d":"2026-11-25","t":"1:21 AM","a":"","k":"ship","i":["Add authenticated cloud storage for course schedules"]},{"s":"8b3fd03","d":"2026-11-25","t":"1:04 AM","a":"","k":"ship","i":["Save course schedules in profiles and streamline calendar access"]},{"s":"7e4fc10","d":"2026-11-25","t":"12:51 AM","a":"","k":"ship","i":["Use a black location pin for the Broadway subway entrance"]},{"s":"9422ed3","d":"2026-11-25","t":"12:50 AM","a":"","k":"ship","i":["Add Broadway subway entrance and flat course pins"]},{"s":"2e0182d","d":"2026-11-25","t":"12:44 AM","a":"","k":"ship","i":["Lock responsive campus map framing"]},{"s":"6fec83c","d":"2026-11-25","t":"12:37 AM","a":"","k":"ship","i":["Anchor campus gates and refine Alma Mater sculpture"]},{"s":"042a219","d":"2026-11-25","t":"12:28 AM","a":"","k":"ship","i":["Refine Morningside campus map geometry and terrain"]},{"s":"db288d6","d":"2026-11-24","t":"11:41 PM","a":"","k":"ship","i":["Balance instructor chart margins"]}]</script>
 <script>
 (() => {
-  const all = JSON.parse(document.getElementById("dl-data").textContent);
-  const log = document.getElementById("dl-log");
-  const q = document.getElementById("dl-q");
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const dayLabel = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-  let show = "ship", limit = 14;
-  const render = () => {
-    const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const list = all.filter((e) => (show === "all" || e.k === show) && words.every((w) => (e.a + " " + e.i.join(" ") + " " + e.s).toLowerCase().includes(w)));
-    const groups = [];
-    for (const e of list) { const g = groups[groups.length - 1]; if (g && g.d === e.d) g.e.push(e); else groups.push({ d: e.d, e: [e] }); }
-    if (!groups.length) { log.innerHTML = '<p class="dl-empty">No changes match.</p>'; return; }
-    const parts = groups.slice(0, limit).map((g) => {
-      const [wd, ...rest] = dayLabel(g.d).split(", ");
-      return `<article class="dl-day"><div class="dl-date"><strong>${esc(rest.join(", ").replace(/, \d{4}$/, ""))}</strong><span>${esc(wd)} · ${g.e.length} ${g.e.length === 1 ? "change" : "changes"}</span></div><div class="dl-list">${g.e.map((e) => `<div class="dl-entry${e.k === "data" ? " is-data" : ""}"><div class="dl-main"><div class="dl-title">${e.a ? `<span class="dl-area">${esc(e.a)}</span>` : ""}${esc(e.i[0])}</div>${e.i.length > 1 ? `<ul class="dl-more">${e.i.slice(1).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div><div class="dl-meta">${esc(e.t)}<span title="Commit">${esc(e.s)}</span></div></div>`).join("")}</div></article>`;
-    });
-    log.innerHTML = parts.join("") + (groups.length > limit ? `<button class="dl-older" type="button">Show older days (${groups.length - limit})</button>` : "");
-  };
-  log.addEventListener("click", (ev) => { if (ev.target.closest(".dl-older")) { limit += 14; render(); } });
-  document.querySelector(".dl-seg").addEventListener("click", (ev) => {
-    const b = ev.target.closest("button"); if (!b) return;
-    show = b.dataset.show; limit = 14;
-    document.querySelectorAll(".dl-seg button").forEach((x) => x.classList.toggle("on", x === b));
-    render();
+  const box = document.querySelector(".gt"), tip = box.querySelector(".gt-tip");
+  box.addEventListener("pointermove", (ev) => {
+    const bar = ev.target.closest(".gt-bar");
+    if (!bar) { tip.hidden = true; return; }
+    const r = box.getBoundingClientRect();
+    tip.textContent = bar.dataset.tip; tip.hidden = false;
+    tip.style.left = (ev.clientX - r.left + 14) + "px"; tip.style.top = (ev.clientY - r.top + 14) + "px";
   });
-  q.addEventListener("input", () => { limit = 14; render(); });
-  render();
+  box.addEventListener("pointerleave", () => { tip.hidden = true; });
 })();
 </script>
 </body>
