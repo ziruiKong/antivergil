@@ -9165,7 +9165,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
   html body:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side)
@@ -9208,7 +9208,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
   html.av-ai-side-open body:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side)
@@ -9223,7 +9223,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
   html body:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side)
@@ -9239,7 +9239,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
   html:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side)
@@ -9253,7 +9253,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
   html.av-ai-side-open body:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side)
@@ -9348,7 +9348,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
   html:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side)
@@ -9362,7 +9362,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
   html:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side)
@@ -9370,7 +9370,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
   html.av-ai-side-open:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side)
@@ -10266,7 +10266,7 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
   html:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side)
@@ -10281,7 +10281,7 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
   html:is(
     :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
     :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout > .sch-side),
+    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
     :has(#view-browse:not([hidden]), #view-search:not([hidden])),
     :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
     :has(#view-me:not([hidden]) > .av-me-side)
@@ -11204,3 +11204,10 @@ html body.auth-authenticated[data-view="me"] #view-me #my-page .my-identity-fiel
 #antivergil-ai .av-ai-wide[aria-pressed="true"] .w-in { display: inline; }
 #antivergil-ai .av-ai-wide.is-nudge { animation: av-wide-nudge .32s ease; }
 @keyframes av-wide-nudge { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+/* Stats: text values (names, times, course codes) at body size, in wider tiles, instead of 21px figures. */
+html body #antivergil-ai .av-gen-stat-grid.has-text { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; }
+html body #antivergil-ai .av-gen-stat-grid.has-text .av-gen-stat strong { font-size: 13.5px !important; font-weight: 500 !important; line-height: 1.4 !important; letter-spacing: 0 !important; overflow-wrap: anywhere; }
+
+/* An open paper hides Scholar's sidebar (publish.css .is-pub-focus): the left-panel rules above skip it
+   (.sch-layout:not(.is-pub-focus)), so the paper, the top bar and the AI page frame run from the left edge. */

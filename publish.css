@@ -830,3 +830,35 @@ textarea.pub-input { font-family: var(--pub-serif); font-size: 15.5px; }
 .sch-root .pub-work { box-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 8px 24px -12px rgba(40, 30, 15, .12) !important; }
 /* The watermark stays inside the page sheet. */
 .sch-root .pub-page > .pub-wm { overflow: hidden !important; clip-path: inset(0) !important; }
+
+/* New submission, calmer: grouped airy rows, filled inputs without outlines, an Apple-style segmented Kind. */
+.pub-form { gap: 22px; padding: 34px 40px 30px; border-radius: 22px; }
+.pub-form-head { padding-bottom: 4px; }
+.pub-form-head h2 { font-size: 28px; }
+.pub-form-head span { padding: 4px 10px; border-radius: 999px; background: #f2f1ee; color: #55534e; font-size: 12px; }
+.pub-drop { min-height: 88px; padding: 18px 20px; gap: 16px; border: 0; border-radius: 16px; background: #f6f5f2; }
+.pub-drop:not(.has-file)::before { content: ""; flex: none; width: 38px; height: 46px; border-radius: 6px; background-color: #fff; background-image: linear-gradient(#e2e0da, #e2e0da), linear-gradient(#e2e0da, #e2e0da), linear-gradient(#e2e0da, #e2e0da); background-size: 20px 1.5px, 20px 1.5px, 13px 1.5px; background-position: 9px 15px, 9px 21px, 9px 27px; background-repeat: no-repeat; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 3px 8px -5px rgba(0, 0, 0, .25); }
+.pub-drop:hover, .pub-drop.is-over { border: 0; background: #f0efeb; }
+.pub-drop.is-over { box-shadow: inset 0 0 0 1.5px #1f1e1b; }
+.pub-drop-text b { font-size: 15px; font-weight: 600; }
+.pub-drop-text small { font-size: 13px; color: #6b6964; }
+.pub-field { gap: 8px; }
+.pub-field > span { font-size: 13px; font-weight: 500; color: #3a3935; }
+.pub-field > span small { margin-left: 8px; font-size: 12.5px; color: #8a8984; }
+.pub-input { min-height: 44px; padding: 11px 14px; border-radius: 12px; background: #f6f5f2; box-shadow: none; transition: background .15s, box-shadow .15s; }
+.pub-input:hover { background: #f1f0ec; }
+.pub-input:focus { background: #fff; box-shadow: inset 0 0 0 1px #c9c6bf, 0 0 0 4px rgba(0, 0, 0, .04); }
+.pub-input::placeholder { color: #aeaca6; }
+.pub-input[name="title"] { font: 400 18px/1.35 var(--pub-serif); }
+textarea.pub-input { line-height: 1.6; }
+select.pub-input { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%236b6964' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 12px; }
+.pub-input.is-skel { background: #f6f5f2; }
+.pub-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; background: #f2f1ee; justify-self: start; }
+.pub-seg button { height: 32px; padding: 0 14px; border-radius: 9px; background: none; box-shadow: none; color: #55534e; font-weight: 500; transition: background .15s, color .15s; }
+.pub-seg button:hover { color: #1f1e1b; background: rgba(255, 255, 255, .5); }
+.pub-seg button.is-on { background: #fff; color: #1f1e1b; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 .5px rgba(0, 0, 0, .04); }
+.pub-suggest button { background: #f2f1ee; }
+.pub-check { padding: 14px 16px; border-radius: 14px; background: #f6f5f2; font-size: 13.5px; }
+.pub-check input { accent-color: #1f1e1b; }
+.pub-form-foot { margin-top: 4px; padding-top: 20px; border-top: 1px solid rgba(0, 0, 0, .06); }
+.pub-form-foot .pub-btn.is-primary { min-width: 108px; }

@@ -2863,6 +2863,8 @@
       genStagger(tile, index);
       tile.append(genEl("span", "av-gen-stat-label", item.label || ""));
       const value = genEl("strong", "", item.value ?? "");
+      // Words (a name, a meeting time, a course code) read at body size; only short figures stay big.
+      if (String(item.value ?? "").trim().length > 7) { value.className = "is-text"; grid.classList.add("has-text"); }
       tile.append(value);
       if (item.change) {
         const up = item.trend ? item.trend === "up" : !/^[-−–]/.test(String(item.change).trim());
