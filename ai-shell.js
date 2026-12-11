@@ -4057,7 +4057,7 @@
           <button class="av-ai-attach" type="button" data-ai-attach aria-label="${initialAssistantText.attach}">+</button>
           <input data-ai-file type="file" hidden multiple accept=".txt,.md,.csv,.json,.js,.ts,.jsx,.tsx,.html,.css,.xml,.yaml,.yml,.py,.java,.c,.cpp,.h,.sql,.log,image/png,image/jpeg,image/webp,image/gif">
           <input class="av-ai-input" data-ai-input type="text" maxlength="20000" autocomplete="off"
-            placeholder="${initialAssistantText.placeholder}" aria-label="${initialAssistantText.inputLabel}" />
+            aria-label="${initialAssistantText.inputLabel}" />
           <button class="av-ai-send" type="submit" aria-label="${initialAssistantText.send}">
             <span>${initialAssistantText.send}</span>
           </button>
@@ -6624,7 +6624,7 @@ Story: ${story.title}. ${story.summary}`,
     panel.classList.toggle("is-sidebar", on || panel.classList.contains("is-leaving"));
     shell.classList.toggle("has-sidebar", on);
     document.documentElement.classList.toggle("av-ai-side-open", on);
-    input.placeholder = on ? "Ask Antivergil anything…" : assistantText().placeholder;
+    input.placeholder = "";
     if (on) {
       const where = host.querySelector("[data-ai-side-where]");
       if (where) where.textContent = document.title || location.pathname;
@@ -9767,6 +9767,7 @@ document.addEventListener("mouseover", (event) => {
   const select = (key, value, options) => `<select data-me-setting="${key}">${options.map(([v, label]) =>
     `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
   const HELP = [
+    ["Guide", "/guide/", "M10 6c-1.6-1.3-3.8-2-6.5-2v11c2.7 0 4.9.7 6.5 2 1.6-1.3 3.8-2 6.5-2V4c-2.7 0-4.9.7-6.5 2zM10 6v11"],
     ["Browser extension", "/extension/", "M8 3.5h4v2.5a1.5 1.5 0 0 0 3 0V5.5h1.5v4H14a1.5 1.5 0 0 0 0 3h2.5v4h-13v-13H8z"],
     ["Guidelines", "/guidelines/", "M5 3.5h10v13H5zM8 7h4M8 10h4M8 13h2"],
     ["Privacy", "/privacy/", "M10 3.5 15.5 5.5v4.2c0 3.3-2.3 5.8-5.5 6.8-3.2-1-5.5-3.5-5.5-6.8V5.5z"],
