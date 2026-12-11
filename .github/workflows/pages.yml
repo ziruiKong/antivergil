@@ -48,3 +48,6 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          # The site is ~185 MB; GitHub can take over the default 10 minutes to publish it.
+          timeout: 1800000
