@@ -19,8 +19,6 @@ const runtimeFiles = [
   "guidelines.html",
   "contact.html",
   "features.html",
-  "features.css",
-  "features.js",
   "guide.html",
   "guide.css",
   "guide.js",

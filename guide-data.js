@@ -1105,7 +1105,6 @@ window.ANTIVERGIL_GUIDE = {
         { h: "Pages", body: [
           { table: [
             ["Page", "What it is"],
-            ["[/features/](/features/)", "A visual tour of the main features"],
             ["[/guidelines/](/guidelines/)", "Community rules for posts, reviews and files"],
             ["[/privacy/](/privacy/)", "The privacy policy"],
             ["[/contact/](/contact/)", "contact@antivergil.cc, the team and how to join"],
