@@ -11166,3 +11166,24 @@ html body #antivergil-ai .av-ai-orb.is-lifted .av-orb-aura { display: none !impo
 html body #antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-head {
   background-color: #f3f3f0 !important; background-image: var(--av-noise, none) !important; background-size: 160px 160px !important;
 }
+/* A card sent in the chat (the brief, a news story, a course) stands on its own: no bubble around it.
+   The card itself takes the liquid-glass surface the bubbles use. */
+html body #antivergil-ai .av-ai-message.is-user .av-ai-message-body.has-card {
+  background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  padding: 0 !important; border-radius: 0 !important;
+}
+html body #antivergil-ai .av-ai-message.is-user .av-ai-message-body.has-card > p { margin: 0 4px !important; text-align: right; }
+html body #antivergil-ai .av-ai-message.is-user .av-ai-message-body.has-card > .av-ai-user-card {
+  border-radius: 16px !important;
+  background:
+    radial-gradient(120% 70% at 20% 0%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(250, 250, 248, .52)) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.8); backdrop-filter: blur(14px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 0 0 .5px rgba(255, 255, 255, .6),
+    0 0 0 .5px rgba(60, 55, 45, .1),
+    0 6px 18px -10px rgba(40, 30, 15, .28),
+    0 1px 2px rgba(40, 30, 15, .06) !important;
+}
+html body #antivergil-ai .av-ai-message.is-user .av-ai-message-body.has-card > .av-ai-user-card.is-brief { padding: 11px 13px !important; }

@@ -96,7 +96,7 @@
     const next = items[(i + 1) % items.length];
     const related = (it.related || []).map((s) => bySlug[s]).filter(Boolean).slice(0, 3);
     app.innerHTML = `<article class="gd-detail gd-fade">
-      <a class="gd-back" href="${url({})}" data-nav>← All guides</a>
+      <a class="gd-back" href="${url({})}" data-nav>All guides</a>
       <header class="gd-dhead">
         ${tags(it.cats)}
         <h1>${esc(it.title)}</h1>
