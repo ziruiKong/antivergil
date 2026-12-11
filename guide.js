@@ -44,7 +44,6 @@
       <div class="gd-chips" role="tablist" aria-label="Filter by category">
         ${["All", ...data.categories].map((c) => `<button class="gd-chip${c === state.cat ? " on" : ""}" data-cat="${esc(c)}">${esc(c)}<b>${c === "All" ? items.length : counts[c] || 0}</b></button>`).join("")}
       </div>
-      <div id="gd-featured-wrap"></div>
       <div class="gd-list-head"><h2 id="gd-list-title">All guides</h2><span id="gd-count"></span></div>
       <div class="gd-table">
         <div class="gd-row-head"><span>Guide</span><span>Categories</span><span>Where</span><span>Access</span></div>
@@ -66,9 +65,6 @@
     const q = state.q.trim().toLowerCase();
     const list = items.filter((it) => (state.cat === "All" || it.cats.includes(state.cat))
       && (!q || it.search.includes(q)));
-    const showFeatured = !q && state.cat === "All";
-    document.getElementById("gd-featured-wrap").innerHTML = showFeatured
-      ? `<div class="gd-featured">${items.filter((it) => it.featured).slice(0, 6).map(card).join("")}</div>` : "";
     document.getElementById("gd-list-title").textContent = state.cat === "All" ? (q ? "Results" : "All guides") : state.cat;
     document.getElementById("gd-count").textContent = `${list.length} guide${list.length === 1 ? "" : "s"}`;
     document.getElementById("gd-rows").innerHTML = list.length ? list.map((it) => `<a class="gd-row" href="${url({ r: it.slug })}" data-nav>
