@@ -380,24 +380,34 @@ async function deepSeekWebSearch(apiKey, query) {
   return Array.isArray(data.results) ? data.results : [];
 }
 
+// Links to read for this turn. The newest message comes first, so an article just dropped on the
+// orb is never crowded out by links from earlier in the chat. Images and a bare source name such as
+// "Phys.org" (a homepage with no path) are skipped whenever the message also has a real page link.
 function userUrls(messages) {
-  const text = messages
+  const texts = messages
     .filter((message) => message.role === "user")
     .slice(-3)
+    .reverse()
     .map((message) => typeof message.content === "string"
       ? message.content
-      : (message.content || []).filter((part) => part.type === "text").map((part) => part.text).join(" "))
-    .join(" ");
-  const matches = text.match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"')\]]*)?/gi) || [];
-  return [...new Set(matches.map((value) => {
-    const trimmed = value.replace(/[.,;:!?]+$/g, "");
-    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  }))].filter((value) => {
-    try {
-      const url = new URL(value);
-      return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
-    } catch { return false; }
-  }).slice(0, 3);
+      : (message.content || []).filter((part) => part.type === "text").map((part) => part.text).join(" "));
+  const found = [];
+  for (const text of texts) {
+    const matches = String(text || "").match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"')\]]*)?/gi) || [];
+    const urls = matches.map((value) => {
+      const trimmed = value.replace(/[.,;:!?]+$/g, "");
+      return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    }).filter((value) => {
+      try {
+        const url = new URL(value);
+        return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password
+          && !/\.(?:jpe?g|png|gif|webp|avif|svg|ico)$/i.test(url.pathname);
+      } catch { return false; }
+    });
+    const withPath = urls.filter((value) => new URL(value).pathname.length > 1);
+    found.push(...(withPath.length ? withPath : urls));
+  }
+  return [...new Set(found)].slice(0, 3);
 }
 
 function decodeHtml(value) {
@@ -683,7 +693,7 @@ async function publicWebSearch(query) {
     .map((entry) => entry.result);
 }
 
-async function publicFetchUrl(url) {
+async function directFetchUrl(url) {
   const safe = publicHttpUrl(url);
   if (!safe) return { url: String(url), error: "This URL is not public or cannot be fetched safely." };
   try {
@@ -711,6 +721,32 @@ async function publicFetchUrl(url) {
     return { url: safe.href, title, content };
   } catch (error) {
     return { url: safe.href, error: error?.name === "TimeoutError" ? "The page timed out." : "The page could not be read." };
+  }
+}
+
+// Many news sites (Phys.org, the NYT…) refuse a plain server request. When the direct read fails or
+// returns almost nothing, read the page through the same reader the web search already uses.
+// A bot check ("Just a quick check", "Verify you are human") is not the article: never hand it over as one.
+const BOT_CHECK = /just a (?:quick check|moment)|checking your (?:connection|browser)|verify you are (?:a )?human|enable javascript and cookies|attention required|access denied/i;
+async function publicFetchUrl(url) {
+  const direct = await directFetchUrl(url);
+  const directText = String(direct.content || "").replace(/\s+/g, " ").trim();
+  if (!direct.error && directText.length > 600 && !(directText.length < 4000 && BOT_CHECK.test(directText))) return direct;
+  const safe = publicHttpUrl(url);
+  if (!safe) return direct;
+  try {
+    const response = await fetch(`https://r.jina.ai/${safe.href}`, {
+      headers: { "User-Agent": "Mozilla/5.0 Antivergil-Research/1.0", "X-Return-Format": "text" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) return direct;
+    const text = (await response.text()).replace(/[ \t]*\n+[ \t]*/g, " · ").replace(/\s{2,}/g, " ").trim();
+    if (text.length < 200 || (text.length < 4000 && BOT_CHECK.test(text))) {
+      return direct.error ? direct : { url: safe.href, error: "The site blocked automated reading of this page." };
+    }
+    return { url: safe.href, title: direct.title || "", content: text.slice(0, 18000) };
+  } catch {
+    return direct;
   }
 }
 
