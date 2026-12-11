@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Columbia blue background with a navy news mark (not the university's official logo). -->
+  <rect width="64" height="64" rx="32" fill="#B9D9EB"/>
+  <g fill="none" stroke="#1D4F91" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 20h22v25H21a4 4 0 0 1-4-4z"/>
+    <path d="M39 27h7v14a4 4 0 0 1-4 4h-3"/>
+    <path d="M23 27h10M23 33h10M23 39h6"/>
+  </g>
+</svg>

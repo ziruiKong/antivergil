@@ -10285,13 +10285,11 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
   }
   .av-me-side .av-me-signout:hover { background: rgb(255 59 48 / 10%); color: #d70015; }
   /* The page's own Sign out moves to the panel. */
-  html body:has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar) #my-page .my-footer-actions [data-my-signout] { display: none !important; }
+  html body:has(#view-me:not([hidden]) > .av-me-side) #my-page .my-footer-actions [data-my-signout] { display: none !important; }
 }
 @media (min-width: 900px) {
   /* The avatar lives in the left panel; the profile card shows only the name and details. */
-  html body:has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar) #my-page .my-hero .my-avatar-wrap { display: none !important; }
+  html body:has(#view-me:not([hidden]) > .av-me-side) #my-page .my-hero .my-avatar-wrap { display: none !important; }
 }
 @media (min-width: 900px) {
   .av-me-side .av-me-switch {
@@ -10320,25 +10318,18 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
 }
 @media (min-width: 900px) {
   /* No avatar in the card: one left-aligned column, name on top, details below. */
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar) #view-me #my-page .my-identity {
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity {
     grid-template-columns: minmax(0, 1fr) !important; row-gap: 14px !important; justify-items: start;
   }
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar) #view-me #my-page :is(.my-identity-copy, .my-identity-meta) { grid-column: 1 !important; }
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar) #view-me #my-page .my-name-row { row-gap: 10px !important; }
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page :is(.my-identity-copy, .my-identity-meta) { grid-column: 1 !important; }
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-name-row { row-gap: 10px !important; }
   /* One type scale for the detail chips: small grey label, regular value. */
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar) #view-me #my-page .my-identity-meta > span:not([hidden]) {
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta > span:not([hidden]) {
     height: 28px; font: 500 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
   }
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar) #view-me #my-page .my-identity-meta .my-identity-field > span { font-size: 12px !important; font-weight: 500 !important; color: #8e8e93 !important; }
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar) #view-me #my-page .my-identity-meta .my-identity-field > b { font-size: 12.5px !important; font-weight: 500 !important; color: #1d1d1f !important; }
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar) #view-me #my-page .my-identity-meta .my-friend-code :is(button, code) { font: inherit !important; color: #6e6e73 !important; }
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta .my-identity-field > span { font-size: 12px !important; font-weight: 500 !important; color: #8e8e93 !important; }
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta .my-identity-field > b { font-size: 12.5px !important; font-weight: 500 !important; color: #1d1d1f !important; }
+  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta .my-friend-code :is(button, code) { font: inherit !important; color: #6e6e73 !important; }
 }
 @media (min-width: 900px) {
   /* Settings rows: label on the left, its value on the right. */

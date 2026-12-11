@@ -1,0 +1,86 @@
+/* Careers: a sub-page of About. Same dark paper, serif voice and pills; laid out like a careers page. */
+.cr-nav { grid-template-columns: 1fr auto 1fr; }
+.ab-pill.is-on { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .26); }
+
+.cr main { padding-top: 76px; }
+.cr h2 { margin: 0; font-weight: 400; font-size: clamp(30px, 3vw, 44px); line-height: 1.1; color: var(--ink); letter-spacing: -.005em; }
+
+/* hero: big headline left, the pitch right */
+.cr-hero { width: min(1240px, 100% - 64px); margin: 0 auto; padding: 120px 0 80px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 64px; align-items: end; }
+.cr-hero h1 { margin: 0; font-weight: 400; font-size: clamp(44px, 5.4vw, 84px); line-height: 1.02; letter-spacing: -.015em; color: var(--ink); }
+.cr-hero__side p { margin: 0 0 26px; font-size: 19px; line-height: 1.6; color: var(--body); }
+.cr-cta { height: 38px; padding: 0 18px; font-size: 13.5px; }
+
+.cr-wide { width: min(1240px, 100% - 64px); margin: 0 auto 120px; }
+.cr-wide img { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; object-position: 50% 35%; border-radius: 4px; }
+
+/* two-column sections: title left, content right */
+.cr-split { width: min(1240px, 100% - 64px); margin: 0 auto; padding: 70px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1.5fr; gap: 64px; }
+.cr-split p { margin: 0 0 1.1em; font-size: 19px; line-height: 1.65; color: var(--body); }
+
+/* principles: one card at a time, numbered */
+.cr-principles { width: min(1240px, 100% - 64px); margin: 0 auto; padding: 70px 0 100px; border-top: 1px solid var(--line); }
+.cr-principles__head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 36px; }
+.cr-principles__nav { display: flex; align-items: center; gap: 8px; }
+.cr-count { font: 13px var(--mono); color: var(--mute); margin-right: 10px; }
+.cr-count b { color: var(--ink); font-weight: 500; }
+.cr-principles__nav .ab-pill { cursor: pointer; }
+.cr-principles__track { display: grid; grid-auto-flow: column; grid-auto-columns: min(560px, 82%); gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+.cr-principles__track::-webkit-scrollbar { display: none; }
+.cr-pr { scroll-snap-align: start; min-height: 300px; padding: 34px 34px 38px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, .025); display: flex; flex-direction: column; justify-content: space-between; transition: border-color .3s, background .3s; }
+.cr-pr.is-current { border-color: rgba(236, 231, 220, .34); background: rgba(255, 255, 255, .05); }
+.cr-pr h3 { margin: 0 0 40px; font-weight: 400; font-size: clamp(26px, 2.3vw, 34px); line-height: 1.12; color: var(--ink); }
+.cr-pr p { margin: 0; font-size: 17.5px; line-height: 1.6; color: var(--body); }
+
+/* open roles */
+.cr-roles { width: min(1240px, 100% - 64px); margin: 0 auto; padding: 80px 0 90px; border-top: 1px solid var(--line); scroll-margin-top: 76px; }
+.cr-roles__head { display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 30px; }
+.cr-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.cr-filter .ab-pill { cursor: pointer; }
+.cr-filter .ab-pill span { margin-left: 6px; opacity: .55; }
+.cr-filter .ab-pill.is-on { background: var(--ink); color: #0b0b0b; border-color: var(--ink); }
+.cr-list { border-top: 1px solid var(--line); }
+.cr-role { border-bottom: 1px solid var(--line); }
+.cr-role[hidden] { display: none; }
+.cr-role summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr 1fr 24px; gap: 20px; align-items: center; padding: 26px 4px; transition: background .2s; }
+.cr-role summary::-webkit-details-marker { display: none; }
+.cr-role summary:hover { background: rgba(255, 255, 255, .03); }
+.cr-role__title { font-size: clamp(21px, 1.7vw, 26px); color: var(--ink); }
+.cr-role__team, .cr-role__meta { font: 13.5px var(--sans); color: var(--mute); }
+.cr-role summary i { position: relative; width: 14px; height: 14px; justify-self: end; }
+.cr-role summary i::before, .cr-role summary i::after { content: ""; position: absolute; left: 0; top: 6.5px; width: 14px; height: 1px; background: var(--ink); transition: transform .3s; }
+.cr-role summary i::after { transform: rotate(90deg); }
+.cr-role[open] summary i::after { transform: rotate(0); }
+.cr-role__body { max-width: 760px; padding: 0 4px 36px; }
+.cr-role__body p { margin: 0 0 18px; font-size: 18px; line-height: 1.65; color: var(--body); }
+.cr-role__body h4 { margin: 24px 0 8px; font: 500 11.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+.cr-role__body ul { margin: 0 0 8px; padding-left: 20px; font-size: 17px; line-height: 1.6; color: var(--body); }
+.cr-role__body li { margin: 4px 0; }
+.cr-role__body li::marker { color: var(--mute); }
+.cr-role__body .ab-pill { margin-top: 22px; height: 36px; padding: 0 16px; font-size: 13px; }
+.cr-roles__none { margin: 28px 4px 0; font: 14px var(--sans); color: var(--mute); }
+.cr-roles__none a { color: var(--ink); }
+
+/* how we hire */
+.cr-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: grid; gap: 4px; }
+.cr-steps li { counter-increment: step; display: grid; grid-template-columns: 48px 1fr; column-gap: 8px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.cr-steps li::before { content: "0" counter(step); grid-row: span 2; font: 13px var(--mono); color: var(--mute); padding-top: 6px; }
+.cr-steps b { font-weight: 400; font-size: 22px; color: var(--ink); }
+.cr-steps span { margin-top: 6px; font-size: 17px; line-height: 1.6; color: var(--body); }
+
+/* questions */
+.cr-faq details { border-bottom: 1px solid var(--line); }
+.cr-faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 20px; padding: 20px 0; font-size: 20px; color: var(--ink); }
+.cr-faq summary::-webkit-details-marker { display: none; }
+.cr-faq summary::after { content: "+"; font: 300 22px var(--sans); color: var(--mute); transition: transform .3s; }
+.cr-faq details[open] summary::after { transform: rotate(45deg); }
+.cr-faq details p { margin: 0 0 22px; font-size: 17.5px; }
+.cr-faq a { color: var(--ink); }
+
+.cr-horizon { height: 80vh; min-height: 520px; }
+
+@media (max-width: 900px) {
+  .cr-hero, .cr-split { grid-template-columns: 1fr; gap: 28px; }
+  .cr-role summary { grid-template-columns: 1fr 24px; }
+  .cr-role__team, .cr-role__meta { display: none; }
+}

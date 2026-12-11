@@ -298,8 +298,7 @@ for (const [slug, { code, term }] of oxfordPages) {
   const folder = path.join(output, "course", slug);
   const params = new URLSearchParams({ course: code, term, coursePath: slug, school: "oxford" });
   await mkdir(folder, { recursive: true });
-  await writeFile(path.join(folder, "index.html"), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>${code} · Antivergil</title><script>const params=new URLSearchParams(${JSON.stringify(String(params))});const incoming=new URLSearchParams(location.search);for(const key of ["term","section","school"]){if(incoming.has(key))params.set(key,incoming.get(key));}location.replace("/board/?"+params);</script><a href="/board/?${String(params).replaceAll("&", "&amp;")}">Open course</a></html>
-`);
+  await writeFile(path.join(folder, "index.html"), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>${code} · Antivergil</title><script>const params=new URLSearchParams(${JSON.stringify(String(params))});const incoming=new URLSearchParams(location.search);for(const key of ["term","section","school"]){if(incoming.has(key))params.set(key,incoming.get(key));}location.replace("/board/?"+params);</script><a href="/board/?${String(params).replaceAll("&", "&amp;")}">Open course</a></html>\n`);
 }
 console.log(`Course pages: ${courseStats.courses} Columbia, ${oxfordPages.size} Miami; ${courseStats.departments} departments; sitemap ${courseStats.urls} URLs`);
 console.log(`Instructor pages: ${instructorStats.pages} (${instructorStats.withReviews} with CULPA reviews)`);

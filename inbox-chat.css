@@ -1,0 +1,1317 @@
+/* Generated from the Board chat rules so the chat also styles correctly inside the inbox drawer. Do not edit by hand. */
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+  position: relative;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar-toggle {
+  position: absolute;
+  z-index: 24;
+  top: 12px;
+  left: 260px;
+  transform: translateX(-50%);
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #c8cac2;
+  border-radius: 50%;
+  background: #f8f8f4;
+  color: #4e524b;
+  box-shadow: 0 4px 12px rgb(28 30 26 / 12%);
+  cursor: pointer;
+  transition: left 180ms ease, background 140ms ease;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar-toggle:hover,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar-toggle:focus-visible {
+  outline: none;
+  background: #fff;
+  color: #20221e;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar-toggle svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed {
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar {
+  width: 34px;
+  padding: 0;
+  border-right: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle {
+  left: 17px;
+}
+@media (max-width: 720px) {
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar-toggle {
+    left: 35%;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar {
+    width: 30px;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle {
+    left: 15px;
+  }
+}
+html body #av-inbox-messages.av-inbox-chat .campus-friends { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #242622; }
+html body #av-inbox-messages.av-inbox-chat .community-layout { grid-template-columns: minmax(210px, 27%) minmax(0, 1fr); border: 0; background: #f8f8f5; height: min(580px, 68vh); }
+html body #av-inbox-messages.av-inbox-chat .community-sidebar { background: #eaeae4; border-right: 1px solid #d8d8d1; }
+html body #av-inbox-messages.av-inbox-chat .community-sidebar-head { padding: 21px 20px 13px; border: 0; color: #777970; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-conversation { display: flex; gap: 12px; min-height: 70px; padding: 12px 18px; border: 0; border-radius: 0; background: transparent; color: #242622; font-family: inherit; text-align: left; box-shadow: none; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-conversation:hover,
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-conversation.is-active { background: #deded7; color: #242622; }
+html body #av-inbox-messages.av-inbox-chat .community-avatar { flex-basis: 38px; height: 38px; background: #cdcec6; color: #363832; font-size: 14px; font-weight: 600; }
+html body #av-inbox-messages.av-inbox-chat .community-conversation-copy { gap: 5px; }
+html body #av-inbox-messages.av-inbox-chat .community-conversation-copy b { font-size: 14px; font-weight: 600; }
+html body #av-inbox-messages.av-inbox-chat .community-conversation-copy small { font-size: 12px; font-weight: 400; color: #777970; }
+html body #av-inbox-messages.av-inbox-chat .community-chat-head { min-height: 68px; padding: 16px 24px; border-bottom: 1px solid #e2e2dc; font-size: 15px; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-chat-head button { padding: 8px 0; border: 0; background: transparent; color: #686a63; font: 500 12px inherit; font-family: inherit; font-size: 12px; font-weight: 500; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-chat-head button:hover { background: transparent; color: #202220; }
+html body #av-inbox-messages.av-inbox-chat .community-messages { padding: 26px 24px; gap: 20px; }
+html body #av-inbox-messages.av-inbox-chat .community-message p { padding: 12px 15px; border: 0; border-radius: 3px; background: #eaeae5; font-size: 14px; line-height: 1.5; }
+html body #av-inbox-messages.av-inbox-chat .community-message.is-mine p { background: #292b29; color: #fff; }
+html body #av-inbox-messages.av-inbox-chat .community-message time { margin-top: 6px; font-size: 10px; color: #999a93; }
+html body #av-inbox-messages.av-inbox-chat .community-compose { align-items: center; gap: 14px; padding: 16px 24px; border-top: 1px solid #e2e2dc; }
+html body #av-inbox-messages.av-inbox-chat .community-compose textarea { height: 44px; padding: 12px 0; resize: none; border: 0; outline-offset: 3px; background: transparent; font-family: inherit; font-size: 14px; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-compose button { min-width: 66px; padding: 10px 15px; border: 0; border-radius: 2px; background: #272925; color: #fff; font-family: inherit; font-size: 12px; font-weight: 600; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-compose button:hover { background: #44463f; }
+html body #av-inbox-messages.av-inbox-chat .community-friend-settings summary { font-size: 13px; font-weight: 600; }
+html body #av-inbox-messages.av-inbox-chat .community-tabs { display: flex; gap: 26px; border-bottom: 1px solid #d2d2ca; margin-bottom: 18px; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-tabs button { position: relative; padding: 12px 0 14px; border: 0; border-radius: 0; background: transparent; color: #797b74; font-family: inherit; font-size: 14px; font-weight: 500; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-tabs button[aria-selected="true"] { color: #242622; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #242622; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-tabs button:hover { background: transparent; color: #242622; }
+html body #av-inbox-messages.av-inbox-chat .community-tab-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; border-radius: 50%; background: #242622; color: white; font-size: 10px; }
+html body #av-inbox-messages.av-inbox-chat .community-friend-settings { margin-top: 0; padding: 8px 0 20px; }
+html body #av-inbox-messages.av-inbox-chat .community-friend-settings[hidden],
+html body #av-inbox-messages.av-inbox-chat #community-panel-chats[hidden] { display: none; }
+html body #av-inbox-messages.av-inbox-chat .community-friends-heading { margin-bottom: 22px; }
+html body #av-inbox-messages.av-inbox-chat .community-friends-heading h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+html body #av-inbox-messages.av-inbox-chat .community-friends-heading p { margin: 0; font-size: 13px; color: #777970; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends:has(.community-tabs) { display: grid; grid-template-columns: 62px minmax(0, 1fr); padding: 0; background: #f7f7f6; }
+html body #av-inbox-messages.av-inbox-chat .community-tabs { grid-column: 1; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 0; padding: 16px 0; border: 0; background: #dededc; }
+html body #av-inbox-messages.av-inbox-chat .community-rail-avatar { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 15px; border-radius: 5px; background: #737b75; color: white; font-size: 15px; font-weight: 600; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-tabs button { display: grid; place-items: center; position: relative; width: 42px; height: 42px; padding: 9px; border: 0; color: #747672; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-tabs button[aria-selected="true"] { color: #343b35; background: #d2d4d0; border-radius: 5px; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-tabs button[aria-selected="true"]::after { content: none; }
+html body #av-inbox-messages.av-inbox-chat .community-tabs svg { width: 23px; height: 23px; }
+html body #av-inbox-messages.av-inbox-chat .community-tab-count { position: absolute; top: 1px; right: 0; margin: 0; background: #d75a54; }
+html body #av-inbox-messages.av-inbox-chat #community-panel-chats,
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends { grid-column: 2; grid-row: 1; min-width: 0; }
+html body #av-inbox-messages.av-inbox-chat .community-layout { grid-template-columns: minmax(250px, 30%) minmax(0, 1fr); height: min(760px, 78vh); min-height: 520px; background: #f8f8f7; }
+html body #av-inbox-messages.av-inbox-chat .community-sidebar { background: #ebebed; border-color: #dfdfe0; }
+html body #av-inbox-messages.av-inbox-chat .community-search { display: flex; gap: 9px; align-items: center; padding: 15px; border-bottom: 1px solid #dedee0; }
+html body #av-inbox-messages.av-inbox-chat .community-search input { min-width: 0; flex: 1; height: 34px; padding: 0 11px; border: 0; border-radius: 4px; background: #f8f8f8; font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-add { width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: #656763; font: 25px/1 sans-serif; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-add:hover { background: #ddd; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-conversation { position: relative; min-height: 76px; padding: 14px 16px; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-conversation[hidden] { display: none; }
+html body #av-inbox-messages.av-inbox-chat .community-conversation-copy { flex: 1; padding-right: 28px; }
+html body #av-inbox-messages.av-inbox-chat .community-avatar { border-radius: 5px; flex-basis: 42px; height: 42px; }
+html body #av-inbox-messages.av-inbox-chat .community-list-time { position: absolute; right: 13px; top: 16px; color: #969795; font-size: 10px; }
+html body #av-inbox-messages.av-inbox-chat .community-empty-state { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #d7d8d6; }
+html body #av-inbox-messages.av-inbox-chat .community-empty-state svg { width: 58px; height: 58px; }
+html body #av-inbox-messages.av-inbox-chat .community-empty-state span { color: #a7a8a4; font-size: 12px; }
+html body #av-inbox-messages.av-inbox-chat .community-friend-settings { padding: 28px; background: #f8f8f7; min-height: 520px; }
+html body #av-inbox-messages.av-inbox-chat .campus-friend-status { grid-column: 2; }
+html body #av-inbox-messages.av-inbox-chat .community-layout { height: 100%; min-height: 0; }
+html body #av-inbox-messages.av-inbox-chat #community-panel-chats,
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends { height: 100%; min-height: 0; }
+html body #av-inbox-messages.av-inbox-chat .community-sidebar { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+html body #av-inbox-messages.av-inbox-chat .community-conversations { min-height: 0; flex: 1; overflow-y: auto; }
+html body #av-inbox-messages.av-inbox-chat .community-friend-settings { min-height: 0; overflow-y: auto; }
+html body #av-inbox-messages.av-inbox-chat .community-exit { display: grid; place-items: center; width: 38px; height: 30px; color: #60635e; text-decoration: none; font-size: 22px; }
+html body #av-inbox-messages.av-inbox-chat .campus-friend-status { position: absolute; z-index: 2; bottom: 3px; right: 18px; }
+@media (max-width: 600px) {
+html body #av-inbox-messages.av-inbox-chat .campus-friends:has(.community-tabs) { grid-template-columns: 50px minmax(0, 1fr); }
+html body #av-inbox-messages.av-inbox-chat .community-layout { grid-template-columns: minmax(110px, 35%) minmax(0, 1fr); height: 70vh; min-height: 440px; }
+html body #av-inbox-messages.av-inbox-chat .community-search { padding: 9px 6px; gap: 2px; }
+html body #av-inbox-messages.av-inbox-chat .community-search input { padding: 0 6px; font-size: 11px; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-conversation { flex-direction: row; padding: 10px 6px; gap: 6px; }
+html body #av-inbox-messages.av-inbox-chat .community-avatar { flex-basis: 30px; height: 30px; }
+html body #av-inbox-messages.av-inbox-chat .community-conversation-copy { padding: 0; text-align: left; }
+html body #av-inbox-messages.av-inbox-chat .community-list-time { display: none; }
+html body #av-inbox-messages.av-inbox-chat .community-friend-settings { padding: 16px; }
+}
+@media (max-width: 600px) {
+html body #av-inbox-messages.av-inbox-chat .community-layout { grid-template-columns: minmax(110px, 35%) minmax(0, 1fr); height: 100%; min-height: 0; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-conversation { flex-direction: row; gap: 6px; padding: 10px 6px; }
+html body #av-inbox-messages.av-inbox-chat .community-friend-settings { padding: 16px; }
+}
+@media (max-width: 600px) {
+html body #av-inbox-messages.av-inbox-chat .community-layout { grid-template-columns: 76px minmax(0, 1fr); height: 60vh; }
+html body #av-inbox-messages.av-inbox-chat .community-sidebar-head { padding: 15px 8px 10px; text-align: center; font-size: 10px; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-conversation { flex-direction: column; gap: 6px; min-height: 72px; padding: 10px 4px; }
+html body #av-inbox-messages.av-inbox-chat .community-conversation-copy b { font-size: 11px; }
+html body #av-inbox-messages.av-inbox-chat .community-chat-head { min-height: 58px; padding: 12px; }
+html body #av-inbox-messages.av-inbox-chat .community-messages { padding: 16px 12px; }
+html body #av-inbox-messages.av-inbox-chat .community-compose { padding: 10px 12px; }
+}
+@media (max-width: 600px) {
+html body #av-inbox-messages.av-inbox-chat .community-layout { grid-template-columns: minmax(110px, 35%) minmax(0, 1fr); height: 100%; min-height: 0; }
+html body #av-inbox-messages.av-inbox-chat .campus-friends .community-conversation { flex-direction: row; gap: 6px; padding: 10px 6px; }
+}
+html body .av-inbox-chat.av-inbox-chat #community-chat-root { position: relative; inset: auto; width: 100%; height: 100%; margin-inline: auto; }
+html body .av-inbox-chat.av-inbox-chat #community-chat-root:has(.community-tabs) { box-sizing: border-box; border: 2px solid var(--sa-line); border-top: 0; }
+html body .av-inbox-chat.av-inbox-chat .community-layout { height: 100%; min-height: 0; }
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .campus-friends .community-conversation:not(:last-child) { border-bottom: 1px solid #d3d4d7; }
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-empty-state { background: var(--sa-bg); }
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-message p { border-radius: 16px; }
+html body .av-inbox-chat.av-inbox-chat #community-chat-root:has(.community-tabs) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  border: 0;
+  background: var(--sa-bg);
+}
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-tabs[hidden] { display: none !important; }
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat #community-panel-chats,
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat #community-panel-friends {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+}
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-layout { background: var(--sa-bg); }
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-sidebar,
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-conversations { background: var(--sa-bg); }
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-sidebar { border-color: #deded8; }
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-friends-heading { display: flex; align-items: center; gap: 16px; }
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-back-to-chats { padding: 8px 12px; border: 1px solid #d0d0ca; border-radius: 4px; background: transparent; color: var(--sa-ink); font: inherit; cursor: pointer; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root {
+  font-family: system-ui, sans-serif;
+  .community-layout {grid-template-columns:clamp(165px,20%,310px) minmax(0,1fr);background:var(--sa-bg)}
+  .community-sidebar,.community-conversations,.community-chat {background:var(--sa-bg)}
+  .community-sidebar {padding:16px 9px;border-right:1px solid color-mix(in srgb,var(--sa-ink) 12%,transparent)}
+  .community-list-heading {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 6px 12px 9px}
+  .community-list-title {margin:0;color:var(--sa-ink);font:650 18px/1.2 system-ui,sans-serif}
+  .community-list-heading .community-add {display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--sa-ink);font:300 26px/1 system-ui,sans-serif;cursor:pointer}
+  .community-list-heading .community-add:hover {background:color-mix(in srgb,var(--sa-bg) 88%,var(--sa-ink))}
+  .community-search {margin:0 6px 14px;padding:0;border:0}
+  .community-search input {box-sizing:border-box;width:100%;height:34px;padding:0 12px;border:0;font:13px/1.2 system-ui,sans-serif}
+  .community-conversation {border:0;min-height:38px;width:100%;border-radius:8px;padding:8px 10px;display:block;text-align:left}
+  .community-conversation.is-active,.community-conversation:hover {background:color-mix(in srgb,var(--sa-bg) 93%,var(--sa-ink))}
+  .community-conversation-copy {display:block;padding:0}
+  .community-conversation-copy b {font:400 15px/1.45 system-ui,sans-serif}
+  .community-avatar,.community-conversation small,.community-list-time {display:none}
+  .community-search input {background:color-mix(in srgb,var(--sa-bg) 94%,var(--sa-ink));border-radius:18px}
+  .community-chat-head {border:0;border-bottom:4px solid color-mix(in srgb,var(--sa-ink) 16%,var(--sa-bg));padding:14px 24px;min-height:52px;background:transparent;font:500 16px system-ui,sans-serif}
+  .community-messages,.community-compose {box-sizing:border-box;width:min(calc(100% - 32px),960px);margin-inline:auto}
+  .community-messages::-webkit-scrollbar {display:none}
+  .community-messages {scrollbar-width:none;padding:24px 0;gap:24px;background:transparent}
+  .community-message p {font:400 16px/1.55 system-ui,sans-serif;width:fit-content;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;background:#fff;border-radius:24px;padding:10px 18px;color:#202124}
+  .community-message.is-mine p {border-radius:24px;padding:10px 18px;background:#eaf2fd;color:#192b46}
+  .community-compose {background:white;border:1px solid #ddd;border-radius:30px;box-shadow:0 2px 12px rgb(0 0 0 / 6%);margin-block:8px 18px;padding:6px 9px 6px 20px}
+  .community-compose textarea {background:transparent;min-width:0}
+  .community-compose > button[type="submit"] {display:grid;place-items:center;border:0;border-radius:9px;width:38px;height:34px;min-width:38px;padding:0;background:transparent;color:var(--sa-ink);box-shadow:none}
+}
+@media(max-width:600px) {
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {grid-template-columns:minmax(100px,30%) minmax(0,1fr)}
+}
+html body .av-inbox-chat #community-chat-root .attachment-menu {position:relative}
+html body .av-inbox-chat #community-chat-root .attachment-menu summary {cursor:pointer;list-style:none;font:22px system-ui}
+html body .av-inbox-chat #community-chat-root .attachment-menu div {position:absolute;bottom:100%;left:0;background:white;border:1px solid #ddd;border-radius:12px;padding:8px;width:160px;z-index:5}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .attachment-menu :is(label,button) {box-sizing:border-box;border:0;border-radius:6px;white-space:nowrap;display:block;width:100%;height:auto;padding:9px;background:white;color:#222;font:14px system-ui;text-align:left;cursor:pointer}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+  grid-template-columns: clamp(220px, 22%, 300px) minmax(0, 1fr);
+}
+@media (max-width: 720px) {
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+    grid-template-columns: clamp(100px, 28%, 142px) minmax(0, 1fr);
+  }
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-avatar {
+  display: grid !important;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--avatar-background, #e4e3dc);
+  color: #52574f;
+  font: 650 12px/1 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation.is-active .community-avatar {
+  background-color: var(--avatar-background, #e4e3dc);
+  color: #3f443d;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-group-author-avatar {
+  flex-basis: 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background-color: var(--avatar-background, #e4e3dc);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-member-avatar {
+  border-radius: 7px;
+  background-color: var(--avatar-background, #e4e3dc);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation-copy {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation small,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-time {
+  display: none;
+}
+@media (max-width: 720px) {
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation {
+    gap: 7px;
+    padding-inline: 6px;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-avatar {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+    font-size: 10px;
+  }
+}
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1040px;
+  min-height: 0;
+  margin-inline: auto;
+  padding: 28px 4px 40px;
+  overflow-y: auto;
+  background: var(--sa-bg);
+}
+html body #av-inbox-messages.av-inbox-chat .community-back-to-chats {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #ccd7e3;
+  border-radius: 8px;
+  background: #fff;
+  color: #365474;
+  font: 20px/1 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends .campus-friend-code,
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends .campus-friend-invite {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #d7e1ec;
+  border-radius: 10px;
+  background: #fff;
+}
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends .campus-friend-code > button {
+  flex: none;
+  width: auto;
+  margin-left: auto;
+  padding: 8px 12px;
+  border: 1px solid #bbcee4;
+  border-radius: 7px;
+  background: #eef5fd;
+  color: #3f648e;
+  font: 600 11px/1.3 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends .campus-friend-invite input {
+  box-sizing: border-box;
+  min-width: 0;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid #ccd8e5;
+  border-radius: 7px;
+  background: #fbfcfe;
+  color: #26384a;
+  font: 12px/1.3 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends .campus-friend-invite button {
+  width: auto;
+  height: 38px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 7px;
+  background: #4778b6;
+  color: #fff;
+  font: 650 11px/1.3 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat .campus-friend-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html body #av-inbox-messages.av-inbox-chat .community-friend-row-actions button {
+  width: auto;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #d1dbe6;
+  border-radius: 6px;
+  background: #fff;
+  color: #516274;
+  font: 600 10px/1.2 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat .community-friend-row.is-incoming .community-friend-row-actions button:first-child {
+  border-color: #4778b6;
+  background: #4778b6;
+  color: #fff;
+}
+@media (max-width: 820px) {
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends { padding: 20px 2px 30px; }
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversations {
+  overflow-x: hidden;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation {
+  overflow: hidden;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation-copy b {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-empty-state {
+  gap: 9px;
+  color: #5b5d57;
+}
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-empty-state svg {
+  color: #c8c9c3;
+}
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-empty-state strong {
+  color: #30322e;
+  font-size: 15px;
+  font-weight: 600;
+}
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-empty-state span {
+  color: #777970;
+  font-size: 13px;
+}
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-empty-add {
+  margin-top: 6px;
+  padding: 9px 14px;
+  border: 1px solid #c9cac3;
+  border-radius: 6px;
+  background: #fff;
+  color: #252722;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+html body #av-inbox-messages.av-inbox-chat.av-inbox-chat .community-empty-add:hover {
+  background: #f0f0ed;
+}
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends .community-connect-card {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends .community-connect-card p {
+  margin: 0;
+  color: #7c8795;
+  font: 12px/1.45 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-panel-friends .campus-friend-connect {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 9px 12px;
+  border: 1px solid #bbcee4;
+  border-radius: 7px;
+  background: #eef5fd;
+  color: #3f648e;
+  font: 600 12px/1.3 system-ui, sans-serif;
+  text-decoration: none;
+}
+html body .av-inbox-chat #community-chat-root .community-release-article { max-width: 1000px; padding: 32px clamp(28px, 6vw, 90px) 90px; color: #303030; }
+html body .av-inbox-chat #community-chat-root .community-article-header { border: 0; padding-bottom: 0; }
+html body .av-inbox-chat #community-chat-root .community-article-meta { font: 600 12px/1.5 Arial, sans-serif; letter-spacing: .04em; color: #616161; }
+html body .av-inbox-chat #community-chat-root .community-article-header h1 { max-width: 800px; margin: 28px 0 22px; font: 600 clamp(38px, 4.4vw, 55px)/1.1 Arial, sans-serif; letter-spacing: -.035em; }
+html body .av-inbox-chat #community-chat-root .community-article-dek { max-width: 790px; margin: 0; color: #343434; font: 300 clamp(22px, 2.2vw, 28px)/1.48 "Segoe UI", Arial, sans-serif; letter-spacing: -.015em; }
+html body .av-inbox-chat #community-chat-root .community-article-byline { padding-top: 26px; color: #666; font: 400 14px/1.5 "Segoe UI", Arial, sans-serif; }
+html body .av-inbox-chat #community-chat-root .community-article-body { max-width: 790px; margin: 0; padding-top: 54px; }
+html body .av-inbox-chat #community-chat-root .community-article-body > p,
+html body .av-inbox-chat #community-chat-root .community-article-body > .community-article-lead { margin: 0 0 26px; color: #333; font: 300 19px/1.72 "Segoe UI", Arial, sans-serif; letter-spacing: -.01em; }
+html body .av-inbox-chat #community-chat-root .community-article-lead::first-letter { float: left; margin: .01em .1em 0 0; font: 300 4.1em/.78 "Segoe UI", Arial, sans-serif; }
+html body .av-inbox-chat #community-chat-root .community-article-body h2 { margin: 48px 0 16px; font: 600 25px/1.3 "Segoe UI", Arial, sans-serif; letter-spacing: -.02em; }
+html body .av-inbox-chat #community-chat-root .community-article-footer { margin-top: 54px; color: #666; font: 400 14px/1.5 "Segoe UI", Arial, sans-serif; }
+@media (max-width: 680px) {
+html body .av-inbox-chat #community-chat-root .community-release-article { padding: 30px 20px 55px; }
+html body .av-inbox-chat #community-chat-root .community-article-header h1 { font-size: 36px; }
+html body .av-inbox-chat #community-chat-root .community-article-dek { font-size: 20px; }
+html body .av-inbox-chat #community-chat-root .community-article-body { padding-top: 36px; }
+html body .av-inbox-chat #community-chat-root .community-article-body > p,
+html body .av-inbox-chat #community-chat-root .community-article-body > .community-article-lead { font-size: 17px; }
+}
+html body .av-inbox-chat #community-chat-root .community-article-hero { margin: 32px 0 0; }
+html body .av-inbox-chat #community-chat-root .community-article-hero img { display: block; width: 100%; height: auto; }
+html body .av-inbox-chat #community-chat-root .community-announcement-entry:hover { background: #292a25; border-color: #292a25; color: #fff; }
+html body .av-inbox-chat #community-chat-root .community-announcement-entry:hover .community-announcement-copy b,
+html body .av-inbox-chat #community-chat-root .community-announcement-entry:hover .community-bulletin-tag { color: #fff; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading { align-items: center; padding: 0 6px 14px; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading .community-search { flex: 1; min-width: 0; margin: 0; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading .community-add { width: 34px; height: 34px; border-radius: 17px; background: color-mix(in srgb, var(--sa-bg) 94%, var(--sa-ink)); }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading .community-add:hover { background: color-mix(in srgb, var(--sa-bg) 86%, var(--sa-ink)); }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading {
+  display: block;
+  padding: 12px 10px 10px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  outline: none;
+  background: color-mix(in srgb, var(--sa-bg) 91%, var(--sa-ink));
+  color: var(--sa-ink);
+  font: 13px/1.2 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search input:focus {
+  border-color: color-mix(in srgb, var(--sa-ink) 35%, transparent);
+  background: #fff;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-invite-hint {
+  display: none;
+  margin: 6px 9px 0;
+  color: #5d6f88;
+  font: 10px/1.35 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search.has-code .community-invite-hint {
+  display: block;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  margin-top: 5px;
+  padding: 0 8px;
+  color: #777970;
+  font: 10px/1.3 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-code-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: #565b56;
+  font: 600 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-code-row button > span {
+  color: #8b8d86;
+  font: 500 10px/1.2 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-code-row.is-connect {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 3px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-code-row .campus-friend-connect {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #3f607e;
+  font: 600 10px/1.35 system-ui, sans-serif;
+  text-decoration: none;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-feed {
+  margin: 0 0 9px;
+  padding: 0 3px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-feed > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 7px 7px;
+  color: #777970;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-feed > header b {
+  font: 650 9px/1.2 system-ui, sans-serif;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-feed > header span {
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #d75a54;
+  color: #fff;
+  font: 700 9px/1 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 5px 8px;
+  box-sizing: border-box;
+  padding: 9px 8px;
+  border: 1px solid #e1e2de;
+  border-radius: 9px;
+  background: #fff;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row + .community-request-row {
+  margin-top: 5px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row[hidden] {
+  display: none;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row .community-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: transparent;
+  color: #52574f;
+  font: 650 12px/1 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-copy {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  gap: 2px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-copy b,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-copy b {
+  color: #2f312e;
+  font: 600 12px/1.3 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-copy small {
+  color: #858780;
+  font: 10px/1.3 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions {
+  display: flex;
+  grid-column: 2;
+  gap: 5px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions button {
+  min-height: 27px;
+  padding: 5px 9px;
+  border: 1px solid #2f312e;
+  border-radius: 6px;
+  background: #2f312e;
+  color: #fff;
+  font: 600 10px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions button.is-quiet {
+  border-color: #d6d7d2;
+  background: #fff;
+  color: #646861;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions button:hover {
+  filter: brightness(.94);
+}
+@media (max-width: 600px) {
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading {
+    padding: 8px 4px;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search input {
+    height: 32px;
+    padding-inline: 8px;
+    font-size: 10px;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-code-row {
+    padding-inline: 4px;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-code-row > span,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-code-row button > span {
+    display: none;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row {
+    grid-template-columns: 27px minmax(0, 1fr);
+    padding: 7px 5px;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row .community-avatar {
+    width: 27px;
+    height: 27px;
+    font-size: 10px;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions button {
+    min-height: 23px;
+    padding: 3px 5px;
+    font-size: 9px;
+  }
+}
+@media (min-width: 601px) {
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+    grid-template-columns: clamp(230px, 24%, 340px) minmax(0, 1fr);
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar {
+    padding-inline: 6px;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading {
+    padding-inline: 4px;
+  }
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation-copy > span,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-copy > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation-copy em,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-copy em {
+  flex: none;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: #e7e9e5;
+  color: #5f665f;
+  font: 600 8px/1 var(--font);
+  font-style: normal;
+  letter-spacing: .03em;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-head > div {
+  gap: 8px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-level {
+  padding: 3px 6px;
+  border: 1px solid #deded8;
+  border-radius: 999px;
+  color: #777970;
+  font: 600 9px/1 var(--font);
+  letter-spacing: .02em;
+}
+html body .av-inbox-chat.av-inbox-chat #community-chat-root {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 6px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+  overflow: hidden;
+  border: 2px solid var(--sa-line);
+  border-radius: 12px;
+  box-shadow: 5px 5px 0 rgba(36, 36, 34, 0.08);
+}
+html body #av-inbox-messages.av-inbox-chat .campus-friend-status {
+  right: 16px;
+  bottom: 12px;
+  max-width: min(420px, calc(100% - 32px));
+  padding: 7px 13px;
+  border: 1px solid #d9dcd6;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 94%);
+  color: #50564f;
+  font: 500 10px/1.35 system-ui, sans-serif;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 7%);
+  backdrop-filter: blur(8px);
+}
+html body #av-inbox-messages.av-inbox-chat .campus-friend-status.is-error {
+  border-color: #e0bcbc;
+  background: rgb(253 246 246 / 96%);
+  color: #8d3e3e;
+}
+html body .av-inbox-chat #community-chat-root {
+  height: 100%;
+  margin: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+  height: 100%;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading .community-friend-search {
+  flex: 1;
+  min-width: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-heading-actions {
+  flex: none;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-head .community-group-manage {
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #898c84;
+  cursor: pointer;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-member-avatar {
+  width: 26px;
+  height: 26px;
+  flex-basis: 26px;
+  border-radius: 50%;
+  font-size: 8px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-head .community-group-manage:hover,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-head .community-group-manage:focus-visible {
+  background: #f2e7e5;
+  color: #a43d38;
+  outline: none;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-head .community-group-manage:disabled {
+  opacity: .45;
+  cursor: wait;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-head .community-group-manage svg {
+  width: 16px;
+  height: 16px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-person-avatar {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-mention-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent !important;
+  color: #5e635c !important;
+  font: 500 12px/1.2 system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-mention-menu button.is-active,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-mention-menu button:hover {
+  background: #edf3fa !important;
+  color: #315477 !important;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-schedule-card {
+  border: 1px solid #dfe1dc;
+  border-radius: 2px;
+  background: #fff;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-schedule-card > header {
+  padding: 11px 14px 8px;
+  border-bottom: 0;
+  background: transparent;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-schedule-card > header b {
+  color: #30332e;
+  font: 600 14px/1.3 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-schedule-mark {
+  display: none;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-schedule-table-wrap {
+  padding: 0 14px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-schedule-card th {
+  padding: 8px 6px;
+  border-top: 1px solid #e3e5e0;
+  border-bottom: 1px solid #e3e5e0;
+  color: #858880;
+  font: 600 9px/1.2 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-schedule-card td {
+  padding: 9px 6px;
+  border-top: 1px solid #e8e9e5;
+  color: #4d514a;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-schedule-card > button {
+  width: auto;
+  margin: 8px 14px 13px;
+  padding: 5px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #315f96 !important;
+  font: 600 11px/1.3 system-ui, sans-serif !important;
+  text-align: left !important;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-schedule-card > button:hover {
+  color: #1f4f86 !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-group-count {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #85877f;
+  font: 500 10px/1.3 system-ui, sans-serif;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-feed {
+  padding-inline: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 8px 5px;
+  border: 0;
+  border-bottom: 1px solid #dedfd9;
+  border-radius: 0;
+  background: transparent;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row + .community-request-row {
+  margin-top: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions {
+  grid-column: 3;
+  grid-row: 1;
+  justify-content: flex-end;
+  gap: 4px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions button.is-quiet {
+  border-color: transparent;
+  background: transparent;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions svg {
+  width: 13px;
+  height: 13px;
+}
+@media (max-width: 600px) {
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading {
+    padding-top: 4px;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row {
+    grid-template-columns: 27px minmax(0, 1fr) auto;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions button {
+    width: 22px;
+    min-width: 22px;
+    height: 22px;
+    min-height: 22px;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+    border-radius: 10px;
+    box-shadow: 3px 3px 0 rgba(36, 36, 34, 0.08);
+  }
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversations > .community-conversation {
+  border-bottom: 1px solid #e0e2dd;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversations > .community-conversation:last-child {
+  border-bottom: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversations .community-announcement-entry {
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  min-height: 56px;
+  margin-bottom: 7px;
+  padding: 7px 9px;
+  border-radius: 7px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-bulletin-icon {
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-bulletin-icon img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row {
+  position: relative;
+  width: 100%;
+  border-bottom: 1px solid #e3e5e0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row:last-child {
+  border-bottom: 1px solid #c9cbc4;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row > .community-conversation,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row > .community-announcement-entry {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row > .community-conversation {
+  padding-right: 12px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row > .community-conversation.is-active,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row > .community-announcement-entry.is-active,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row:hover > .community-conversation,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row:hover > .community-announcement-entry {
+  background: #e7e8e4;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row .community-conversation-copy,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row .community-announcement-copy {
+  padding-right: 42px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row .community-conversation-copy {
+  padding-right: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row:has(.community-announcement-entry) .community-announcement-copy {
+  padding-right: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row .community-list-time {
+  right: 12px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-head {
+  border-bottom: 1px solid #eceee9;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row:has(.community-announcement-entry) {
+  padding-block: 2px 7px;
+  border-bottom: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row > .community-announcement-entry {
+  border: 1px solid #dfe1dc;
+  border-radius: 7px;
+  background: #f8f8f5;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row > .community-announcement-entry.is-active,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row:hover > .community-announcement-entry {
+  background: #e8e9e5;
+}
+html body .av-inbox-chat #community-chat-root,
+html body .av-inbox-chat .community-layout {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+html body .av-inbox-chat .community-layout {
+  overflow: hidden;
+  border: 2px solid var(--sa-line);
+  border-radius: 12px;
+  background: var(--sa-bg);
+  box-shadow: 5px 5px 0 rgba(36, 36, 34, .08);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root {
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
+html body #av-inbox-messages.av-inbox-chat #community-panel-chats {
+  height: 100%;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html body .av-inbox-chat .community-layout,
+html body .av-inbox-chat .community-sidebar,
+html body .av-inbox-chat .community-conversations {
+  overflow-x: hidden;
+}
+html body .av-inbox-chat #community-chat-root .community-layout {
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+}
+html body .av-inbox-chat #community-chat-root .community-sidebar,
+html body .av-inbox-chat #community-chat-root .community-conversations {
+  border-right-color: #d8d8d1;
+  background: #eaeae4;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  padding-top: 44px;
+  overflow: hidden;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversations {
+  border-right-color: #d8d8d1;
+  background: #eaeae4;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversations {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  overflow-y: auto;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  gap: 6px;
+  flex: none;
+  padding: 12px 12px 10px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search { width: 100%; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search input {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #e2e2de;
+  font: 12px/1 var(--font);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search input:focus {
+  border-color: #c6c7c1;
+  background: #fff;
+  box-shadow: 0 0 0 1px #7d8077;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-heading-actions,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-group-open {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-group-open {
+  padding: 6px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-group-open:hover,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-group-open:focus-visible {
+  outline: none;
+  background: rgb(255 255 255 / 58%);
+  color: var(--sa-ink);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-feed {
+  margin: auto 0 0;
+  padding: 8px;
+  flex: none;
+  border: 1px solid #dad9d2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(28 29 25 / 8%);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-feed > header {
+  padding: 8px 8px 4px;
+  color: #6d7068;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-feed > header b {
+  font: 650 9px/1.2 var(--font);
+  letter-spacing: .08em;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row {
+  border-bottom-color: #d2d3cd;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #ecebe6;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row:last-child {
+  border-bottom: 0;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-row .community-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-actions button {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  min-height: 22px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row > .community-conversation {
+  min-height: 43px;
+  gap: 8px;
+  padding: 7px 8px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row > .community-conversation.is-active,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row:hover > .community-conversation {
+  background: #e0e0da;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation-copy {
+  gap: 2px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation-copy b {
+  color: #3f433c;
+  font: 650 13px/1.25 var(--font);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversation-copy small {
+  color: #656961;
+  font: 500 10px/1.35 var(--font);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row .community-avatar {
+  flex-basis: 28px;
+  width: 28px;
+  height: 28px;
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-avatar.is-group {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+  background: var(--group-avatar-color, #74706a);
+  color: #fff;
+  font: 700 11px/1 var(--font);
+}
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-request-copy b {
+  color: #3f433c;
+  font: 650 13px/1.25 var(--font);
+}
+@media (max-width: 600px) {
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+    grid-template-columns: minmax(110px, 35%) minmax(0, 1fr);
+  }
+}
+@media (min-width: 781px) {
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout {
+    --chat-rail: clamp(220px, 22cqw, 260px);
+    container-type: inline-size;
+    grid-template-columns: var(--chat-rail) minmax(0, 1fr);
+    transition: grid-template-columns .42s cubic-bezier(.32, .72, 0, 1);
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar {
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    min-width: 0;
+    padding: 52px 10px 14px;
+    overflow: hidden;
+    border-right: 1px solid #d8d8d1;
+    background: #efefeb;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: opacity .24s ease, transform .42s cubic-bezier(.32, .72, 0, 1), border-color .3s ease;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar > * { flex: none; width: calc(clamp(220px, 22cqw, 260px) - 20px); }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar > .community-conversations { flex: 1; min-height: 0; overflow-y: auto; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar {
+    border-right-color: transparent;
+    opacity: 0;
+    transform: translateX(-16px);
+    pointer-events: none;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar-toggle,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle {
+    position: absolute;
+    z-index: 18;
+    top: 6px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    color: #6e6e73;
+    transform: none;
+    transition: left .42s cubic-bezier(.32, .72, 0, 1), background .16s ease, color .16s ease;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar-toggle { left: calc(clamp(220px, 22cqw, 260px) - 40px); }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle { left: 12px; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar-toggle:hover,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar-toggle:focus-visible { background: rgba(0, 0, 0, .06); color: #1d1d1f; outline: none; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-sidebar-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+html body .av-inbox-chat #community-chat-root .community-sidebar-toggle .sidebar-toggle-pane { transition: opacity .2s ease; }
+html body .av-inbox-chat #community-chat-root .community-layout.is-sidebar-collapsed .community-sidebar-toggle .sidebar-toggle-pane { opacity: 0; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading { margin: 0 0 10px; padding: 0; border: 0; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading .community-search { margin: 0; padding: 0; border: 0; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search input {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, .06);
+    box-shadow: none;
+    color: #1d1d1f;
+    font: 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+  }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search input::placeholder { color: #86868b; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-friend-search input:focus { background: #fff; box-shadow: 0 0 0 3px rgba(0, 113, 227, .25); outline: none; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversations { display: grid; align-content: start; gap: 1px; padding: 0; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversations > * { margin: 0; border: 0; }
+html body .av-inbox-chat #community-chat-root .community-conversations .community-announcement-entry,
+html body .av-inbox-chat #community-chat-root .community-conversations .community-chat-row > button,
+html body .av-inbox-chat #community-chat-root .community-conversations .community-chat-row > a {
+    min-height: 0;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    box-shadow: none;
+    color: #1d1d1f;
+  }
+html body .av-inbox-chat #community-chat-root .community-conversations .community-announcement-entry:hover,
+html body .av-inbox-chat #community-chat-root .community-conversations .community-chat-row > button:hover,
+html body .av-inbox-chat #community-chat-root .community-conversations .community-chat-row > a:hover { background: rgba(0, 0, 0, .045); border: 0; color: #1d1d1f; }
+html body .av-inbox-chat #community-chat-root .community-conversations .community-announcement-entry.is-active,
+html body .av-inbox-chat #community-chat-root .community-conversations .community-chat-row > .is-active { background: rgba(0, 0, 0, .085); }
+html body .av-inbox-chat #community-chat-root .community-announcement-entry:hover .community-announcement-copy b { color: #1d1d1f; }
+html body .av-inbox-chat #community-chat-root .community-conversations .community-announcement-copy b { font: 600 14px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif; }
+}
+@media (min-width: 781px) and (prefers-reduced-motion: reduce) {
+html body .av-inbox-chat #community-chat-root .community-layout,
+html body .av-inbox-chat #community-chat-root .community-sidebar,
+html body .av-inbox-chat #community-chat-root .community-sidebar-toggle { transition: none !important; }
+}
+@media (min-width: 781px) {
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-list-heading .community-search { display: block; width: calc(clamp(220px, 22cqw, 260px) - 20px); max-width: none; }
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-conversations,
+html body #av-inbox-messages.av-inbox-chat #community-chat-root .community-chat-row { background: transparent; box-shadow: none; }
+}
+html body .av-inbox-chat #community-chat-root { flex: 1; min-height: 0; height: 100% !important; max-height: none !important; margin: 0 !important; display: flex; flex-direction: column; }
+html body .av-inbox-chat #community-chat-root > * { flex: 1; min-height: 0; }
+html body .av-inbox-chat #community-chat-root .community-release-article { padding: 26px 28px 32px !important; }
+html body .av-inbox-chat #community-chat-root .community-article-header h1 { margin: 12px 0 12px !important; font-size: 28px !important; line-height: 1.15 !important; letter-spacing: -.02em !important; }
+html body .av-inbox-chat #community-chat-root .community-article-dek { font-size: 16px !important; line-height: 1.5 !important; }
+html body .av-inbox-chat #community-chat-root .community-article-byline { padding-top: 14px !important; font-size: 12.5px !important; }
+html body .av-inbox-chat #community-chat-root .community-article-body { padding-top: 22px !important; }
+html body .av-inbox-chat #community-chat-root .community-article-body > p,
+html body .av-inbox-chat #community-chat-root .community-article-body > .community-article-lead { margin-bottom: 14px !important; font-size: 14.5px !important; line-height: 1.65 !important; }
+html body .av-inbox-chat #community-chat-root .community-article-body h2 { font-size: 18px !important; }
+html body .av-inbox-chat #community-chat-root .community-article-hero { margin-top: 18px !important; }
