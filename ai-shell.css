@@ -12071,3 +12071,6 @@ html body #community-enrollment-root .enrollment-content.dc-console .cp-chip:is(
    beside Send. No visible scrollbar here; long messages still scroll with the wheel or arrow keys. */
 html body #community-message-input { scrollbar-width: none; }
 html body #community-message-input::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Wide screens: the assistant column is permanent, so it shows no close controls. */
+html.av-ai-side-open:not(.av-ai-side-full) #antivergil-ai :is([data-ai-side-close], [data-ai-dismiss], [data-ai-close]) { display: none !important; }

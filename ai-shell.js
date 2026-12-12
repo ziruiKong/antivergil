@@ -1746,9 +1746,10 @@
     if (document.body.dataset.view !== "browse" || !window.AntivergilBrowseIntro?.open) {
       return "The guided intro only plays on the Browse page. Tell the user to open Browse (the course catalog) and ask again, or offer to explain the basics in chat.";
     }
+    const closes = !sideMode();
     closePanel();
-    setTimeout(() => window.AntivergilBrowseIntro.open(), 320);
-    return "Started the guided Browse intro on the page and closed the chat so the user can watch. Reply in one short sentence; do not repeat the walkthrough in text.";
+    setTimeout(() => window.AntivergilBrowseIntro.open(), closes ? 320 : 0);
+    return `Started the guided Browse intro on the page${closes ? " and closed the chat so the user can watch" : ""}. Reply in one short sentence; do not repeat the walkthrough in text.`;
   });
 
   registerTool("reset_theme", {
@@ -7963,6 +7964,8 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
   }
 
   function closePanel() {
+    // On wide screens the assistant column is permanent: close buttons, Escape and the orb leave it open.
+    if (sideMode()) return;
     clearTimeout(hoverOpenTimer);
     clearTimeout(hoverCloseTimer);
     hoverBlockedUntil = performance.now() + 650;
@@ -10105,7 +10108,10 @@ Do not mention that you are an AI model.`,
   host.querySelector("[data-ai-side-new]").addEventListener("click", startNewChat);
   host.querySelector("[data-ai-side-history]").addEventListener("click", showChatHistory);
   host.querySelector("[data-ai-side-close]").addEventListener("click", closePanel);
-  sideQuery.addEventListener("change", syncSidebar);
+  sideQuery.addEventListener("change", () => {
+    if (sideMode() && !(state.open && state.pinned)) openPanel({ pin: true });
+    else syncSidebar();
+  });
   host.querySelector("[data-ai-nudge-close]").addEventListener("click", dismissNudge);
   nudgeCopy.addEventListener("click", () => {
     const text = nudgeCopy.textContent;
@@ -10336,12 +10342,11 @@ ${userText}` }],
     return { text, official, points: official ? Number(state.official?.points) || 0 : null };
   }
 
-  // Wide screens open with the assistant docked, unless the user closed it last time.
+  // Wide screens always open with the assistant docked; it cannot be closed there.
   {
+    try { localStorage.removeItem("antivergil-ai-side-closed"); } catch {}
     const openByDefault = () => {
-      let closedByUser = false;
-      try { closedByUser = localStorage.getItem("antivergil-ai-side-closed") === "1"; } catch {}
-      if (closedByUser || !sideMode() || state.open) return;
+      if (!sideMode() || state.open) return;
       const root = document.documentElement;
       root.classList.add("av-ai-instant");
       openPanel({ pin: true });
@@ -10938,7 +10943,6 @@ document.addEventListener("mouseover", (event) => {
     set: (key, value) => { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch {} },
   };
   const REMINDER_KEY = "cu-calendar-class-reminder";
-  const AI_CLOSED_KEY = "antivergil-ai-side-closed";
   const TYPING_KEY = "antivergil-typewriter-muted";
   const SCHOLAR_RECENT_KEY = "sch-recent";
   const privacy = () => window.AntivergilPrivacy?.read?.() || null;
@@ -10983,7 +10987,6 @@ document.addEventListener("mouseover", (event) => {
     const level = host.querySelector("[data-profile-level] span")?.textContent.trim() || "";
     const avatar = host.querySelector(".my-avatar");
     const termOptions = terms().map((t) => [t, termName(t)]);
-    const aiOn = store.get(AI_CLOSED_KEY) !== "1";
     const pv = privacy();
     side.innerHTML = `
       <div class="av-me-who">
@@ -10994,7 +10997,6 @@ document.addEventListener("mouseover", (event) => {
       <div class="av-me-settings">
         ${termOptions.length > 1 ? `<label class="av-me-setting"><span>Term</span>${select("term", currentTerm(), termOptions)}</label>` : ""}
         <label class="av-me-setting"><span>AI answers</span>${select("aistyle", store.get("antivergil-ai-style") === "efficient" ? "efficient" : "visual", [["visual", "Visual"], ["efficient", "Efficient"]])}</label>
-        ${toggle("ai", "Open AI on start", aiOn)}
         ${toggle("typing", "Typing sound on sign-in", store.get(TYPING_KEY) !== "1")}
         ${action("tips", "Show page tips again", "Reset")}
         ${action("scholar", "Clear Scholar history", "Clear")}
@@ -11035,7 +11037,6 @@ document.addEventListener("mouseover", (event) => {
     if (sw) {
       const on = sw.getAttribute("aria-checked") !== "true";
       const key = sw.dataset.meSwitch;
-      if (key === "ai") store.set(AI_CLOSED_KEY, on ? null : "1");
       if (key === "typing") store.set(TYPING_KEY, on ? "0" : "1");
       if (key === "prefs" || key === "stats") {
         const current = privacy() || {};
