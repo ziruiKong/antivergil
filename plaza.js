@@ -972,16 +972,40 @@
       if (activeSort === "unanswered" && !isUnanswered(post)) return false;
       return !normalized || `${post.title} ${post.body} ${post.name} ${postTags(post).join(" ")}`.toLowerCase().includes(normalized);
     });
-    if (activeSort === "top") return list.sort((a, b) => b.score - a.score);
-    if (activeSort === "new" || activeSort === "unanswered") {
-      return list.sort((a, b) =>
+    if (activeSort === "top") list.sort((a, b) => b.score - a.score);
+    else if (activeSort === "new" || activeSort === "unanswered") {
+      list.sort((a, b) =>
         Date.parse(b.updatedAt || b.createdAt) - Date.parse(a.updatedAt || a.createdAt));
+    } else {
+      list.sort((a, b) => {
+        const ageA = Math.max(0.25, (Date.now() - Date.parse(a.createdAt)) / 3600000);
+        const ageB = Math.max(0.25, (Date.now() - Date.parse(b.createdAt)) / 3600000);
+        return (b.score + b.commentCount * 2) / ageB ** 0.72 - (a.score + a.commentCount * 2) / ageA ** 0.72;
+      });
     }
-    return list.sort((a, b) => {
-      const ageA = Math.max(0.25, (Date.now() - Date.parse(a.createdAt)) / 3600000);
-      const ageB = Math.max(0.25, (Date.now() - Date.parse(b.createdAt)) / 3600000);
-      return (b.score + b.commentCount * 2) / ageB ** 0.72 - (a.score + a.commentCount * 2) / ageA ** 0.72;
-    });
+    // The main feed is for people: collected news gets at most one slot for every few real posts.
+    // A topic, a category or a search still lists every news post.
+    const mainFeed = activeTopic === "all" && activeScope === "all" && !normalized;
+    return mainFeed ? thinNews(list) : list;
+  }
+
+  var NEWS_EVERY = 3;
+  // A post someone followed a link to always stays in the feed, news or not.
+  var linkedPostId = "";
+  function thinNews(list) {
+    if (!list.some((post) => !isNewsPost(post))) return list;
+    const out = [];
+    let realSinceNews = 0;
+    for (const post of list) {
+      if (!isNewsPost(post)) {
+        out.push(post);
+        realSinceNews += 1;
+      } else if (realSinceNews >= NEWS_EVERY || String(post.id) === linkedPostId) {
+        out.push(post);
+        realSinceNews = 0;
+      }
+    }
+    return out;
   }
 
   // ---- News channels ----
@@ -1900,12 +1924,22 @@
     if (!postId) return;
     if (!posts.some((post) => String(post.id) === postId)) return;
     let needsRender = false;
+    if (match && linkedPostId !== postId) {
+      linkedPostId = postId;
+      needsRender = true;
+    }
     if (!expandedPosts.has(postId)) {
       expandedPosts.add(postId);
       persistExpandedPosts();
       needsRender = true;
     }
-    if (!visiblePosts().some((post) => String(post.id) === postId) && activeTopic !== "all") {
+    // A followed link: the News page, a topic or a category can hide the post, so show all posts.
+    // (Coming back to the last post you read keeps the page you were on.)
+    if (match && (isNewsScope() || !visiblePosts().some((post) => String(post.id) === postId))) {
+      if (activeTopic !== "all" || activeScope !== "all") needsRender = true;
+      activeTopic = "all";
+      activeScope = "all";
+    } else if (!match && !visiblePosts().some((post) => String(post.id) === postId) && activeTopic !== "all") {
       activeTopic = "all";
       needsRender = true;
     }
@@ -1918,6 +1952,10 @@
       setTimeout(() => card.classList.remove("is-shared-target"), 2200);
     });
   }
+
+  window.addEventListener("hashchange", () => {
+    if (!host.hidden && loaded && /^#post-/.test(location.hash)) focusSharedPost();
+  });
 
   function persistExpandedPosts() {
     try {
@@ -2621,6 +2659,20 @@
     setTopic(topic) {
       activeTopic = cleanTag(topic) || "all";
       if (host.dataset.ready === "true") render();
+    },
+    async focusPost(id) {
+      const key = String(id || "").match(/(?:preview-)?\d{1,19}/)?.[0] || "";
+      if (!key) return false;
+      if (location.hash !== `#post-${key}`) history.replaceState(history.state, "", `${location.pathname}${location.search}#post-${key}`);
+      // Still loading: load() focuses the post from the hash when it finishes.
+      if (!loaded) return true;
+      if (!posts.some((post) => String(post.id) === key)) await load(true);
+      if (!posts.some((post) => String(post.id) === key)) {
+        showToast("That discussion is no longer on Plaza.", true);
+        return false;
+      }
+      focusSharedPost();
+      return true;
     },
   };
 

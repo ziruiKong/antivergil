@@ -11451,6 +11451,37 @@ document.addEventListener("mouseover", (event) => {
   });
 })();
 
+// Links to a Plaza post (Inbox updates, AI answers and their sources) open that post right here:
+// Plaza comes up, the post expands, scrolls into view and flashes. No new tab, no full reload.
+(() => {
+  const postIdOf = (anchor) => {
+    let url;
+    try { url = new URL(anchor.getAttribute("href") || "", location.href); } catch { return ""; }
+    const ours = url.origin === location.origin || /(^|\.)antivergil\.cc$/i.test(url.hostname);
+    if (!ours || !/^\/plaza\/?$/.test(url.pathname)) return "";
+    return url.hash.match(/^#post-((?:preview-)?\d{1,19})$/)?.[1] || "";
+  };
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target.closest?.("a[href]");
+    const id = anchor && postIdOf(anchor);
+    if (!id) return;
+    const plaza = window.AntivergilPlaza;
+    const navButton = document.querySelector('#nav button[data-view="plaza"]');
+    event.preventDefault();
+    // Pages without Plaza built in (Academic, Posts, Skills) go to it in this tab.
+    if (!plaza?.focusPost || !navButton) {
+      location.assign(`/plaza/#post-${id}`);
+      return;
+    }
+    // The full-screen chat on a narrow screen steps aside so the post can be seen.
+    if (document.documentElement.classList.contains("av-ai-side-full")) document.querySelector("#antivergil-ai [data-ai-side-close]")?.click();
+    const onPlaza = document.body.dataset.view === "community" && document.body.dataset.communityMode === "plaza";
+    if (!onPlaza) navButton.click();
+    requestAnimationFrame(() => plaza.focusPost(id));
+  }, true);
+})();
+
 // On Plaza and Lab the top search bar searches the page itself: posts on Plaza, courses and
 // instructors on Lab. It drives the page's own (hidden) field; the Board filter button hides.
 (() => {

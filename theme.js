@@ -14,14 +14,22 @@
   // The page filter is invert → hue-rotate → contrast; photos run the exact inverse first, so they keep their real colours.
   style.textContent = `
 html[data-theme="dark"] { background: #fff; filter: invert(1) hue-rotate(180deg) contrast(.9); }
-html[data-theme="dark"] :is(img:not([src$=".svg"]), video, iframe, .av-ai-orb, .plaza-news-hero, .cp-map, .av-note-card, [data-theme-keep]) {
+html[data-theme="dark"] :is(img:not([src$=".svg"]), video, iframe, .av-ai-orb, .av-page-fx, .av-ai-slash-icon, .plaza-news-hero, .cp-map, .av-note-card, [data-theme-keep]) {
   filter: contrast(1.111) hue-rotate(-180deg) invert(1);
 }
-html[data-theme="dark"] :is(.av-ai-orb, .plaza-news-hero, .cp-map, .av-note-card, [data-theme-keep]) :is(img, video, iframe, .av-ai-orb) { filter: none; }
+html[data-theme="dark"] :is(.av-ai-orb, .av-page-fx, .plaza-news-hero, .cp-map, .av-note-card, [data-theme-keep]) :is(img, video, iframe, .av-ai-orb) { filter: none; }
+/* On a dark page the orb's drop shadow and deep shading read as black: it gets lighter shading and a warm glow instead. */
+html[data-theme="dark"]:not(#av-x):not(#av-y) body .av-ai-orb .av-ai-orb-body {
+  box-shadow: inset -6px -8px 16px rgba(105, 28, 0, .2), inset 5px 6px 12px rgba(255, 236, 214, .4),
+    inset 0 0 0 1px rgba(255, 190, 150, .12), 0 0 22px -4px rgba(255, 140, 70, .6) !important;
+}
+/* The orb's own glows are filters too: they go first, so they come out in their real colour. */
+html[data-theme="dark"] .av-ai-orb.is-petted { filter: drop-shadow(0 0 14px rgba(255, 150, 110, .55)) contrast(1.111) hue-rotate(-180deg) invert(1); }
+html[data-theme="dark"] .av-ai-orb.is-melting { filter: drop-shadow(0 0 26px rgba(255, 120, 140, .85)) contrast(1.111) hue-rotate(-180deg) invert(1); }
 /* Inverted, every dark shadow would turn into a pale glow. Dark mode goes flat instead: surfaces separate by tone,
    and the hairline the shadows used to draw comes back as a border. The :not(#…) pairs only raise specificity
    above the app's own !important rules. */
-html[data-theme="dark"]:not(#av-x):not(#av-y) body *:not(input):not(textarea):not(select) { box-shadow: none !important; }
+html[data-theme="dark"]:not(#av-x):not(#av-y) body *:not(input):not(textarea):not(select):not(.av-ai-orb, .av-ai-orb *, .av-page-fx *, [data-theme-keep], [data-theme-keep] *) { box-shadow: none !important; }
 html[data-theme="dark"]:not(#av-x):not(#av-y) body :is(.course-card, .ticket, [class*="ticket-card"]) { filter: none !important; }
 html[data-theme="dark"]:not(#av-x):not(#av-y) body :is(.modal, .cmdk, .my-panel, .home-card, .cal-overview-day) { outline: .5px solid rgba(0, 0, 0, .14); outline-offset: -.5px; }
 html.av-theme-switching, html.av-theme-switching * { transition: none !important; }
