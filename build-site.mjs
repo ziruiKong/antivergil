@@ -112,6 +112,7 @@ const runtimeFiles = [
   "semantic-glossary.mjs",
   "registration-day.js",
   "planner-tools.css",
+  "plaza-more.css",
   "plan-share.js",
 ];
 
