@@ -102,7 +102,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
 .ct-section { margin-bottom: 48px; }
 .ct-section > h2 { font-size: 26px; margin-bottom: 6px; }
 .ct-section > p { margin: 0 0 20px; color: var(--muted); font-size: 16px; }
-.ct-team { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ct-team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .ct-person { display: flex; gap: 18px; align-items: center; }
 .ct-avatar { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(180deg, #fff, #ecebe7); box-shadow: 0 0 0 .5px rgba(17,19,24,.12), 0 6px 16px -10px rgba(17,19,24,.4); font-weight: 600; letter-spacing: .02em; }
 .ct-person h3 { margin: 0; font-size: 17px; font-weight: 560; letter-spacing: -.01em; }
@@ -165,6 +165,7 @@ footer a { color: inherit; text-underline-offset: 3px; }
     <div class="ct-team">
       <article class="ct-card ct-person"><span class="ct-avatar" aria-hidden="true">ZK</span><div><h3>Zirui Kong</h3><p>Team lead</p><a href="mailto:zirui.kong@antivergil.cc">zirui.kong@antivergil.cc</a></div></article>
       <article class="ct-card ct-person"><span class="ct-avatar" aria-hidden="true">BL</span><div><h3>Bingjun Li</h3><p>Lead, User Experience &amp; UI</p><a href="mailto:bingjun.li@antivergil.cc">bingjun.li@antivergil.cc</a></div></article>
+      <article class="ct-card ct-person"><span class="ct-avatar" aria-hidden="true">SZ</span><div><h3>Shenyi Zhao</h3><p>Account Manager</p><a href="mailto:shenyi.zhao@antivergil.cc">shenyi.zhao@antivergil.cc</a></div></article>
     </div>
   </section>
 
