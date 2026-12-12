@@ -76,7 +76,7 @@
         </li>`).join("")}</ul></div>`);
     }
     if (facts.hoursPerWeek || facts.workload) {
-      parts.push(`<div class="syl-block"><h5>Workload</h5><p>${facts.hoursPerWeek ? `<b>~${h(facts.hoursPerWeek)} h/week</b>${facts.workload ? " · " : ""}` : ""}${h(facts.workload || "")}</p></div>`);
+      parts.push(`<div class="syl-block"><h5>Workload</h5><p>${facts.hoursPerWeek ? `<b>~${h(facts.hoursPerWeek)} h/week</b>${facts.hoursEstimated ? " <small>AI estimate</small>" : ""}${facts.workload ? " · " : ""}` : ""}${h(facts.workload || "")}</p></div>`);
     }
     if (books.length) parts.push(`<div class="syl-block"><h5>Textbooks</h5><ul class="syl-books">${books.map((book) => `<li>${h(book)}</li>`).join("")}</ul></div>`);
     if (!parts.length) return "";
@@ -122,7 +122,7 @@
     const cleanTitle = String(title || "").trim().replace(/[\\/\x00-\x1f]/g, "-").replace(/\.pdf$/i, "").slice(0, 145).trim();
     const fallback = file.name.replace(/[\\/\x00-\x1f]/g, "-").replace(/\.pdf$/i, "").slice(0, 145).trim() || "Course file";
     const content = await readBase64(file);
-    return cloud().courseCommunity(user(), course, {
+    const result = await cloud().courseCommunity(user(), course, {
       method: "PUT",
       files: true,
       body: {
@@ -136,12 +136,15 @@
         department,
       },
     });
+    // The AI orb celebrates points earned.
+    if (Number(result?.awarded) > 0) document.dispatchEvent(new CustomEvent("antivergil-points", { detail: { points: Number(result.awarded), reason: "upload" } }));
+    return result;
   }
 
   function uploadResultMessage(result) {
     const kind = KIND_LABEL[result.kind] || "File";
     const parts = [`Filed as ${kind.toLowerCase()}${result.term ? ` · ${termName(result.term)}` : ""}${result.instructor ? ` · ${result.instructor}` : ""}.`];
-    if (result.awarded > 0) parts.push(`+${result.awarded} point${result.awarded === 1 ? "" : "s"}${Number.isFinite(result.points) ? ` · ${result.points} total` : ""}.`);
+    if (result.awarded > 0) parts.push(`+${result.awarded} point${result.awarded === 1 ? "" : "s"}${result.asks > 0 ? `, including ${Math.min(result.asks, result.awarded - 3)} for the student${result.asks === 1 ? "" : "s"} who asked` : ""}${Number.isFinite(result.points) ? ` · ${result.points} total` : ""}.`);
     else if (result.duplicate) parts.push("This syllabus was already shared for that term and instructor, so it earns no points.");
     if (result.notified > 0) parts.push(`${result.notified} student${result.notified === 1 ? " who asked was" : "s who asked were"} told.`);
     return parts.join(" ");
@@ -160,13 +163,14 @@
     host.innerHTML = `<div class="course-status-card"><strong>${h(title)}</strong>${message ? `<span>${h(message)}</span>` : ""}${detail ? `<small>${h(detail)}</small>` : ""}</div>`;
   }
 
-  function dropZoneHTML({ withCourse = false, compact = false } = {}) {
+  function dropZoneHTML({ withCourse = false, compact = false, row = false } = {}) {
     return `<form class="syl-drop" data-syl-drop novalidate>
       <label class="syl-drop-zone">
         <input type="file" name="pdf" accept=".pdf,application/pdf">
-        <span class="syl-drop-icon" aria-hidden="true">PDF</span>
-        <span class="syl-drop-text">${compact ? `<strong>Share a PDF</strong>
-        <small>Drop it here. A new syllabus earns 3 points.</small>` : `<strong>Drop a PDF here, or click to choose</strong>
+        ${row || compact ? `<span class="syl-row-plus" aria-hidden="true">${icon("plus")}</span>` : `<span class="syl-drop-icon" aria-hidden="true">PDF</span>`}
+        <span class="syl-drop-text">${row ? `<strong>Share a PDF</strong>
+        <small>Drop one here. The AI files it; a new syllabus earns 3 points.</small>` : compact ? `<strong>Share a PDF</strong>
+        <small>Drop it here · syllabi earn 3–10 points</small>` : `<strong>Drop a PDF here, or click to choose</strong>
         <small>The AI files it for you: type, title, term and instructor. A new syllabus earns 3 points.</small>`}</span>
       </label>
       <div class="syl-drop-details" hidden>
@@ -316,10 +320,13 @@
       </div>`;
       return;
     }
-    host.innerHTML = `<div class="syl-request" data-syl-request hidden></div>
-      <ul class="syl-files" data-syl-list><li class="course-files-empty">Loading files…</li></ul>
-      <div role="status" aria-live="polite" data-syl-status></div>
-      ${dropZoneHTML()}`;
+    // One grouped list, as in iOS Settings: the syllabus request, the files, then a row to share one.
+    host.innerHTML = `<div class="syl-group">
+        <div class="syl-request" data-syl-request hidden></div>
+        <ul class="syl-files" data-syl-list><li class="course-files-empty">Loading files…</li></ul>
+        ${dropZoneHTML({ row: true })}
+      </div>
+      <div role="status" aria-live="polite" data-syl-status></div>`;
     const list = host.querySelector("[data-syl-list]");
     const status = host.querySelector("[data-syl-status]");
     const requestHost = host.querySelector("[data-syl-request]");
@@ -338,8 +345,9 @@
         return `<li class="syl-file${isSyllabus ? " is-syllabus" : ""}" data-kind="${h(file.kind || "file")}">
           <div class="syl-file-row">
             <button class="course-file-download${unlocked ? "" : " is-locked"}" type="button" data-download="${h(file.id)}" title="${unlocked ? `Download ${h(file.name)}` : "Upload a course PDF to unlock downloads"}"${unlocked ? "" : ' disabled aria-disabled="true"'}>
-              <span class="course-file-icon" aria-hidden="true">${isSyllabus ? "SYL" : "PDF"}</span>
+              <span class="course-file-icon" aria-hidden="true">${icon(isSyllabus ? "syllabus" : "page")}</span>
               <span class="course-file-copy"><strong>${h(fileTitle(file))}</strong><small>${h(unlocked ? meta : "Upload to unlock download")}</small></span>
+              <span class="syl-row-end" aria-hidden="true">${icon(unlocked ? "download" : "lock")}</span>
             </button>
             ${file.own ? `<button class="course-file-remove" type="button" data-remove="${h(file.id)}">Remove</button>` : ""}
           </div>
@@ -351,9 +359,14 @@
       requestHost.hidden = syllabi.length > 0;
       if (!syllabi.length) {
         const others = Math.max(0, (Number(result.syllabusRequests) || 0) - (result.syllabusRequested ? 1 : 0));
-        requestHost.innerHTML = `<div><strong>No syllabus yet</strong><span>${others ? `${others} other student${others === 1 ? " has" : "s have"} asked for it.` : "Ask for it and we'll message you when someone shares one."}</span></div>
-          <button type="button" class="btn ${result.syllabusRequested ? "ghost is-on" : "primary"}" data-syl-ask="${result.syllabusRequested ? "off" : "on"}">${result.syllabusRequested ? "Asked ✓ · Cancel" : "Ask for the syllabus"}</button>`;
+        const reward = Number(result.syllabusReward) || 3;
+        requestHost.innerHTML = `<div><strong>No syllabus yet</strong><span>${others ? `${others} other student${others === 1 ? " has" : "s have"} asked · sharing it pays ${reward} points` : "Ask for it and we'll message you when someone shares one."}</span></div>
+          <button type="button" class="syl-text-btn${result.syllabusRequested ? " is-on" : ""}" data-syl-ask="${result.syllabusRequested ? "off" : "on"}">${result.syllabusRequested ? "Asked · Undo" : "Ask for it"}</button>`;
       }
+      const dropHelp = host.querySelector(".syl-group .syl-drop-zone small");
+      if (dropHelp) dropHelp.textContent = syllabi.length || !(Number(result.syllabusReward) > 3)
+        ? "Drop one here. The AI files it; a new syllabus earns 3 points."
+        : `Drop one here. The AI files it; the syllabus earns ${result.syllabusReward} points.`;
       if (!unlocked && files.length) statusCard(status, "info", "Downloads locked", "Upload a course PDF to unlock downloads. Uploading does not use points.");
       const unread = files.filter((file) => file.unread);
       if (unread.length) {
@@ -453,7 +466,8 @@
 
   /* ---------- The library page, /syllabi/ ---------- */
 
-  const library = { root: null, filters: { q: "", dept: "", term: "", kind: "syllabus" }, results: [], facets: null, offset: 0, hasMore: false, seq: 0 };
+  const library = { root: null, filters: { q: "", dept: "", term: "", kind: "syllabus" }, view: "", results: [], facets: null, offset: 0, hasMore: false, seq: 0,
+    wanted: { rows: null, rule: null, titles: null, loading: false, error: "", seq: 0 } };
 
   function readFilters() {
     const params = new URLSearchParams(location.search);
@@ -463,8 +477,10 @@
       term: params.get("term") || "",
       kind: params.get("kind") || "syllabus",
     };
+    library.view = params.get("view") === "wanted" ? "wanted" : "";
   }
   function libraryPath() {
+    if (library.view === "wanted") return "/syllabi/?view=wanted";
     const params = new URLSearchParams();
     const { q, dept, term, kind } = library.filters;
     if (q) params.set("q", q);
@@ -491,6 +507,8 @@
     page: '<path d="M6 2.5h5.5L15 6v11.5H6z"/><path d="M11.5 2.5V6H15"/>',
     open: '<path d="M8 4.5H4.5v11h11V12M11 3.5h5.5V9M16.5 3.5 9 11"/>',
     download: '<path d="M10 3.5v9M6 9l4 4 4-4M4 16.5h12"/>',
+    plus: '<path d="M10 4v12M4 10h12"/>',
+    lock: '<rect x="4.5" y="9" width="11" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>',
   };
   const icon = (name) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICONS[name] || ICONS.all}</svg>`;
 
@@ -554,7 +572,7 @@
   function workloadGauge(facts) {
     const hours = Number(facts.hoursPerWeek) || 0;
     const level = !hours ? 0 : hours <= 3 ? 1 : hours <= 6 ? 2 : hours <= 9 ? 3 : hours <= 12 ? 4 : 5;
-    const tip = hours ? `About ${hours} hours a week${facts.workload ? ` · ${facts.workload}` : ""}` : facts.workload || "Weekly hours not given";
+    const tip = hours ? `About ${hours} hours a week${facts.hoursEstimated ? " (AI estimate)" : ""}${facts.workload ? ` · ${facts.workload}` : ""}` : facts.workload || "Weekly hours not given";
     return `<span class="syl-stat syl-gauge${level ? "" : " is-empty"}" data-tip="${h(tip)}" aria-label="${h(tip)}" role="img">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= level ? "is-on" : ""}" style="height:${4 + n * 2}px"></i>`).join("")}</span>`;
   }
 
@@ -617,8 +635,8 @@
     window.addEventListener("scroll", hide, { passive: true, capture: true });
   }
 
-  function sideRow({ attr, value, label, count = "", active = false, iconName = "" }) {
-    return `<button type="button" ${attr}="${h(value)}" class="syl-row${active ? " is-active" : ""}"${active ? ' aria-current="true"' : ""}>
+  function sideRow({ attr, value, label, count = "", active = false, iconName = "", tip = "" }) {
+    return `<button type="button" ${attr}="${h(value)}" class="syl-row${active ? " is-active" : ""}"${active ? ' aria-current="true"' : ""}${tip ? ` data-tip="${h(tip)}"` : ""}>
       ${iconName ? icon(iconName) : ""}<span>${h(label)}</span>${count !== "" ? `<em>${h(count)}</em>` : ""}
     </button>`;
   }
@@ -638,7 +656,7 @@
       ? Object.values(facets.kinds || {}).reduce((sum, row) => sum + row.files, 0)
       : facets.kinds?.[value]?.files || 0);
     root.querySelector("[data-syl-kinds]").innerHTML = [["syllabus", "Syllabi"], ["notes", "Notes"], ["study_guide", "Study guides"], ["exam", "Past exams"], ["all", "All files"]]
-      .map(([value, label]) => sideRow({ attr: "data-syl-kind", value, label, count: count(value), active: kind === value, iconName: value })).join("");
+      .map(([value, label]) => sideRow({ attr: "data-syl-kind", value, label, count: count(value), active: !library.view && kind === value, iconName: value })).join("");
     const depts = facets.depts || [];
     const deptList = [...depts, ...(dept && !depts.some((row) => row.dept === dept) ? [{ dept, files: "" }] : [])];
     root.querySelector("[data-syl-depts]").innerHTML = sideRow({ attr: "data-syl-dept", value: "", label: "All departments", active: !dept })
@@ -647,7 +665,11 @@
       + (facets.terms || []).map((value) => sideRow({ attr: "data-syl-term", value, label: termName(value), active: value === term })).join("");
     const wanted = facets.wanted || [];
     root.querySelector("[data-syl-wanted-wrap]").hidden = !wanted.length;
-    root.querySelector("[data-syl-wanted]").innerHTML = wanted.map((row) => sideRow({ attr: "data-syl-open", value: row.course, label: row.course, count: `${row.requests} ask${row.requests === 1 ? "" : "s"}` })).join("");
+    root.querySelector("[data-syl-wanted]").innerHTML = wanted.map((row) => sideRow({ attr: "data-syl-open", value: row.course, label: row.course,
+      count: `+${row.reward || 3}`, tip: `${row.requests} student${row.requests === 1 ? "" : "s"} asked · sharing it pays ${row.reward || 3} points` })).join("");
+    const wantedLink = root.querySelector("[data-syl-wanted-page]");
+    wantedLink.classList.toggle("is-active", library.view === "wanted");
+    if (library.view === "wanted") wantedLink.setAttribute("aria-current", "page"); else wantedLink.removeAttribute("aria-current");
     const mine = facets.myRequests || [];
     root.querySelector("[data-syl-mine-wrap]").hidden = !mine.length;
     root.querySelector("[data-syl-mine]").innerHTML = mine.map((course) => sideRow({ attr: "data-syl-open", value: course, label: course })).join("");
@@ -657,6 +679,11 @@
     if (headingEl) headingEl.textContent = { syllabus: "Syllabi", notes: "Notes", study_guide: "Study guides", exam: "Past exams", all: "All files" }[kind] || "Syllabi";
 
     const results = root.querySelector("[data-syl-results]");
+    results.classList.toggle("is-wanted", library.view === "wanted");
+    if (library.view === "wanted") {
+      results.innerHTML = wantedHTML();
+      return;
+    }
     if (library.loading && !library.results.length) {
       results.innerHTML = '<p class="syl-empty">Searching the library…</p>';
     } else if (library.error) {
@@ -712,9 +739,88 @@
   }
 
   function setFilters(patch) {
+    const leaving = library.view === "wanted";
+    library.view = "";
     library.filters = { ...library.filters, ...patch };
-    history.replaceState(history.state, "", libraryPath());
+    history[leaving ? "pushState" : "replaceState"](history.state, "", libraryPath());
     searchLibrary();
+  }
+
+  /* ---------- Most wanted: the syllabi students are waiting for ---------- */
+
+  function openWanted() {
+    if (library.view !== "wanted") {
+      library.view = "wanted";
+      history.pushState(history.state, "", libraryPath());
+    }
+    renderLibrary();
+    loadWanted();
+    library.root?.querySelector(".syl-main")?.scrollIntoView({ block: "start" });
+  }
+
+  async function loadWanted() {
+    const wanted = library.wanted;
+    const seq = ++wanted.seq;
+    wanted.loading = true;
+    wanted.error = "";
+    renderLibrary();
+    try {
+      const [result, catalog] = await Promise.all([
+        cloud().fileLibrary(user(), { wanted: 1 }),
+        courseCatalog().catch(() => null),
+      ]);
+      if (seq !== wanted.seq) return;
+      wanted.rows = result.wanted || [];
+      wanted.rule = result.rule || null;
+      if (catalog) wanted.titles = catalog.byCode;
+    } catch (error) {
+      if (seq !== wanted.seq) return;
+      wanted.error = error.status === 401 ? "Sign in again to see what students are asking for." : error.message || "Requests are unavailable right now.";
+    } finally {
+      if (seq === wanted.seq) {
+        wanted.loading = false;
+        renderLibrary();
+      }
+    }
+  }
+
+  function wantedHTML() {
+    const wanted = library.wanted;
+    const rule = wanted.rule || { base: 3, perAsk: 1, max: 10 };
+    const head = `<header class="syl-wanted-head">
+        <h2>Most wanted</h2>
+        <p>Syllabi students are waiting for. The more students ask, the more sharing one pays.</p>
+        <div class="syl-wanted-rule" aria-label="Sharing pays ${rule.base} points, plus ${rule.perAsk} for each student who asked, up to ${rule.max}">
+          <span><b>${rule.base}</b> to share</span><span><b>+${rule.perAsk}</b> per ask</span><span><b>${rule.max}</b> at most</span>
+        </div>
+      </header>`;
+    if (wanted.error) return `${head}<p class="syl-empty">${h(wanted.error)}</p>`;
+    if (!wanted.rows) return `${head}<p class="syl-empty">Loading requests…</p>`;
+    if (!wanted.rows.length) {
+      return `${head}<div class="syl-empty"><strong>Nobody is waiting right now</strong>
+        <span>When students ask for a course's syllabus in its Materials tab, the course shows up here.</span></div>`;
+    }
+    const most = Math.max(...wanted.rows.map((row) => row.requests));
+    return `${head}<ol class="syl-wanted-list">${wanted.rows.map((row, index) => {
+      const entry = wanted.titles?.get(row.course);
+      const days = row.firstAsked ? Math.max(0, Math.floor((Date.now() - Date.parse(row.firstAsked)) / 86400000)) : null;
+      const waiting = days == null ? "" : days < 1 ? "asked today" : `waiting ${days} day${days === 1 ? "" : "s"}`;
+      const asks = `${row.requests} student${row.requests === 1 ? "" : "s"} asked`;
+      return `<li class="syl-wanted-row">
+        <span class="syl-wanted-rank">${index + 1}</span>
+        <button type="button" class="syl-wanted-course" data-syl-open="${h(row.course)}" title="Open ${h(row.course)}">
+          <strong>${h(row.course)}</strong><small>${h(courseTitleCase(entry?.title) || "")}</small>
+        </button>
+        <span class="syl-wanted-demand" data-tip="${h(`${asks}${waiting ? ` · ${waiting}` : ""}`)}" aria-label="${h(asks)}">
+          <span class="syl-wanted-track"><i style="width:${Math.max(6, (row.requests / most) * 100).toFixed(1)}%"></i></span><b>${row.requests}</b>
+        </span>
+        <span class="syl-wanted-reward${row.reward >= rule.max ? " is-max" : ""}" data-tip="Share it for ${row.reward} points${row.reward >= rule.max ? " (the most a syllabus pays)" : ""}">+${row.reward}</span>
+        <span class="syl-wanted-actions">
+          <button type="button" class="syl-text-btn${row.mine ? " is-on" : ""}" data-syl-want="${h(row.course)}" data-on="${row.mine ? "off" : "on"}"${row.mine ? ' data-tip="You asked. Click to withdraw."' : ""}>${row.mine ? "Asked" : "Ask too"}</button>
+          <button type="button" class="syl-wanted-share" data-syl-share="${h(row.course)}">${icon("plus")}<span>Share</span></button>
+        </span>
+      </li>`;
+    }).join("")}</ol>`;
   }
 
   // On /syllabi/ the site's top search bar searches the library instead of the course catalog.
@@ -759,6 +865,7 @@
     if (library.root === root && root.dataset.mounted === "true") {
       bindTopSearch();
       searchLibrary();
+      if (library.view === "wanted") loadWanted();
       return;
     }
     library.root = root;
@@ -776,7 +883,7 @@
           <nav class="syl-rows" data-syl-depts></nav>
           <p class="syl-heading">Terms</p>
           <nav class="syl-rows" data-syl-terms></nav>
-          <div data-syl-wanted-wrap hidden><p class="syl-heading" title="Share one of these for 3 points">Most wanted</p><nav class="syl-rows" data-syl-wanted></nav></div>
+          <div data-syl-wanted-wrap hidden><button type="button" class="syl-heading syl-heading-link" data-syl-wanted-page>Most wanted<span>See all</span><svg class="syl-chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 6.5 7l-5 5.5"/></svg></button><nav class="syl-rows" data-syl-wanted></nav></div>
           <div data-syl-mine-wrap hidden><p class="syl-heading">You asked for</p><nav class="syl-rows" data-syl-mine></nav></div>
           <p class="syl-fineprint">Shared by students for studying. Instructors can ask for removal at <a href="mailto:${TAKEDOWN}">${TAKEDOWN}</a>.</p>
         </aside>
@@ -799,6 +906,27 @@
       const term = event.target.closest("[data-syl-term]");
       if (term) { setFilters({ term: term.dataset.sylTerm }); return; }
       if (event.target.closest("[data-syl-more]")) { searchLibrary({ append: true }); return; }
+      if (event.target.closest("[data-syl-wanted-page]")) { openWanted(); return; }
+      const want = event.target.closest("[data-syl-want]");
+      if (want) {
+        want.disabled = true;
+        try {
+          await cloud().courseCommunity(user(), want.dataset.sylWant, { method: "PUT", files: true, body: { action: "syllabus-request", on: want.dataset.on === "on" } });
+          if (want.dataset.on === "on") say("We'll message you when someone shares it.");
+          await loadWanted();
+          searchLibrary();
+        } catch (error) { say(error.message || "Request not saved."); }
+        finally { want.disabled = false; }
+        return;
+      }
+      const shareFor = event.target.closest("[data-syl-share]");
+      if (shareFor) {
+        // Share for this course: the upload in the side panel takes it as the course.
+        const form = root.querySelector("[data-syl-drop]");
+        form.dataset.presetCourse = shareFor.dataset.sylShare;
+        form.querySelector('input[type="file"]').click();
+        return;
+      }
       const open = event.target.closest("[data-syl-open]");
       if (open) {
         if (typeof openCourse === "function") openCourse(open.dataset.sylOpen);
@@ -824,6 +952,13 @@
     bindDropZone(share, {
       onFile: async (file, form) => {
         const hint = form.querySelector("[data-syl-course-hint]");
+        const preset = form.dataset.presetCourse;
+        delete form.dataset.presetCourse;
+        if (preset) {
+          form.elements.course.value = preset;
+          hint.textContent = "Sharing for students who asked. Change the code if the PDF is for another course.";
+          return;
+        }
         hint.textContent = "Looking for the course code in the PDF…";
         try {
           const found = await detectCourses(await firstPagesText(file).catch(() => ""), file.name);
@@ -852,6 +987,7 @@
           const result = await uploadCourseFile({ course: entry.code, ...fields, courseTitle: entry.title, department: entry.deptName });
           statusCard(status, "success", result.kind === "syllabus" ? "Syllabus added" : "File added", uploadResultMessage(result));
           searchLibrary();
+          if (library.view === "wanted") loadWanted();
           return true;
         } catch (error) {
           const [heading, message, detail] = failureMessage(error);
@@ -864,7 +1000,14 @@
       const pick = event.target.closest("[data-syl-pick]");
       if (pick) share.elements.course.value = pick.dataset.sylPick;
     });
+    window.addEventListener("popstate", () => {
+      if (!onLibrary() || !location.pathname.startsWith("/syllabi")) return;
+      readFilters();
+      searchLibrary();
+      if (library.view === "wanted") loadWanted();
+    });
     searchLibrary();
+    if (library.view === "wanted") loadWanted();
   }
 
   /* ---------- For the AI assistant ---------- */

@@ -273,7 +273,7 @@ window.ANTIVERGIL_GUIDE = {
         { h: "Share a PDF", body: [
           { steps: [
             "Open the **Materials** tab.",
-            "Enter a **Display title** and **Choose PDF** (1 MB max).",
+            "Enter a **Display title** and **Choose PDF** (syllabi up to 3 MB, other files up to 1 MB).",
             "Click **Upload**. The file is checked against the [community guidelines](/guidelines/) before it goes up."
           ] },
           "Each upload earns **+1 point**. Deleting the file on the same day reverses that point."
@@ -282,7 +282,7 @@ window.ANTIVERGIL_GUIDE = {
           "Downloads need at least 1 usable point. If you have none, you'll see “Earn at least 1 point by uploading a course PDF to unlock downloads.” Posting on [Plaza](/guide/?r=plaza-posts) also earns points.",
           { faq: [
             ["Can people see who wrote a review?", "No. Reviews are shown without your name."],
-            ["What files can I share?", "PDFs only, up to 1 MB, and they must follow the community guidelines."]
+            ["What files can I share?", "PDFs only: a syllabus can be up to 3 MB, other course files up to 1 MB. Everything must follow the community guidelines. (Files you attach in the AI chat are different: up to 10 MB, read once and never stored.)"]
           ] }
         ] }
       ],

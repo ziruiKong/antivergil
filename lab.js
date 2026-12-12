@@ -397,11 +397,31 @@ function campusMapSVG(stats, w) {
       keep[i].cy = Math.min(keep[i].cy, limit);
       limit = keep[i].cy - ch - gap;
     }
-    for (const l of keep) {
-      const x0 = side === "left" ? 8 : w - cw - 8;
-      const edge = side === "left" ? x0 + cw : x0;
-      const my = l.cy + ch / 2;
+    const x0 = side === "left" ? 8 : w - cw - 8;
+    const edge = side === "left" ? x0 + cw : x0;
+    const leader = (l, cy) => {
+      const my = cy + ch / 2;
       const elbow = side === "left" ? Math.min(l.x - 8, edge + 18) : Math.max(l.x + 8, edge - 18);
+      return [[edge, my], [elbow, my], [l.x, l.y]];
+    };
+    // The card slots stay where they are; buildings trade slots until no two leaders cross.
+    // Each swap shortens the lines in total, so this settles quickly.
+    const slots = keep.map((l) => l.cy);
+    for (let pass = 0; pass < 40; pass += 1) {
+      let swapped = false;
+      for (let i = 0; i < keep.length; i += 1) {
+        for (let j = i + 1; j < keep.length; j += 1) {
+          if (!campusPathsCross(leader(keep[i], slots[i]), leader(keep[j], slots[j]))) continue;
+          [keep[i], keep[j]] = [keep[j], keep[i]];
+          swapped = true;
+        }
+      }
+      if (!swapped) break;
+    }
+    keep.forEach((l, i) => { l.cy = slots[i]; });
+    for (const l of keep) {
+      const my = l.cy + ch / 2;
+      const elbow = leader(l, l.cy)[1][0];
       chips += `<g class="cp-chip${l.key === labCampusSelection ? " is-selected" : ""}" data-campus="${esc(l.key)}">
         <polyline points="${edge.toFixed(1)},${my.toFixed(1)} ${elbow.toFixed(1)},${my.toFixed(1)} ${l.x.toFixed(1)},${l.y.toFixed(1)}"/><circle cx="${l.x.toFixed(1)}" cy="${l.y.toFixed(1)}" r="2.2"/>
         <rect x="${x0.toFixed(1)}" y="${l.cy.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch}" rx="7"/>
@@ -429,8 +449,20 @@ function campusMapSVG(stats, w) {
     <filter id="cp-soft" x="-10%" y="-10%" width="120%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
   </defs>`;
   const image = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><style>${CAMPUS_IMAGE_CSS}</style>${defs}${ground}${halos}<g class="cp-shadow" filter="url(#cp-blur)">${shadows}</g>${body}</svg>`;
-  const overlay = `<svg class="cp-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Massing model of ${esc(area.label)}, buildings shaded by ${esc(CAMPUS_METRICS[metric].short)}"><g class="cp-world">${hits}${chips}</g>${headline}</svg>`;
+  const overlay = `<svg class="cp-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Massing model of ${esc(area.label)}, buildings shaded by ${esc(CAMPUS_METRICS[metric].label.toLowerCase())}"><g class="cp-world">${hits}${chips}</g>${headline}</svg>`;
   return `<div class="cp-canvas"><img class="cp-img" alt="" width="${w}" height="${h}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(image)}">${overlay}</div>`;
+}
+
+/** Whether two leader polylines ([[x, y], …]) cross anywhere. */
+function campusPathsCross(a, b) {
+  const turn = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  const cross = (p1, p2, q1, q2) => turn(p1, p2, q1) * turn(p1, p2, q2) < 0 && turn(q1, q2, p1) * turn(q1, q2, p2) < 0;
+  for (let i = 0; i < a.length - 1; i += 1) {
+    for (let j = 0; j < b.length - 1; j += 1) {
+      if (cross(a[i], a[i + 1], b[j], b[j + 1])) return true;
+    }
+  }
+  return false;
 }
 
 function campusWeekSVG(grid, w, clickable) {

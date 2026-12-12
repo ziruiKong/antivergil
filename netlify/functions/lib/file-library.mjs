@@ -1,4 +1,4 @@
-import { FILE_KINDS, cleanTerm } from "./syllabus.mjs";
+import { FILE_KINDS, cleanTerm, syllabusReward, SYLLABUS_POINTS, SYLLABUS_POINTS_PER_ASK, SYLLABUS_POINTS_MAX } from "./syllabus.mjs";
 
 // The syllabus library: every shared course file, searchable across courses by code, title,
 // instructor and the text inside the PDF. Signed-in students only; downloads still go through
@@ -9,6 +9,7 @@ const PAGE = 30;
 export async function fileLibrary(request, send, sql, subject) {
   if (request.method !== "GET") return send({ error: "Method not allowed." }, 405);
   const params = new URL(request.url).searchParams;
+  if (params.has("wanted")) return send(await wantedSyllabi(sql, subject));
   const q = String(params.get("q") || "").normalize("NFKC").replace(/[\x00-\x1f]/g, " ").trim().slice(0, 120);
   const compact = q.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 20);
   // Only a code-like query ("coms4111", "COMS W4111") is matched against course codes directly.
@@ -46,7 +47,8 @@ export async function fileLibrary(request, send, sql, subject) {
     SELECT file.id, file.course, file.course_title AS "courseTitle", file.name, file.kind, file.term,
       file.instructor, file.facts, file.page_count AS "pageCount", file.byte_size AS "byteSize",
       file.created_at AS "createdAt", file.subject = ${subject} AS own, matched.rank,
-      (file.body_text IS NULL) AS unread,
+      (file.body_text IS NULL OR (file.kind = 'syllabus' AND file.body_text IS NOT NULL AND file.facts IS NOT NULL
+          AND file.facts->>'hoursChecked' IS NULL AND jsonb_typeof(file.facts->'hoursPerWeek') IS DISTINCT FROM 'number')) AS unread,
       CASE WHEN query.tsq IS NULL OR file.body_text IS NULL THEN NULL
         ELSE ts_headline('english', left(file.body_text, 20000), query.tsq,
           'MaxWords=26, MinWords=12, MaxFragments=1, StartSel=<<, StopSel=>>, FragmentDelimiter=" … "')
@@ -72,24 +74,52 @@ export async function fileLibrary(request, send, sql, subject) {
       sql`SELECT request.course, count(*)::int AS n FROM course_syllabus_requests request
         WHERE request.notified_at IS NULL
           AND NOT EXISTS (SELECT 1 FROM course_files file WHERE file.course = request.course AND file.kind = 'syllabus')
-        GROUP BY request.course ORDER BY n DESC, request.course LIMIT 10`,
+        GROUP BY request.course ORDER BY n DESC, request.course LIMIT 5`,
       sql`SELECT course FROM course_syllabus_requests WHERE subject = ${subject} AND notified_at IS NULL
         ORDER BY created_at DESC LIMIT 20`,
-      // Files shared before the library existed and not read yet; the page reads them in turn.
+      // Files shared before the library existed and not read yet, and syllabi still without weekly
+      // hours; the page reads them in turn.
       sql`SELECT id, course FROM course_files
-        WHERE body_text IS NULL
-          AND (facts IS NULL OR (facts->>'readingSince' IS NOT NULL
-            AND (facts->>'readingSince')::timestamptz < now() - interval '2 minutes'))
+        WHERE (body_text IS NULL
+            AND (facts IS NULL OR (facts->>'readingSince' IS NOT NULL
+              AND (facts->>'readingSince')::timestamptz < now() - interval '2 minutes')))
+          OR (kind = 'syllabus' AND body_text IS NOT NULL AND facts IS NOT NULL
+          AND facts->>'hoursChecked' IS NULL AND jsonb_typeof(facts->'hoursPerWeek') IS DISTINCT FROM 'number')
         ORDER BY created_at LIMIT 12`,
     ]);
     result.facets = {
       kinds: Object.fromEntries(counts.map((row) => [row.kind, { files: row.n, courses: row.courses }])),
       terms: terms.map((row) => row.term),
       depts: depts.map((row) => ({ dept: row.dept, files: row.n })),
-      wanted: wanted.map((row) => ({ course: row.course, requests: row.n })),
+      wanted: wanted.map((row) => ({ course: row.course, requests: row.n, reward: syllabusReward(row.n) })),
       myRequests: mine.map((row) => row.course),
       unread: unread.map((row) => ({ id: row.id, course: row.course })),
     };
   }
   return send(result);
+}
+
+// GET ?library&wanted: the courses students are waiting on a syllabus for, most asked first, with
+// what sharing each one pays the student looking (their own ask doesn't count toward it).
+async function wantedSyllabi(sql, subject) {
+  const rows = await sql`SELECT request.course, count(*)::int AS requests,
+      bool_or(request.subject = ${subject}) AS mine, max(request.created_at) AS "lastAsked",
+      min(request.created_at) AS "firstAsked"
+    FROM course_syllabus_requests request
+    WHERE request.notified_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM course_files file WHERE file.course = request.course AND file.kind = 'syllabus')
+    GROUP BY request.course
+    ORDER BY requests DESC, "lastAsked" DESC, request.course
+    LIMIT 100`;
+  return {
+    wanted: rows.map((row) => ({
+      course: row.course,
+      requests: row.requests,
+      mine: Boolean(row.mine),
+      lastAsked: row.lastAsked,
+      firstAsked: row.firstAsked,
+      reward: syllabusReward(row.requests - (row.mine ? 1 : 0)),
+    })),
+    rule: { base: SYLLABUS_POINTS, perAsk: SYLLABUS_POINTS_PER_ASK, max: SYLLABUS_POINTS_MAX },
+  };
 }

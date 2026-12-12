@@ -23,6 +23,9 @@ const lap = (label) => {
 const runtimeFiles = [
   "CNAME",
   "index.html",
+  "theme.js",
+  "command-palette.js",
+  "ai-entry.js",
   "home.html",
   "about.html",
   "about.css",

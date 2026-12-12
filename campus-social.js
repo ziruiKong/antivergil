@@ -125,7 +125,7 @@
 
   function releaseArticleMarkup(announcements) {
     const notices = announcements.length ? `<section class="community-article-notices"><h2>Community updates</h2>${announcements.map(entry => `<article><time>${text(entry.createdAt ? new Date(entry.createdAt).toLocaleString("en-US", {dateStyle:"medium",timeStyle:"short"}) : "")}</time><p>${text(entry.body)}</p></article>`).join("")}</section>` : "";
-    return `<article class="community-release-article"><header class="community-article-header"><h1>A clearer way to plan your semester</h1><p class="community-article-dek">Explore courses, build your schedule, and make plans with classmates—all in one place.</p><div class="community-article-byline">November 29, 2026 · Antivergil Team</div><figure class="community-article-hero"><img src="/assets/antivergil-1-frosted-glass.png" alt="Frosted glass Antivergil 1.0 badge on a blue background"></figure></header><div class="community-article-body"><p class="community-article-lead">Choosing classes means balancing more than a list of course names. You need to understand what a class covers, whether you are eligible to register, how it fits your week, and where it meets. Antivergil brings those pieces together so you can make a more informed plan.</p><h2>Find the courses that matter to you</h2><p>Browse lets you search by course, department, or instructor and compare sections. Each course card brings together meeting days, time, instructor, credits, and available seats. Open a course to read its description, prerequisites, location, and other details. Course details also provide shared materials, history, and reviews where available.</p><h2>Understand registration restrictions</h2><p>Some sections are limited to particular schools, degree programs, or majors. Antivergil compares available restriction information with your academic profile and highlights courses that may not match. Restrictions can be nuanced and the available data is incomplete. Confirm the current rules in Vergil or with the department before registering.</p><h2>Build a schedule around your week</h2><p>Add sections to your schedule to see courses together and identify overlapping meeting times. Use the calendar view to understand your week and connect your account to synchronize your schedule when available. Adding a course here does not register you for it; complete registration through the university’s official system.</p><h2>Plan together in Community</h2><p>Connect with classmates using a friend code and start a conversation. Send messages, images, files, and course schedules. A recipient can add courses from a shared schedule to their own plan, making it easier to compare options and coordinate classes.</p><h2>See your courses on campus</h2><p>The campus map places scheduled classes alongside buildings and streets, helping you understand where classes meet and how your day is distributed across campus. Locations are intended to help with orientation and may not reflect every entrance or route.</p><h2>What we are still improving</h2><p>Version 1.0 is an early release. Program-level eligibility information, including restrictions affecting STAT and other graduate courses, is still being refined and can produce missing or incorrect warnings. Seat counts may lag behind university systems, and calendar synchronization depends on the connected account. For registration decisions, use the latest information from Vergil and your department.</p>${notices}<footer class="community-article-footer">Antivergil · Version 1.0</footer></div></article>`;
+    return `<article class="community-release-article"><header class="community-article-header"><h1>A clearer way to plan your semester</h1><p class="community-article-dek">Explore courses, build your schedule, and make plans with classmates—all in one place.</p><div class="community-article-byline">November 29, 2026 · Antivergil Team</div><figure class="community-article-hero"><img src="/assets/antivergil-1-frosted-glass.jpg" alt="Frosted glass Antivergil 1.0 badge on a blue background" width="1916" height="821" loading="lazy" decoding="async"></figure></header><div class="community-article-body"><p class="community-article-lead">Choosing classes means balancing more than a list of course names. You need to understand what a class covers, whether you are eligible to register, how it fits your week, and where it meets. Antivergil brings those pieces together so you can make a more informed plan.</p><h2>Find the courses that matter to you</h2><p>Browse lets you search by course, department, or instructor and compare sections. Each course card brings together meeting days, time, instructor, credits, and available seats. Open a course to read its description, prerequisites, location, and other details. Course details also provide shared materials, history, and reviews where available.</p><h2>Understand registration restrictions</h2><p>Some sections are limited to particular schools, degree programs, or majors. Antivergil compares available restriction information with your academic profile and highlights courses that may not match. Restrictions can be nuanced and the available data is incomplete. Confirm the current rules in Vergil or with the department before registering.</p><h2>Build a schedule around your week</h2><p>Add sections to your schedule to see courses together and identify overlapping meeting times. Use the calendar view to understand your week and connect your account to synchronize your schedule when available. Adding a course here does not register you for it; complete registration through the university’s official system.</p><h2>Plan together in Community</h2><p>Connect with classmates using a friend code and start a conversation. Send messages, images, files, and course schedules. A recipient can add courses from a shared schedule to their own plan, making it easier to compare options and coordinate classes.</p><h2>See your courses on campus</h2><p>The campus map places scheduled classes alongside buildings and streets, helping you understand where classes meet and how your day is distributed across campus. Locations are intended to help with orientation and may not reflect every entrance or route.</p><h2>What we are still improving</h2><p>Version 1.0 is an early release. Program-level eligibility information, including restrictions affecting STAT and other graduate courses, is still being refined and can produce missing or incorrect warnings. Seat counts may lag behind university systems, and calendar synchronization depends on the connected account. For registration decisions, use the latest information from Vergil and your department.</p>${notices}<footer class="community-article-footer">Antivergil · Version 1.0</footer></div></article>`;
   }
 
   function renderFriends(message = "") {
@@ -287,14 +287,19 @@
   }
 
   function loadScheduleCatalog(term) {
-    if (!/^oxford:/i.test(term) || scheduleCatalogCache.has(term) || scheduleCatalogFailures.has(term)) return Promise.resolve(false);
-    if (scheduleCatalogLoading.has(term)) return scheduleCatalogLoading.get(term);
+    // Columbia semesters other than the current one aren't loaded with the page any more,
+    // so a schedule shared from one loads that semester's catalog here, like Oxford's.
+    const isOxford = /^oxford:/i.test(term);
     const plainTerm = String(term).replace(/^oxford:/i, "");
-    const globalName = `OXFORD_COURSES_${plainTerm.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+    if (!/^\d{4}-(Spring|Summer|Fall|Winter)$/.test(plainTerm) || scheduleCatalogFailures.has(term)) return Promise.resolve(false);
+    if (scheduleCatalogLoading.has(term)) return scheduleCatalogLoading.get(term);
+    const globalName = `${isOxford ? "OXFORD_" : ""}COURSES_${plainTerm.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
     if (Array.isArray(window[globalName])) return Promise.resolve(false);
     const loading = new Promise((resolve) => {
       const script = document.createElement("script");
-      script.src = `/data/oxford/courses-${plainTerm}.js?v=${OXFORD_DATA_VERSION}`;
+      script.src = isOxford
+        ? `/data/oxford/courses-${plainTerm}.js?v=${OXFORD_DATA_VERSION}`
+        : `/data/courses-${plainTerm}.js?v=official-instructors-20261203-1`;
       script.onload = () => {
         if (Array.isArray(window[globalName])) scheduleCatalogCache.delete(term);
         scheduleCatalogLoading.delete(term);
@@ -313,10 +318,10 @@
 
   function queueScheduleCatalogLoads(messages) {
     const terms = [...new Set(messages
-      .filter((entry) => entry.attachment?.kind === "schedule" && /^oxford:/i.test(entry.attachment.term || ""))
+      .filter((entry) => entry.attachment?.kind === "schedule" && entry.attachment.term)
       .map((entry) => entry.attachment.term))];
     for (const scheduleTerm of terms) {
-      if (scheduleCatalogCache.has(scheduleTerm) || scheduleCatalogFailures.has(scheduleTerm)) continue;
+      if (scheduleCatalogFailures.has(scheduleTerm)) continue;
       loadScheduleCatalog(scheduleTerm).then((loaded) => {
         if (loaded && user && social) renderFriends();
       });

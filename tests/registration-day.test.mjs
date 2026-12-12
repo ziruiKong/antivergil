@@ -16,7 +16,9 @@ const section = (over) => ({ type: "LECTURE", days: [1, 3], start: 600, end: 675
 const DAY = 86400000;
 
 // Registration opened 30 days ago; classes start on day 60, drop deadline day 90.
-const opening = new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10);
+// A local calendar date: registrationClock reads it as local midnight, so a UTC date would be a day off in the evening west of UTC.
+const openingDate = new Date(Date.now() - 30 * DAY);
+const opening = `${openingDate.getFullYear()}-${String(openingDate.getMonth() + 1).padStart(2, "0")}-${String(openingDate.getDate()).padStart(2, "0")}`;
 const model = {
   term: "2027-Spring", opening, classesStart: 60, dropDeadline: 90, builtAt: "2026-12-07T00:00:00Z",
   sections: {

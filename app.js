@@ -221,6 +221,7 @@ function savedCourseSchedules() {
 let academicCatalogCache = null;
 
 function academicCatalogCourses() {
+  ensureOlderTerms();
   if (academicCatalogCache) return academicCatalogCache;
   const unique = new Map();
   for (const rows of [...Object.values(TERM_DATA), state.courses]) {
@@ -839,7 +840,7 @@ const NAV = [
   ["browse", "Board"],
   ["community", "Community"],
   ["analysis", "Lab"],
-  // ["plan", "Plan"], // hidden for now; the /plan/ route still works
+  ["plan", "Plan"],
   ["calendar", "Calendar"],
   ["scholar", "Scholar"],
 ];
@@ -1158,16 +1159,16 @@ function mountCommunityEnrollment() {
   toolbar.innerHTML = `
     <div class="dc-title"><b>Enrollment</b><span data-dc-term></span></div>
     <nav class="dc-tabs" role="tablist" aria-label="Lab views">
-      <button type="button" role="tab" data-dc-tab="home" aria-selected="true">Overview</button>
-      <button type="button" role="tab" data-dc-tab="courses" aria-selected="false">Courses</button>
-      <button type="button" role="tab" data-dc-tab="fill" aria-selected="false">Fill speed</button>
-      <button type="button" role="tab" data-dc-tab="heat" aria-selected="false">Heatmap</button>
-      <button type="button" role="tab" data-dc-tab="slots" aria-selected="false">Times &amp; buildings</button>
-      <button type="button" role="tab" data-dc-tab="factors" aria-selected="false">Drop-off factors</button>
-      <button type="button" role="tab" data-dc-tab="instructors" aria-selected="false">Instructors</button>
-      <button type="button" role="tab" data-dc-tab="trends" aria-selected="false">Trends</button>
-      <button type="button" role="tab" data-dc-tab="dist" aria-selected="false">Distributions</button>
-      <button type="button" role="tab" data-dc-tab="bottle" aria-selected="false">Bottlenecks</button>
+      <button type="button" role="tab" data-dc-tab="home" title="The term at a glance." aria-selected="true">Overview</button>
+      <button type="button" role="tab" data-dc-tab="courses" title="Every section with its enrollment curve and drop-off." aria-selected="false">Courses</button>
+      <button type="button" role="tab" data-dc-tab="fill" title="Which sections fill first, and a forecast to the drop deadline." aria-selected="false">Fill speed</button>
+      <button type="button" role="tab" data-dc-tab="heat" title="Adds and drops by day across the registration period." aria-selected="false">Heatmap</button>
+      <button type="button" role="tab" data-dc-tab="slots" title="How full each weekday, hour and building runs." aria-selected="false">Times &amp; buildings</button>
+      <button type="button" role="tab" data-dc-tab="factors" title="What goes with students dropping a course: time, size, level, format." aria-selected="false">Drop-off factors</button>
+      <button type="button" role="tab" data-dc-tab="instructors" title="Enrollment, fill speed and drop-off by instructor." aria-selected="false">Instructors</button>
+      <button type="button" role="tab" data-dc-tab="trends" title="How enrollment has moved from term to term." aria-selected="false">Trends</button>
+      <button type="button" role="tab" data-dc-tab="dist" title="The spread of class sizes, fill and drop-off." aria-selected="false">Distributions</button>
+      <button type="button" role="tab" data-dc-tab="bottle" title="Prerequisites that fill early and hold up the courses that need them." aria-selected="false">Bottlenecks</button>
     </nav>
     <div class="dc-filter-slot"></div>
     <div class="dc-tools"></div>`;
@@ -1896,6 +1897,7 @@ function loadTermBundle(term) {
     s.onload = () => {
       const data = window[globalName];
       if (data && data.length) TERM_DATA[term] = data;
+      academicCatalogCache = null;
       termBundleLoading.delete(term);
       resolve(data && data.length ? data : null);
     };
@@ -1904,6 +1906,17 @@ function loadTermBundle(term) {
   });
   termBundleLoading.set(term, p);
   return p;
+}
+
+let olderTermsPromise = null;
+function ensureOlderTerms() {
+  if (state.school !== "columbia") return Promise.resolve(false);
+  if (!olderTermsPromise) {
+    const missing = Object.keys(COLUMBIA_TERM_DATA).filter((term) => !COLUMBIA_TERM_DATA[term]?.length);
+    olderTermsPromise = Promise.all(missing.map((term) => loadTermBundle(term).catch(() => null)))
+      .then((loaded) => loaded.some((rows) => rows?.length));
+  }
+  return olderTermsPromise;
 }
 
 function loadCourseHistoryIndex() {
@@ -2805,8 +2818,8 @@ async function historicalMatchCardsHTML(matches) {
     const last = past[past.length - 1];
     if (!last) continue;
     const rows = await loadTermBundle(last).catch(() => null);
-    const code = normCode(match.code).replace(/s+/g, "");
-    const sections = (rows || []).filter((row) => normCode(row.code).replace(/s+/g, "") === code).slice(0, 6);
+    const code = normCode(match.code).replace(/\s+/g, "");
+    const sections = (rows || []).filter((row) => normCode(row.code).replace(/\s+/g, "") === code).slice(0, 6);
     if (!sections.length) continue;
     const listedNow = (match.terms || []).includes(state.term);
     const note = listedNow ? `In the ${termLabel(state.term)} catalog, no sections yet` : `Not offered in ${termLabel(state.term)}`;
@@ -4935,6 +4948,14 @@ function openCourse(code, sectionId = "") {
   const an = enrollAnalysis(selectedCard);
   const enrollmentHistory = an ? renderEnrollAnalysis(selectedCard, an) : "";
   const termComparison = renderComparison(comparisonFor(c.code));
+  ensureOlderTerms().then(() => {
+    const slot = body.querySelector("[data-term-comparison]");
+    if (!slot?.isConnected) return;
+    const html = renderComparison(comparisonFor(c.code));
+    if (!html || slot.innerHTML === html) return;
+    slot.innerHTML = html;
+    slot.closest(".course-overview-history")?.style.removeProperty("display");
+  });
   const academyPanel = window.AntivergilAcademy?.panelHTML(c.code) || "";
   body.innerHTML = `
     <div class="m-folder${locked ? " course-detail-locked" : ""}">
@@ -4972,6 +4993,12 @@ function openCourse(code, sectionId = "") {
               ${!locked && /^\d{4,6}$/.test(callNumber) ? '<button type="button" id="course-email-alert" disabled>Alert me about seats</button>' : ""}
             </div>
             <p id="course-email-status" role="status"></p>
+            ${locked ? "" : `<div class="course-ai-asks" role="group" aria-label="Ask AI about this course">
+              <span class="course-ai-asks-label">${AI_ASK_ICON}Ask AI</span>
+              <button type="button" class="av-ask" data-ai-ask="course-fit" data-code="${esc(selected.code)}" data-call="${esc(callNumber)}" title="${AI_ASK_TITLE}">Right for me?</button>
+              <button type="button" class="av-ask" data-ai-ask="course-hard" data-code="${esc(selected.code)}" data-call="${esc(callNumber)}" title="${AI_ASK_TITLE}">How hard is it?</button>
+              <button type="button" class="av-ask" data-ai-ask="course-seat" data-code="${esc(selected.code)}" data-call="${esc(callNumber)}" title="${AI_ASK_TITLE}">Will I get a seat?</button>
+            </div>`}
           </aside>
         </div>
         <section class="ov-block" aria-label="Enrollment">
@@ -4984,7 +5011,7 @@ function openCourse(code, sectionId = "") {
             </div>
             ${Number.isFinite(selected.enrolled) && selected.capacity > 0 ? `<div class="course-seat-meter${selected.enrolled >= selected.capacity ? " is-full" : ""}" role="img" aria-label="${selected.enrolled} of ${selected.capacity} seats taken"><b><i style="width:${Math.min(100, Math.round(selected.enrolled / selected.capacity * 100))}%"></i></b><span>${Math.round(selected.enrolled / selected.capacity * 100)}% full</span></div>` : ""}
             ${courseDataProvenanceHTML(selected, term)}
-            ${enrollmentHistory || termComparison ? `<div class="course-overview-history">${enrollmentHistory}${termComparison}</div>` : ""}
+            <div class="course-overview-history"${enrollmentHistory || termComparison ? "" : ' style="display:none"'}>${enrollmentHistory}<div data-term-comparison style="display:contents">${termComparison}</div></div>
           </div>
         </section>
         <section class="ov-block" aria-label="Requirements">
@@ -5071,7 +5098,7 @@ function openCourse(code, sectionId = "") {
         <section class="course-file-section" aria-labelledby="course-file-title">
           <header class="course-files-header">
             <h3 id="course-file-title">Syllabus &amp; files</h3>
-            <a class="syl-link" href="/syllabi/" data-nav-syllabi>All syllabi →</a>
+            <a class="syl-link syl-see-all" href="/syllabi/" data-nav-syllabi>All syllabi<svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 6.5 7l-5 5.5"/></svg></a>
           </header>
           <div id="course-files"></div>
         </section>
@@ -6488,29 +6515,30 @@ function renderLabHome() {
   const nearly = withCap.filter((item) => ratio(item) >= 0.9 && ratio(item) < 1);
   const closest = nearly.slice().sort((a, b) => ratio(b) - ratio(a) || b.c.enrolledTotal - a.c.enrolledTotal).slice(0, 5);
   const scope = o && o.dept !== "all" ? o.dept : "All departments";
-  const tile = (label, value, note = "") => `<div class="home-tile"><span>${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ""}</div>`;
+  const tile = (label, value, note = "", tip = "") => `<div class="home-tile"${tip ? ` title="${esc(tip)}"` : ""}><span>${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ""}</div>`;
   const signed = (n) => (n > 0 ? `+${labNumber(n)}` : n < 0 ? `−${labNumber(-n)}` : "0");
   const w = Math.max(320, Math.round((box.clientWidth || 760) * 0.58) - 40);
-  const moves = (o?.topMoves || []).map((m) => `<li><span class="home-code">${esc(m.code)}</span><b class="${m.de < 0 ? "down" : "up"}">${signed(m.de)}</b><small>${labNumber(m.e)} enrolled</small></li>`).join("");
+  const sectionOfCall = (call) => sectionLabel((state.courses || []).find((item) => String(item.callNumber) === String(call)));
+  const moves = (o?.topMoves || []).map((m) => `<li title="Change in enrollment since the day before"><span class="home-code">${esc(m.code)}${sectionOfCall(m.call) ? ` §${esc(sectionOfCall(m.call))}` : ""}</span><b class="${m.de < 0 ? "down" : "up"}">${signed(m.de)}</b><small>${labNumber(m.e)} enrolled</small></li>`).join("");
   const filling = closest.map((item) => `<li><div><span class="home-code">${esc(item.c.code)} §${esc(sectionLabel(item.c.section))}</span><em title="${esc(item.c.title)}">${esc(item.c.title)}</em></div><b>${Math.round(ratio(item) * 100)}%</b></li>`).join("");
   box.innerHTML = `
     <header class="home-head"><h2>Overview</h2><span>${esc(scope)} · ${esc(termLabel(state.term))}</span></header>
     <div class="home-tiles">
-      ${tile("Enrolled", o ? labNumber(o.enrolled) : "—", o?.capacity ? `of ${labNumber(o.capacity)} seats` : "")}
-      ${tile("Seats filled", o?.capacity ? `${o.fillPct}%` : "—", o?.openSeats != null ? `${labNumber(o.openSeats)} open` : "")}
-      ${tile("Full sections", labNumber(full), `of ${labNumber(withCap.length)}`)}
-      ${tile("Nearly full", labNumber(nearly.length), "90% or more")}
+      ${tile("Enrolled", o ? labNumber(o.enrolled) : "—", o?.capacity ? `of ${labNumber(o.capacity)} seats` : "", "Students enrolled across every section in this view, out of all their seats.")}
+      ${tile("Seats filled", o?.capacity ? `${o.fillPct}%` : "—", o?.openSeats != null ? `${labNumber(o.openSeats)} open` : "", "The share of all seats that are taken.")}
+      ${tile("Full sections", labNumber(full), `of ${labNumber(withCap.length)}`, "Sections at or over capacity, out of the sections that publish a capacity.")}
+      ${tile("Nearly full", labNumber(nearly.length), "90% or more", "Sections 90–99% full: likely to close soon.")}
     </div>
     <div class="home-row">
       <section class="home-card home-flow">
-        <div class="dc-block-head"><b>Adds vs drops</b>
+        <div class="dc-block-head"><b title="Seats added and dropped each day of registration, with total enrollment">Adds vs drops</b>
           <div class="flow-legend"><span><i class="add"></i>Added</span><span><i class="drop"></i>Dropped</span><span><i class="line"></i>Enrolled</span></div>
         </div>
         ${o?.cyclePoints?.length ? combinedFlowChartSVG(o.cyclePoints, w, Math.round(w * 0.42)) : `<p class="dc-detail-note">No daily history for this term yet.</p>`}
       </section>
       <div class="home-side">
         <section class="home-card">
-          <div class="dc-block-head"><b>Biggest moves today</b></div>
+          <div class="dc-block-head"><b title="Sections whose enrollment changed most since the day before">Biggest moves today</b><button type="button" class="av-ask is-text" data-ai-ask="lab-moves" title="${AI_ASK_TITLE}">${AI_ASK_ICON}Explain these</button></div>
           ${moves ? `<ul class="home-list home-moves">${moves}</ul>` : `<p class="dc-detail-note">No changes recorded today.</p>`}
         </section>
         <section class="home-card home-link" data-home-tab="fill" role="link" tabindex="0">
@@ -9149,7 +9177,21 @@ function commitScheduleSection(chosen) {
   }
   state.schedule.push(chosen);
   window.dispatchEvent(new CustomEvent("antivergil-schedule-added"));
-  toast(persistProfileSchedule() ? `Added to schedule: ${chosen.code}` : "Added for this session. Profile storage is unavailable.");
+  const saved = persistProfileSchedule();
+  // A clash is said at once, with the section that would fix it one click away.
+  const clash = state.schedule.find((item) => item !== chosen && sectionsClash(chosen, item));
+  if (clash) {
+    const own = conflictAlternatives(chosen)[0];
+    const other = own ? null : conflictAlternatives(clash)[0];
+    const fix = own ? { from: chosen, to: own } : other ? { from: clash, to: other } : null;
+    toastAction(
+      `${chosen.code} overlaps ${clash.code}.`,
+      fix ? `Switch ${fix.from.code} to §${sectionLabel(fix.to)}` : "See calendar",
+      () => (fix ? swapScheduleSection(fix.from.callNumber, fix.to.callNumber) : switchView("calendar")),
+    );
+  } else {
+    toast(saved ? `Added to schedule: ${chosen.code}` : "Added for this session. Profile storage is unavailable.");
+  }
   renderCalendar();
   refreshMapPins();
   return { added: true, course: chosen };
@@ -9685,17 +9727,113 @@ function renderCalendar() {
     events = renderTimeGridCalendar(days);
   }
   state.calendarRenderedEvents = events;
+  renderCalendarNotice(start, end);
   queueGoogleCourseSync();
   renderCalendarWeekOverview();
   renderCalendarReminders();
-  const conflictPairs = conflicts();
-  const cbox = $("#cal-conflicts");
-  if (conflictPairs.length) {
-    cbox.hidden = false;
-    cbox.innerHTML = `Time conflict · ${conflictPairs.map(([a, b]) => `${esc(a.code)} / ${esc(b.code)}`).join(" · ")}`;
-  } else {
-    cbox.hidden = true;
+  renderConflictFixer();
+}
+
+// The sparkle on every in-page "Ask AI" button (handled by ai-entry.js).
+const AI_ASK_ICON = '<svg class="av-ask-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2 9.4 6.6 13.8 8 9.4 9.4 8 13.8 6.6 9.4 2.2 8 6.6 6.6z"/></svg>';
+const AI_ASK_TITLE = "Asks the assistant in the side panel. Uses AI points.";
+
+// Two scheduled sections that meet at the same time.
+function sectionsClash(a, b) {
+  if (a.start == null || b.start == null) return false;
+  return (a.days || []).some((d) => (b.days || []).includes(d)) && a.start < b.end && b.start < a.end;
+}
+
+/** Other sections of the same course that would end a clash without starting a new one. */
+function conflictAlternatives(section) {
+  const rest = state.schedule.filter((item) => item !== section);
+  return (state.courses || [])
+    .filter((row) => normCode(row.code) === normCode(section.code) && row.callNumber !== section.callNumber
+      && (!section.type || !row.type || row.type === section.type)
+      && row.start != null && (row.days || []).length
+      && !state.schedule.some((item) => item.callNumber === row.callNumber)
+      && !rest.some((item) => sectionsClash(row, item)))
+    .sort((a, b) => (Number(b.capacity || 0) - Number(b.enrolled || 0) > 0) - (Number(a.capacity || 0) - Number(a.enrolled || 0) > 0) || a.start - b.start);
+}
+
+// The conflict line under the toolbar: which courses clash and, where there is one, a section that fits.
+function renderConflictFixer() {
+  const box = $("#cal-conflicts");
+  if (!box) return;
+  const pairs = conflicts();
+  box.hidden = !pairs.length;
+  if (!pairs.length) { box.innerHTML = ""; return; }
+  box.innerHTML = pairs.slice(0, 3).map(([a, b]) => {
+    const options = [a, b].flatMap((from) => conflictAlternatives(from).slice(0, 2).map((to) => ({ from, to }))).slice(0, 3);
+    const fixes = options.length
+      ? options.map(({ from, to }) => {
+        const seats = Number(to.capacity) ? Math.max(0, Number(to.capacity) - Number(to.enrolled || 0)) : null;
+        return `<button type="button" data-conflict-swap="${esc(from.callNumber)}" data-conflict-to="${esc(to.callNumber)}" title="Replace ${esc(from.code)} §${esc(sectionLabel(from))} with §${esc(sectionLabel(to))}${seats != null ? ` · ${seats} open seats` : ""}">${esc(from.code)} §${esc(sectionLabel(to))} · ${esc(formatMeeting(to))}</button>`;
+      }).join("")
+      : `<span class="calendar-conflict-none">No other section of either course fits</span><button type="button" class="av-ask is-text" data-ai-ask="conflict-alt" data-a="${esc(a.code)}" data-b="${esc(b.code)}" title="${AI_ASK_TITLE}">${AI_ASK_ICON}Ask AI for alternatives</button>`;
+    return `<div class="calendar-conflict-row"><span class="calendar-conflict-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3M8 11.3v.1"/></svg></span><b>${esc(a.code)} / ${esc(b.code)} overlap</b>${options.length ? '<span class="calendar-conflict-try">Switch to</span>' : ""}${fixes}</div>`;
+  }).join("");
+}
+
+function swapScheduleSection(fromCall, toCall) {
+  const index = state.schedule.findIndex((item) => String(item.callNumber) === String(fromCall));
+  const next = (state.courses || []).find((row) => String(row.callNumber) === String(toCall));
+  if (index < 0 || !next) return;
+  const before = state.schedule[index];
+  state.schedule[index] = next;
+  const saved = persistProfileSchedule();
+  renderCalendar();
+  refreshMapPins();
+  renderRegistrationDay();
+  writePlannerSections();
+  window.dispatchEvent(new CustomEvent("antivergil-schedule-added"));
+  toast(saved ? `${next.code} moved from §${sectionLabel(before)} to §${sectionLabel(next)}.` : "Switched for this session. Profile storage is unavailable.");
+}
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.("[data-conflict-swap]");
+  if (!button) return;
+  swapScheduleSection(button.dataset.conflictSwap, button.dataset.conflictTo);
+});
+
+// Why the calendar shows the week it does, and what to do when nothing is on it.
+function renderCalendarNotice(start, end) {
+  const box = $("#cal-notice");
+  if (!box) return;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const startKey = calendarTermStartKey(state.term);
+  const termStart = startKey ? calendarFromKey(startKey) : null;
+  const showingToday = today >= start && today < end;
+  const icons = {
+    start: '<svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>',
+    tba: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/></svg>',
+    empty: '<svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg>',
+    tip: '<svg viewBox="0 0 16 16"><path d="M6 13.5h4M6.5 11.5h3M8 2.5a4 4 0 0 0-2.4 7.2c.5.4.9 1 .9 1.8h3c0-.8.4-1.4.9-1.8A4 4 0 0 0 8 2.5z"/></svg>'
+  };
+  const rows = [];
+  const row = (icon, text, action = "") => rows.push(`<div class="calendar-notice-row is-${icon}"><span class="calendar-notice-icon" aria-hidden="true">${icons[icon]}</span><p>${text}</p>${action}</div>`);
+  if (!showingToday && termStart && today < termStart && calendarSameDay(state.calendarSelected, termStart)) {
+    const when = termStart.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    row("start", `<b>Classes start ${esc(when)}</b><span>First week of ${esc(termLabel(state.term))}</span>`,
+      '<button type="button" data-cal-notice="today">Today</button>');
   }
+  const untimed = state.schedule.filter((item) => item.start == null);
+  if (!state.schedule.length) {
+    row("empty", "<b>Nothing scheduled yet</b><span>Press + on a course card in Board</span>",
+      '<button type="button" data-cal-notice="board">Open Board</button>');
+  } else if (untimed.length) {
+    const names = untimed.slice(0, 3).map((item) => esc(item.code || "A course")).join(", ");
+    const more = untimed.length > 3 ? ` +${untimed.length - 3}` : "";
+    const one = untimed.length === 1;
+    row("tba", `<b>${names}${more}</b><span>${one ? "No meeting time yet (TBA), so it isn't on the grid" : "No meeting times yet (TBA), so they aren't on the grid"}</span>`);
+  }
+  // Once, while there is room on the line: empty times on the grid suggest classes.
+  if (rows.length < 2 && state.schedule.length && ["week", "day"].includes(state.calendarView) && !calendarSlotTipSeen()) {
+    row("tip", "<b>Tip</b><span>Click an empty time to see classes that fit it</span>", '<button type="button" data-cal-notice="tip">Got it</button>');
+  }
+  box.hidden = !rows.length;
+  box.innerHTML = rows.join("");
 }
 
 function calendarHoursText(minutes) {
@@ -9704,6 +9842,35 @@ function calendarHoursText(minutes) {
 }
 
 // The selected week at a glance: hours by kind, the busiest day and the longest free block.
+const CALENDAR_SLOT_TIP_KEY = "antivergil-calendar-slot-tip";
+function calendarSlotTipSeen() {
+  try { return localStorage.getItem(CALENDAR_SLOT_TIP_KEY) === "1"; } catch { return true; }
+}
+function markCalendarSlotTipSeen() {
+  try { localStorage.setItem(CALENDAR_SLOT_TIP_KEY, "1"); } catch {}
+}
+
+/** Credits in the schedule, one count per course; a range like "1-4" counts its low end and is marked with +. */
+function scheduleCredits() {
+  const seen = new Set();
+  let total = 0;
+  let ranged = false;
+  for (const item of state.schedule) {
+    const key = normCode(item.code);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const points = Number(item.points);
+    if (Number.isFinite(points)) total += points;
+    else {
+      const low = parseFloat(String(item.pointsLabel || ""));
+      if (Number.isFinite(low)) total += low;
+      ranged = true;
+    }
+    if (/[-–]/.test(String(item.pointsLabel || ""))) ranged = true;
+  }
+  return { total: Number(total.toFixed(1)), ranged, courses: seen.size };
+}
+
 function renderCalendarWeekOverview() {
   const host = $("#cal-week-overview");
   if (!host) return;
@@ -9761,8 +9928,10 @@ function renderCalendarWeekOverview() {
       </button>`).join("")}</div>
     <div class="cal-overview-rows">
       <div><span>Busiest</span><b>${busiest ? `${weekdayName(busiest.date)} · ${calendarHoursText(busiest.total)}` : "—"}</b></div>
+      ${state.schedule.length ? (() => { const credits = scheduleCredits(); return `<div><span>This term</span><b title="Credits in your schedule, one count per course">${credits.total}${credits.ranged ? "+" : ""} credits · ${credits.courses} course${credits.courses === 1 ? "" : "s"}</b></div>`; })() : ""}
       <div><span>Most free</span><b>${freeBlock ? `${weekdayName(freeBlock.day.date)} ${calendarTimeText(freeBlock.start)}–${calendarTimeText(freeBlock.end)}` : "—"}</b></div>
-    </div>`;
+    </div>
+    <button type="button" class="av-ask cal-overview-ask" data-ai-ask="week-plan" data-week="${esc(weekStart.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }))}" title="${AI_ASK_TITLE}">${AI_ASK_ICON}Plan this week with AI</button>`;
 }
 
 function calendarNotificationState() {
@@ -9936,6 +10105,49 @@ function openCalendarCourseEvent(event) {
   });
 }
 
+/** Courses that meet at this weekday and time and would not clash with the schedule, one section per course. */
+function slotCourses(date, minutes, limit = 6) {
+  const day = date.getDay() === 0 ? 7 : date.getDay();
+  const mineDepts = new Set(state.schedule.map((item) => item.deptCode || String(item.code).split(" ")[0]));
+  const seen = new Set();
+  const out = [];
+  const rows = (state.courses || [])
+    .filter((row) => row.start != null && (row.days || []).includes(day)
+      && row.start <= minutes + 30 && row.end > minutes
+      && profileAllowsCourse(row.code)
+      && !state.schedule.some((item) => normCode(item.code) === normCode(row.code))
+      && !state.schedule.some((item) => sectionsClash(row, item)))
+    .map((row) => ({ row, mine: mineDepts.has(row.deptCode || String(row.code).split(" ")[0]), open: Number(row.capacity) ? Number(row.capacity) - Number(row.enrolled || 0) : null }))
+    .sort((a, b) => b.mine - a.mine || (b.open > 0) - (a.open > 0) || Math.abs(a.row.start - minutes) - Math.abs(b.row.start - minutes) || String(a.row.code).localeCompare(String(b.row.code)));
+  let total = 0;
+  for (const item of rows) {
+    const key = normCode(item.row.code);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    total += 1;
+    if (out.length < limit) out.push(item);
+  }
+  return { list: out, total };
+}
+
+function slotCoursesHTML(date, minutes) {
+  const { list, total } = slotCourses(date, minutes);
+  if (list.length) markCalendarSlotTipSeen();
+  if (!list.length) return "";
+  const day = DAY_NAMES[(date.getDay() + 6) % 7];
+  return `<section class="calendar-slot-courses" aria-label="Courses that fit this time">
+    <header><b>Or take a class then</b><span>${total} course${total === 1 ? "" : "s"} meet ${esc(day)}s around ${esc(timeLabel(minutes))} and fit your schedule</span>
+      <button type="button" class="av-ask" data-ai-ask="slot-pick" data-ai-close-modal data-day="${esc(day)}" data-time="${esc(timeLabel(minutes))}" data-codes="${esc(list.map(({ row }) => row.code).join(", "))}${total > list.length ? ` and ${total - list.length} more` : ""}" title="${AI_ASK_TITLE}">${AI_ASK_ICON}Ask AI to pick</button></header>
+    <ul>${list.map(({ row, open }) => `<li>
+      <button type="button" class="calendar-slot-course" data-slot-open="${esc(row.code)}" title="Open ${esc(row.code)}">
+        <b>${esc(row.code)}</b><span>${esc(titleCaseLabel(row.title || ""))}</span>
+        <small>${esc(formatMeeting(row))}${open != null ? ` · ${open > 0 ? `${open} open` : "Full"}` : ""}</small>
+      </button>
+      <button type="button" class="calendar-slot-add" data-slot-add="${esc(row.callNumber)}" aria-label="Add ${esc(row.code)} §${esc(sectionLabel(row))} to schedule">Add</button>
+    </li>`).join("")}</ul>
+  </section>`;
+}
+
 function openCalendarComposer({ event = null, date = null, start = 9 * 60, end = null, source = "study" } = {}) {
   const editing = event?.kind === "custom" ? event : null;
   const occurrence = editing?.seriesId ? editing.date : "";
@@ -9975,6 +10187,7 @@ function openCalendarComposer({ event = null, date = null, start = 9 * 60, end =
         <label><input type="radio" name="scope" value="one" checked /><span>Only this event</span></label>
         <label><input type="radio" name="scope" value="all" /><span>All events in the series</span></label>
       </fieldset>` : ""}
+      ${editing ? "" : slotCoursesHTML(eventDate, eventStart)}
       <div class="form-actions">
         ${editing ? `<button class="btn ghost form-delete" type="button" data-delete-calendar-event="${esc(editing.seriesId || editing.id)}">Delete</button>` : ""}
         <button class="btn ghost" type="button" data-close-calendar-modal>Cancel</button>
@@ -10001,6 +10214,16 @@ function openCalendarComposer({ event = null, date = null, start = 9 * 60, end =
   scopeInputs.forEach((input) => input.addEventListener("change", syncRepeatFields));
   syncRepeatFields();
   form.querySelector("[data-close-calendar-modal]")?.addEventListener("click", closeModal);
+  form.querySelectorAll("[data-slot-add]").forEach((button) => button.addEventListener("click", () => {
+    const section = (state.courses || []).find((row) => String(row.callNumber) === button.dataset.slotAdd);
+    if (!section) return;
+    closeModal();
+    commitScheduleSection(section);
+  }));
+  form.querySelectorAll("[data-slot-open]").forEach((button) => button.addEventListener("click", () => {
+    closeModal();
+    openCourse(button.dataset.slotOpen);
+  }));
   form.querySelector("[data-delete-calendar-event]")?.addEventListener("click", async (clickEvent) => {
     const eventId = clickEvent.currentTarget.dataset.deleteCalendarEvent;
     const original = state.calendarEvents.find((item) => item.id === eventId);
@@ -11309,6 +11532,12 @@ function bindCalendarFeature() {
   };
   $("#cal-prev")?.addEventListener("click", () => shiftCalendar(-1));
   $("#cal-next")?.addEventListener("click", () => shiftCalendar(1));
+  $("#cal-notice")?.addEventListener("click", (event) => {
+    const act = event.target.closest("[data-cal-notice]")?.dataset.calNotice;
+    if (act === "today") $("#cal-today")?.click();
+    else if (act === "board") switchView("browse");
+    else if (act === "tip") { markCalendarSlotTipSeen(); renderCalendar(); }
+  });
   $("#cal-today")?.addEventListener("click", () => {
     state.calendarSelected = new Date();
     state.calendarSelected.setHours(0, 0, 0, 0);
@@ -11324,6 +11553,28 @@ function bindCalendarFeature() {
     state.calendarMiniMonth = new Date(state.calendarSelected.getFullYear(), state.calendarSelected.getMonth(), 1);
     renderCalendar();
   }));
+  // Keyboard: ← / → move one period, T jumps to today, D W M A pick the view.
+  // Ignored while typing, with a window open, or inside the assistant.
+  const CALENDAR_VIEW_KEYS = { d: "day", w: "week", m: "month", a: "agenda" };
+  [["#cal-prev", "Previous (←)"], ["#cal-next", "Next (→)"], ["#cal-today", "Today (T)"]].forEach(([selector, title]) => $(selector)?.setAttribute("title", title));
+  Object.entries(CALENDAR_VIEW_KEYS).forEach(([key, view]) => {
+    const button = document.querySelector(`[data-calview="${view}"]`);
+    if (button) button.title = `${button.textContent.trim()} (${key.toUpperCase()})`;
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || event.repeat && event.key.length === 1) return;
+    if ($("#view-calendar")?.hidden || !$("#modal")?.hidden || document.querySelector(".cmdk-backdrop:not([hidden])")) return;
+    if (event.target.closest?.("input, textarea, select, [contenteditable], #antivergil-ai")) return;
+    const key = event.key.toLowerCase();
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      shiftCalendar(event.key === "ArrowLeft" ? -1 : 1);
+    } else if (key === "t") {
+      $("#cal-today")?.click();
+    } else if (CALENDAR_VIEW_KEYS[key]) {
+      document.querySelector(`[data-calview="${CALENDAR_VIEW_KEYS[key]}"]`)?.click();
+    }
+  });
   $("#cal-time-format")?.addEventListener("click", () => {
     state.calendarTimeFormat = state.calendarTimeFormat === "24h" ? "12h" : "24h";
     renderCalendar();
@@ -12243,6 +12494,20 @@ function toast(msg) {
   window._toastTimer = setTimeout(() => (t.hidden = true), 2200);
 }
 
+/** A toast with one button, kept up longer so there is time to press it. */
+function toastAction(message, label, onAction, ms = 6500) {
+  const t = $("#toast");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "toast-action";
+  button.textContent = label;
+  button.addEventListener("click", () => { t.hidden = true; onAction(); }, { once: true });
+  t.replaceChildren(document.createTextNode(message), button);
+  t.hidden = false;
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => (t.hidden = true), ms);
+}
+
 const DATA_STATUS_POLL_MS = 5 * 60 * 1000;
 let courseDataRefreshPromise = null;
 let latestDataStatus = {};
@@ -13134,11 +13399,15 @@ function academicSummaryCardMarkup() {
   };
   return `<a class="my-academic-summary-card" href="/academic/" aria-label="Open academic record">
     <span class="my-profile-overline">Academic record</span>
-    <span class="my-academic-summary-main">
-      <strong>${summary.gpa == null ? "—" : Number(summary.gpa).toFixed(2)}</strong>
+    ${summary.gpa == null ? `<span class="my-academic-summary-empty">
+      <b>No grades yet</b>
+      <small>Add the courses you've finished, or import a transcript, to see your GPA. Planning and prerequisite checks use them too.</small>
+      <span class="my-academic-summary-cta">Add courses <svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 6.5 7l-5 5.5"/></svg></span>
+    </span>` : `<span class="my-academic-summary-main">
+      <strong>${Number(summary.gpa).toFixed(2)}</strong>
       <span><b>GPA</b><small>${summary.gpaCredits} graded credits</small></span>
     </span>
-    <span class="my-academic-summary-meta"><span>${summary.totalCourses} courses</span><span>${summary.earnedCredits} credits</span></span>
+    <span class="my-academic-summary-meta"><span>${summary.totalCourses} courses</span><span>${summary.earnedCredits} credits</span></span>`}
   </a>`;
 }
 

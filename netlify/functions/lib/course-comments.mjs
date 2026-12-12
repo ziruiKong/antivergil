@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { extractPdfTextFromBase64, PdfTextError } from "./pdf-text.mjs";
 import {
   cleanCourseTitle, cleanInstructor, chosenKind as uploadKind, cleanTerm, finalKind, instructorKey, maxBytesFor,
-  parseSyllabusFacts, plainSyllabusFacts, requestNoticeBody, storedFacts, uploadPoints,
+  parseSyllabusFacts, plainSyllabusFacts, requestNoticeBody, storedFacts, uploadPoints, syllabusReward,
 } from "./syllabus.mjs";
 
 const blockedModerationCategories = new Set([
@@ -213,7 +213,8 @@ async function courseFiles(request, send, sql, subject, course, id) {
     // A syllabus is pinned first, newest term first; everything else follows by date.
     const files = await sql`SELECT id, name, subject = ${subject} AS own, kind, term, instructor,
         facts, page_count AS "pageCount", byte_size AS "byteSize", created_at AS "createdAt",
-        (body_text IS NULL) AS unread
+        (body_text IS NULL OR (kind = 'syllabus' AND body_text IS NOT NULL AND facts IS NOT NULL
+          AND facts->>'hoursChecked' IS NULL AND jsonb_typeof(facts->'hoursPerWeek') IS DISTINCT FROM 'number')) AS unread
       FROM course_files WHERE course = ${course}
       ORDER BY (kind = 'syllabus') DESC, term DESC NULLS LAST, created_at DESC, id LIMIT 50`;
     const [person] = await sql`SELECT campus_usable_points(${subject}) AS points,
@@ -226,6 +227,8 @@ async function courseFiles(request, send, sql, subject, course, id) {
       points: Number(person?.points) || 0,
       syllabusRequested: Boolean(person?.requested),
       syllabusRequests: Number(person?.requestCount) || 0,
+      // What sharing a syllabus pays this student: their own ask doesn't count toward it.
+      syllabusReward: syllabusReward((Number(person?.requestCount) || 0) - (person?.requested ? 1 : 0)),
     });
   }
   if (request.method === "DELETE" && id) {
@@ -279,7 +282,12 @@ async function courseFiles(request, send, sql, subject, course, id) {
     }
     const [count] = await sql`SELECT count(*)::int AS n FROM course_syllabus_requests
       WHERE course = ${course} AND notified_at IS NULL`;
-    return send({ syllabusRequested: body.on !== false, syllabusRequests: Number(count?.n) || 0 });
+    const requests = Number(count?.n) || 0;
+    return send({
+      syllabusRequested: body.on !== false,
+      syllabusRequests: requests,
+      syllabusReward: syllabusReward(requests - (body.on !== false ? 1 : 0)),
+    });
   }
 
   // Files shared before the library existed were never read. The first student to see one asks for
@@ -295,9 +303,35 @@ async function courseFiles(request, send, sql, subject, course, id) {
           AND (facts->>'readingSince')::timestamptz < now() - interval '2 minutes'))
       RETURNING name, content, kind`;
     if (!claimed) {
+      // A syllabus read before the AI estimated weekly hours: ask again for the hours alone.
+      const [estimating] = await sql`UPDATE course_files SET facts = facts || jsonb_build_object('hoursChecked', true)
+        WHERE id::text = ${fileId} AND course = ${course} AND (kind = 'syllabus' AND body_text IS NOT NULL AND facts IS NOT NULL
+          AND facts->>'hoursChecked' IS NULL AND jsonb_typeof(facts->'hoursPerWeek') IS DISTINCT FROM 'number')
+        RETURNING name, body_text AS "bodyText", facts`;
+      if (estimating) {
+        const read = await readCourseFileFacts(request, { name: estimating.name, course, text: estimating.bodyText });
+        if (!read) {
+          await sql`UPDATE course_files SET facts = facts - 'hoursChecked' WHERE id::text = ${fileId}`;
+          return send({ error: "The AI couldn't read this file right now.", code: "FILE_READ_UNAVAILABLE" }, 503);
+        }
+        const facts = {
+          ...estimating.facts,
+          hoursPerWeek: read.hoursPerWeek,
+          hoursEstimated: read.hoursEstimated,
+          workload: estimating.facts.workload || read.workload,
+          hoursChecked: true,
+        };
+        const [file] = await sql`UPDATE course_files SET facts = ${JSON.stringify(facts)}::jsonb
+          WHERE id::text = ${fileId} AND course = ${course}
+          RETURNING id, name, subject = ${subject} AS own, kind, term, instructor,
+            course_title AS "courseTitle", facts, page_count AS "pageCount", byte_size AS "byteSize",
+            created_at AS "createdAt", false AS unread`;
+        return send({ file });
+      }
       const [current] = await sql`SELECT id, name, subject = ${subject} AS own, kind, term, instructor,
           course_title AS "courseTitle", facts, page_count AS "pageCount", byte_size AS "byteSize",
-          created_at AS "createdAt", (body_text IS NULL) AS unread
+          created_at AS "createdAt", (body_text IS NULL OR (kind = 'syllabus' AND body_text IS NOT NULL AND facts IS NOT NULL
+          AND facts->>'hoursChecked' IS NULL AND jsonb_typeof(facts->'hoursPerWeek') IS DISTINCT FROM 'number')) AS unread
         FROM course_files WHERE id::text = ${fileId} AND course = ${course}`;
       return current ? send({ file: current }) : send({ error: "File unavailable." }, 404);
     }
@@ -416,7 +450,14 @@ async function courseFiles(request, send, sql, subject, course, id) {
     duplicate = existing.some((row) => (row.term || null) === term
       && instructorKey(row.instructor) === instructorKey(instructor));
   }
-  const points = uploadPoints(kind, duplicate);
+  // Every other student waiting for this syllabus adds a point (see syllabusReward).
+  let asks = 0;
+  if (kind === "syllabus" && !duplicate) {
+    const [waiting] = await sql`SELECT count(*)::int AS n FROM course_syllabus_requests
+      WHERE course = ${course} AND notified_at IS NULL AND subject <> ${subject}`;
+    asks = Number(waiting?.n) || 0;
+  }
+  const points = uploadPoints(kind, duplicate, asks);
   const [saved] = await sql`WITH inserted AS (
       INSERT INTO course_files (subject, course, name, content, kind, term, instructor, course_title,
         facts, body_text, page_count, byte_size)
@@ -481,6 +522,7 @@ async function courseFiles(request, send, sql, subject, course, id) {
     duplicate,
     points: Number(saved.points) || 0,
     awarded: Number(saved.awarded) || 0,
+    asks,
     notified,
   });
 }

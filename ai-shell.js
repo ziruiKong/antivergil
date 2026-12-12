@@ -4535,6 +4535,33 @@
     });
   }
 
+  // Files up to 10 MB are accepted. An image is sent at most ~900 KB, re-encoded smaller when it is
+  // bigger, so four images still fit one request (Netlify takes about 6 MB).
+  const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+  const IMAGE_SEND_BYTES = 900 * 1024;
+  async function shrinkImage(file) {
+    if (file.size <= IMAGE_SEND_BYTES) return file;
+    let bitmap;
+    try { bitmap = await createImageBitmap(file); } catch { return null; }
+    let scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+    let quality = 0.86;
+    try {
+      for (let step = 0; step < 7; step += 1) {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#fff"; // JPEG has no transparency: put it on white.
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+        if (blob && blob.size <= IMAGE_SEND_BYTES) return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+        if (quality > 0.62) quality -= 0.12; else scale *= 0.75;
+      }
+    } finally { bitmap.close?.(); }
+    return null;
+  }
+
   function localAttachmentRisk(text) {
     const sample = String(text || "").slice(0, 120000);
     return UNSAFE_ATTACHMENT_PATTERNS.find((pattern) => pattern.test(sample)) || null;
@@ -4547,19 +4574,24 @@
         addMessage("assistant", "You can attach up to four files at a time.", { error: true });
         break;
       }
-      if (file.size > 1024 * 1024) {
-        addMessage("assistant", `${file.name} is larger than the 1 MB limit.`, { error: true });
+      if (file.size > ATTACHMENT_MAX_BYTES) {
+        addMessage("assistant", `${file.name} is larger than the 10 MB limit.`, { error: true });
         continue;
       }
       const extension = extensionOf(file.name);
       if (IMAGE_FILE_TYPES.has(file.type)) {
-        const dataUrl = await readFileDataUrl(file);
+        const sendable = await shrinkImage(file);
+        if (!sendable) {
+          addMessage("assistant", `${file.name} couldn't be made small enough to send. Try a screenshot of the part you need.`, { error: true });
+          continue;
+        }
+        const dataUrl = await readFileDataUrl(sendable);
         state.attachments.push({
           id: crypto.randomUUID(),
           name: file.name.slice(0, 120),
           kind: "image",
           size: file.size,
-          mimeType: file.type,
+          mimeType: sendable.type,
           data: dataUrl.split(",")[1] || "",
         });
         continue;
@@ -4640,10 +4672,11 @@
     updateSendState();
   }
 
+  const ATTACHMENT_TEXT_MARK = "\n\n--- FILE: ";
   function attachmentContent(attachments) {
     const text = attachments
       .filter((file) => file.kind === "text")
-      .map((file) => `\n\n--- FILE: ${file.name} ---\n${file.text}`)
+      .map((file) => `${ATTACHMENT_TEXT_MARK}${file.name} ---\n${file.text}`)
       .join("")
       .slice(0, 28000);
     return [
@@ -4744,11 +4777,80 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     if (role === "user") renderUserCard(body, displayContent);
     message.append(body);
     if (role === "user") message.append(userAvatarElement());
+    if (role === "user" && !welcome) message.append(userMessageActions(message, userCardOf(displayContent)?.text ?? displayContent));
     transcript.append(message);
     if (!welcome && !transcript.querySelector(".av-ai-intro")) renderIntro();
     scrollTranscript(role === "assistant" ? message : null);
     if (state.open) requestAnimationFrame(positionPanel);
     return message;
+  }
+
+  // Under each of your messages: copy its text, or rewind the chat to just before it
+  // (it and everything after go away, and its text comes back into the box to edit and resend).
+  const MESSAGE_ICONS = {
+    copy: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="2"/><path d="M10.5 3.6V3.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3.5V9A1.5 1.5 0 0 0 4 10.5h.1"/></svg>',
+    done: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>',
+    rewind: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5v3.5h3.5"/><path d="M3.4 7A5 5 0 1 1 4.6 11.6"/></svg>',
+  };
+
+  function userMessageActions(message, text) {
+    const row = document.createElement("div");
+    row.className = "av-ai-message-actions";
+    const button = (kind, label) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = `av-ai-message-action is-${kind}`;
+      el.title = label;
+      el.setAttribute("aria-label", label);
+      el.innerHTML = MESSAGE_ICONS[kind];
+      row.append(el);
+      return el;
+    };
+    const copy = button("copy", replyText("Copy", "复制"));
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const area = Object.assign(document.createElement("textarea"), { value: text });
+        document.body.append(area);
+        area.select();
+        try { document.execCommand("copy"); } catch {}
+        area.remove();
+      }
+      copy.innerHTML = MESSAGE_ICONS.done;
+      copy.classList.add("is-done");
+      setTimeout(() => { copy.innerHTML = MESSAGE_ICONS.copy; copy.classList.remove("is-done"); }, 1400);
+    });
+    const rewind = button("rewind", replyText("Rewind to here", "回退到这里"));
+    rewind.addEventListener("click", () => rewindToMessage(message, text));
+    return row;
+  }
+
+  function rewindToMessage(message, text) {
+    if (state.busy || !message.isConnected) return;
+    const shown = [...transcript.querySelectorAll(":scope > .av-ai-message.is-user")];
+    const nth = shown.indexOf(message);
+    const plain = (content) => plainUserText(typeof content === "string"
+      ? content
+      : (Array.isArray(content) ? content : []).map((part) => part?.text || "").join(" "));
+    const userAt = state.messages.map((item, index) => (item.role === "user" ? index : -1)).filter((index) => index >= 0);
+    let cut = userAt[nth] ?? -1;
+    if (cut < 0 || !plain(state.messages[cut].content).startsWith(String(text).slice(0, 40))) {
+      cut = userAt.slice().reverse().find((index) => plain(state.messages[index].content).startsWith(String(text).slice(0, 40))) ?? -1;
+    }
+    // The message, and every bubble and card after it, leave the transcript.
+    const gone = [];
+    for (let node = message; node; node = node.nextElementSibling) if (node !== activity) gone.push(node);
+    for (const node of gone) node.remove();
+    if (cut >= 0) state.messages.splice(cut);
+    currentSuggestionNode = null;
+    persistConversation();
+    if (!transcript.querySelector(":scope > .av-ai-message")) addWelcome();
+    input.value = text;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    updateSendState();
+    input.focus();
+    input.setSelectionRange?.(input.value.length, input.value.length);
   }
 
   // "Take a look <av-card>{…}</av-card> <av-ask>…</av-ask>": a card dropped on the orb.
@@ -4830,11 +4932,13 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
 
   function persistConversation() {
     const messages = state.messages.map((message) => ({
+        ...(message.failed ? { failed: String(message.failed).slice(0, 240) } : {}),
         role: message.role,
         content: typeof message.content === "string"
           ? parseDsmlCalls(message.content).message
           : (message.content || [])
-              .filter((part) => part?.type === "text")
+              // A file's text is sent once and never saved with the chat.
+              .filter((part) => part?.type === "text" && !String(part.text || "").startsWith(ATTACHMENT_TEXT_MARK))
               .map((part) => String(part.text || ""))
               .join(" "),
       }));
@@ -4884,7 +4988,31 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       .map((message) => ({ ...message, content: parseDsmlCalls(String(message.content)).message }))
       .filter((message) => message.content)
       .slice(-HISTORY_LIMIT);
-    for (const message of state.messages) addMessage(message.role, String(message.content));
+    for (const message of state.messages) {
+      const node = addMessage(message.role, String(message.content));
+      if (message.role === "user" && message.failed) {
+        addFailedNote(node, message.failed, String(message.content));
+      }
+    }
+  }
+
+  // "No answer" under a question whose reply failed, with a Retry that rewinds to the question
+  // and sends it again.
+  function addFailedNote(userNode, reason, content) {
+    const note = addMessage("assistant", reason, { error: true });
+    if (!note || !userNode || !content) return note;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "av-ai-retry";
+    button.innerHTML = MESSAGE_ICONS.rewind;
+    button.append(replyText("Retry", "重试"));
+    button.addEventListener("click", () => {
+      if (state.busy) return;
+      rewindToMessage(userNode, userCardOf(content)?.text ?? plainUserText(content));
+      submitMessage(content);
+    });
+    note.querySelector(".av-ai-message-body")?.append(button);
+    return note;
   }
 
   function normalizeConversationRecord(value) {
@@ -4966,7 +5094,9 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     title.textContent = "Chat history";
     const back = document.createElement("button");
     back.type = "button";
-    back.textContent = "Back to chat";
+    back.className = "av-ai-history-back";
+    back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg>';
+    back.append(replyText("Back to chat", "返回对话"));
     back.addEventListener("click", openActiveChat);
     head.append(title, back);
     const search = document.createElement("label");
@@ -4999,7 +5129,27 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
         list.append(empty);
         return;
       }
+      // Grouped by day: Today, Yesterday, This week, then month by month.
+      const dayStart = (time) => { const d = new Date(time); d.setHours(0, 0, 0, 0); return d.getTime(); };
+      const today = dayStart(Date.now());
+      const groupOf = (time) => {
+        const days = Math.round((today - dayStart(time)) / 86400000);
+        if (days <= 0) return replyText("Today", "今天");
+        if (days === 1) return replyText("Yesterday", "昨天");
+        if (days < 7) return replyText("This week", "本周");
+        return new Date(time).toLocaleDateString(undefined, { year: "numeric", month: "long" });
+      };
+      let group = "";
       for (const chat of filtered) {
+        const when = chat.updatedAt || chat.createdAt || Date.now();
+        const label = groupOf(when);
+        if (label !== group) {
+          group = label;
+          const heading = document.createElement("h4");
+          heading.className = "av-ai-history-group";
+          heading.textContent = label;
+          list.append(heading);
+        }
         const row = document.createElement("div");
         row.className = `av-ai-history-item${chat.id === state.activeChatId ? " is-active" : ""}`;
         const open = document.createElement("button");
@@ -5008,13 +5158,19 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
         const name = document.createElement("b");
         name.textContent = chat.title || "New chat";
         const meta = document.createElement("small");
-        meta.textContent = `${new Date(chat.updatedAt || chat.createdAt || Date.now()).toLocaleDateString()} · ${chat.messages?.length || 0} messages`;
+        const count = chat.messages?.length || 0;
+        const stamp = today - dayStart(when) < 7 * 86400000
+          ? new Date(when).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+          : new Date(when).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        meta.textContent = `${stamp} · ${replyText(`${count} message${count === 1 ? "" : "s"}`, `${count} 条消息`)}`;
         open.append(name, meta);
         open.addEventListener("click", () => openChat(chat.id));
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "av-ai-history-delete";
-        remove.textContent = "Delete";
+        remove.title = replyText("Delete chat", "删除对话");
+        remove.setAttribute("aria-label", remove.title);
+        remove.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.1a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.1"/></svg>';
         remove.addEventListener("click", () => deleteChat(chat.id));
         row.append(open, remove);
         list.append(row);
@@ -5344,10 +5500,15 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       clearTimeout(liftOrb.drop);
       if (lifted || !orb.closest(".av-ai-panel.is-sidebar .av-ai-transcript")) return;
       const at = orb.getBoundingClientRect();
-      const spacer = document.createElement("div");
-      spacer.className = "av-orb-spacer";
-      // The orb is zoomed in the compact header, so its on-screen box (not offsetWidth) sizes the spacer.
-      spacer.style.cssText = `width:${at.width}px;height:${at.height}px;flex:none;`;
+      // The placeholder is an empty copy of the orb element, so the same CSS (auto margins, offsets, zoom)
+      // holds its place exactly and the welcome layout and the bubble under it don't move.
+      const spacer = orb.cloneNode(false);
+      spacer.removeAttribute("style");
+      spacer.removeAttribute("data-mood");
+      spacer.classList.add("av-orb-spacer");
+      spacer.style.visibility = "hidden";
+      spacer.style.pointerEvents = "none";
+      spacer.setAttribute("aria-hidden", "true");
       orb.before(spacer);
       // Out of the scrolling chat into the panel itself, keeping the compact size it had there.
       const zoom = getComputedStyle(orb).zoom;
@@ -5384,6 +5545,15 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       orb.style.setProperty("--da", Math.atan2(unitY, unitX || 1e-6).toFixed(4) + "rad");
       orb.style.setProperty("--ds", (1 + stretch).toFixed(4));
       orb.style.setProperty("--dp", (1 - stretch * .38).toFixed(4));
+      if (say) {
+        if (!len) { say.style.translate = ""; return; }
+        const zoom = parseFloat(getComputedStyle(orb).zoom) || 1;
+        const angle = Math.atan2(unitY, unitX || 1e-6);
+        const along = 38 * (1 + stretch), across = 38 * (1 - stretch * .38);
+        const half = Math.hypot(along * Math.sin(angle), across * Math.cos(angle));
+        const down = Math.max(0, unitY * pull * .32 + half - 38) * zoom;
+        say.style.translate = `${(unitX * pull * .32 * .6 * zoom).toFixed(1)}px ${down.toFixed(1)}px`;
+      }
     };
 
     const setMood = (next, ms) => {
@@ -5392,7 +5562,10 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       orb.dataset.mood = next;
       if (ms) moodTimer = setTimeout(() => setMood(restingMood()), ms);
     };
-    const restingMood = () => (sulking ? "angry" : hovering ? "happy" : document.activeElement === input ? "curious" : "idle");
+    // A costume from the show stays on until its time is up, even when a quick reaction interrupts it.
+    let costume = "";
+    let costumeUntil = 0;
+    const restingMood = () => (sulking ? "angry" : costume && performance.now() < costumeUntil ? costume : hovering ? "happy" : document.activeElement === input ? "curious" : "idle");
     const wake = () => {
       clearTimeout(sleepTimer);
       if (mood === "sleepy") { setMood(restingMood()); speak(hello); }
@@ -5422,11 +5595,14 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       }
       if (!drag.on && (drag.x || drag.y || drag.vx || drag.vy)) {
         // Damped spring: overshoots a little, so it wobbles back like jelly.
-        drag.vx = (drag.vx - drag.x * .17) * .8;
-        drag.vy = (drag.vy - drag.y * .17) * .8;
+        // Petting uses a looser spring, so the body jiggles longer.
+        const k = drag.soft ? .11 : .17;
+        const damp = drag.soft ? .87 : .8;
+        drag.vx = (drag.vx - drag.x * k) * damp;
+        drag.vy = (drag.vy - drag.y * k) * damp;
         drag.x += drag.vx;
         drag.y += drag.vy;
-        if (Math.hypot(drag.x, drag.y) < .2 && Math.hypot(drag.vx, drag.vy) < .2) drag.x = drag.y = drag.vx = drag.vy = 0;
+        if (Math.hypot(drag.x, drag.y) < .2 && Math.hypot(drag.vx, drag.vy) < .2) { drag.x = drag.y = drag.vx = drag.vy = 0; drag.soft = false; }
         applyDrag();
       }
       frame = requestAnimationFrame(tick);
@@ -5924,6 +6100,7 @@ Story: ${story.title}. ${story.summary}`,
     orb.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || orb.classList.contains("is-menu")) return;
       drag.on = true;
+      drag.soft = false;
       drag.id = event.pointerId;
       drag.startX = event.clientX - drag.x;
       drag.startY = event.clientY - drag.y;
@@ -5932,6 +6109,13 @@ Story: ${story.title}. ${story.summary}`,
       drag.yelled = false;
       try { orb.setPointerCapture(event.pointerId); } catch {}
     });
+    // Pulling it around: the first pull leaves it speechless, the second makes it impatient, and only the
+    // third (within half a minute of the last) makes it really angry, with the tantrum that comes with that.
+    const annoy = { level: 0, at: 0 };
+    const ANNOY = {
+      1: { mood: "meh", grab: ["…", "Um. Hello?", "……无语", "Was that necessary?", "Really?"], yank: ["Okay, that's far enough.", "…I'm not elastic, you know."], drop: ["…okay then.", "*stares*", "Moving on."] },
+      2: { mood: "annoyed", grab: ["Hey. Stop that.", "Again?!", "别拉了!", "I said stop.", "Seriously?"], yank: ["Don't. You. Dare.", "Let GO."], drop: ["One more time and I'm mad.", "Last warning!", "再拉我就生气了!"] },
+    };
     orb.addEventListener("pointermove", (event) => {
       if (!drag.on || event.pointerId !== drag.id) return;
       drag.x = event.clientX - drag.startX;
@@ -5942,12 +6126,18 @@ Story: ${story.title}. ${story.summary}`,
         liftOrb();
         orb.classList.add("is-dragging");
         clearTimeout(moodTimer);
-        setMood("angry");
-        speak(pick(LINES.drag));
+        const t = performance.now();
+        if (t - annoy.at > 30000) annoy.level = 0;
+        annoy.level = sulking ? 3 : Math.min(3, annoy.level + 1);
+        annoy.at = t;
+        const stage = ANNOY[annoy.level];
+        orb.dataset.annoy = String(annoy.level);
+        setMood(stage ? stage.mood : "angry");
+        speak(pick(stage ? stage.grab : LINES.drag));
       }
       if (drag.moved && !drag.yelled && len > 130) {
         drag.yelled = true;
-        speak(pick(LINES.yank));
+        speak(pick(ANNOY[annoy.level]?.yank || LINES.yank));
       }
       applyDrag();
       wake();
@@ -5965,6 +6155,16 @@ Story: ${story.title}. ${story.summary}`,
       orb.classList.add("is-shaking");
       clearTimeout(liftOrb.drop);
       liftOrb.drop = setTimeout(dropOrb, 1000);
+      annoy.at = performance.now();
+      const warning = ANNOY[annoy.level];
+      if (warning && !sulking) {
+        // Still only a warning: no tantrum yet.
+        if (annoy.level < 2) orb.classList.remove("is-shaking");
+        setMood(warning.mood, 2600);
+        setTimeout(() => { if (orb.isConnected && !drag.on) speak(pick(warning.drop)); }, 900);
+        return;
+      }
+      annoy.level = 0;
       setMood("angry", 2600);
       if (document.body?.dataset.view === "browse" && performance.now() - lastTantrum > 20000
         && window.AntivergilBoardDrop?.()) {
@@ -6103,27 +6303,83 @@ Story: ${story.title}. ${story.summary}`,
       };
       const line = (key) => pick(PLAY[key]);
 
-      // Stroking: the pointer swings back and forth across the orb a few times.
-      let stroke = { dir: 0, x: 0, turns: [] };
+      // Stroking: the pointer swings back and forth across the orb. Every pass pushes the soft body along
+      // with the hand (it jiggles back on a loose spring), and the longer it's stroked the more it melts:
+      // a blush, then hearts and purring, then eyes closed in bliss, then a full-on heart explosion.
+      const pet = { dir: 0, x: 0, y: 0, t: 0, level: 0, turnAt: 0, stage: 0 };
+      const PET_LINES = {
+        blush: ["Oh! Hehe…", "That tickles!", "Mmm?", "Ooh, hi."],
+        love: ["Purrr… right there.", "Mmm, more of that please.", "Okay, you can stay.", "Yes yes, there!"],
+        melt: ["Purrrrrrr…", "Don't stop… please…", "I'm melting…", "Mmmmh, best day ever.", "So… soft…"],
+        bliss: ["I LOVE YOU!", "SO HAPPY!!", "Best. Human. Ever!", "Heart overload!", "AAAA ♥♥♥"],
+        after: ["Ahh… that was nice.", "*happy sigh*", "Again later?", "Mmm. Thank you."],
+      };
+      const stageFor = (level) => (level >= 14 ? 4 : level >= 8 ? 3 : level >= 4 ? 2 : level >= 1.5 ? 1 : 0);
+      const petStage = (stage) => {
+        orb.classList.toggle("is-petted", stage >= 1);
+        orb.classList.toggle("is-melting", stage >= 3);
+        if (stage === pet.stage) return;
+        const up = stage > pet.stage;
+        pet.stage = stage;
+        if (!up) return;
+        if (stage === 1) { setMood("shy", 3500); burst("heart", 2, { spread: 60, rise: 26, size: [7, 10] }); if (quiet(2500)) speak(pick(PET_LINES.blush)); }
+        else if (stage === 2) { setMood("love", 4500); move("is-jelly", 700); burst("heart", 7, { spread: 140, rise: 28, dist: [20, 50] }); speak(pick(PET_LINES.love)); }
+        else if (stage === 3) { setMood("love", 6000); burst("heart", 10, { spread: 200, rise: 30, dist: [24, 60] }); pageFx.hearts(10); speak(pick(PET_LINES.melt)); }
+        else if (stage === 4) {
+          setMood("starry", 4000);
+          move("is-ecstatic", 1500);
+          burst("heart", 18, { spread: 360, dist: [30, 84], size: [9, 16] });
+          burst("spark", 10, { dist: [30, 70] });
+          pageFx.hearts(26);
+          pageFx.shake();
+          speak(pick(PET_LINES.bliss));
+          pet.level = 9;
+        }
+      };
+      orb.addEventListener("pointerenter", () => {
+        if (drag.on || still || sulking) return;
+        drag.soft = true;
+        drag.vy += 4;
+      });
       orb.addEventListener("pointermove", (event) => {
         if (drag.on || sulking || event.pointerType === "touch") return;
-        const dx = event.clientX - stroke.x;
-        stroke.x = event.clientX;
+        const t = performance.now();
+        const dx = event.clientX - pet.x;
+        const dy = event.clientY - pet.y;
+        const dt = Math.max(8, t - pet.t);
+        const fresh = t - pet.t > 250;
+        pet.x = event.clientX; pet.y = event.clientY; pet.t = t;
+        if (fresh) { pet.dir = 0; return; }
+        // The jelly: each move shoves the body along with the hand.
+        if (!still) {
+          drag.soft = true;
+          drag.vx = Math.max(-13, Math.min(13, drag.vx + dx * .34));
+          drag.vy = Math.max(-13, Math.min(13, drag.vy + dy * .34));
+        }
         if (Math.abs(dx) < 2) return;
         const dir = Math.sign(dx);
-        if (stroke.dir && dir !== stroke.dir) {
-          const t = performance.now();
-          stroke.turns = stroke.turns.filter((at) => t - at < 1400).concat(t);
-          if (stroke.turns.length >= 4 && ready("purr", 5000)) {
-            stroke.turns = [];
-            setMood("love", 2600);
-            move("is-purr", 900);
-            burst("heart", 6, { spread: 120, rise: 26, dist: [20, 46] });
-            speak(line("purr"));
-          }
+        if (pet.dir && dir !== pet.dir) {
+          const speed = Math.min(2, (Math.abs(dx) / dt) * 3);
+          pet.level = Math.min(16, pet.level + 1 + speed * .5);
+          pet.turnAt = t;
+          let stage = stageFor(pet.level);
+          if (stage === 4 && !ready("pet:bliss", 9000)) stage = 3;
+          petStage(stage);
+          if (pet.stage >= 2 && Math.random() < .55) burst("heart", pet.stage, { spread: 120, rise: 26, dist: [18, 44], size: [8, 12] });
+          wake();
         }
-        stroke.dir = dir;
+        pet.dir = dir;
       });
+      // Calming down once the strokes stop.
+      const petDecay = setInterval(() => {
+        if (!orb.isConnected) { clearInterval(petDecay); return; }
+        if (!pet.level || performance.now() - pet.turnAt < 900) return;
+        const was = pet.stage;
+        pet.level = Math.max(0, pet.level - 2);
+        const stage = Math.min(3, stageFor(pet.level));
+        petStage(stage);
+        if (stage === 0 && was >= 2 && !sulking && quiet(1500)) { setMood("happy", 2400); speak(pick(PET_LINES.after)); }
+      }, 400);
 
       // Circling: the pointer orbits the orb two-plus times without stopping.
       let orbit = { angle: null, total: 0, at: 0 };
@@ -6553,7 +6809,7 @@ Story: ${story.title}. ${story.summary}`,
         }, hits * 900 + 200);
         return true;
       };
-      ANTICS.push(() => { if (Math.random() < .5 || !ram(2)) move("is-hop", 600); });
+      // Ramming only happens on request (/push): on its own it read as the orb getting angry.
 
       // Widening the column is a toolbar button now (see [data-ai-side-wide]); answers never resize it.
 
@@ -6595,7 +6851,10 @@ Story: ${story.title}. ${story.summary}`,
         if (konami < KONAMI.length) return;
         konami = 0;
         runCommand("party");
-        speak("Secret code accepted. PARTY!");
+        setMood("rainbow", 6000);
+        pageFx.disco?.(4000);
+        pageFx.rainbow?.();
+        speak(line("konami"));
       });
 
       // Ten quick pokes blow its mind; a fireworks show, then it pulls itself together.
@@ -6653,9 +6912,589 @@ Story: ${story.title}. ${story.summary}`,
         kiss: () => { setMood("kiss", 3000); burst("heart", 4, { spread: 60, rise: 30 }); return "Mwah!"; },
         fight: () => { setMood("determined", 4000); move("is-hop", 600); return "Let's ace this semester!"; },
         push: () => (ram(3) ? "" : (setMood("smug", 2400), "Open me in the side panel first.")),
-        help: () => { setMood("happy", 3000); return "Try /push /party /dance /snow /rain /love /boom /shake /cool /nerd /starry /cry /smug /sus /kiss /fight /sleep"; },
+        help: () => { setMood("happy", 3000); return "Try /party /dance /disco /snow /rain /storm /sakura /bubbles /meteor /rainbow /love /boom /money /angel /devil /ghost /pirate /zen /santa /spin /flip /magic /hiccup /push /shake /cool /nerd /starry /cry /smug /sus /kiss /fight /sleep"; },
       };
       const ALIASES = { recap: "wrapped", 回顾: "wrapped", 年度回顾: "wrapped", confetti: "party", 派对: "party", 跳舞: "dance", 下雪: "snow", 下雨: "rain", 爱: "love", 烟花: "boom", fireworks: "boom", 地震: "shake", 酷: "cool", 学霸: "nerd", 睡觉: "sleep", 哭: "cry", 星星: "starry", 帮助: "help", 加油: "fight", 撞: "push", 捣乱: "push", ram: "push" };
+      // ── More play: new faces, particles, page effects, commands, events and easter eggs ─────────
+      Object.assign(SHAPES, {
+        coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="12" cy="12" r="7" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><path d="M12 7v10M14.6 9.2c-.6-.8-1.6-1.2-2.6-1.2-1.4 0-2.5.8-2.5 1.9 0 2.6 5.2 1.4 5.2 4.1 0 1.1-1.1 2-2.7 2-1.1 0-2.2-.5-2.8-1.3" fill="none" stroke="rgba(110,64,0,.7)" stroke-width="1.5" stroke-linecap="round"/></svg>',
+        petal: '<svg viewBox="0 0 24 24"><path d="M12 2c4 3 6 7 4.5 11.5C15 18 12 21 12 21s-3-3-4.5-7.5C6 9 8 5 12 2z" fill="currentColor"/></svg>',
+        bubble: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="rgba(255,255,255,.2)" stroke="currentColor" stroke-width="1.6"/><path d="M8 9a5 5 0 0 1 4-2.4" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
+        bolt: '<svg viewBox="0 0 24 24"><path d="M13.5 1 4 13.5h6.5L9 23l11-13h-7z" fill="currentColor"/></svg>',
+        question: "?",
+        bang: "!",
+      });
+      Object.assign(COLORS, {
+        coin: ["#ffc93d", "#ffb703", "#ffd96b"], petal: ["#ffb7c9", "#ffd1dc", "#ff9cb5"], bubble: ["#7cc4ff", "#a8dcff", "#5aa2f5"],
+        bolt: ["#ffd23f", "#fff07a"], question: ["#7a6ff0", "#5aa2f5"], bang: ["#f2436a", "#f26b1d"],
+      });
+      Object.assign(PLAY, {
+        loveyou: ["Aww, I love you too!", "Stop it, I'm blushing.", "You just made my day."],
+        night: ["Good night! Sleep well.", "Sweet dreams. I'll keep the courses warm.", "Night night!"],
+        wow: ["I know, right?", "Pretty great, huh?", "Wow indeed."],
+        exam: ["You've got this. One problem at a time.", "Deep breath. You studied for this.", "Go crush it!"],
+        coffee: ["Coffee? Make it a double!", "Caffeine engaged!", "I could use one too."],
+        hungry: ["Snack break? I'd join you.", "Now I'm hungry too.", "Go eat something good."],
+        bug: ["A bug? Where?! Let me look.", "Squash it!", "Bugs fear me."],
+        money: ["Points? Show me the points!", "Cha-ching!", "Make it rain."],
+        birthday: ["Happy birthday!", "Cake? Did someone say cake?", "Another trip around the sun!"],
+        sudo: ["Nice try.", "Permission denied. *smug*", "You're not root here."],
+        answer: ["42. Obviously.", "The answer to everything.", "Don't panic."],
+        shout: ["Why are we shouting?!", "Indoor voice, please!", "OKAY OKAY I HEAR YOU!"],
+        essay: ["That's an essay! I'm impressed.", "Whoa, a whole chapter.", "Take your time, I'm reading."],
+        points: (n) => `+${n} point${n === 1 ? "" : "s"}! Cha-ching!`,
+        offline: ["Uh oh, the internet left.", "We're offline. I'll wait."],
+        online: ["We're back online!", "Connection's back. Phew."],
+        konami: ["30 extra lives unlocked!", "Cheat code accepted!", "↑↑↓↓←→←→BA — you remembered!"],
+        spin: ["Wheeeee!", "Round I go!", "Again! Again!"],
+        late: (time) => pick([`It's ${time}. Get some sleep after this one?`, `${time}? Night owl mode.`, `Still up at ${time}? I'll keep you company.`]),
+        morning: ["Good morning! Ready for today?", "Morning! Coffee first.", "Rise and shine!"],
+        friday: ["Almost the weekend!", "Friday afternoon. You made it.", "TGIF!"],
+        finals: ["Finals season. You've got this.", "Hang in there, finals end soon.", "Study hard, then rest."],
+        battery: ["Your battery's low. Mine too, actually.", "Low battery! Find a charger."],
+        print: ["Printing? I'll pose.", "Save a tree, maybe?"],
+      });
+
+      // A second accessory slot, for halos, horns, eye patches and the Santa hat.
+      const prop = document.createElement("span");
+      prop.className = "av-orb-prop";
+      orb.append(prop);
+
+      // New page effects.
+      Object.assign(pageFx, {
+        sakura(ms = 6000) {
+          if (still) return;
+          const box = pageBox();
+          const n = Math.round(box.width / 16);
+          for (let i = 0; i < n; i += 1) {
+            const t = rand(5000, 8500);
+            const p = drop("is-petal", { "--x": `${rand(box.left - 40, box.right).toFixed(0)}px`, "--y": `${box.top - 16}px`, "--ty": `${box.height + 30}px`,
+              "--tx": `${rand(40, 160).toFixed(0)}px`, "--r": `${rand(-540, 540).toFixed(0)}deg`, "--w": `${rand(9, 15).toFixed(1)}px`,
+              "--c": pick(COLORS.petal), "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, ms - 3000).toFixed(0)}ms` }, t + ms);
+            p.innerHTML = SHAPES.petal;
+          }
+        },
+        bubbles(count = 34) {
+          if (still) return;
+          const box = pageBox();
+          for (let i = 0; i < count; i += 1) {
+            const t = rand(3000, 5200);
+            drop("is-bubble", { "--x": `${rand(box.left + 10, box.right - 10).toFixed(0)}px`, "--y": `${box.bottom + 10}px`,
+              "--tx": `${rand(-40, 40).toFixed(0)}px`, "--ty": `${(-box.height * rand(.55, 1)).toFixed(0)}px`, "--w": `${rand(10, 30).toFixed(0)}px`,
+              "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, 1800).toFixed(0)}ms` }, t + 1800);
+          }
+        },
+        coins(count = 40) {
+          if (still) return;
+          const box = pageBox();
+          for (let i = 0; i < count; i += 1) {
+            const t = rand(1400, 2400);
+            const p = drop("is-coin", { "--x": `${rand(box.left + 10, box.right - 10).toFixed(0)}px`, "--y": `${box.top - 24}px`,
+              "--ty": `${box.height + 40}px`, "--tx": `${rand(-30, 30).toFixed(0)}px`, "--w": `${rand(14, 22).toFixed(0)}px`,
+              "--c": pick(COLORS.coin), "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, 1600).toFixed(0)}ms` }, t + 1600);
+            p.innerHTML = SHAPES.coin;
+          }
+        },
+        meteors(count = 7) {
+          if (still) return;
+          const box = pageBox();
+          for (let i = 0; i < count; i += 1) {
+            drop("is-meteor", { "--x": `${rand(box.left + box.width * .3, box.right + 60).toFixed(0)}px`, "--y": `${rand(box.top - 20, box.top + box.height * .35).toFixed(0)}px`,
+              "--t": `${rand(900, 1400).toFixed(0)}ms`, "--d": `${(i * rand(260, 520)).toFixed(0)}ms` }, 4200);
+          }
+        },
+        flash() {
+          if (still) return;
+          const box = pageBox();
+          drop("is-flash", { "--x": `${box.left}px`, "--y": `${box.top}px`, "--w": `${box.width}px`, "--h": `${box.height}px` }, 700);
+        },
+        rainbow() {
+          if (still) return;
+          const box = pageBox();
+          drop("is-rainbow", { "--x": `${box.left + box.width * .1}px`, "--y": `${box.top + box.height * .25}px`, "--w": `${box.width * .8}px` }, 3600);
+        },
+        disco(ms = 4000) {
+          if (still) return;
+          const card = document.querySelector(".main-wrap");
+          if (!card) return;
+          card.classList.add("av-page-disco");
+          clearTimeout(pageFx.discoTimer);
+          pageFx.discoTimer = setTimeout(() => card.classList.remove("av-page-disco"), ms);
+        },
+      });
+
+      Object.assign(COMMANDS, {
+        angel: () => { setMood("angel", 5000); burst("spark", 8, { spread: 180, rise: 30 }); return "Who, me? Always good."; },
+        devil: () => { setMood("devil", 5000); move("is-jelly", 700); burst("bang", 3, { spread: 90, rise: 30 }); return "Hehehe… mischief time."; },
+        money: () => { setMood("money", 4500); pageFx.coins(36); burst("coin", 8, { spread: 160, rise: 30 }); return "Make it rain!"; },
+        zen: () => { setMood("zen", 7000); burst("bubble", 5, { spread: 120, rise: 40, life: [1600, 2400] }); return "Breathe in… breathe out…"; },
+        ghost: () => { setMood("ghost", 5000); return "Boooo!"; },
+        rainbow: () => { setMood("rainbow", 5000); pageFx.rainbow(); burst("star", 6); return "Somewhere over the rainbow…"; },
+        pirate: () => { setMood("pirate", 5000); move("is-jelly", 700); return "Arrr, matey! Hand over the syllabus."; },
+        sakura: () => { setMood("love", 4500); pageFx.sakura(6500); burst("petal", 8, { spread: 200, rise: 20 }); return "Cherry blossom season."; },
+        bubbles: () => { setMood("happy", 4000); pageFx.bubbles(); burst("bubble", 6, { spread: 140, rise: 40 }); return "Blub blub."; },
+        meteor: () => { setMood("starry", 4500); pageFx.meteors(); return "Make a wish!"; },
+        storm: () => { setMood("scared", 3500); pageFx.rain(4000); setTimeout(() => { pageFx.flash(); pageFx.shake(); burst("bolt", 4, { spread: 120, rise: 26 }); }, 700); return "Thunder!"; },
+        spin: () => { setMood("excited", 2200); move("is-spin", 900); return line("spin"); },
+        flip: () => { setMood("excited", 2200); move("is-flip", 1000); burst("star", 5, { spread: 140, rise: 30 }); return "Backflip!"; },
+        magic: () => { setMood("starry", 3000); move("is-vanish", 1600); setTimeout(() => burst("spark", 14, { dist: [20, 60] }), 800); return "Abracadabra!"; },
+        hiccup: () => { setMood("surprised", 2600); move("is-hiccup", 2400); burst("bubble", 3, { spread: 60, rise: 40, size: [6, 9] }); return "*hic*"; },
+        disco: () => { setMood("party", 4500); dance(4000); pageFx.disco(4000); burst("note", 10, { spread: 200, rise: 30, life: [1400, 2200] }); return "Disco time!"; },
+        santa: () => { setMood("santa", 6000); pageFx.snow(6000); burst("snow", 8, { fall: 10 }); return "Ho ho ho!"; },
+      });
+      Object.assign(ALIASES, {
+        天使: "angel", 恶魔: "devil", 小恶魔: "devil", 钱: "money", 发财: "money", coins: "money", 冥想: "zen", 禅: "zen",
+        鬼: "ghost", boo: "ghost", 彩虹: "rainbow", 海盗: "pirate", 樱花: "sakura", 泡泡: "bubbles", bubble: "bubbles",
+        流星: "meteor", meteors: "meteor", 打雷: "storm", 雷: "storm", thunder: "storm", 转圈: "spin", 翻跟头: "flip", 后空翻: "flip",
+        魔法: "magic", 打嗝: "hiccup", 迪斯科: "disco", 蹦迪: "disco", 圣诞: "santa", christmas: "santa", xmas: "santa",
+      });
+
+      // Words typed in the box: more of them.
+      WORDS.push(
+        { key: "loveyou", re: /\b(love you|ily)\b|爱你|喜欢你/i, mood: "kiss", fx: () => { burst("heart", 10, { spread: 180, rise: 34 }); pageFx.hearts(14); } },
+        { key: "night", re: /\b(good ?night|gn)\b|晚安/i, mood: "sleepy", fx: () => burst("z", 4, { spread: 60, rise: 30 }) },
+        { key: "wow", re: /\b(awesome|amazing|wow|cool)\b|666|牛[逼啊]?|太强|厉害/i, mood: "starry", fx: () => burst("star", 6, { spread: 160, rise: 30 }) },
+        { key: "exam", re: /\b(exam|midterm|final|quiz)s?\b|考试|期中|期末|测验/i, mood: "starry", fx: () => move("is-hop", 600) },
+        { key: "coffee", re: /\b(coffee|latte|espresso)\b|咖啡|奶茶/i, mood: "excited", fx: () => move("is-hiccup", 1200) },
+        { key: "hungry", re: /\b(hungry|pizza|lunch|dinner)\b|饿|好吃|吃饭/i, mood: "happy", fx: () => move("is-jelly", 700) },
+        { key: "bug", re: /\b(bug|error|broken)\b|报错|坏了/i, mood: "suspicious", fx: () => burst("question", 3, { spread: 80, rise: 30 }) },
+        { key: "money", re: /\b(points?|money)\b|积分|钱/i, mood: "money", fx: () => burst("coin", 6, { spread: 140, rise: 30 }) },
+        { key: "birthday", re: /\bbirthday\b|生日/i, mood: "party", fx: () => burst("star", 8) },
+        { key: "sudo", re: /^\s*sudo\b/i, mood: "smug", fx: () => {} },
+        { key: "answer", re: /^\s*42\s*$|meaning of life|生命的意义/i, mood: "nerd", fx: () => {} },
+      );
+      // Shouting in capitals, or writing an essay.
+      let toneTimer = 0;
+      input.addEventListener("input", () => {
+        clearTimeout(toneTimer);
+        toneTimer = setTimeout(() => {
+          const value = input.value;
+          const letters = value.replace(/[^a-z]/gi, "");
+          if (letters.length >= 10 && letters === letters.toUpperCase() && ready("tone:shout", 30000) && free()) {
+            setMood("scared", 2200); move("is-flinch", 500); burst("bang", 3, { spread: 90, rise: 28 }); speak(line("shout"));
+          } else if (value.length > 600 && ready("tone:essay", 120000) && free()) {
+            setMood("mindblown", 2600); speak(line("essay"));
+          }
+        }, 600);
+      });
+
+      // Points earned anywhere on the site (sharing a course file, for one): coins and money eyes.
+      listen(document, "antivergil-points", (event) => {
+        const n = Number(event.detail?.points) || 0;
+        if (n <= 0 || !orb.isConnected) return;
+        setMood("money", 3600);
+        burst("coin", Math.min(14, 4 + n), { spread: 180, rise: 34 });
+        if (n >= 5) pageFx.coins(10 + n * 3);
+        speak(PLAY.points(n));
+      });
+
+      // Connection lost and found.
+      listen(window, "offline", () => { if (free()) { setMood("sad", 3000); speak(line("offline")); } });
+      listen(window, "online", () => { if (free()) { setMood("happy", 2500); move("is-hop", 600); speak(line("online")); } });
+      listen(window, "beforeprint", () => { if (ready("print", 600000)) { setMood("wink", 2000); speak(line("print")); } });
+
+      // The orb itself: a triple click spins it.
+      listen(orb, "click", (event) => {
+        if (sulking || drag.suppress || orb.classList.contains("is-menu")) return;
+        if (event.detail === 3) { move("is-spin", 900); burst("star", 5, { spread: 160, rise: 26 }); if (ready("spin", 8000)) speak(line("spin")); }
+      });
+
+      // Moments in the day and the year, each at most once a day.
+      const dayKey = (name) => `antivergil-orb-${name}-${new Date().toDateString()}`;
+      const onceToday = (name) => {
+        try { if (localStorage.getItem(dayKey(name))) return false; localStorage.setItem(dayKey(name), "1"); } catch {}
+        return true;
+      };
+      const SPECIAL_DAYS = [
+        // [month (1-12), first day, last day, name, play]
+        [12, 20, 26, "christmas", () => { setMood("santa", 7000); pageFx.snow(7000); return "Ho ho ho! Happy holidays!"; }],
+        [12, 31, 31, "nye", () => { setMood("party", 6000); pageFx.fireworks(6); return "Last day of the year! Let's go out with a bang."; }],
+        [1, 1, 1, "newyear", () => { setMood("party", 6000); pageFx.fireworks(6); const box = pageBox(); pageFx.confetti(box.left + box.width / 2, box.top + box.height * .3, 120); return "Happy New Year!"; }],
+        [2, 14, 14, "valentine", () => { setMood("love", 6000); pageFx.hearts(40); return "Happy Valentine's Day!"; }],
+        [3, 14, 14, "pi", () => { setMood("nerd", 6000); return "Happy Pi Day! 3.14159265358979…"; }],
+        [4, 1, 1, "aprilfools", () => { setMood("smug", 5000); move("is-flip", 1000); return "April Fools! Everything's upside down. (Kidding.)"; }],
+        [10, 31, 31, "halloween", () => { setMood("ghost", 7000); return "Boo! Happy Halloween."; }],
+        [12, 8, 22, "finals", () => { setMood("starry", 5000); return line("finals"); }],
+        [5, 1, 15, "finals", () => { setMood("starry", 5000); return line("finals"); }],
+      ];
+      // Lunar New Year falls on a different day each year.
+      const LUNAR_NEW_YEAR = ["2026-02-17", "2027-02-06", "2028-01-26", "2029-02-13", "2030-02-03"];
+      setTimeout(() => {
+        if (!orb.isConnected || sulking) return;
+        const now = new Date();
+        const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        if (LUNAR_NEW_YEAR.includes(iso) && onceToday("lunar")) {
+          setMood("party", 6000); pageFx.fireworks(5); speak("新年快乐! Happy Lunar New Year!"); return;
+        }
+        const special = SPECIAL_DAYS.find(([month, from, to]) => now.getMonth() + 1 === month && now.getDate() >= from && now.getDate() <= to);
+        if (special && onceToday(special[3])) { speak(special[4]()); return; }
+        const hour = now.getHours();
+        const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        if (hour < 5 && onceToday("late")) { setMood("sleepy", 4000); burst("z", 3, { spread: 60, rise: 30 }); speak(PLAY.late(time)); return; }
+        if (hour >= 6 && hour < 10 && onceToday("morning")) { setMood("happy", 3000); move("is-stretch", 1200); speak(line("morning")); return; }
+        if (now.getDay() === 5 && hour >= 15 && onceToday("friday")) { setMood("party", 3500); dance(2500); speak(line("friday")); }
+      }, 4200);
+
+      // Low battery (where the browser tells): once a session.
+      navigator.getBattery?.().then((battery) => {
+        const check = () => {
+          if (battery.charging || battery.level > .15 || !ready("battery", 3600000) || !free()) return;
+          setMood("sleepy", 3000); speak(line("battery"));
+        };
+        battery.addEventListener("levelchange", check);
+        check();
+      }).catch(() => {});
+
+      // ── Even more play: costumes, games of chance, more page effects and more moments ─────────
+      Object.assign(SHAPES, {
+        balloon: '<svg viewBox="0 0 24 34"><path d="M12 1C6.5 1 3 5.4 3 10.5 3 16.6 8 21.5 12 23c4-1.5 9-6.4 9-12.5C21 5.4 17.5 1 12 1z" fill="currentColor"/><path d="M10.6 23h2.8l-1.4 2.2z" fill="currentColor"/><path d="M12 25.5c-1.5 2.5 1.5 4.5 0 8" stroke="rgba(90,70,60,.55)" stroke-width="1" fill="none"/><ellipse cx="8.5" cy="7.5" rx="2" ry="3" fill="rgba(255,255,255,.45)" transform="rotate(-20 8.5 7.5)"/></svg>',
+        leaf: '<svg viewBox="0 0 24 24"><path d="M4 20C4 9 10 3 21 3c0 11-6 17-17 17z" fill="currentColor"/><path d="M4 20 15 9" stroke="rgba(90,40,0,.35)" stroke-width="1.4" stroke-linecap="round"/></svg>',
+        bat: '<svg viewBox="0 0 32 16"><path d="M16 5c1-2 2-3 2-3l.6 2.6c2-1.6 5.4-3 9.4-2.2-1.6 1-2.4 2.6-2 4.6-1.6-.6-3.4 0-4 1.6-1.2-1-3-1-4 .4-1-1.4-2.8-1.4-4-.4-.6-1.6-2.4-2.2-4-1.6.4-2-.4-3.6-2-4.6 4-.8 7.4.6 9.4 2.2L14 2s1 1 2 3z" fill="currentColor"/></svg>',
+        dice: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#fff" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/><circle cx="16" cy="16" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>',
+      });
+      Object.assign(COLORS, {
+        balloon: ["#ff5f7e", "#5aa2f5", "#ffc93d", "#3cc4a0", "#7a6ff0", "#f26b1d"], leaf: ["#e8772e", "#d9541e", "#f0a531", "#b8461b", "#c9a227"],
+        bat: ["#3a2f45", "#2b2233"], dice: ["#7a6ff0", "#f26b1d"],
+      });
+
+      // Games of chance and little sayings. Every line here is original to this site.
+      const EIGHT_BALL = [
+        "Yes, definitely.", "Signs point to yes.", "Ask again after coffee.", "Better not tell you now.", "Don't count on it.",
+        "Very likely.", "My sources say no.", "Outlook good.", "Cannot predict now. Try office hours.", "Without a doubt.",
+        "Concentrate and ask again.", "It is decidedly so.", "Unclear. Check the syllabus.", "Absolutely not. Sorry!",
+      ];
+      const FORTUNES = [
+        "A great study group is in your future.", "The answer you need is in the reading you skipped.", "You will find an open seat in the library.",
+        "An easy A hides in plain sight. Look at the electives.", "Your next all-nighter will be your last. (We hope.)", "A professor will remember your name, for good reasons.",
+        "Tuesday brings good news.", "Someone will share their notes with you this week.", "The waitlist will move. Be patient.",
+        "Lucky numbers: 3, 12, 4.0", "Your schedule has no 8 a.m. classes. Rejoice.", "Coffee will be free when you least expect it.",
+      ];
+      const JOKES = [
+        "Why did the student bring a ladder to class? Because the course was high-level.",
+        "My syllabus and I have a lot in common. Nobody reads us past page one.",
+        "I tried to take a nap during the lecture, but the professor kept waking me up with facts.",
+        "Why was the math book sad? Too many problems. Same, honestly.",
+        "What's an orb's favourite subject? Geometry. I'm well-rounded.",
+        "I told my calculator a joke. It didn't count.",
+        "Why don't scientists trust atoms? They make up everything, like my excuses for late homework.",
+        "Office hours: the only place where 'I have a quick question' takes 45 minutes.",
+        "I'd tell you a chemistry joke, but I know I wouldn't get a reaction.",
+        "Registration day is my cardio.",
+      ];
+      Object.assign(PLAY, {
+        cat: ["Meow~", "Mrrrow?", "*purrs*", "Nya!"],
+        robot: ["Beep boop. Hello, human.", "ROBOT MODE: ON.", "Computing… 100% cute."],
+        confused: ["Huh? Say that again?", "I'm a little lost too.", "Wait, what?"],
+        excited: ["Ooh, exciting!", "Yes yes yes!", "I can feel the energy!"],
+        bye: ["Bye! Come back soon.", "See you later!", "拜拜! Take care."],
+        bored: ["Bored? Try /dice, /8ball, /joke or /fortune.", "Let's play! Type / to see my tricks.", "Boredom detected. Initiating fun."],
+        weep: ["Aww, come here.", "It's okay. I'm here.", "Sending you a hug."],
+        hug: ["*big hug*", "Hugs! You deserved that.", "Squeeze!"],
+        goodmorning: ["Good morning to you too!", "Morning! Let's have a good day.", "Rise and shine!"],
+        paste: ["Ooh, a big paste. Homework?", "That's a lot of text. I'm ready.", "Reading glasses on."],
+        visits: (n) => pick([`Visit number ${n}! You're a regular now.`, `That's ${n} visits. I'm honored.`, `${n} visits! Party time.`]),
+        wish: (time) => pick([`It's ${time}. Make a wish!`, `${time}! Quick, make a wish.`]),
+        midnight: ["It's midnight. A brand new day!", "Midnight! Time for bed?"],
+        fullscreen: ["Big screen mode!", "Ooh, fullscreen. Fancy."],
+        dark: ["Lights off. Cozy.", "Dark mode, nice choice."],
+        light: ["Lights on! Hello again.", "Bright and shiny."],
+        zoom: ["Whoa, everything changed size!", "Zooming! I see you."],
+        bottom: ["You made it to the bottom!", "That's the end. Nothing more to see!", "All the way down. Impressive."],
+      });
+
+      // Page effects for this batch.
+      Object.assign(pageFx, {
+        leaves(ms = 6000) {
+          if (still) return;
+          const box = pageBox();
+          const n = Math.round(box.width / 18);
+          for (let i = 0; i < n; i += 1) {
+            const t = rand(5000, 8500);
+            const p = drop("is-petal", { "--x": `${rand(box.left - 60, box.right).toFixed(0)}px`, "--y": `${box.top - 16}px`, "--ty": `${box.height + 30}px`,
+              "--tx": `${rand(60, 200).toFixed(0)}px`, "--r": `${rand(-720, 720).toFixed(0)}deg`, "--w": `${rand(12, 20).toFixed(1)}px`,
+              "--c": pick(COLORS.leaf), "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, ms - 3000).toFixed(0)}ms` }, t + ms);
+            p.innerHTML = SHAPES.leaf;
+          }
+        },
+        balloons(count = 16) {
+          if (still) return;
+          const box = pageBox();
+          for (let i = 0; i < count; i += 1) {
+            const t = rand(4200, 6400);
+            const p = drop("is-balloon", { "--x": `${rand(box.left + 20, box.right - 40).toFixed(0)}px`, "--y": `${box.bottom + 10}px`,
+              "--tx": `${rand(-50, 50).toFixed(0)}px`, "--ty": `${(-box.height - 120).toFixed(0)}px`, "--w": `${rand(26, 40).toFixed(0)}px`,
+              "--c": pick(COLORS.balloon), "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, 2200).toFixed(0)}ms` }, t + 2200);
+            p.innerHTML = SHAPES.balloon;
+          }
+        },
+        bats(count = 9) {
+          if (still) return;
+          const box = pageBox();
+          for (let i = 0; i < count; i += 1) {
+            const t = rand(2600, 3800);
+            const p = drop("is-bat", { "--x": `${box.left - 40}px`, "--y": `${rand(box.top + 30, box.top + box.height * .6).toFixed(0)}px`,
+              "--tx": `${(box.width + 80).toFixed(0)}px`, "--ty": `${rand(-120, 60).toFixed(0)}px`, "--w": `${rand(26, 40).toFixed(0)}px`,
+              "--c": pick(COLORS.bat), "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, 1600).toFixed(0)}ms` }, t + 1600);
+            p.innerHTML = SHAPES.bat;
+          }
+        },
+        fireflies(count = 26) {
+          if (still) return;
+          const box = pageBox();
+          for (let i = 0; i < count; i += 1) {
+            drop("is-firefly", { "--x": `${rand(box.left + 20, box.right - 20).toFixed(0)}px`, "--y": `${rand(box.top + box.height * .3, box.bottom - 20).toFixed(0)}px`,
+              "--tx": `${rand(-80, 80).toFixed(0)}px`, "--ty": `${rand(-90, 20).toFixed(0)}px`, "--t": `${rand(3500, 6000).toFixed(0)}ms`, "--d": `${rand(0, 1500).toFixed(0)}ms` }, 7600);
+          }
+        },
+        matrix(ms = 4500) {
+          if (still) return;
+          const box = pageBox();
+          const cols = Math.round(box.width / 26);
+          const glyphs = "01アイウエオカキクケコサシスセソ<>{}[]=+*#$%";
+          for (let i = 0; i < cols; i += 1) {
+            const t = rand(1800, 3200);
+            const p = drop("is-matrix", { "--x": `${(box.left + i * 26 + rand(0, 10)).toFixed(0)}px`, "--y": `${box.top - 200}px`, "--ty": `${box.height + 220}px`,
+              "--t": `${t.toFixed(0)}ms`, "--d": `${rand(0, ms - 1500).toFixed(0)}ms` }, t + ms);
+            p.textContent = Array.from({ length: 12 }, () => glyphs[Math.floor(Math.random() * glyphs.length)]).join("\n");
+          }
+        },
+      });
+
+      const roll = () => 1 + Math.floor(Math.random() * 6);
+      Object.assign(COMMANDS, {
+        robot: () => { setMood("robot", 5000); move("is-jelly", 700); return line("robot"); },
+        alien: () => { setMood("alien", 5000); burst("spark", 8, { spread: 200, rise: 30 }); return "Greetings, earthling. Take me to your registrar."; },
+        cat: () => { setMood("cat", 5000); move("is-purr", 900); burst("heart", 4, { spread: 100, rise: 30 }); return line("cat"); },
+        king: () => { setMood("king", 5000); burst("star", 8, { spread: 180, rise: 30 }); return "Bow before your study ruler."; },
+        detective: () => { setMood("detective", 5000); burst("question", 3, { spread: 80, rise: 30 }); return "Elementary! The answer's in the syllabus."; },
+        clown: () => { setMood("clown", 5000); move("is-hop", 600); pageFx.balloons(10); return "Honk honk!"; },
+        nervous: () => { setMood("nervous", 4000); move("is-shiver", 1200); return "Is it hot in here or is it just finals?"; },
+        freeze: () => { setMood("frozen", 5000); move("is-shiver", 1200); burst("snow", 8, { fall: 10 }); return "Brrr. I'm an ice cube now."; },
+        hack: () => { setMood("robot", 5000); pageFx.matrix(); return "Hacking the mainframe… just kidding. Grades are safe."; },
+        balloons: () => { setMood("party", 4500); pageFx.balloons(); return "Up, up and away!"; },
+        autumn: () => { setMood("happy", 4500); pageFx.leaves(6500); burst("leaf", 8, { spread: 200, rise: 20 }); return "Leaves are falling."; },
+        fireflies: () => { setMood("zen", 6000); pageFx.fireflies(); return "Shh… fireflies."; },
+        bats: () => { setMood("ghost", 4000); pageFx.bats(); return "Eek, bats!"; },
+        coin: () => {
+          setMood("thinking", 1400); move("is-flip", 1000); burst("coin", 1, { spread: 10, rise: 70, dist: [50, 60], size: [16, 18], life: [1000, 1100] });
+          const heads = Math.random() < .5;
+          setTimeout(() => { if (orb.isConnected) { setMood(heads ? "happy" : "smug", 2200); speak(heads ? "Heads!" : "Tails!"); } }, 1050);
+          return "Flipping…";
+        },
+        dice: () => {
+          setMood("thinking", 1200); move("is-spin", 900); burst("dice", 2, { spread: 120, rise: 40, size: [14, 18] });
+          const a = roll(); const b = roll();
+          setTimeout(() => {
+            if (!orb.isConnected) return;
+            const total = a + b;
+            setMood(total === 12 ? "starry" : total === 2 ? "crying" : total >= 9 ? "excited" : "happy", 2400);
+            if (total === 12) burst("star", 10);
+            speak(`🎲 ${a} + ${b} = ${total}${total === 12 ? "! Double sixes!" : a === b ? ". Doubles!" : total === 2 ? ". Snake eyes…" : ""}`);
+          }, 950);
+          return "Rolling…";
+        },
+        "8ball": () => {
+          setMood("thinking", 1600); move("is-shiver", 1200);
+          setTimeout(() => { if (orb.isConnected) { setMood("wink", 2400); speak(`🎱 ${pick(EIGHT_BALL)}`); } }, 1300);
+          return "Shaking the magic ball…";
+        },
+        fortune: () => { setMood("starry", 3500); burst("spark", 6, { spread: 140, rise: 30 }); return `🥠 ${pick(FORTUNES)}`; },
+        joke: () => { setMood("laugh", 4000); burst("note", 3, { spread: 100, rise: 30 }); return pick(JOKES); },
+        hug: () => { setMood("love", 3500); move("is-jelly", 700); burst("heart", 8, { spread: 160, rise: 30 }); return line("hug"); },
+        wave: () => { setMood("happy", 2500); move("is-wave", 1200); return "👋 Hi there!"; },
+        peekaboo: () => { move("is-peek", 2200); setTimeout(() => { if (orb.isConnected) { setMood("laugh", 2000); burst("spark", 6); } }, 1500); return "Where did I go?… Peekaboo!"; },
+        help: () => { setMood("happy", 3000); return "Type / in the box to see all my tricks. Try /dice, /8ball, /fortune, /joke, /coin or /party!"; },
+      });
+      Object.assign(ALIASES, {
+        机器人: "robot", beep: "robot", 外星人: "alien", ufo: "alien", 猫: "cat", 猫猫: "cat", 喵: "cat", meow: "cat", kitty: "cat",
+        国王: "king", 皇冠: "king", crown: "king", 侦探: "detective", sherlock: "detective", 小丑: "clown", 紧张: "nervous", sweat: "nervous",
+        冻住: "freeze", 冰: "freeze", ice: "freeze", frozen: "freeze", 黑客: "hack", matrix: "hack", 气球: "balloons", balloon: "balloons",
+        秋天: "autumn", 落叶: "autumn", leaves: "autumn", fall: "autumn", 萤火虫: "fireflies", firefly: "fireflies", 蝙蝠: "bats", bat: "bats",
+        硬币: "coin", 抛硬币: "coin", 骰子: "dice", 掷骰子: "dice", roll: "dice", 神奇八号球: "8ball", 八号球: "8ball", magic8: "8ball",
+        运势: "fortune", 签: "fortune", 抽签: "fortune", 幸运饼干: "fortune", 笑话: "joke", 讲笑话: "joke", 抱抱: "hug", 拥抱: "hug",
+        挥手: "wave", hi: "wave", 躲猫猫: "peekaboo", hide: "peekaboo",
+      });
+
+      // More words typed in the box.
+      WORDS.push(
+        { key: "cat", re: /\b(meow|kitty|cats?)\b|喵|猫/i, mood: "cat", fx: () => move("is-purr", 900) },
+        { key: "robot", re: /\b(robots?|beep boop)\b|机器人/i, mood: "robot", fx: () => {} },
+        { key: "confused", re: /\?{3,}|？{2,}|\b(huh|wtf|confused)\b|不懂|没懂|啥意思|什么鬼/i, mood: "thinking", fx: () => burst("question", 4, { spread: 120, rise: 30 }) },
+        { key: "excited", re: /!{3,}|！{3,}|\b(yay|woo+|let'?s go)\b|冲冲冲|太好了/i, mood: "excited", fx: () => { move("is-hop", 600); burst("bang", 3, { spread: 100, rise: 30 }); } },
+        { key: "bye", re: /^\s*(bye|goodbye|see ya|cya)\b|再见|拜拜|回头见/i, mood: "happy", fx: () => move("is-wave", 1200) },
+        { key: "bored", re: /\b(bored|boring)\b|无聊|好闲/i, mood: "smug", fx: () => burst("dice", 1, { spread: 40, rise: 40, size: [14, 16] }) },
+        { key: "weep", re: /呜呜|(?<!\d)555+(?!\d)|哭了|\b(crying|i'?m sad)\b|😭/i, mood: "crying", fx: () => burst("heart", 4, { spread: 80, rise: 30 }) },
+        { key: "hug", re: /\b(hugs?)\b|抱抱|求抱/i, mood: "love", fx: () => { move("is-jelly", 700); burst("heart", 6, { spread: 140, rise: 30 }); } },
+        { key: "goodmorning", re: /\bgood ?morning\b|早上好|早安/i, mood: "happy", fx: () => move("is-stretch", 1200) },
+      );
+
+      // A big paste into the box.
+      input.addEventListener("paste", (event) => {
+        const text = event.clipboardData?.getData("text") || "";
+        if (text.length < 500 || !ready("paste", 90000) || !free()) return;
+        setMood("nerd", 2600);
+        speak(line("paste"));
+      });
+
+      // Visit milestones: the 10th, 25th, 50th, 100th… page load on this browser.
+      try {
+        const visits = (Number(localStorage.getItem("antivergil-orb-visits")) || 0) + 1;
+        localStorage.setItem("antivergil-orb-visits", String(visits));
+        if ([10, 25, 50, 100, 200, 365, 500, 1000, 2000].includes(visits)) {
+          setTimeout(() => {
+            if (!orb.isConnected || sulking) return;
+            setMood("party", 5000);
+            pageFx.balloons(visits >= 100 ? 24 : 14);
+            speak(PLAY.visits(visits));
+          }, 6000);
+        }
+      } catch {}
+
+      // Wish times (11:11, 12:34, 22:22) and midnight, checked while the page is open.
+      const clock = setInterval(() => {
+        if (!orb.isConnected) { clearInterval(clock); return; }
+        if (document.hidden || sulking) return;
+        const now = new Date();
+        const hm = `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
+        if (["11:11", "23:11", "12:34", "22:22"].includes(hm) && onceToday(`wish-${hm}`)) {
+          setMood("starry", 4000); pageFx.meteors(4); speak(PLAY.wish(hm));
+        } else if (hm === "0:00" && onceToday("midnight")) {
+          setMood("excited", 3000); pageFx.fireworks(2); speak(line("midnight"));
+        }
+      }, 20000);
+      cleanups.push(() => clearInterval(clock));
+
+      // More special days. (Thanksgiving: the fourth Thursday of November; Friday the 13th.)
+      setTimeout(() => {
+        if (!orb.isConnected || sulking) return;
+        const now = new Date();
+        const m = now.getMonth() + 1;
+        const d = now.getDate();
+        const day = now.getDay();
+        const start = new Date(now.getFullYear(), 0, 0);
+        const dayOfYear = Math.floor((now - start) / 86400000);
+        if (day === 5 && d === 13 && onceToday("friday13")) { setMood("nervous", 5000); pageFx.bats(); speak("Friday the 13th… spooky."); }
+        else if (m === 11 && day === 4 && d >= 22 && d <= 28 && onceToday("thanksgiving")) { setMood("love", 5000); pageFx.leaves(6000); speak("Happy Thanksgiving! Grateful for you."); }
+        else if (m === 4 && d === 22 && onceToday("earth")) { setMood("happy", 5000); pageFx.leaves(5000); speak("Happy Earth Day! 🌍"); }
+        else if (m === 2 && d === 29 && onceToday("leap")) { setMood("excited", 4000); move("is-hop", 600); speak("Leap day! A bonus day, use it well."); }
+        else if (dayOfYear === 256 && onceToday("programmers")) { setMood("robot", 5000); pageFx.matrix(); speak("Day 256: Happy Programmers' Day!"); }
+        else if (m === 10 && d >= 25 && d <= 30 && onceToday("spooky")) { setMood("ghost", 4000); pageFx.bats(6); speak("Spooky season is here."); }
+        else if (m >= 9 && m <= 11 && onceToday("autumn")) { if (Math.random() < .35) { pageFx.leaves(4500); speak("Autumn on campus. 🍂"); } }
+      }, 9000);
+
+      // Fullscreen, dark mode and page zoom.
+      listen(document, "fullscreenchange", () => { if (document.fullscreenElement && free() && ready("fullscreen", 60000)) { setMood("excited", 2200); move("is-hop", 600); speak(line("fullscreen")); } });
+      const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+      const onScheme = () => {
+        if (!free() || !ready("scheme", 30000)) return;
+        if (darkQuery.matches) { setMood("sleepy", 2600); pageFx.fireflies(16); speak(line("dark")); }
+        else { setMood("happy", 2200); move("is-stretch", 1200); speak(line("light")); }
+      };
+      darkQuery.addEventListener?.("change", onScheme);
+      cleanups.push(() => darkQuery.removeEventListener?.("change", onScheme));
+      let lastRatio = devicePixelRatio;
+      listen(window, "resize", () => {
+        if (Math.abs(devicePixelRatio - lastRatio) < .01) return;
+        lastRatio = devicePixelRatio;
+        if (free() && ready("zoom", 60000)) { setMood("surprised", 1800); speak(line("zoom")); }
+      });
+
+      // Reaching the very bottom of a long page.
+      listen(document, "scroll", (event) => {
+        const el = event.target === document ? document.scrollingElement : event.target;
+        if (!(el instanceof Element) || el.closest?.("#antivergil-ai")) return;
+        if (el.scrollHeight < el.clientHeight * 3 || el.scrollTop + el.clientHeight < el.scrollHeight - 4) return;
+        if (!quiet(4000) || !ready("bottom", 600000)) return;
+        setMood("excited", 2200); move("is-hop", 600); burst("star", 5, { spread: 140, rise: 26 });
+        speak(line("bottom"));
+      }, { capture: true, passive: true });
+
+      // ── The show: every few seconds the orb changes costume, often with an effect on the page ──
+      PLAY.costume = ["New look!", "How do I look?", "Costume change!", "Ta-da!", "Feeling fancy.", "换个造型~", "Guess who?"];
+      const somewhere = (count = 45) => { const b = pageBox(); pageFx.confetti(rand(b.left + b.width * .2, b.right - b.width * .2), b.top + b.height * .3, count); };
+      const STYLES = [
+        { mood: "angel", fx: () => burst("spark", 6, { spread: 160, rise: 26 }), scene: () => pageFx.fireflies(10), say: ["Halo on. Behaving today."] },
+        { mood: "money", fx: () => burst("coin", 5, { spread: 140, rise: 30 }), scene: () => pageFx.coins(14), say: ["Cha-ching!"] },
+        { mood: "zen", fx: () => burst("bubble", 3, { spread: 100, rise: 40 }), scene: () => pageFx.bubbles(12), night: 2 },
+        { mood: "ghost", fx: () => {}, scene: () => pageFx.bats(4), say: ["Boo!"], months: { 10: 4 } },
+        { mood: "rainbow", fx: () => burst("star", 5), scene: () => pageFx.rainbow() },
+        { mood: "pirate", fx: () => move("is-jelly", 700), say: ["Arrr!"] },
+        { mood: "santa", fx: () => burst("snow", 6, { fall: 10 }), scene: () => pageFx.snow(3500), say: ["Ho ho ho!"], base: 0, months: { 12: 4 } },
+        { mood: "robot", fx: () => move("is-jelly", 700), scene: () => pageFx.matrix(2500), say: ["Beep boop."] },
+        { mood: "alien", fx: () => burst("spark", 6, { spread: 200, rise: 30 }), scene: () => pageFx.meteors(3) },
+        { mood: "cat", fx: () => { move("is-purr", 900); burst("heart", 3, { spread: 90, rise: 30 }); }, say: ["Meow~"] },
+        { mood: "king", fx: () => burst("star", 6, { spread: 160, rise: 30 }), scene: () => somewhere(50) },
+        { mood: "detective", fx: () => burst("question", 2, { spread: 70, rise: 30 }) },
+        { mood: "clown", fx: () => move("is-hop", 600), scene: () => pageFx.balloons(6), say: ["Honk!"] },
+        { mood: "nervous", fx: () => move("is-shiver", 1200) },
+        { mood: "frozen", fx: () => burst("snow", 5, { fall: 10 }), scene: () => pageFx.snow(3000), months: { 12: 2, 1: 2, 2: 2 } },
+        { mood: "cool", fx: () => move("is-hop", 600) },
+        { mood: "nerd", fx: () => {} },
+        { mood: "starry", fx: () => burst("star", 7, { dist: [30, 60] }), scene: () => pageFx.meteors(3), night: 2 },
+        { mood: "love", fx: () => burst("heart", 6, { spread: 140, rise: 30 }), scene: () => pageFx.hearts(10), months: { 2: 3 } },
+        { mood: "party", fx: () => { burst("star", 6); dance(2400); }, scene: () => somewhere(55) },
+        { mood: "happy", fx: () => burst("petal", 6, { spread: 200, rise: 20 }), scene: () => pageFx.sakura(3500), base: .3, months: { 3: 3, 4: 3 } },
+        { mood: "happy", fx: () => burst("leaf", 6, { spread: 200, rise: 20 }), scene: () => pageFx.leaves(3500), base: .3, months: { 9: 2, 10: 3, 11: 3 } },
+        { mood: "smug" }, { mood: "wink" }, { mood: "shy" },
+        { mood: "kiss", fx: () => burst("heart", 3, { spread: 60, rise: 30 }) },
+        { mood: "laugh", fx: () => burst("note", 4, { spread: 120, rise: 30 }) },
+        { mood: "excited", fx: () => move("is-hop", 600) },
+        { mood: "mindblown", fx: () => burst("spark", 10, { dist: [30, 70] }), scene: () => pageFx.fireworks(1) },
+        { mood: "sleepy", fx: () => burst("z", 3, { spread: 50, rise: 36 }), base: .5, night: 3 },
+      ];
+      const SCENES = [() => pageFx.hearts(8), () => pageFx.bubbles(10), () => pageFx.meteors(2), () => somewhere(40), () => pageFx.fireflies(10), () => pageFx.balloons(5)];
+      let lastStyle = "";
+      const pickStyle = () => {
+        const now = new Date();
+        const month = now.getMonth() + 1;
+        const hour = now.getHours();
+        const night = hour >= 22 || hour < 6;
+        const weighted = STYLES.map((style) => {
+          let w = style.base ?? 1;
+          if (style.months?.[month]) w = Math.max(w, style.months[month]);
+          if (night && style.night) w *= style.night;
+          if (style.mood === lastStyle) w = 0;
+          return [style, w];
+        });
+        let roll = Math.random() * weighted.reduce((sum, [, w]) => sum + w, 0);
+        for (const [style, w] of weighted) { roll -= w; if (roll <= 0) return style; }
+        return STYLES[0];
+      };
+      const RESTING = new Set(["idle", "curious", "happy", "sleepy"]);
+      let showCount = 0;
+      let lastShow = performance.now() - 3000;
+      let showGap = 5000;
+      const show = () => {
+        showCount += 1;
+        if (Math.random() < .15) { pick(ANTICS)(); return; }
+        const style = pickStyle();
+        lastStyle = style.mood;
+        const ms = rand(4500, 8000);
+        if (!still) { move("is-swap", 520); burst("spark", 7, { spread: 360, dist: [24, 50], size: [7, 11], life: [500, 800] }); }
+        setTimeout(() => {
+          if (!orb.isConnected || !free()) return;
+          costume = style.mood;
+          costumeUntil = performance.now() + ms - 60;
+          setMood(style.mood, ms);
+          style.fx?.();
+        }, still ? 0 : 220);
+        if (!still && showCount % 2 === 0 && ready("show:fx", 14000)) setTimeout(() => { if (orb.isConnected && free()) (style.scene || pick(SCENES))(); }, 650);
+        if (Math.random() < .16 && quiet(9000)) speak(pick(style.say && Math.random() < .6 ? style.say : PLAY.costume));
+      };
+      const showTimer = setInterval(() => {
+        if (!orb.isConnected) { clearInterval(showTimer); return; }
+        const t = performance.now();
+        if (t - lastShow < showGap) return;
+        if (!free() || hovering || !RESTING.has(mood) || orb.classList.contains("is-menu")) return;
+        if (say?.classList.contains("is-typing") || say?.classList.contains("is-thinking")) return;
+        if (document.activeElement === input && input.value.trim()) return;
+        lastShow = t;
+        // Busy every 6–11 seconds while someone is around; calmer when nobody has moved for two minutes.
+        showGap = t - lastActive > 120000 ? rand(18000, 30000) : rand(6000, 11000);
+        show();
+      }, 1000);
+      cleanups.push(() => clearInterval(showTimer));
+
       const runCommand = (name) => {
         const fn = COMMANDS[name];
         if (!fn || !orb.isConnected) return "";
@@ -6675,6 +7514,36 @@ Story: ${story.title}. ${story.summary}`,
       };
       window.AntivergilPageFx = pageFx;
     })();
+
+    // Once the chat has messages the orb moves up into the top bar (one surface, no separate strip),
+    // and goes back to the middle of the welcome screen when the chat is empty again.
+    const head = panel.querySelector(".av-ai-side-head");
+    const home = orb.parentElement;
+    let slot = head?.querySelector(".av-ai-head-orb");
+    if (head && !slot) {
+      slot = document.createElement("div");
+      slot.className = "av-ai-head-orb";
+      head.append(slot);
+    }
+    const placeOrb = () => {
+      if (!slot) return;
+      if (!home.isConnected) {
+        // A new chat replaced this intro: this orb retires.
+        placer.disconnect();
+        if (orb.parentElement === slot) orb.remove();
+        return;
+      }
+      if (drag.on || orb.classList.contains("is-lifted")) return;
+      for (const other of slot.querySelectorAll(".av-ai-orb")) if (other !== orb) other.remove();
+      const chatting = Boolean(transcript.querySelector(":scope > .av-ai-message:not(.is-welcome)"));
+      if (chatting && orb.parentElement !== slot) slot.append(orb);
+      else if (!chatting && orb.parentElement === slot) home.prepend(orb);
+      panel.classList.toggle("has-head-orb", chatting);
+    };
+    const placer = new MutationObserver(placeOrb);
+    placer.observe(transcript, { childList: true });
+    orb.addEventListener("pointerup", () => setTimeout(placeOrb, 1100));
+    placeOrb();
 
     window.addEventListener("pointermove", onMove, { passive: true });
     input.addEventListener("focus", onFocus);
@@ -8812,7 +9681,7 @@ Do not mention that you are an AI model.`,
     }
 
     const displayText = clean || "Review these attachments.";
-    addMessage("user", displayText, {
+    const userNode = addMessage("user", displayText, {
       actionNote: attachments.length ? attachments.map((file) => file.name).join(" · ") : "",
     });
 
@@ -8852,7 +9721,7 @@ Do not mention that you are an AI model.`,
       return;
     }
 
-    state.messages.push({
+    const sentMessage = {
       role: "user",
       content: attachments.length
         ? [
@@ -8860,8 +9729,18 @@ Do not mention that you are an AI model.`,
             ...attachmentContent(attachments),
           ]
         : clean,
-    });
+    };
+    state.messages.push(sentMessage);
     persistConversation();
+    // Attachments pass through once: the model reads them for this answer, then they are dropped
+    // from the conversation (only their names stay), so nothing keeps or re-sends their contents.
+    const forgetAttachments = () => {
+      if (!attachments.length) return;
+      const names = attachments.map((file) => file.name).join(", ");
+      sentMessage.content = `${clean || "Review the attached files."} (attached once, not kept: ${names})`;
+      for (const file of attachments) { file.data = ""; file.text = ""; }
+      persistConversation();
+    };
     state.attachments = [];
     fileInput.value = "";
     renderAttachments();
@@ -8899,8 +9778,12 @@ Do not mention that you are an AI model.`,
           : error instanceof TypeError && /fetch/i.test(error.message)
             ? "This provider doesn't accept requests from a browser. Use Official AI or OpenRouter."
             : error?.message || errorFallback();
-      addMessage("assistant", message, { error: true });
+      sentMessage.failed = message;
+      persistConversation();
+      if (attachments.length) addMessage("assistant", message, { error: true });
+      else addFailedNote(userNode, message, clean);
     } finally {
+      forgetAttachments();
       state.busy = false;
       updateSendState();
     }
@@ -8946,6 +9829,50 @@ Do not mention that you are an AI model.`,
     fileInput.value = "";
   });
 
+  // Drop files or images anywhere on the panel to attach them. Only real files count, so text or
+  // links dragged around the page (and cards dragged to the orb) are left alone.
+  {
+    const dropCover = document.createElement("div");
+    dropCover.className = "av-ai-drop-cover";
+    dropCover.hidden = true;
+    dropCover.innerHTML = '<span class="av-ai-drop-card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><b>Drop to attach</b><small>Images and text files, up to 4 · 10 MB each · not kept after the answer</small></span>';
+    panel.append(dropCover);
+    const hasFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
+    let depth = 0;
+    const hide = () => { depth = 0; dropCover.hidden = true; panel.classList.remove("is-file-over"); };
+    panel.addEventListener("dragenter", (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      depth += 1;
+      dropCover.hidden = false;
+      panel.classList.add("is-file-over");
+    });
+    panel.addEventListener("dragover", (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    });
+    panel.addEventListener("dragleave", (event) => {
+      if (!hasFiles(event)) return;
+      depth = Math.max(0, depth - 1);
+      if (!depth) hide();
+    });
+    panel.addEventListener("drop", async (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      hide();
+      const files = [...(event.dataTransfer.files || [])];
+      if (!files.length) return;
+      if (!state.open) openPanel();
+      await addAttachments(files);
+      input.focus({ preventScroll: true });
+    });
+    // A drag that ends outside the window never sends dragleave to the panel.
+    window.addEventListener("dragend", hide);
+    window.addEventListener("drop", hide);
+  }
+
   input.addEventListener("focus", () => {
     if (!state.open) openPanel();
   });
@@ -8978,6 +9905,44 @@ Do not mention that you are an AI model.`,
       ["fight", "💪", "Ace this semester", "加油"],
       ["cry", "😢", "Have a little cry", "哭"],
       ["sleep", "😴", "Take a nap", "睡觉"],
+      ["disco", "🪩", "Disco lights on the page", "蹦迪"],
+      ["storm", "⛈️", "Thunder and lightning", "打雷"],
+      ["sakura", "🌸", "Cherry blossoms", "樱花"],
+      ["bubbles", "🫧", "Bubbles float up", "泡泡"],
+      ["meteor", "🌠", "Shooting stars", "流星"],
+      ["rainbow", "🌈", "Rainbow mode", "彩虹"],
+      ["money", "🪙", "Make it rain coins", "发财"],
+      ["angel", "😇", "Halo on", "天使"],
+      ["devil", "😈", "A little mischief", "小恶魔"],
+      ["ghost", "👻", "Boo!", "鬼"],
+      ["pirate", "🏴‍☠️", "Arrr, matey", "海盗"],
+      ["zen", "🧘", "Breathe", "冥想"],
+      ["santa", "🎅", "Ho ho ho", "圣诞"],
+      ["spin", "🌀", "Spin around", "转圈"],
+      ["flip", "🤸", "Backflip", "后空翻"],
+      ["magic", "🪄", "Vanish and come back", "魔法"],
+      ["hiccup", "🫢", "Hiccups", "打嗝"],
+      ["dice", "🎲", "Roll two dice", "掷骰子"],
+      ["coin", "🪙", "Flip a coin", "抛硬币"],
+      ["8ball", "🎱", "Ask the magic ball", "神奇八号球"],
+      ["fortune", "🥠", "Fortune cookie", "运势"],
+      ["joke", "😂", "Tell a joke", "讲笑话"],
+      ["hug", "🤗", "Big hug", "抱抱"],
+      ["wave", "👋", "Wave hello", "挥手"],
+      ["peekaboo", "🙈", "Hide and peek", "躲猫猫"],
+      ["cat", "🐱", "Cat ears", "猫猫"],
+      ["robot", "🤖", "Beep boop", "机器人"],
+      ["alien", "👽", "Greetings, earthling", "外星人"],
+      ["king", "👑", "Wear the crown", "国王"],
+      ["detective", "🕵️", "Monocle on", "侦探"],
+      ["clown", "🤡", "Honk honk", "小丑"],
+      ["nervous", "😅", "Sweating it", "紧张"],
+      ["freeze", "🧊", "Ice cube", "冻住"],
+      ["hack", "💻", "Falling code", "黑客"],
+      ["balloons", "🎈", "Balloons float up", "气球"],
+      ["autumn", "🍂", "Falling leaves", "落叶"],
+      ["fireflies", "✨", "Fireflies", "萤火虫"],
+      ["bats", "🦇", "Bats fly by", "蝙蝠"],
       ["help", "❔", "List the commands", "帮助"],
     ];
     const menu = document.createElement("div");
@@ -9713,7 +10678,8 @@ document.addEventListener("mouseover", (event) => {
 // Edge launcher orb: a mini copy of the assistant's orb. Its eyes follow the pointer, it blinks,
 // smiles on hover, now and then pulls a face, and reacts when a card goes through the validator.
 (() => {
-  const FACES = ["wink", "curious", "love", "starry", "cool", "laugh", "smug", "nerd", "excited", "shy", "party", "kiss"];
+  const FACES = ["wink", "curious", "love", "starry", "cool", "laugh", "smug", "nerd", "excited", "shy", "party", "kiss",
+    "money", "rainbow", "robot", "alien", "ghost", "zen", "cat", "clown", "detective", "frozen", "nervous", "mindblown"];
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const build = (launcher) => {
     if (launcher.querySelector(".av-launcher-orb")) return;
@@ -9765,10 +10731,10 @@ document.addEventListener("mouseover", (event) => {
     if (!still) {
       const idleFace = () => setTimeout(() => {
         if (!hovering && orb.dataset.mood === "idle" && !document.hidden && visible()) {
-          setMood(FACES[Math.floor(Math.random() * FACES.length)], 2200);
+          setMood(FACES[Math.floor(Math.random() * FACES.length)], 2600 + Math.random() * 1400);
         }
         idleFace();
-      }, 9000 + Math.random() * 9000);
+      }, 4000 + Math.random() * 4000);
       idleFace();
     }
     // React to the course validator.

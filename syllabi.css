@@ -107,53 +107,114 @@
 [data-syl-status] .course-status-card { border: 0; border-radius: 12px; background: rgb(255 255 255 / 55%); box-shadow: 0 0 0 .5px rgb(40 36 28 / 8%); font-family: var(--syl-font); }
 
 /* ---------- Course popup: Materials tab ---------- */
+/* One flat grouped list, as in iOS Settings: a soft fill, hairlines between rows, no shadows. */
 
-#m-panel-materials .course-files-header { align-items: center; padding-bottom: 12px; border-bottom: .5px solid var(--syl-hair); }
-#m-panel-materials .course-files-header h3 { font: 650 15px/1.2 var(--syl-font); letter-spacing: -.01em; }
-#course-files { display: grid; gap: 10px; padding-top: 14px; font-family: var(--syl-font); }
+#m-panel-materials .course-files-header { align-items: baseline; padding: 0 14px 8px; border: 0; }
+#m-panel-materials .course-files-header h3 { margin: 0; color: var(--syl-ink); font: 650 15px/1.2 var(--syl-font); letter-spacing: -.01em; }
+/* "All syllabi", like "See All" in iOS: the list's blue, a small chevron, no underline. */
+#m-panel-materials .course-files-header .syl-see-all {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 0;
+  color: var(--blue, #0a84ff); font: 400 14px/1 var(--syl-font); letter-spacing: -.01em; text-decoration: none;
+}
+#m-panel-materials .course-files-header .syl-see-all svg { width: 7px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+#m-panel-materials .course-files-header .syl-see-all:hover { text-decoration: none; opacity: .7; }
+#course-files { display: grid; gap: 10px; padding: 0; font-family: var(--syl-font); }
 #course-files > [data-syl-status] { margin: 0; }
 
+#course-files .syl-group { overflow: hidden; border-radius: 12px; background: rgb(118 118 128 / 8%); }
+/* Hairlines between rows, inset past the icon column, never above the first row. */
+#course-files .syl-files > li + li,
+#course-files .syl-request:not([hidden]) + .syl-files,
+#course-files .syl-group > .syl-drop { position: relative; }
+#course-files .syl-files > li + li::before,
+#course-files .syl-request:not([hidden]) + .syl-files::before,
+#course-files .syl-group > .syl-drop::before {
+  content: ""; position: absolute; z-index: 1; top: 0; left: 52px; right: 0; height: .5px; background: rgb(60 60 67 / 16%);
+}
+
 #course-files .syl-request {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  margin: 0; padding: 14px 16px; border: 0; border-radius: 14px;
-  background: var(--syl-glass); box-shadow: var(--syl-glass-rim);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 52px; margin: 0; padding: 8px 14px 8px 52px; box-sizing: border-box;
+  border: 0; border-radius: 0; background: none; box-shadow: none;
 }
 #course-files .syl-request[hidden] { display: none; }
-#course-files .syl-request div { display: grid; gap: 2px; }
-#course-files .syl-request strong { font: 600 13.5px/1.3 var(--syl-font); letter-spacing: -.01em; }
-#course-files .syl-request span { color: var(--syl-muted); font: 12.5px/1.4 var(--syl-font); }
-#course-files .syl-request .btn {
-  flex: none; height: 30px; margin: 0; padding: 0 14px; border: 0; border-radius: 999px; box-shadow: none;
-  background: var(--syl-ink); color: #fff; font: 600 12.5px/1 var(--syl-font);
+#course-files .syl-request div { display: grid; gap: 1px; min-width: 0; }
+#course-files .syl-request strong { color: var(--syl-ink); font: 500 14px/1.3 var(--syl-font); letter-spacing: -.01em; }
+#course-files .syl-request span { color: var(--syl-muted); font: 12.5px/1.35 var(--syl-font); }
+#course-files .syl-text-btn {
+  flex: none; padding: 4px 0; border: 0; background: none; cursor: pointer;
+  color: var(--blue, #0a84ff); font: 500 14px/1 var(--syl-font);
 }
-#course-files .syl-request .btn.is-on { background: var(--syl-fill); color: #2f7a52; }
+#course-files .syl-text-btn:hover { opacity: .7; }
+#course-files .syl-text-btn.is-on { color: var(--syl-muted); }
 
-#course-files .syl-files { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-#course-files .syl-file {
-  margin: 0; padding: 0; border: 0; border-radius: 14px; overflow: hidden;
-  background: var(--syl-glass); box-shadow: var(--syl-glass-rim);
+#course-files .syl-files { display: block; margin: 0; padding: 0; list-style: none; }
+#course-files .syl-files:empty { display: none; }
+#course-files .syl-file { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#course-files .syl-file.is-syllabus { box-shadow: none; }
+#m-panel-materials #course-files .syl-file-row { display: flex; align-items: center; gap: 0; padding: 0; border: 0; }
+#m-panel-materials #course-files .syl-file-row .course-file-download {
+  display: flex; align-items: center; gap: 12px; flex: 1 1 auto; min-width: 0; min-height: 52px;
+  padding: 8px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; cursor: pointer;
 }
-#course-files .syl-file.is-syllabus { box-shadow: var(--syl-glass-rim), inset 3px 0 0 rgb(31 95 168 / 70%); }
-#m-panel-materials #course-files .syl-file-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border: 0; }
-#m-panel-materials #course-files .syl-file-row .course-file-download { flex: 1 1 auto; min-width: 0; padding: 2px; border: 0; background: none; box-shadow: none; }
+#m-panel-materials #course-files .syl-file-row .course-file-download:hover { background: rgb(118 118 128 / 8%); }
 #m-panel-materials #course-files .course-file-icon {
-  width: 34px; height: 40px; border-radius: 5px 11px 5px 5px; background: #fff;
-  box-shadow: 0 0 0 .5px rgb(40 36 28 / 14%), 0 3px 8px -4px rgb(40 30 15 / 22%);
-  color: #c4412f; font: 700 9px/1 var(--syl-font);
+  display: grid; place-items: center; flex: 0 0 26px; width: 26px; height: 26px; margin: 0;
+  border: 0; border-radius: 7px; background: #e5484d; box-shadow: none; color: #fff;
 }
-#m-panel-materials #course-files .syl-file.is-syllabus .course-file-icon { background: #fff; color: var(--syl-accent); }
-#m-panel-materials #course-files .course-file-copy strong { font: 600 13.5px/1.3 var(--syl-font); letter-spacing: -.01em; }
-#m-panel-materials #course-files .course-file-copy small { color: var(--syl-faint); font: 12px/1.4 var(--syl-font); }
-#m-panel-materials #course-files .course-file-remove { height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--syl-fill); color: var(--syl-ink-2); font: 600 11.5px/1 var(--syl-font); }
-#course-files .course-files-empty { padding: 18px; border-radius: 14px; background: var(--syl-fill); color: var(--syl-muted); font: 13px var(--syl-font); text-align: center; }
-#course-files .syl-facts-wrap { border-top: .5px solid var(--syl-hair); }
-#course-files .syl-facts-wrap > summary { padding: 10px 14px; color: var(--syl-accent); font: 600 12.5px/1 var(--syl-font); cursor: pointer; list-style: none; }
+#m-panel-materials #course-files .syl-file.is-syllabus .course-file-icon { background: var(--blue, #0a84ff); color: #fff; }
+#m-panel-materials #course-files .course-file-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#m-panel-materials #course-files .course-file-copy { flex: 1; display: grid; gap: 1px; min-width: 0; }
+#m-panel-materials #course-files .course-file-copy strong { overflow: hidden; color: var(--syl-ink); font: 500 14px/1.3 var(--syl-font); letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+#m-panel-materials #course-files .course-file-copy small { overflow: hidden; color: var(--syl-faint); font: 12.5px/1.35 var(--syl-font); text-overflow: ellipsis; white-space: nowrap; }
+#course-files .syl-row-end { flex: none; display: grid; place-items: center; color: #c7c7cc; }
+#course-files .syl-row-end svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#course-files .course-file-download:hover .syl-row-end { color: var(--blue, #0a84ff); }
+#m-panel-materials #course-files .course-file-remove {
+  flex: none; margin-right: 14px; padding: 4px 0; border: 0; background: none;
+  color: #e5484d; font: 500 13px/1 var(--syl-font); cursor: pointer;
+}
+#course-files .course-files-empty { padding: 16px 14px 16px 52px; border: 0; border-radius: 0; background: none; color: var(--syl-muted); font: 13.5px var(--syl-font); text-align: left; }
+
+/* "What's in this syllabus": a disclosure row inside the file's row. */
+#course-files .syl-facts-wrap { margin-left: 52px; border-top: .5px solid rgb(60 60 67 / 16%); }
+#course-files .syl-facts-wrap > summary { padding: 10px 14px 10px 0; color: var(--blue, #0a84ff); font: 500 13px/1 var(--syl-font); cursor: pointer; list-style: none; }
 #course-files .syl-facts-wrap > summary::-webkit-details-marker { display: none; }
 #course-files .syl-facts-wrap > summary::after { content: "›"; display: inline-block; margin-left: 6px; transition: transform 160ms; }
 #course-files .syl-facts-wrap[open] > summary::after { transform: rotate(90deg); }
+#course-files .syl-facts-wrap .syl-facts { padding: 0 14px 14px 0; }
 #course-files .syl-facts li { padding: 0; border: 0; background: none; text-align: left; }
-#course-files .syl-takedown { display: block; padding: 0 14px 10px; color: var(--syl-faint); font: 11.5px var(--syl-font); text-decoration: none; }
+#course-files .syl-takedown { display: block; margin-left: 52px; padding: 0 14px 10px 0; color: var(--syl-faint); font: 11.5px var(--syl-font); text-decoration: none; }
 #course-files .syl-takedown:hover { color: var(--syl-muted); text-decoration: underline; }
+
+/* The last row shares a PDF: a plain row with a blue plus, like "Add…" rows in Settings. */
+#course-files .syl-group > .syl-drop { margin: 0; }
+#course-files .syl-group .syl-drop .syl-drop-zone {
+  display: flex !important; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px;
+  border: 0; border-radius: 0; background: none;
+}
+#course-files .syl-group .syl-drop .syl-drop-zone:hover { background: rgb(118 118 128 / 8%); }
+#course-files .syl-group .syl-drop .syl-drop-zone.is-over { background: rgb(10 132 255 / 10%); }
+#course-files .syl-group .syl-drop .syl-drop-zone:focus-within { outline: 0; background: rgb(118 118 128 / 8%); }
+.syl-row-plus { display: grid; place-items: center; flex: 0 0 26px; width: 26px; height: 26px; border-radius: 7px; background: var(--blue, #0a84ff); color: #fff; }
+.syl-row-plus svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#course-files .syl-group .syl-drop-zone strong { color: var(--blue, #0a84ff); font: 500 14px/1.3 var(--syl-font); }
+#course-files .syl-group .syl-drop-zone small { color: var(--syl-faint); font: 12.5px/1.35 var(--syl-font); }
+#course-files .syl-group .syl-drop-details { margin: 0; padding: 12px 14px 14px 52px; border-radius: 0; background: none; box-shadow: none; }
+#course-files .syl-group .syl-drop-details .syl-drop-icon { display: none; }
+
+/* The popup's own folder styles force a 34×40 tile and padded rows with !important; the grouped list wins here. */
+html body #modal .m-folder #course-files .course-file-download {
+  gap: 12px !important; width: auto; min-height: 52px; margin: 0 !important; padding: 8px 14px !important;
+  border-radius: 0 !important; background: none !important;
+}
+html body #modal .m-folder #course-files .course-file-download:hover { background: rgb(118 118 128 / 8%) !important; }
+html body #modal .m-folder #course-files .course-file-icon {
+  flex: 0 0 26px; width: 26px !important; height: 26px !important; border-radius: 7px !important;
+  background: #e5484d !important; color: #fff !important;
+}
+html body #modal .m-folder #course-files .syl-file.is-syllabus .course-file-icon { background: var(--blue, #0a84ff) !important; }
+html body #modal .m-folder #course-files .course-file-copy strong { overflow: hidden; font-size: 14px !important; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Library page ---------- */
 
@@ -171,7 +232,7 @@
   color: var(--syl-ink-2); font: 500 13.5px/1 var(--syl-font); letter-spacing: -.005em;
 }
 .syl-row svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
-.syl-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.syl-row span { flex: 1; min-width: 0; overflow: hidden; padding: 2px 0; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .syl-row em { color: var(--syl-faint); font: normal 12px/1 var(--syl-font); font-variant-numeric: tabular-nums; }
 .syl-row:hover:not(.is-active) { background: rgb(40 36 28 / 5%); }
 /* The selected row: the same clear glass pill Plaza's channel list uses. */
@@ -220,11 +281,20 @@ html:has(body[data-view="syllabi"])::-webkit-scrollbar, body[data-view="syllabi"
 
 .syl-share { display: grid; gap: 10px; }
 /* In the left panel: a compact drop target above the filters. */
-.syl-side > .syl-share { margin: 0 2px 10px; padding-bottom: 12px; border-bottom: .5px solid var(--syl-hair); }
-.syl-side .syl-drop .syl-drop-zone { gap: 10px; padding: 10px 12px; border-radius: 12px; }
-.syl-side .syl-drop-zone strong { font-size: 13px; }
-.syl-side .syl-drop-zone small { font-size: 11.5px; }
-.syl-side .syl-drop-icon { width: 26px; height: 32px; font-size: 7.5px; }
+.syl-side > .syl-share { margin: 0 2px 8px; padding-bottom: 8px; border-bottom: .5px solid var(--syl-hair); }
+/* A plain row like the filters below it: a blue plus, blue label, one line of help. No box. */
+.syl-side .syl-drop .syl-drop-zone {
+  gap: 10px; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 11px; background: transparent;
+}
+.syl-side .syl-drop .syl-drop-zone:hover { background: rgb(40 36 28 / 5%); }
+.syl-side .syl-drop .syl-drop-zone.is-over { background: rgb(10 132 255 / 10%); box-shadow: inset 0 0 0 1px rgb(10 132 255 / 35%); }
+.syl-side .syl-drop .syl-drop-zone:focus-within { outline: 0; background: rgb(40 36 28 / 5%); }
+.syl-side .syl-row-plus { flex-basis: 24px; width: 24px; height: 24px; }
+.syl-side .syl-row-plus svg { width: 14px; height: 14px; }
+.syl-side .syl-drop-zone strong { color: var(--blue, #0a84ff); font: 500 13.5px/1.3 var(--syl-font); }
+.syl-side .syl-drop-zone small { overflow: hidden; color: var(--syl-faint); font: 11.5px/1.35 var(--syl-font); text-overflow: ellipsis; white-space: nowrap; }
+.syl-side .syl-drop-text { min-width: 0; }
+.syl-side .syl-drop-details .syl-drop-icon { display: none; }
 .syl-side .syl-drop-details { padding: 12px; gap: 10px; }
 .syl-side .syl-fields { grid-template-columns: minmax(0, 1fr); }
 .syl-side [data-syl-status] .course-status-card { padding: 10px 12px; font-size: 12px; }
@@ -305,3 +375,71 @@ html:has(body[data-view="syllabi"])::-webkit-scrollbar, body[data-view="syllabi"
   animation: syl-reading 1.1s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) { .syl-card.is-reading .syl-bar.is-empty, .syl-card.is-reading .syl-track.is-empty::before { animation: none; } }
+
+/* ---------- Most wanted ---------- */
+
+/* The side panel heading opens the page: "Most wanted   See all ›". */
+.syl-heading.syl-heading-link {
+  display: flex; align-items: center; gap: 4px; width: calc(100% - 4px); box-sizing: border-box;
+  border: 0; border-top: .5px solid var(--syl-hair); background: none; cursor: pointer; text-align: left;
+}
+.syl-heading-link span { margin-left: auto; color: var(--blue, #0a84ff); font: 500 12px/1 var(--syl-font); letter-spacing: 0; text-transform: none; }
+.syl-heading-link .syl-chev { width: 6px; height: 10px; fill: none; stroke: var(--blue, #0a84ff); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.syl-heading-link:hover span, .syl-heading-link:hover .syl-chev { opacity: .7; }
+.syl-heading-link.is-active { color: var(--syl-ink); }
+.syl-heading-link.is-active span, .syl-heading-link.is-active .syl-chev { visibility: hidden; }
+[data-syl-wanted] .syl-row em { color: #248a3d; font-weight: 600; }
+
+.syl-results.is-wanted { display: block; }
+.syl-wanted-head { display: grid; gap: 6px; padding: 2px 4px 16px; }
+.syl-wanted-head h2 { margin: 0; color: var(--syl-ink); font: 700 24px/1.15 var(--syl-font); letter-spacing: -.02em; }
+.syl-wanted-head p { margin: 0; max-width: 560px; color: var(--syl-muted); font: 14px/1.45 var(--syl-font); }
+/* The reward rule as three chips instead of a sentence. */
+.syl-wanted-rule { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.syl-wanted-rule span { display: inline-flex; align-items: baseline; gap: 5px; padding: 6px 11px; border-radius: 999px; background: rgb(118 118 128 / 10%); color: var(--syl-muted); font: 500 12.5px/1 var(--syl-font); }
+.syl-wanted-rule b { color: #248a3d; font: 700 14px/1 var(--syl-font); font-variant-numeric: tabular-nums; }
+
+/* One grouped list, like the Materials tab: hairlines between rows, inset past the rank. */
+.syl-wanted-list { margin: 0; padding: 0; list-style: none; overflow: hidden; border-radius: 16px; background: var(--syl-glass); box-shadow: var(--syl-glass-rim); }
+.syl-wanted-row {
+  position: relative; display: grid; align-items: center; gap: 14px;
+  grid-template-columns: 22px minmax(0, 1.5fr) minmax(90px, 1fr) 50px auto;
+  min-height: 60px; padding: 8px 16px; box-sizing: border-box;
+}
+.syl-wanted-row + .syl-wanted-row::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; height: .5px; background: rgb(60 60 67 / 14%); }
+.syl-wanted-rank { color: var(--syl-faint); font: 600 13px/1 var(--syl-font); font-variant-numeric: tabular-nums; text-align: center; }
+.syl-wanted-row:nth-child(-n+3) .syl-wanted-rank { color: #ff9f0a; }
+.syl-wanted-course { display: grid; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.syl-wanted-course strong { color: var(--syl-ink); font: 600 14px/1.3 var(--syl-font); letter-spacing: -.01em; }
+.syl-wanted-course small { overflow: hidden; color: var(--syl-faint); font: 12.5px/1.35 var(--syl-font); text-overflow: ellipsis; white-space: nowrap; }
+.syl-wanted-course small:empty { display: none; }
+.syl-wanted-course:hover strong { color: var(--blue, #0a84ff); }
+/* Demand: a capsule bar scaled to the most-asked course, with the count. */
+.syl-wanted-demand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.syl-wanted-track { flex: 1; height: 6px; overflow: hidden; border-radius: 999px; background: rgb(118 118 128 / 12%); }
+.syl-wanted-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffb340, #ff7a1a); }
+.syl-wanted-demand b { min-width: 16px; color: var(--syl-ink-2); font: 600 12.5px/1 var(--syl-font); font-variant-numeric: tabular-nums; text-align: right; }
+/* Reward: green like a gain; the cap fills in. */
+.syl-wanted-reward {
+  justify-self: center; min-width: 40px; padding: 6px 8px; box-sizing: border-box; border-radius: 999px;
+  background: rgb(52 199 89 / 14%); color: #248a3d; font: 700 13px/1 var(--syl-font); font-variant-numeric: tabular-nums; text-align: center;
+}
+.syl-wanted-reward.is-max { background: #34c759; color: #fff; }
+.syl-wanted-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.syl-text-btn { flex: none; padding: 4px 0; border: 0; background: none; color: var(--blue, #0a84ff); font: 500 13.5px/1 var(--syl-font); cursor: pointer; }
+.syl-text-btn:hover { opacity: .7; }
+.syl-text-btn.is-on { color: var(--syl-muted); }
+.syl-text-btn:disabled { opacity: .4; cursor: default; }
+.syl-wanted-share {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 12px 0 9px; border: 0; border-radius: 999px;
+  background: var(--blue, #0a84ff); color: #fff; font: 600 12.5px/1 var(--syl-font); cursor: pointer;
+}
+.syl-wanted-share:hover { filter: brightness(1.08); }
+.syl-wanted-share svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+@media (max-width: 760px) {
+  .syl-wanted-row { grid-template-columns: 20px minmax(0, 1fr) 44px; row-gap: 8px; }
+  .syl-wanted-demand { grid-column: 2 / -1; grid-row: 2; }
+  .syl-wanted-actions { grid-column: 2 / -1; grid-row: 3; justify-content: flex-start; }
+}
+/* "Ask too" and "Asked" take the same width, so every row's bar lines up. */
+.syl-wanted-actions .syl-text-btn { min-width: 52px; text-align: right; }

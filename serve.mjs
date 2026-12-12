@@ -15,7 +15,8 @@ import { createPreviewArchive } from "./serve-archive.mjs";
 import { extractPdfTextFromBase64 } from "./netlify/functions/lib/pdf-text.mjs";
 import {
   cleanCourseTitle, cleanInstructor, chosenKind as uploadKind, cleanTerm, finalKind, instructorKey, maxBytesFor,
-  plainSyllabusFacts, rankLibrary, storedFacts, uploadPoints,
+  plainSyllabusFacts, rankLibrary, storedFacts, uploadPoints, syllabusReward,
+  SYLLABUS_POINTS, SYLLABUS_POINTS_PER_ASK, SYLLABUS_POINTS_MAX,
 } from "./netlify/functions/lib/syllabus.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -310,9 +311,9 @@ const PREVIEW_SYLLABI = [
 ];
 
 function seedPreviewLibrary(state) {
-  if (state.librarySeeded === 2) return;
+  if (state.librarySeeded === 4) return;
   if (state.librarySeeded) for (const files of Object.values(state.courseFiles || {})) {
-    for (let i = files.length - 1; i >= 0; i -= 1) if (files[i].id.startsWith("syl-")) files.splice(i, 1);
+    for (let i = files.length - 1; i >= 0; i -= 1) if (files[i].id.startsWith("syl-") || files[i].id === "old-qmss-gr5070") files.splice(i, 1);
   }
   state.courseFiles ||= {};
   for (const item of PREVIEW_SYLLABI) {
@@ -333,15 +334,37 @@ function seedPreviewLibrary(state) {
     content: previewSamplePdf("QMSS GR5070 Syllabus Fall 2026 Midterm exam 30% Final project 50% Participation 20%"),
     createdAt: new Date(Date.now() - 86400000 * 20).toISOString(),
   });
-  state.librarySeeded = 2;
+  state.librarySeeded = 4;
 }
 
 const previewFileView = ({ content, text, ...file }) => ({ kind: "file", term: null, instructor: null, facts: null, pageCount: null, byteSize: null, ...file, unread: file.unread === true });
+
+// Syllabus requests from other students, for the preview's Most wanted page. Sample counts only.
+const PREVIEW_ASKS = {
+  "PSYC UN1001": { requests: 9, days: 12 }, "MATH UN1101": { requests: 7, days: 9 }, "ECON UN3211": { requests: 5, days: 6 },
+  "COMS W4701": { requests: 4, days: 4 }, "BIOL UN2005": { requests: 3, days: 3 }, "CHEM UN1403": { requests: 2, days: 2 },
+  "PHYS UN1401": { requests: 1, days: 0 },
+};
+function previewWanted(state, all) {
+  const mine = state.syllabusRequests || {};
+  const courses = new Set([...Object.keys(PREVIEW_ASKS), ...Object.keys(mine)]);
+  return [...courses]
+    .filter((course) => !all.some((file) => file.course === course && file.kind === "syllabus"))
+    .map((course) => {
+      const others = PREVIEW_ASKS[course]?.requests || 0;
+      const first = new Date(Date.now() - 86400000 * (PREVIEW_ASKS[course]?.days ?? 0) - 3600000).toISOString();
+      return { course, requests: others + (mine[course] ? 1 : 0), mine: Boolean(mine[course]), firstAsked: first, lastAsked: mine[course] || first, reward: syllabusReward(others) };
+    })
+    .sort((a, b) => b.requests - a.requests || a.course.localeCompare(b.course));
+}
 
 // The syllabus library for the preview account, searched in memory the way Postgres ranks it.
 function previewFileLibrary(send, state, params) {
   seedPreviewLibrary(state);
   const all = Object.entries(state.courseFiles || {}).flatMap(([course, files]) => files.map((file) => ({ kind: "file", ...file, course })));
+  if (params.has("wanted")) {
+    return send({ wanted: previewWanted(state, all), rule: { base: SYLLABUS_POINTS, perAsk: SYLLABUS_POINTS_PER_ASK, max: SYLLABUS_POINTS_MAX } });
+  }
   const kind = String(params.get("kind") || "syllabus");
   const ranked = rankLibrary(all, { q: params.get("q") || "", dept: params.get("dept") || "", term: params.get("term") || "", kind });
   const offset = Math.max(0, Number(params.get("offset")) || 0);
@@ -373,9 +396,7 @@ function previewFileLibrary(send, state, params) {
       kinds: Object.fromEntries(Object.entries(kinds).map(([key, value]) => [key, { files: value.files, courses: value.courses.size }])),
       terms: [...new Set(all.map((file) => file.term).filter(Boolean))].sort().reverse(),
       depts: Object.entries(deptCounts).sort((a, b) => b[1] - a[1]).map(([dept, files]) => ({ dept, files })),
-      wanted: [{ course: "PSYC UN1001", requests: 7 }, { course: "MATH UN1101", requests: 4 },
-        ...Object.keys(requests).map((course) => ({ course, requests: 1 }))]
-        .filter((row) => !all.some((file) => file.course === row.course && file.kind === "syllabus")),
+      wanted: previewWanted(state, all).slice(0, 5).map(({ course, requests, reward }) => ({ course, requests, reward })),
       myRequests: Object.keys(requests),
       unread: all.filter((file) => file.unread).slice(0, 12).map((file) => ({ id: file.id, course: file.course })),
     } } : {}),
@@ -407,7 +428,8 @@ async function previewCourseCommunity(req, send, state, params, body) {
       files: [...files].sort((a, b) => (b.kind === "syllabus") - (a.kind === "syllabus") || String(b.term || "").localeCompare(String(a.term || "")) || String(b.createdAt).localeCompare(String(a.createdAt))).map(previewFileView),
       points: total(),
       syllabusRequested: Boolean(state.syllabusRequests[code]),
-      syllabusRequests: (state.syllabusRequests[code] ? 1 : 0) + (code === "PSYC UN1001" ? 7 : 0),
+      syllabusRequests: (state.syllabusRequests[code] ? 1 : 0) + (PREVIEW_ASKS[code]?.requests || 0),
+      syllabusReward: syllabusReward(PREVIEW_ASKS[code]?.requests || 0),
     });
     if (req.method === "GET" && id) {
       const file = files.find((item) => item.id === id);
@@ -426,7 +448,7 @@ async function previewCourseCommunity(req, send, state, params, body) {
       if (file.unread) {
         await new Promise((resolve) => setTimeout(resolve, 1500));
         const extracted = await extractPdfTextFromBase64(file.content).catch(() => ({ text: "", pageCount: null }));
-        const facts = { ...plainSyllabusFacts(extracted.text), kind: /syllabus/i.test(`${file.name} ${extracted.text}`) ? "syllabus" : "file" };
+        const facts = { ...plainSyllabusFacts(extracted.text), kind: /syllabus/i.test(`${file.name} ${extracted.text}`) ? "syllabus" : "file", hoursPerWeek: 8, hoursEstimated: true };
         const kind = file.kind === "file" ? finalKind("auto", facts) : file.kind;
         Object.assign(file, {
           unread: false, kind, term: file.term || facts.term || null, instructor: file.instructor || facts.instructor || null,
@@ -441,8 +463,8 @@ async function previewCourseCommunity(req, send, state, params, body) {
       if (body.on === false) delete state.syllabusRequests[code];
       else state.syllabusRequests[code] = new Date().toISOString();
       writePreviewState(state);
-      const { syllabusRequested, syllabusRequests } = listing();
-      return send({ syllabusRequested, syllabusRequests });
+      const { syllabusRequested, syllabusRequests, syllabusReward: reward } = listing();
+      return send({ syllabusRequested, syllabusRequests, syllabusReward: reward });
     }
     if (req.method === "PUT") {
       const name = String(body.name || "").replace(/[\\/\x00-\x1f]/g, "-").slice(0, 150);
@@ -461,7 +483,8 @@ async function previewCourseCommunity(req, send, state, params, body) {
       const term = cleanTerm(body.term) || facts.term || null;
       const instructor = cleanInstructor(body.instructor) || facts.instructor || null;
       const duplicate = kind === "syllabus" && files.some((file) => file.kind === "syllabus" && (file.term || null) === term && instructorKey(file.instructor) === instructorKey(instructor));
-      const points = uploadPoints(kind, duplicate);
+      const asks = kind === "syllabus" && !duplicate ? PREVIEW_ASKS[code]?.requests || 0 : 0;
+      const points = uploadPoints(kind, duplicate, asks);
       const file = {
         id: `own-${Date.now().toString(36)}`, name, content, own: true, kind, term, instructor,
         courseTitle: cleanCourseTitle(body.courseTitle) || null, facts: storedFacts(kind, facts),
@@ -473,7 +496,7 @@ async function previewCourseCommunity(req, send, state, params, body) {
       const notified = kind === "syllabus" && state.syllabusRequests[code] ? 0 : 0;
       if (kind === "syllabus") delete state.syllabusRequests[code];
       writePreviewState(state);
-      return send({ ok: true, id: file.id, kind, term, instructor, facts: file.facts, duplicate, awarded: points, notified, points: total() });
+      return send({ ok: true, id: file.id, kind, term, instructor, facts: file.facts, duplicate, awarded: points, asks, notified, points: total() });
     }
     if (req.method === "DELETE") {
       const index = files.findIndex((item) => item.id === id && item.own);

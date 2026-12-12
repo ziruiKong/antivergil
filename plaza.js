@@ -576,7 +576,30 @@
       ${item(`cat:${SITE_CATEGORY}`, `<i class="plaza-category-dot is-site" aria-hidden="true"></i>Site &amp; feedback`, counts.get(SITE_CATEGORY) || 0, "is-cat is-site")}`}`;
   }
 
+  // Older semesters aren't loaded with the page; the first course search fetches them in the
+  // background (through the app's own loader when it's there), and the next search includes them.
+  let olderCatalogsRequested = false;
+  function loadOlderCatalogs() {
+    if (olderCatalogsRequested) return;
+    olderCatalogsRequested = true;
+    for (const term of ["2026-Fall", "2026-Spring"]) {
+      const name = `COURSES_${term.replace("-", "_").toUpperCase()}`;
+      if (Array.isArray(window[name])) continue;
+      const done = () => { courseCatalogCache = null; };
+      if (typeof window.loadTermBundle === "function") {
+        window.loadTermBundle(term).then(done, () => {});
+        continue;
+      }
+      const script = document.createElement("script");
+      script.src = `/data/courses-${term}.js?v=official-instructors-20261203-1`;
+      script.async = true;
+      script.onload = done;
+      document.head.append(script);
+    }
+  }
+
   function courseCatalog() {
+    loadOlderCatalogs();
     if (courseCatalogCache) return courseCatalogCache;
     const sources = [
       { rows: window.COURSES_2027_SPRING, term: "Spring 2027" },

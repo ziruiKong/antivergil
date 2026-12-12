@@ -39,7 +39,16 @@ test("the AI's read is checked field by field", () => {
   assert.equal(facts.exams[0].date, "2026-10-21");
   assert.equal(facts.exams[1].date, "", "a date that is not YYYY-MM-DD is dropped");
   assert.equal(facts.title, "Syllabus - Fall 2026");
+  assert.equal(facts.hoursEstimated, false);
   assert.equal(parseSyllabusFacts("no json here"), null);
+});
+
+test("weekly hours the syllabus does not state are kept as an AI estimate", () => {
+  const facts = parseSyllabusFacts(`{"kind":"syllabus","hoursPerWeek":8.5,"hoursEstimated":true}`);
+  assert.equal(facts.hoursPerWeek, 8.5);
+  assert.equal(facts.hoursEstimated, true);
+  assert.equal(parseSyllabusFacts(`{"kind":"notes","hoursPerWeek":null,"hoursEstimated":true}`).hoursEstimated, false, "no hours, no estimate");
+  assert.equal(parseSyllabusFacts(`{"kind":"syllabus","hoursPerWeek":400}`).hoursPerWeek, null);
 });
 
 test("weights that add up far past 100 are treated as misread", () => {
@@ -61,7 +70,8 @@ test("the chosen type stands unless the AI is sure a 'syllabus' is not one; auto
 
 test("only a syllabus keeps grading, exams and workload", () => {
   const facts = { summary: "S", grading: [{ item: "A", weight: 100 }], exams: [], hoursPerWeek: 5, workload: "", textbooks: [] };
-  assert.deepEqual(Object.keys(storedFacts("syllabus", facts)).sort(), ["exams", "grading", "hoursPerWeek", "summary", "textbooks", "workload"]);
+  assert.deepEqual(Object.keys(storedFacts("syllabus", facts)).sort(), ["exams", "grading", "hoursEstimated", "hoursPerWeek", "summary", "textbooks", "workload"]);
+  assert.equal(storedFacts("syllabus", { ...facts, hoursEstimated: true }).hoursChecked, true, "an AI read is never re-asked for hours");
   assert.deepEqual(storedFacts("notes", facts), { summary: "S" });
   assert.equal(storedFacts("notes", { summary: "" }), null);
 });
