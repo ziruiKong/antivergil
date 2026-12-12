@@ -1,0 +1,178 @@
+/* Plaza additions: saved posts, best answers, thread summaries, the Today strip and course buddies. */
+
+/* Bookmark on each post. */
+#community-plaza-root .plaza-save-toggle {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: #8a867c; cursor: pointer; transition: background .15s ease, color .15s ease;
+}
+#community-plaza-root .plaza-save-toggle:hover { background: rgba(0, 0, 0, .05); color: #3a3833; }
+#community-plaza-root .plaza-save-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+#community-plaza-root .plaza-save-toggle.is-active { color: #e2622d; }
+#community-plaza-root .plaza-save-toggle.is-active svg { fill: currentColor; }
+#community-plaza-root .plaza-save-toggle.is-active { animation: plaza-save-pop .32s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes plaza-save-pop { 40% { transform: scale(1.22); } }
+.plaza-saved-icon { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+
+/* Solved chip and best answer. */
+#community-plaza-root .plaza-post-top .plaza-solved {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px;
+  background: #e3f4e6; color: #23793b; font: 650 11px/1.3 var(--font, -apple-system, sans-serif);
+}
+#community-plaza-root .plaza-inline-comment.is-best {
+  margin: 0 -8px; padding: 10px 8px; border-radius: 12px; background: rgba(52, 168, 83, .07);
+  box-shadow: inset 0 0 0 .5px rgba(35, 121, 59, .22);
+}
+#community-plaza-root .plaza-best-badge {
+  display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px 0 5px; border-radius: 999px;
+  background: #e3f4e6; color: #23793b; font: 650 10.5px/1 var(--font, -apple-system, sans-serif); white-space: nowrap;
+}
+#community-plaza-root .plaza-best-badge svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Summarize with AI. */
+#community-plaza-root .plaza-thread-summary {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 12px 6px 10px; border: 0; border-radius: 999px;
+  background: #fff1ea; color: #b4481c; font: 600 12.5px/1.2 var(--font, -apple-system, sans-serif); cursor: pointer;
+  transition: background .15s ease;
+}
+#community-plaza-root .plaza-thread-summary:hover { background: #ffe5d8; }
+#community-plaza-root .plaza-thread-summary svg { width: 14px; height: 14px; fill: currentColor; }
+
+/* Today strip: headlines and the exam countdown, side by side on top of All posts. */
+#community-plaza-root .plaza-today {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px;
+  margin: 0 0 14px; break-inside: avoid; column-span: all; grid-column: 1 / -1;
+}
+#community-plaza-root .plaza-today.is-single { grid-template-columns: minmax(0, 1fr); }
+#community-plaza-root .plaza-today-card {
+  min-width: 0; padding: 14px 16px 12px; border-radius: 18px; background: #fff;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .07), 0 6px 18px -12px rgba(40, 30, 10, .25);
+}
+#community-plaza-root .plaza-today-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 26px 8px 0; }
+#community-plaza-root .plaza-today-card header b { font: 700 13px/1.2 var(--font, -apple-system, sans-serif); color: #1f1e1b; letter-spacing: -.005em; }
+#community-plaza-root .plaza-today-card header button {
+  padding: 3px 9px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .05); color: #5f5c55;
+  font: 600 11.5px/1.2 var(--font, -apple-system, sans-serif); cursor: pointer;
+}
+#community-plaza-root .plaza-today-card header button:hover { background: rgba(0, 0, 0, .09); }
+#community-plaza-root .plaza-digest ol { margin: 0; padding: 0; list-style: none; counter-reset: digest; }
+#community-plaza-root .plaza-digest li { counter-increment: digest; }
+#community-plaza-root .plaza-digest a {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: baseline; gap: 6px; padding: 5px 6px; margin: 0 -6px;
+  border-radius: 8px; color: #2b2a26; text-decoration: none; font: 500 13px/1.35 var(--font, -apple-system, sans-serif);
+}
+#community-plaza-root .plaza-digest a::before { content: counter(digest); color: #e2622d; font-weight: 700; font-size: 12px; }
+#community-plaza-root .plaza-digest a:hover { background: rgba(0, 0, 0, .04); }
+#community-plaza-root .plaza-digest a span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#community-plaza-root .plaza-digest a em { font-style: normal; font-size: 11px; color: #9a958b; white-space: nowrap; }
+#community-plaza-root .plaza-countdown ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#community-plaza-root .plaza-countdown li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "when what" "when date"; column-gap: 10px;
+  align-items: center; padding: 7px 10px; border-radius: 12px; background: rgba(0, 0, 0, .035);
+}
+#community-plaza-root .plaza-countdown li strong {
+  grid-area: when; min-width: 62px; padding: 5px 8px; border-radius: 9px; background: #fff; text-align: center;
+  font: 700 12px/1.1 var(--font, -apple-system, sans-serif); color: #3a3833; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08);
+}
+#community-plaza-root .plaza-countdown li.is-soon strong { background: #e2622d; color: #fff; box-shadow: none; }
+#community-plaza-root .plaza-countdown li span { grid-area: what; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 12.5px/1.3 var(--font, -apple-system, sans-serif); color: #2b2a26; }
+#community-plaza-root .plaza-countdown li time { grid-area: date; font: 500 11px/1.3 var(--font, -apple-system, sans-serif); color: #8a867c; }
+#community-plaza-root .plaza-today-hide {
+  position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0;
+  border-radius: 50%; background: transparent; color: #9a958b; cursor: pointer;
+}
+#community-plaza-root .plaza-today-hide:hover { background: rgba(0, 0, 0, .06); color: #3a3833; }
+#community-plaza-root .plaza-today-hide svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+@media (max-width: 760px) {
+  #community-plaza-root .plaza-today { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #community-plaza-root .plaza-save-toggle.is-active { animation: none; }
+}
+
+/* Course buddy: rail entry and dialog. */
+#community-plaza-root .plaza-buddy-entry {
+  display: flex; align-items: center; gap: 8px; width: calc(100% - 4px); margin: 6px 2px 2px; padding: 8px 10px; border: 0; border-radius: 12px;
+  background: linear-gradient(135deg, #fff3ec, #ffe9f0); color: #b4481c; cursor: pointer; text-align: left;
+  font: 600 12.5px/1.2 var(--font, -apple-system, sans-serif); transition: filter .15s ease;
+}
+#community-plaza-root .plaza-buddy-entry:hover { filter: brightness(.97); }
+#community-plaza-root .plaza-buddy-entry:hover .plaza-buddy-dice { transform: rotate(-18deg); }
+.plaza-buddy-dice, .plaza-buddy-roll { display: inline-grid; place-items: center; width: 20px; height: 20px; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.plaza-buddy-dice svg, .plaza-buddy-roll svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.plaza-buddy-dice svg circle, .plaza-buddy-roll svg circle { fill: currentColor; stroke: none; }
+
+.plaza-dialog.plaza-buddy-dialog {
+  width: min(420px, calc(100% - 32px)); border: 0; border-radius: 18px; background: rgba(255, 255, 255, .98); color: #1d1d1f;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 24px 60px rgba(0, 0, 0, .18), 0 4px 14px rgba(0, 0, 0, .06);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif; -webkit-font-smoothing: antialiased;
+}
+.plaza-dialog.plaza-buddy-dialog[open] { animation: plaza-sheet-in .32s cubic-bezier(.32, .72, 0, 1); }
+.plaza-dialog.plaza-buddy-dialog::backdrop { background: rgba(0, 0, 0, .18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.plaza-buddy-panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 6px; }
+.plaza-buddy-panel > header h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.plaza-buddy-panel > header span { display: block; margin-top: 2px; font-size: 12.5px; color: #8a867c; }
+.plaza-buddy-panel > header button {
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .05); color: #5f5c55; cursor: pointer;
+}
+.plaza-buddy-panel > header svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.plaza-dialog .plaza-buddy-panel .plaza-buddy-body { display: grid; gap: 12px; margin: 0; padding: 8px 18px 16px; }
+.plaza-buddy-lede, .plaza-buddy-empty { margin: 0; font-size: 13px; line-height: 1.45; color: #5f5c55; }
+.plaza-buddy-courses { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.plaza-buddy-courses legend { width: 100%; margin-bottom: 6px; padding: 0; font-size: 11.5px; font-weight: 650; color: #8a867c; text-transform: uppercase; letter-spacing: .04em; }
+.plaza-buddy-courses label { position: relative; cursor: pointer; }
+.plaza-buddy-courses input { position: absolute; opacity: 0; pointer-events: none; }
+.plaza-buddy-courses span, .plaza-buddy-chips button {
+  display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .05);
+  color: #3a3833; font: 600 12.5px/1 inherit; cursor: pointer; transition: background .15s ease, color .15s ease;
+}
+.plaza-buddy-courses input:checked + span, .plaza-buddy-chips button.is-active { background: #1f1e1b; color: #fff; }
+.plaza-buddy-courses input:focus-visible + span { outline: 2px solid #e2622d; outline-offset: 2px; }
+.plaza-buddy-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.plaza-buddy-note { display: grid; gap: 6px; font-size: 11.5px; font-weight: 650; color: #8a867c; }
+.plaza-buddy-note input {
+  height: 38px; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(0, 0, 0, .045); color: #1d1d1f; font: 400 13.5px/1.2 inherit; outline: none;
+}
+.plaza-buddy-note input:focus { box-shadow: 0 0 0 2px rgba(226, 98, 45, .35); }
+.plaza-buddy-error { margin: 0; font-size: 12.5px; color: #c2410c; }
+.plaza-buddy-panel footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #8a867c; }
+.plaza-buddy-panel button.is-primary, .plaza-buddy-join footer button[type="submit"] {
+  height: 36px; padding: 0 18px; border: 0; border-radius: 999px; background: #e2622d; color: #fff; font: 650 13.5px/1 inherit; cursor: pointer;
+}
+.plaza-buddy-panel button.is-primary:disabled, .plaza-buddy-join footer button[type="submit"]:disabled { opacity: .5; cursor: default; }
+.plaza-buddy-panel button.is-quiet { padding: 4px 2px; border: 0; background: none; color: #8a867c; font: 500 12.5px/1.2 inherit; cursor: pointer; }
+.plaza-buddy-panel button.is-quiet:hover { color: #3a3833; text-decoration: underline; }
+.plaza-buddy-go { display: flex; justify-content: center; }
+.plaza-buddy-go:empty { display: none; }
+.plaza-buddy-result { display: grid; justify-items: center; gap: 6px; min-height: 120px; align-content: center; padding: 16px; border-radius: 16px; background: rgba(0, 0, 0, .03); text-align: center; }
+.plaza-buddy-result p { margin: 0; font-size: 13px; line-height: 1.45; color: #5f5c55; }
+.plaza-buddy-result.is-empty b { font-size: 14px; }
+.plaza-buddy-roll { width: 34px; height: 34px; color: #e2622d; animation: plaza-buddy-roll .6s cubic-bezier(.4, 0, .2, 1) infinite; }
+.plaza-buddy-roll svg { width: 32px; height: 32px; }
+@keyframes plaza-buddy-roll { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(.85); } 100% { transform: rotate(360deg) scale(1); } }
+.plaza-buddy-card { animation: plaza-buddy-in .38s cubic-bezier(.3, 1.4, .5, 1); background: linear-gradient(160deg, #fff7f2, #fdf0f5); }
+@keyframes plaza-buddy-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+.plaza-buddy-card .is-buddy { width: 64px !important; height: 64px !important; font-size: 20px; box-shadow: 0 0 0 3px #fff, 0 6px 16px -8px rgba(60, 30, 10, .5); }
+.plaza-buddy-who { display: flex; align-items: center; gap: 6px; }
+.plaza-buddy-who b { font-size: 16px; }
+.plaza-buddy-shared { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.plaza-buddy-shared span { padding: 3px 8px; border-radius: 999px; background: #fff; color: #b4481c; font-size: 11.5px; font-weight: 650; box-shadow: 0 0 0 .5px rgba(180, 72, 28, .25); }
+.plaza-buddy-quote { max-width: 30ch; font-style: italic; }
+.plaza-buddy-actions { display: flex; gap: 8px; margin-top: 6px; }
+.plaza-buddy-actions button:not(.is-primary) {
+  height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #3a3833; font: 600 13px/1 inherit; cursor: pointer;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-buddy-roll, .plaza-buddy-card { animation: none; }
+}
+
+/* The rail's own button rules are strong (and !important); the buddy entry keeps its look. */
+html body #community-plaza-root .plaza-topics button.plaza-buddy-entry {
+  display: flex !important; justify-content: flex-start !important; gap: 8px !important; height: auto !important; min-height: 34px !important;
+  margin: 8px 0 2px !important; padding: 8px 10px !important; border-radius: 12px !important;
+  background: linear-gradient(135deg, #fff3ec, #ffe9f0) !important; color: #b4481c !important; font-weight: 600 !important;
+}
+html body #community-plaza-root .plaza-topics button.plaza-buddy-entry > span:last-child { flex: 1; text-align: left; }
+html body #community-plaza-root .plaza-buddy-panel > header span,
+html body #community-plaza-root .plaza-buddy-note > span { text-transform: none !important; letter-spacing: 0 !important; }
+html body #community-plaza-root .plaza-buddy-panel > header span { font-size: 12.5px !important; font-weight: 400 !important; color: #8a867c !important; }

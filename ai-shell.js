@@ -7123,6 +7123,50 @@ Story: ${story.title}. ${story.summary}`,
       ];
       // Lunar New Year falls on a different day each year.
       const LUNAR_NEW_YEAR = ["2026-02-17", "2027-02-06", "2028-01-26", "2029-02-13", "2030-02-03"];
+
+      // Seasonal outfit: the orb dresses for the season all day, not just for a greeting.
+      // /season turns it off and on; the choice is kept on this device.
+      const SEASON_KEY = "antivergil-orb-season";
+      const seasonNow = () => {
+        const now = new Date();
+        const month = now.getMonth() + 1;
+        const day = now.getDate();
+        if (LUNAR_NEW_YEAR.some((date) => Math.abs(new Date(`${date}T12:00:00`) - now) < 4 * 864e5)) return "lunar";
+        if (month === 12 && day <= 26) return "xmas";
+        if ((month === 12 && day >= 27) || (month === 1 && day <= 3)) return "newyear";
+        if (month === 10 && day >= 20) return "halloween";
+        if (month === 2 && day >= 10 && day <= 14) return "valentine";
+        return "";
+      };
+      const seasonOff = () => { try { return localStorage.getItem(SEASON_KEY) === "off"; } catch { return false; } };
+      const applySeason = () => {
+        const season = seasonOff() ? "" : seasonNow();
+        if (season) orb.dataset.season = season;
+        else delete orb.dataset.season;
+        return season;
+      };
+      applySeason();
+      // A light snowfall (or a few bats) on the first visit of the day in season.
+      setTimeout(() => {
+        if (!orb.isConnected || sulking) return;
+        const season = orb.dataset.season;
+        if (season === "xmas" && new Date().getDate() < 20 && onceToday("season-snow")) pageFx.snow(3500);
+        if (season === "halloween" && new Date().getDate() < 31 && onceToday("season-bats")) pageFx.bats?.();
+      }, 2600);
+      const SEASON_NAMES = { xmas: "holiday", newyear: "New Year", halloween: "Halloween", valentine: "Valentine's", lunar: "Lunar New Year" };
+      Object.assign(COMMANDS, {
+        season: () => {
+          const turnOn = seasonOff();
+          try { localStorage.setItem(SEASON_KEY, turnOn ? "on" : "off"); } catch {}
+          const season = applySeason();
+          if (!turnOn) { setMood("smug", 2400); return "Outfit off. /season puts it back on."; }
+          if (!season) { setMood("happy", 2400); return "Seasonal outfits are on. Nothing to dress up for today, but I'll be ready."; }
+          setMood("happy", 2400);
+          move("is-hop", 600);
+          return `${SEASON_NAMES[season]} outfit on!`;
+        },
+      });
+      Object.assign(ALIASES, { 节日: "season", 装扮: "season", outfit: "season", costume: "season" });
       setTimeout(() => {
         if (!orb.isConnected || sulking) return;
         const now = new Date();
@@ -9967,6 +10011,7 @@ Do not mention that you are an AI model.`,
       ["pirate", "🏴‍☠️", "Arrr, matey", "海盗"],
       ["zen", "🧘", "Breathe", "冥想"],
       ["santa", "🎅", "Ho ho ho", "圣诞"],
+      ["season", "🎄", "Seasonal outfit on/off", "节日装扮"],
       ["spin", "🌀", "Spin around", "转圈"],
       ["flip", "🤸", "Backflip", "后空翻"],
       ["magic", "🪄", "Vanish and come back", "魔法"],

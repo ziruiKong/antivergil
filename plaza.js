@@ -316,6 +316,13 @@
   let composeCategory = "";
   let activeSort = "new";
   let query = "";
+  // Saved posts stay on this device, newest save first.
+  var savedPostsKey = "antivergil-plaza-saved";
+  var savedPosts = [];
+  try { savedPosts = (JSON.parse(localStorage.getItem(savedPostsKey) || "[]") || []).map(String).slice(0, 500); } catch {}
+  const isSaved = (post) => savedPosts.includes(String(post?.id ?? post));
+  // The Today strip (news digest and exam countdown) can be put away until tomorrow.
+  var todayHiddenKey = "antivergil-plaza-today-hidden";
   // The sort and the news channel/source survive a reload; the list always starts on News.
   const plazaViewKey = "antivergil-plaza-view";
   let plazaSavedView = {};
@@ -563,7 +570,9 @@
     const courses = myCourses();
     const courseCount = (code) => posts.filter((post) => postCourses(post).some((course) => courseKey(course.code) === code)).length;
     const postsIcon = '<svg class="plaza-news-icon plaza-posts-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2H9l-3.2 2.6V12H5.5a2 2 0 0 1-2-2z"/><path d="M14.5 7.5h.5a2 2 0 0 1 2 2V14a2 2 0 0 1-2 2h-.3v2l-2.6-2H10"/></svg>';
+    const savedIcon = '<svg class="plaza-news-icon plaza-saved-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5h8a1 1 0 0 1 1 1v12l-5-3.2L5 16.5v-12a1 1 0 0 1 1-1z"/></svg>';
     return `${item("all", `${postsIcon}All posts`, posts.length - (counts.get(SITE_CATEGORY) || 0))}
+      ${item("saved", `${savedIcon}Saved`, posts.filter(isSaved).length, "is-saved-scope")}
       ${newsRailMarkup(item)}
       ${isNewsScope() ? newsRailListMarkup() : `<p class="plaza-rail-heading">Categories</p>
       ${PLAZA_CATEGORIES.filter((category) => category.key !== SITE_CATEGORY).map((category) =>
@@ -571,6 +580,7 @@
       <p class="plaza-rail-heading">My courses</p>
       ${courses.length
         ? courses.map((code) => item(`course:${code}`, courseLabel(code), courseCount(code), "is-course", deptTint(code))).join("")
+          + `<button type="button" class="plaza-buddy-entry" data-plaza-buddy-open><span class="plaza-buddy-dice" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3.5"/><circle cx="7" cy="7" r="1.2"/><circle cx="13" cy="13" r="1.2"/><circle cx="10" cy="10" r="1.2"/></svg></span><span>Find a course buddy</span></button>`
         : '<p class="plaza-rail-empty">Add courses to a plan to follow their discussions here.</p>'}
       <p class="plaza-rail-heading">Site</p>
       ${item(`cat:${SITE_CATEGORY}`, `<i class="plaza-category-dot is-site" aria-hidden="true"></i>Site &amp; feedback`, counts.get(SITE_CATEGORY) || 0, "is-cat is-site")}`}`;
@@ -965,6 +975,8 @@
         if (postCategory(post) !== activeScope.slice(4)) return false;
       } else if (activeScope.startsWith("course:")) {
         if (!postCourses(post).some((course) => courseKey(course.code) === activeScope.slice(7))) return false;
+      } else if (activeScope === "saved") {
+        if (!isSaved(post)) return false;
       } else if (!normalized && postCategory(post) === SITE_CATEGORY) {
         // Site updates live in their own section; search still finds them.
         return false;
@@ -972,6 +984,9 @@
       if (activeSort === "unanswered" && !isUnanswered(post)) return false;
       return !normalized || `${post.title} ${post.body} ${post.name} ${postTags(post).join(" ")}`.toLowerCase().includes(normalized);
     });
+    if (activeScope === "saved" && activeTopic === "all") {
+      return list.sort((a, b) => savedPosts.indexOf(String(a.id)) - savedPosts.indexOf(String(b.id)));
+    }
     if (activeSort === "top") list.sort((a, b) => b.score - a.score);
     else if (activeSort === "new" || activeSort === "unanswered") {
       list.sort((a, b) =>
@@ -1458,6 +1473,9 @@
         <footer><button type="button" data-plaza-updates-read>Mark all as read</button></footer>
       </section>
     </dialog>
+    <dialog class="plaza-dialog plaza-buddy-dialog" aria-label="Course buddy">
+      <section class="plaza-buddy-panel" data-plaza-buddy-panel></section>
+    </dialog>
     <div class="plaza-toast" data-plaza-toast role="status" aria-live="polite" hidden></div>`;
     host.dataset.ready = "true";
     bind();
@@ -1487,12 +1505,19 @@
 
   function commentMarkup(comment) {
     const menuOpen = openCommentMenuId === String(comment.id);
-    return `<article class="plaza-inline-comment">
+    const post = posts.find((item) => String(item.id) === String(comment.postId));
+    const isBest = Boolean(post?.bestCommentId) && String(post.bestCommentId) === String(comment.id);
+    // The person who asked picks the reply that solved it (questions only).
+    const canPick = Boolean(post?.canEdit || post?.canDelete) && Boolean(categoryInfo(postCategory(post)).question);
+    const bestItem = canPick
+      ? `<button type="button" role="menuitem" data-plaza-comment-action="best" data-comment-id="${esc(comment.id)}">${isBest ? "Remove best answer" : "Mark as best answer"}</button>`
+      : "";
+    return `<article class="plaza-inline-comment${isBest ? " is-best" : ""}">
       ${avatar(comment)}
       <div class="plaza-inline-comment-body">
-        <header><b>${esc(comment.name)}</b><span class="plaza-major-chip" title="${esc(majorLabel(comment))}">${esc(majorLabel(comment))}</span><time>${esc(relativeTime(comment.createdAt))}</time><div class="plaza-comment-menu-wrap">
+        <header><b>${esc(comment.name)}</b><span class="plaza-major-chip" title="${esc(majorLabel(comment))}">${esc(majorLabel(comment))}</span>${isBest ? '<span class="plaza-best-badge"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>Best answer</span>' : ""}<time>${esc(relativeTime(comment.createdAt))}</time><div class="plaza-comment-menu-wrap">
           <button type="button" data-plaza-comment-menu="${esc(comment.id)}" aria-label="Comment actions" aria-expanded="${menuOpen}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.35"/><circle cx="10" cy="10" r="1.35"/><circle cx="16" cy="10" r="1.35"/></svg></button>
-          ${menuOpen ? `<div class="plaza-mini-menu" role="menu">${comment.canDelete ? `<button type="button" role="menuitem" data-plaza-comment-action="delete" data-comment-id="${esc(comment.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-comment-action="copy" data-comment-id="${esc(comment.id)}">Copy</button></div>` : ""}
+          ${menuOpen ? `<div class="plaza-mini-menu" role="menu">${bestItem}${comment.canDelete ? `<button type="button" role="menuitem" data-plaza-comment-action="delete" data-comment-id="${esc(comment.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-comment-action="copy" data-comment-id="${esc(comment.id)}">Copy</button></div>` : ""}
         </div></header>
         <div class="plaza-comment-copy">${postMarkdown(comment.body)}</div>
       </div>
@@ -1500,8 +1525,14 @@
   }
 
   function inlineThreadMarkup(post) {
-    const thread = postComments(post.id);
+    const replies = postComments(post.id);
+    const best = replies.find((comment) => String(comment.id) === String(post.bestCommentId || ""));
+    const thread = best ? [best, ...replies.filter((comment) => comment !== best)] : replies;
+    const summary = thread.length >= 3
+      ? `<button type="button" class="plaza-thread-summary" data-plaza-summarize="${esc(post.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/></svg>Summarize ${thread.length} replies with AI</button>`
+      : "";
     return `<section class="plaza-inline-thread">
+      ${summary}
       <div class="plaza-inline-comments">
         ${thread.length ? thread.map(commentMarkup).join("") : '<p class="plaza-inline-empty">No replies yet. Add the first one.</p>'}
       </div>
@@ -1582,7 +1613,7 @@
     const tags = news ? [] : postTags(post).filter((tag) => !isCategoryKey(tag) && !legacyTopicLabels[tag.toLowerCase()]);
     const kicker = news
       ? newsUnitMarkup(news.source)
-      : `<button type="button" class="plaza-category-chip is-${category.slug}" data-plaza-scope="cat:${esc(category.key)}" title="See all ${esc(category.label)} posts"><i aria-hidden="true"><svg viewBox="0 0 16 16">${CATEGORY_ICONS[category.slug] || CATEGORY_ICONS.life}</svg></i>${esc(category.label)}</button>${isUnanswered(post) ? '<span class="plaza-unanswered">Unanswered</span>' : ""}`;
+      : `<button type="button" class="plaza-category-chip is-${category.slug}" data-plaza-scope="cat:${esc(category.key)}" title="See all ${esc(category.label)} posts"><i aria-hidden="true"><svg viewBox="0 0 16 16">${CATEGORY_ICONS[category.slug] || CATEGORY_ICONS.life}</svg></i>${esc(category.label)}</button>${post.bestCommentId ? '<span class="plaza-solved" title="The author marked a best answer">Solved</span>' : isUnanswered(post) ? '<span class="plaza-unanswered">Unanswered</span>' : ""}`;
     return `<article class="plaza-post is-${category.slug}${news ? " is-news-post" : ""}${post.canDelete ? " is-own" : ""}" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}">
       <div class="plaza-post-main">
         <header class="plaza-post-top">${kicker}<time>${esc(relativeTime(post.createdAt))}</time><div class="plaza-post-menu-wrap">
@@ -1602,6 +1633,7 @@
             <b>${Number(post.score) || 0}</b>
             <button type="button" data-plaza-vote="-1" class="${post.myVote === -1 ? "is-active" : ""}" aria-label="Downvote" title="Downvote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
           </div>
+          <button type="button" class="plaza-save-toggle${isSaved(post) ? " is-active" : ""}" data-plaza-save="${esc(post.id)}" aria-pressed="${isSaved(post)}" aria-label="${isSaved(post) ? "Remove from Saved" : "Save post"}" title="${isSaved(post) ? "Saved" : "Save"}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5h8a1 1 0 0 1 1 1v12l-5-3.2L5 16.5v-12a1 1 0 0 1 1-1z"/></svg></button>
           <button type="button" class="plaza-action-pill" data-plaza-toggle-thread="${esc(post.id)}" aria-expanded="${threadExpanded}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8H9l-4 3v-3H4z"/></svg><span>${post.commentCount || 0}</span></button><span class="plaza-point-info" tabindex="0" aria-label="${points.total} Plaza points">i<span role="tooltip">${points.total} pt</span></span></span>
         </footer>
       </div>
@@ -1647,6 +1679,8 @@
       else if (activeScope.startsWith("cat:")) {
         const category = categoryInfo(activeScope.slice(4));
         heading = `<h1>${esc(category.label)}</h1><p>${esc(category.hint)} · ${count}</p>`;
+      } else if (activeScope === "saved") {
+        heading = `<h1>Saved</h1><p>${visible.length} saved on this device</p>`;
       } else if (activeScope.startsWith("course:")) {
         const code = activeScope.slice(7);
         heading = `<h1>${esc(code)}</h1><p>${count} about this course</p><button type="button" class="plaza-ask-course" data-plaza-create>Ask about ${esc(code)}</button>`;
@@ -1662,8 +1696,11 @@
       return;
     }
     status.textContent = "";
+    const mainFeed = activeTopic === "all" && activeScope === "all" && !query;
     list.innerHTML = visible.length
-      ? visible.map(postMarkup).join("")
+      ? (mainFeed ? todayMarkup() : "") + visible.map(postMarkup).join("")
+      : activeScope === "saved"
+        ? `<section class="plaza-empty"><b>Nothing saved yet.</b><p>Tap the bookmark on any post to keep it here.</p></section>`
       : activeSort === "unanswered"
         ? `<section class="plaza-empty"><b>Every question here has a reply.</b><p>New questions without an answer show up here.</p></section>`
         : `<section class="plaza-empty"><b>No discussions here yet.</b><p>Start the first conversation here.</p><button type="button" data-plaza-create>Start a discussion</button></section>`;
@@ -1875,7 +1912,8 @@
   }
 
   async function previewCall(body) {
-    if (["post-create", "post-update", "comment-create", "vote"].includes(body?.action)) {
+    if (String(body?.action || "").startsWith("buddy-")) return previewBuddyCall(body);
+    if (["post-create", "post-update", "comment-create", "vote", "best-answer"].includes(body?.action)) {
       return { ok: true };
     }
     // The backend posts new Columbia stories as "Columbia News" (netlify/functions/lib/plaza-news.mjs);
@@ -2094,6 +2132,265 @@
     await copyText(url, "Discussion link copied.");
   }
 
+  // Course buddies: opt in with your courses, then get matched at random with a classmate who did too.
+  var buddy = { loaded: false, loading: false, inPool: false, courses: [], note: "", course: "", match: undefined, busy: false, error: "", editing: false, requested: new Set() };
+  var previewBuddyState = { inPool: false, courses: [], note: "" };
+
+  function previewBuddyCall(body) {
+    if (body.action === "buddy-status") return { ...previewBuddyState };
+    if (body.action === "buddy-leave") { previewBuddyState = { inPool: false, courses: [], note: "" }; return { ok: true, inPool: false }; }
+    if (body.action === "buddy-join") {
+      previewBuddyState = { inPool: true, courses: (body.courses || []).slice(0, 12), note: String(body.note || "").slice(0, 140) };
+      return { ok: true, ...previewBuddyState };
+    }
+    const people = [demoPeople.jixuan, demoPeople.ray, demoPeople.maya, demoPeople.lin];
+    const notes = ["Looking for someone to do practice problems with before the final.", "Down to study at Butler most evenings.", "", "Want to compare notes after lecture?"];
+    const pickIndex = Math.floor(Math.random() * people.length);
+    const shared = body.course ? [body.course] : previewBuddyState.courses.slice(0, 1 + Math.floor(Math.random() * Math.min(2, previewBuddyState.courses.length)));
+    const { points, ...person } = people[pickIndex];
+    return { match: { ...person, note: notes[pickIndex], sharedCourses: shared } };
+  }
+
+  function openBuddy() {
+    const dialog = host.querySelector(".plaza-buddy-dialog");
+    if (!dialog) return;
+    buddy.error = "";
+    renderBuddy();
+    dialog.showModal?.() || (dialog.open = true);
+    if (!buddy.loaded) loadBuddy();
+  }
+
+  async function loadBuddy() {
+    buddy.loading = true;
+    renderBuddy();
+    try {
+      const result = await call({ action: "buddy-status" });
+      buddy.inPool = Boolean(result.inPool);
+      buddy.courses = Array.isArray(result.courses) ? result.courses : [];
+      buddy.note = result.note || "";
+      buddy.loaded = true;
+    } catch (error) {
+      buddy.error = error.message || "Course buddies are unavailable right now.";
+    } finally {
+      buddy.loading = false;
+      renderBuddy();
+    }
+  }
+
+  async function joinBuddy(form) {
+    const courses = [...form.querySelectorAll('input[name="course"]:checked')].map((input) => input.value);
+    if (!courses.length) {
+      buddy.error = "Pick at least one course.";
+      renderBuddy();
+      return;
+    }
+    const note = String(form.elements.note?.value || "").trim().slice(0, 140);
+    buddy.busy = true;
+    buddy.error = "";
+    renderBuddy();
+    try {
+      const result = await call({ action: "buddy-join", courses, note });
+      const wasEditing = buddy.editing;
+      buddy.inPool = true;
+      buddy.courses = Array.isArray(result.courses) ? result.courses : courses;
+      buddy.note = result.note ?? note;
+      buddy.loaded = true;
+      buddy.editing = false;
+      if (!buddy.courses.includes(buddy.course)) buddy.course = "";
+      buddy.busy = false;
+      if (!wasEditing) await matchBuddy();
+      else renderBuddy();
+    } catch (error) {
+      buddy.busy = false;
+      buddy.error = error.message || "Could not join right now.";
+      renderBuddy();
+    }
+  }
+
+  async function matchBuddy() {
+    if (buddy.busy) return;
+    buddy.busy = true;
+    buddy.error = "";
+    renderBuddy();
+    try {
+      // A short roll, so a new face doesn't just blink in.
+      const [result] = await Promise.all([
+        call({ action: "buddy-match", ...(buddy.course ? { course: buddy.course } : {}) }),
+        new Promise((resolve) => setTimeout(resolve, 650)),
+      ]);
+      buddy.match = result.match || null;
+    } catch (error) {
+      buddy.error = error.message || "Could not find a match right now.";
+    } finally {
+      buddy.busy = false;
+      renderBuddy();
+    }
+  }
+
+  async function addBuddyFriend(code) {
+    try {
+      if (!previewMode) {
+        if (!user?.sub || !window.AntivergilScheduleCloud?.social) throw new Error("Sign in to add friends.");
+        await window.AntivergilScheduleCloud.social(user, { action: "invite", code });
+      }
+      buddy.requested.add(code);
+      renderBuddy();
+      showToast("Friend request sent.");
+    } catch (error) {
+      showToast(error.message || "Could not send the friend request.", true);
+    }
+  }
+
+  async function leaveBuddy() {
+    try {
+      await call({ action: "buddy-leave" });
+      Object.assign(buddy, { inPool: false, courses: [], note: "", course: "", match: undefined, editing: false });
+      renderBuddy();
+      showToast("You left course buddies. Nobody can match with you now.");
+    } catch (error) {
+      showToast(error.message || "Could not leave right now.", true);
+    }
+  }
+
+  function renderBuddy() {
+    const panel = host.querySelector("[data-plaza-buddy-panel]");
+    if (!panel) return;
+    const head = `<header><div><h2>Course buddy</h2><span>Meet someone from your classes</span></div><button type="button" data-plaza-close aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></header>`;
+    const error = buddy.error ? `<p class="plaza-buddy-error" role="alert">${esc(buddy.error)}</p>` : "";
+    if (buddy.loading) {
+      panel.innerHTML = `${head}<div class="plaza-buddy-body"><div class="plaza-loading"><i></i><i></i><i></i></div></div>`;
+      return;
+    }
+    if (!buddy.inPool || buddy.editing) {
+      const mine = myCourses();
+      const chosen = buddy.editing ? new Set(buddy.courses) : new Set(mine);
+      panel.innerHTML = `${head}<form class="plaza-buddy-body plaza-buddy-join" data-plaza-buddy-form>
+        <p class="plaza-buddy-lede">${buddy.editing ? "Choose the courses you can be matched on." : "Get matched at random with a classmate. Only people who join can be matched, and only on the courses they pick."}</p>
+        ${mine.length ? `<fieldset class="plaza-buddy-courses"><legend>Match me on</legend>${mine.map((code) => `<label><input type="checkbox" name="course" value="${esc(code)}"${chosen.has(code) ? " checked" : ""}><span>${esc(code)}</span></label>`).join("")}</fieldset>`
+          : '<p class="plaza-buddy-empty">Add courses to a plan first, then come back to find a buddy.</p>'}
+        <label class="plaza-buddy-note"><span>A line about you (optional)</span><input name="note" maxlength="140" value="${esc(buddy.note)}" placeholder="e.g. Looking for a study partner for the final"></label>
+        ${error}
+        <footer>${buddy.editing ? '<button type="button" class="is-quiet" data-plaza-buddy-leave>Leave course buddies</button>' : '<span>You can leave any time.</span>'}<button type="submit"${mine.length && !buddy.busy ? "" : " disabled"}>${buddy.editing ? "Save" : buddy.busy ? "Joining…" : "Join and match"}</button></footer>
+      </form>`;
+      return;
+    }
+    const chips = [["", "Any of my courses"], ...buddy.courses.map((code) => [code, code])]
+      .map(([value, label]) => `<button type="button" class="${buddy.course === value ? "is-active" : ""}" data-plaza-buddy-course="${esc(value)}" aria-pressed="${buddy.course === value}">${esc(label)}</button>`).join("");
+    let result = "";
+    if (buddy.busy) {
+      result = `<div class="plaza-buddy-result is-rolling"><span class="plaza-buddy-roll" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3.5"/><circle cx="7" cy="7" r="1.2"/><circle cx="13" cy="13" r="1.2"/><circle cx="10" cy="10" r="1.2"/></svg></span><p>Finding someone…</p></div>`;
+    } else if (buddy.match) {
+      const match = buddy.match;
+      const requested = buddy.requested.has(match.code);
+      result = `<article class="plaza-buddy-result plaza-buddy-card">
+        ${avatar(match, "is-buddy")}
+        <div class="plaza-buddy-who"><b>${esc(match.name)}</b><span class="plaza-major-chip">${esc(majorLabel(match))}</span></div>
+        <div class="plaza-buddy-shared">${(match.sharedCourses || []).map((code) => `<span>${esc(code)}</span>`).join("")}</div>
+        ${match.note ? `<p class="plaza-buddy-quote">“${esc(match.note)}”</p>` : ""}
+        <div class="plaza-buddy-actions"><button type="button" class="is-primary" data-plaza-buddy-add="${esc(match.code)}"${requested ? " disabled" : ""}>${requested ? "Request sent" : "Add friend"}</button><button type="button" data-plaza-buddy-match>Try another</button></div>
+      </article>`;
+    } else if (buddy.match === null) {
+      result = `<div class="plaza-buddy-result is-empty"><b>No one to match yet.</b><p>Nobody else from ${esc(buddy.course || "your courses")} has joined so far. Tell your classmates about it and try again later.</p></div>`;
+    }
+    panel.innerHTML = `${head}<div class="plaza-buddy-body">
+      <div class="plaza-buddy-chips" role="group" aria-label="Course">${chips}</div>
+      ${result || `<div class="plaza-buddy-result is-start"><p>Roll the dice to meet someone from ${esc(buddy.course || "one of your courses")}.</p></div>`}
+      ${error}
+      <div class="plaza-buddy-go">${buddy.match ? "" : `<button type="button" class="is-primary" data-plaza-buddy-match${buddy.busy ? " disabled" : ""}>Match me</button>`}</div>
+      <footer><button type="button" class="is-quiet" data-plaza-buddy-edit>Edit my courses</button><button type="button" class="is-quiet" data-plaza-buddy-leave>Leave</button></footer>
+    </div>`;
+  }
+
+  function toggleSaved(postId) {
+    const id = String(postId);
+    const saved = savedPosts.includes(id);
+    savedPosts = saved ? savedPosts.filter((item) => item !== id) : [id, ...savedPosts].slice(0, 500);
+    try { localStorage.setItem(savedPostsKey, JSON.stringify(savedPosts)); } catch {}
+    render();
+    showToast(saved ? "Removed from Saved." : "Saved. Find it under Saved in the sidebar.");
+  }
+
+  async function setBestAnswer(comment) {
+    const post = posts.find((item) => String(item.id) === String(comment.postId));
+    if (!post) return;
+    const previous = post.bestCommentId || null;
+    const next = String(previous || "") === String(comment.id) ? null : String(comment.id);
+    post.bestCommentId = next;
+    render();
+    try {
+      await call({ action: "best-answer", postId: post.id, commentId: next });
+      showToast(next ? "Marked as the best answer." : "Best answer removed.");
+    } catch (error) {
+      post.bestCommentId = previous;
+      render();
+      showToast(error.message || "Could not update the best answer.", true);
+    }
+  }
+
+  // Asks the AI for a short summary; it reads the thread itself with its read_plaza_post tool,
+  // so the chat shows one short line instead of the whole discussion.
+  function summarizeThread(postId) {
+    const post = posts.find((item) => String(item.id) === String(postId));
+    if (!post) return;
+    if (!window.AntivergilAI?.ask) {
+      showToast("The AI isn't available on this page.", true);
+      return;
+    }
+    const title = String(post.title || "").replace(/\s+/g, " ").trim().slice(0, 140);
+    const prompt = `Summarize the Plaza discussion "${title}" (#post-${post.id}) in a few short bullet points: the question, the main answers, where people agree or disagree, and anything still open.`;
+    window.AntivergilAI.open?.();
+    setTimeout(() => window.AntivergilAI.ask(prompt), 120);
+  }
+
+  // Today strip on top of All posts: five headlines, and the next exams from your calendar.
+  function upcomingExams() {
+    let events = [];
+    try { events = window.AntivergilCalendarAI?.listEvents?.({})?.events || []; } catch { return []; }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const seen = new Set();
+    return events
+      .filter((event) => /\b(exams?|midterms?|finals?|quiz(?:zes)?|tests?|examinations)\b|考试|期中|期末|测验/i.test(event.title || ""))
+      .map((event) => {
+        const [year, month, day] = String(event.date).split("-").map(Number);
+        const days = Math.round((new Date(year, month - 1, day) - today) / 864e5);
+        return { ...event, days };
+      })
+      .filter((event) => event.days >= 0 && event.days <= 60)
+      .sort((a, b) => a.days - b.days || (a.start ?? 0) - (b.start ?? 0))
+      .filter((event) => {
+        const key = `${event.title}|${event.date}`.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 3);
+  }
+
+  function todayMarkup() {
+    let hidden = "";
+    try { hidden = localStorage.getItem(todayHiddenKey) || ""; } catch {}
+    if (hidden === new Date().toDateString()) return "";
+    if (!newsData && !newsLoading && !newsError) setTimeout(() => loadNews(), 0);
+    const dayAgo = Date.now() - 36 * 36e5;
+    const headlines = mixNews(newsItems()
+      .filter((item) => item.url && !/^daily mini\b|crossword/i.test(item.title || "") && Date.parse(newsTime(item)) > dayAgo)
+      .sort((a, b) => Date.parse(newsTime(b)) - Date.parse(newsTime(a))))
+      .slice(0, 5);
+    const exams = upcomingExams();
+    if (!headlines.length && !exams.length) return "";
+    const when = (days) => (days === 0 ? "Today" : days === 1 ? "Tomorrow" : `${days} days`);
+    const digest = headlines.length ? `<section class="plaza-today-card plaza-digest">
+        <header><b>Today's headlines</b><button type="button" data-plaza-scope="news">All news</button></header>
+        <ol>${headlines.map((item) => `<li><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(item.title)}</span><em>${esc(item.source || item.sourceName || "")}</em></a></li>`).join("")}</ol>
+      </section>` : "";
+    const countdown = exams.length ? `<section class="plaza-today-card plaza-countdown">
+        <header><b>Coming up</b></header>
+        <ul>${exams.map((event) => `<li class="${event.days <= 3 ? "is-soon" : ""}"><strong>${esc(when(event.days))}</strong><span>${esc(event.title)}</span><time>${esc(new Date(`${event.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }))}</time></li>`).join("")}</ul>
+      </section>` : "";
+    return `<div class="plaza-today${digest && countdown ? "" : " is-single"}">${digest}${countdown}<button type="button" class="plaza-today-hide" data-plaza-today-hide aria-label="Hide until tomorrow" title="Hide until tomorrow"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg></button></div>`;
+  }
+
   async function deleteComment(commentId) {
     const comment = comments.find((item) => String(item.id) === String(commentId));
     if (!comment || !window.confirm("Delete this reply? This cannot be undone.")) return;
@@ -2146,7 +2443,56 @@
       event.preventDefault();
       addImageLink();
     });
+    host.addEventListener("submit", (event) => {
+      const form = event.target.closest("[data-plaza-buddy-form]");
+      if (!form) return;
+      event.preventDefault();
+      joinBuddy(form);
+    });
     host.addEventListener("click", (event) => {
+      const saveToggle = event.target.closest("[data-plaza-save]");
+      if (saveToggle) {
+        toggleSaved(saveToggle.dataset.plazaSave);
+        return;
+      }
+      if (event.target.closest("[data-plaza-buddy-open]")) {
+        openBuddy();
+        return;
+      }
+      const buddyCourse = event.target.closest("[data-plaza-buddy-course]");
+      if (buddyCourse) {
+        buddy.course = buddyCourse.dataset.plazaBuddyCourse;
+        renderBuddy();
+        return;
+      }
+      if (event.target.closest("[data-plaza-buddy-match]")) {
+        matchBuddy();
+        return;
+      }
+      const buddyAdd = event.target.closest("[data-plaza-buddy-add]");
+      if (buddyAdd) {
+        addBuddyFriend(buddyAdd.dataset.plazaBuddyAdd);
+        return;
+      }
+      if (event.target.closest("[data-plaza-buddy-edit]")) {
+        buddy.editing = true;
+        renderBuddy();
+        return;
+      }
+      if (event.target.closest("[data-plaza-buddy-leave]")) {
+        leaveBuddy();
+        return;
+      }
+      const summarize = event.target.closest("[data-plaza-summarize]");
+      if (summarize) {
+        summarizeThread(summarize.dataset.plazaSummarize);
+        return;
+      }
+      if (event.target.closest("[data-plaza-today-hide]")) {
+        try { localStorage.setItem(todayHiddenKey, new Date().toDateString()); } catch {}
+        render();
+        return;
+      }
       const imageToggle = event.target.closest("[data-plaza-image-link-toggle]");
       if (imageToggle) {
         const row = host.querySelector("[data-plaza-image-link-row]");
@@ -2336,6 +2682,7 @@
         openCommentMenuId = null;
         render();
         if (action === "delete") deleteComment(commentAction.dataset.commentId);
+        if (action === "best" && comment) setBestAnswer(comment);
         if (action === "copy" && comment) copyText(`${comment.name}: ${comment.body}\n${location.href.split("#")[0]}#post-${comment.postId}`, "Reply copied.");
         return;
       }

@@ -12107,3 +12107,28 @@ html body #antivergil-ai .av-ai-panel .av-ai-message.is-error .av-ai-message-bod
 html body #antivergil-ai .av-ai-message.is-error .av-ai-retry:is(*, #av-none) { box-shadow: none !important; border: .5px solid rgba(60, 55, 45, .16) !important; }
 html body #antivergil-ai .av-ai-message.is-error .av-ai-retry.is-quiet:is(*, #av-none) { background: transparent !important; border-color: rgba(154, 52, 18, .3) !important; color: #9a3412 !important; }
 html body #antivergil-ai .av-ai-message.is-error .av-ai-retry.is-quiet:is(*, #av-none):hover { background: rgba(255, 255, 255, .6) !important; }
+
+/* Seasonal outfits (data-season on the orb). :where keeps them below every mood's own accessory. */
+:where(.av-ai-orb[data-season="xmas"]:not([data-mood="angel"], [data-mood="devil"], [data-mood="pirate"], [data-mood="santa"], [data-mood="robot"], [data-mood="alien"], [data-mood="cat"], [data-mood="king"], [data-mood="clown"], [data-mood="nervous"], [data-mood="frozen"], [data-mood="party"])) .av-orb-prop::before {
+  content: ""; left: 18px; top: -26px; width: 44px; height: 36px; background: linear-gradient(160deg, #ef4b3f, #b3201a);
+  clip-path: polygon(30% 0, 100% 100%, 0 100%); transform: rotate(16deg); transform-origin: 50% 100%;
+}
+:where(.av-ai-orb[data-season="xmas"]:not([data-mood="angel"], [data-mood="devil"], [data-mood="pirate"], [data-mood="santa"], [data-mood="robot"], [data-mood="alien"], [data-mood="cat"], [data-mood="king"], [data-mood="clown"], [data-mood="nervous"], [data-mood="frozen"], [data-mood="party"])) .av-orb-prop::after {
+  content: ""; left: 13px; top: 5px; width: 52px; height: 10px; border-radius: 6px; background: #fff; box-shadow: 0 1px 2px rgba(60, 30, 10, .25);
+}
+:where(.av-ai-orb[data-season="xmas"]:not([data-mood="angel"], [data-mood="devil"], [data-mood="pirate"], [data-mood="santa"], [data-mood="robot"], [data-mood="alien"], [data-mood="cat"], [data-mood="king"], [data-mood="clown"], [data-mood="nervous"], [data-mood="frozen"], [data-mood="party"])) .av-orb-hat {
+  opacity: 1; left: 36px; top: -32px; width: 11px; height: 11px; border-radius: 50%; background: #fff; clip-path: none; transform: none;
+}
+:where(.av-ai-orb[data-season="xmas"]:not([data-mood="angel"], [data-mood="devil"], [data-mood="pirate"], [data-mood="santa"], [data-mood="robot"], [data-mood="alien"], [data-mood="cat"], [data-mood="king"], [data-mood="clown"], [data-mood="nervous"], [data-mood="frozen"], [data-mood="party"])) .av-orb-hat::after { display: none; }
+:where(.av-ai-orb[data-season="newyear"]:not([data-mood="angel"], [data-mood="devil"], [data-mood="pirate"], [data-mood="santa"], [data-mood="robot"], [data-mood="alien"], [data-mood="cat"], [data-mood="king"], [data-mood="clown"], [data-mood="nervous"], [data-mood="frozen"], [data-mood="party"])) .av-orb-hat { opacity: 1; transform: translateY(0) rotate(14deg) scale(1); }
+:where(.av-ai-orb[data-season="halloween"]:not([data-mood="angel"], [data-mood="devil"], [data-mood="pirate"], [data-mood="santa"], [data-mood="robot"], [data-mood="alien"], [data-mood="cat"], [data-mood="king"], [data-mood="clown"], [data-mood="nervous"], [data-mood="frozen"], [data-mood="party"])) .av-orb-prop::before,
+:where(.av-ai-orb[data-season="halloween"]:not([data-mood="angel"], [data-mood="devil"], [data-mood="pirate"], [data-mood="santa"], [data-mood="robot"], [data-mood="alien"], [data-mood="cat"], [data-mood="king"], [data-mood="clown"], [data-mood="nervous"], [data-mood="frozen"], [data-mood="party"])) .av-orb-prop::after {
+  content: ""; top: -5px; width: 13px; height: 16px; background: linear-gradient(#ff8a1f, #c2410c);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%); filter: drop-shadow(0 1px 1px rgba(80, 30, 0, .4));
+}
+:where(.av-ai-orb[data-season="halloween"]:not([data-mood="angel"], [data-mood="devil"], [data-mood="pirate"], [data-mood="santa"], [data-mood="robot"], [data-mood="alien"], [data-mood="cat"], [data-mood="king"], [data-mood="clown"], [data-mood="nervous"], [data-mood="frozen"], [data-mood="party"])) .av-orb-prop::before { left: 13px; transform: rotate(-24deg); }
+:where(.av-ai-orb[data-season="halloween"]:not([data-mood="angel"], [data-mood="devil"], [data-mood="pirate"], [data-mood="santa"], [data-mood="robot"], [data-mood="alien"], [data-mood="cat"], [data-mood="king"], [data-mood="clown"], [data-mood="nervous"], [data-mood="frozen"], [data-mood="party"])) .av-orb-prop::after { right: 13px; transform: rotate(24deg); }
+:where(.av-ai-orb[data-season="valentine"]) { --aura: rgba(255, 95, 140, .5); }
+:where(.av-ai-orb[data-season="valentine"]) .av-ai-orb-cheeks { opacity: 1; }
+:where(.av-ai-orb[data-season="lunar"]) { --aura: rgba(230, 40, 30, .5); }
+:where(.av-ai-orb[data-season="lunar"]) .av-ai-orb-cheeks { opacity: 1; }
