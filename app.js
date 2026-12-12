@@ -4888,24 +4888,27 @@ function openOxfordCourse(code, sectionId = "") {
   document.documentElement.style.overflow = "hidden";
 }
 
-function openCourse(code, sectionId = "") {
-  if (!profileAllowsCourse(code)) {
+// options.term: show the course as it ran in another (already loaded) term, view-only: the site's term,
+// schedule and planner stay as they are. openCourseAnyTerm() picks that term.
+function openCourse(code, sectionId = "", options = {}) {
+  if (!options.anyLevel && !profileAllowsCourse(code)) {
     toast("This course is outside your current undergraduate/graduate course range.");
-    return;
+    return false;
   }
   if (state.school === "miami") {
     openOxfordCourse(code, sectionId);
-    return;
+    return true;
   }
+  const otherTerm = options.term && options.term !== state.term && TERM_DATA[options.term]?.length ? options.term : "";
+  const sections = (otherTerm ? TERM_DATA[otherTerm] : state.courses).filter((c) => normCode(c.code) === normCode(code));
+  if (!sections.length) return false;
   const locked = !authUser;
   $(".modal")?.classList.toggle("is-course-locked", locked);
-  const sections = state.courses.filter((c) => normCode(c.code) === normCode(code));
-  if (!sections.length) return;
-  state.modalCourse = { code, sectionId };
+  state.modalCourse = { code, sectionId, term: otherTerm };
   const c = groupByCode(sections)[0];
   const selected = sections.find((s) => s.classId === sectionId || String(s.callNumber) === sectionId) || sections[0];
   const callNumber = String(selected.callNumber || "");
-  const term = state.term;
+  const term = otherTerm || state.term;
   const currentPath = location.pathname + location.search;
   const coursePath = coursePermalink(c.code, term, callNumber || selected.classId);
   state.courseReturnPath ||= location.pathname.startsWith("/course/") ? "/board/" : currentPath;
@@ -4913,7 +4916,7 @@ function openCourse(code, sectionId = "") {
   const selectedCard = sectionToCard(selected);
   const body = $("#modal-body");
   const catalogPrerequisites = catalogPrerequisiteText(selected);
-  const structuredPrereqHTML = renderPrereqs(selected.prereqs);
+  const structuredPrereqHTML = renderPrereqs(selected.prereqs, c.code);
   const prereqHTML = structuredPrereqHTML || (catalogPrerequisites.text
     ? `${esc(catalogPrerequisites.text)}<small>Extracted from the full Course Description because structured prerequisite entries were unavailable.</small>`
     : "None listed in the current catalog data.");
@@ -4951,6 +4954,16 @@ function openCourse(code, sectionId = "") {
   const an = enrollAnalysis(selectedCard);
   const enrollmentHistory = an ? renderEnrollAnalysis(selectedCard, an) : "";
   const termComparison = renderComparison(comparisonFor(c.code));
+  // Older terms' codes resolve clipped prerequisite codes; redraw the list once they're in.
+  if (structuredPrereqHTML.includes("prereq-raw")) ensureOlderTerms().then(() => {
+    const list = body.querySelector(".m-prereq-cell .prereq-list");
+    if (!list?.isConnected || state.modalCourse?.code !== code) return;
+    const html = renderPrereqs(selected.prereqs, c.code);
+    if (!html || list.outerHTML === html) return;
+    const cell = list.parentElement;
+    list.outerHTML = html;
+    bindPrereqLinks(cell);
+  });
   ensureOlderTerms().then(() => {
     const slot = body.querySelector("[data-term-comparison]");
     if (!slot?.isConnected) return;
@@ -4969,11 +4982,14 @@ function openCourse(code, sectionId = "") {
         ${academyPanel ? '<button class="m-folder-tab" type="button" role="tab" id="m-tab-academy" aria-controls="m-panel-academy" aria-selected="false" tabindex="-1" data-mtab="academy">Resources</button>' : ""}
       </div>
       <div class="m-folder-head">
-        <div class="course-code-label">${esc(c.code)} · Section ${esc(sectionLabel(selected))}</div>
+        <div class="course-code-label">${esc(c.code)} · Section ${esc(sectionLabel(selected))}${otherTerm ? ` · ${esc(termLabel(otherTerm))}` : ""}</div>
         <h2>${esc(c.title)}</h2>
         <div class="m-sub"><button class="m-dept-link" type="button" data-department="${esc(c.deptCode)}">${esc(c.dept)}</button></div>
         <div class="modal-actions">
-          <button class="btn primary" data-addcal="${esc(c.code)}">Add to schedule</button>
+          ${takenButtonMarkup(c.code)}
+          ${otherTerm
+            ? `<span class="m-past-note" title="Showing ${esc(termLabel(otherTerm))}, the latest term it ran">Not offered in ${esc(termLabel(state.term))}</span>`
+            : `<button class="btn primary" data-addcal="${esc(c.code)}">Add to schedule</button>`}
         </div>
       </div>
       <section class="m-folder-panel" id="m-panel-overview" role="tabpanel" aria-labelledby="m-tab-overview" data-mpanel="overview" tabindex="0">
@@ -4993,14 +5009,14 @@ function openCourse(code, sectionId = "") {
             </div>
             <div class="course-entry-links">
               <a href="${esc(vergilSectionURL(term, callNumber))}" target="_blank" rel="noopener">Open Vergil ↗</a>
-              ${!locked && /^\d{4,6}$/.test(callNumber) ? '<button type="button" id="course-email-alert" disabled>Alert me about seats</button>' : ""}
+              ${!locked && !otherTerm && /^\d{4,6}$/.test(callNumber) ? '<button type="button" id="course-email-alert" disabled>Alert me about seats</button>' : ""}
             </div>
             <p id="course-email-status" role="status"></p>
             ${locked ? "" : `<div class="course-ai-asks" role="group" aria-label="Ask AI about this course">
               <span class="course-ai-asks-label">${AI_ASK_ICON}Ask AI</span>
               <button type="button" class="av-ask" data-ai-ask="course-fit" data-code="${esc(selected.code)}" data-call="${esc(callNumber)}" title="${AI_ASK_TITLE}">Right for me?</button>
               <button type="button" class="av-ask" data-ai-ask="course-hard" data-code="${esc(selected.code)}" data-call="${esc(callNumber)}" title="${AI_ASK_TITLE}">How hard is it?</button>
-              <button type="button" class="av-ask" data-ai-ask="course-seat" data-code="${esc(selected.code)}" data-call="${esc(callNumber)}" title="${AI_ASK_TITLE}">Will I get a seat?</button>
+              ${otherTerm ? "" : `<button type="button" class="av-ask" data-ai-ask="course-seat" data-code="${esc(selected.code)}" data-call="${esc(callNumber)}" title="${AI_ASK_TITLE}">Will I get a seat?</button>`}
             </div>`}
           </aside>
         </div>
@@ -5143,7 +5159,7 @@ function openCourse(code, sectionId = "") {
         window.AntivergilSyllabi?.bindCourseFiles($("#course-files"), {
           code: c.code,
           section: callNumber,
-          term: state.term,
+          term,
           title: c.title || "",
           department: c.dept || "",
           instructor: selected.instructor || "",
@@ -5185,11 +5201,11 @@ function openCourse(code, sectionId = "") {
     closeModal();
     openDepartment(department);
   });
-  body.querySelectorAll(".prereq-link").forEach((a) =>
-    a.addEventListener("click", () => openCourse(a.dataset.code)));
+  bindPrereqLinks(body);
   body.querySelectorAll(".loc-link").forEach((btn) =>
     btn.addEventListener("click", () => showLocation(btn.dataset.loc)));
   bindSparklines(body);
+  bindTakenButton(body, c, selected);
   body.querySelector("[data-addcal]")?.addEventListener("click", () => {
     addSectionsToSchedule(c.code, selected.classId);
   });
@@ -5199,6 +5215,298 @@ function openCourse(code, sectionId = "") {
   $("#modal").hidden = false;
   document.body.style.overflow = "hidden";
   document.documentElement.style.overflow = "hidden";
+  return true;
+}
+
+const TERM_SEASON_RANK = { Winter: 0, Spring: 1, Summer: 2, Fall: 3 };
+const termRank = (term) => {
+  const [year, season] = String(term || "").split("-");
+  return (Number(year) || 0) * 10 + (TERM_SEASON_RANK[season] ?? 0);
+};
+
+// The newest loaded term, other than the current one, in which a course ran.
+function latestLoadedOffering(code) {
+  const key = normCode(code);
+  return Object.keys(TERM_DATA)
+    .filter((term) => term !== state.term && TERM_DATA[term]?.some?.((row) => normCode(row.code) === key))
+    .sort((a, b) => termRank(b) - termRank(a))[0] || "";
+}
+
+// Open a course window whether or not it runs this term: this term first, else its latest earlier
+// offering (loading older terms if needed), view-only. These are explicit clicks on one course, so the
+// profile's course-level filter (which tidies browsing) does not block them. Resolves false when no term has it.
+async function openCourseAnyTerm(code, sectionId = "") {
+  const key = normCode(code);
+  if (state.courses.some((course) => normCode(course.code) === key)) return openCourse(code, sectionId, { anyLevel: true });
+  let term = latestLoadedOffering(key);
+  if (!term) {
+    await ensureOlderTerms().catch(() => false);
+    term = latestLoadedOffering(key);
+  }
+  return term ? openCourse(code, sectionId, { term, anyLevel: true }) : false;
+}
+
+/* "Already taken": add the open course to the academic record (term, grade, credits) without leaving the page. */
+const TAKEN_SEASONS = ["Fall", "Summer", "Spring"];
+const TAKEN_CHECK_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>';
+
+function takenEntryFor(code) {
+  const key = normCode(code);
+  return (state.completedCourses || []).find((course) => normCode(course.code) === key) || null;
+}
+
+function takenButtonMarkup(code) {
+  const entry = takenEntryFor(code);
+  if (!entry) {
+    return `<button class="btn m-taken-btn" type="button" data-taken="${esc(code)}" aria-haspopup="dialog" aria-expanded="false">${TAKEN_CHECK_ICON}<span>Already taken</span></button>`;
+  }
+  const where = entry.term ? ` in ${termLabel(entry.term)}` : "";
+  return `<button class="btn m-taken-btn is-saved" type="button" data-taken="${esc(code)}" aria-haspopup="dialog" aria-expanded="false" title="${esc(`Taken${where} · ${entry.grade}. Click to edit.`)}">${TAKEN_CHECK_ICON}<span>Taken · ${esc(entry.grade)}</span></button>`;
+}
+
+// Terms that have already started, newest first, back nine years.
+function takenTermChoices(extra = "") {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const current = month >= 9 ? "Fall" : month >= 6 ? "Summer" : "Spring";
+  const terms = [];
+  for (let y = year; y > year - 9; y -= 1) {
+    for (const season of TAKEN_SEASONS) {
+      if (y === year && TAKEN_SEASONS.indexOf(season) < TAKEN_SEASONS.indexOf(current)) continue;
+      terms.push(`${y}-${season}`);
+    }
+  }
+  if (extra && !terms.includes(extra)) terms.unshift(extra);
+  return terms;
+}
+
+// The latest of those terms in which the course actually ran, when the history index is already loaded.
+function takenDefaultTerm(code, choices) {
+  const index = window.ANTIVERGIL_COURSE_HISTORY;
+  if (!Array.isArray(index?.courses)) return "";
+  const key = normCode(code);
+  const row = index.courses.find((item) => normCode(item[0]) === key);
+  if (!row) return "";
+  const offered = new Set(historyTermsFromMask(index, row[5]));
+  return choices.find((term) => offered.has(term)) || "";
+}
+
+function takenDefaultCredits(section) {
+  const points = Number(section?.points ?? section?.minPoints);
+  return Number.isFinite(points) && points >= 0 && points <= 12 ? points : 3;
+}
+
+function takenPopoverMarkup(c, selected) {
+  const label = `Add ${c.code} to your academic record`;
+  if (!authUser?.email) {
+    const next = coursePermalink(c.code, state.term, selected?.classId || "");
+    return `<div class="m-taken-pop" role="dialog" aria-label="${esc(label)}">
+      <div class="m-taken-pop-head"><b>Keep track of courses you've taken</b><span>Sign in to save this course with your grade. GPA, prerequisite checks and planning use it.</span></div>
+      <div class="m-taken-actions">
+        <button type="button" class="m-taken-ghost" data-taken-cancel>Not now</button>
+        <a class="m-taken-save" href="/login/?next=${encodeURIComponent(next)}">Sign in</a>
+      </div>
+    </div>`;
+  }
+  const entry = takenEntryFor(c.code);
+  const saved = /^\d{4}-[A-Za-z]+$/.test(entry?.term || "") ? entry.term : "";
+  const choices = takenTermChoices(saved);
+  const term = saved || takenDefaultTerm(c.code, choices) || choices[0];
+  const [year, season] = term.split("-");
+  const seasons = [...TAKEN_SEASONS].reverse();
+  if (!seasons.includes(season)) seasons.push(season);
+  const grade = entry?.grade || "A";
+  const credits = entry ? entry.credits : takenDefaultCredits(selected);
+  const grades = (window.AntivergilProfile?.GRADE_OPTIONS || []).map((option) => {
+    const counted = option.points != null;
+    return `<label class="m-taken-chip${counted ? "" : " is-nogpa"}" title="${esc(counted ? `${option.id} · ${Number(option.points).toFixed(2)}` : `${option.id} · not counted in GPA`)}"><input type="radio" name="grade" value="${esc(option.id)}"${option.id === grade ? " checked" : ""}><span>${esc(option.id)}</span></label>`;
+  }).join("");
+  return `<div class="m-taken-pop" role="dialog" aria-label="${esc(label)}" tabindex="-1">
+    <form data-taken-form novalidate>
+      <div class="m-taken-pop-head">
+        <b>${entry ? "Edit your record" : "Already taken?"}</b>
+        ${entry ? '<button type="button" class="m-taken-remove" data-taken-remove>Remove</button>' : ""}
+        <span>Saved to your academic record for GPA and prerequisite checks.</span>
+      </div>
+      <fieldset class="m-taken-group">
+        <legend>Term</legend>
+        <div class="m-taken-term">
+          <div class="m-taken-step m-taken-year">
+            <button type="button" data-year-step="-1" aria-label="Earlier year"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+            <output data-year-label aria-live="polite">${esc(year)}</output>
+            <button type="button" data-year-step="1" aria-label="Later year"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg></button>
+            <input type="hidden" name="year" value="${esc(year)}">
+          </div>
+          <div class="m-taken-seg" role="radiogroup" aria-label="Season">
+            ${seasons.map((value) => `<label><input type="radio" name="season" value="${esc(value)}"${value === season ? " checked" : ""}><span>${esc(value)}</span></label>`).join("")}
+          </div>
+        </div>
+      </fieldset>
+      <fieldset class="m-taken-group">
+        <legend>Grade</legend>
+        <div class="m-taken-grades" role="radiogroup" aria-label="Grade">${grades}</div>
+      </fieldset>
+      <p class="m-taken-msg" data-taken-msg role="status" hidden></p>
+      <div class="m-taken-foot">
+        <div class="m-taken-credits">
+          <span id="m-taken-credits-label">Credits</span>
+          <div class="m-taken-step">
+            <button type="button" data-credit-step="-1" aria-label="Fewer credits"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8"/></svg></button>
+            <input name="credits" type="number" inputmode="decimal" min="0" max="12" step="0.5" value="${esc(credits)}" aria-labelledby="m-taken-credits-label">
+            <button type="button" data-credit-step="1" aria-label="More credits"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8M8 4v8"/></svg></button>
+          </div>
+        </div>
+        <div class="m-taken-actions">
+          <button type="button" class="m-taken-ghost" data-taken-cancel>Cancel</button>
+          <button type="submit" class="m-taken-save">Save</button>
+        </div>
+      </div>
+    </form>
+  </div>`;
+}
+
+// Year stepper, season buttons and credit stepper inside the open form.
+function bindTakenControls(form) {
+  if (!form) return;
+  const now = new Date();
+  const nowYear = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const order = { Spring: 0, Summer: 1, Fall: 2 };
+  const started = month >= 9 ? 2 : month >= 6 ? 1 : 0;
+  const yearInput = form.elements.year;
+  const yearLabel = form.querySelector("[data-year-label]");
+  const first = Number(yearInput.value) || nowYear;
+  const minYear = Math.min(nowYear - 8, first);
+  const maxYear = Math.max(nowYear, first);
+  const seasons = [...form.querySelectorAll('input[name="season"]')];
+  const syncYear = () => {
+    const year = Number(yearInput.value);
+    yearLabel.textContent = String(year);
+    form.querySelector('[data-year-step="-1"]').disabled = year <= minYear;
+    form.querySelector('[data-year-step="1"]').disabled = year >= maxYear;
+    // A term that hasn't started yet can't have been taken.
+    seasons.forEach((radio) => { radio.disabled = year === nowYear && (order[radio.value] ?? -1) > started; });
+    if (seasons.find((radio) => radio.checked)?.disabled) {
+      const latest = seasons.filter((radio) => !radio.disabled).sort((a, b) => (order[b.value] ?? -1) - (order[a.value] ?? -1))[0];
+      if (latest) latest.checked = true;
+    }
+  };
+  form.querySelectorAll("[data-year-step]").forEach((button) => button.addEventListener("click", () => {
+    const next = Number(yearInput.value) + Number(button.dataset.yearStep);
+    yearInput.value = String(Math.min(maxYear, Math.max(minYear, next)));
+    syncYear();
+  }));
+  const credits = form.elements.credits;
+  form.querySelectorAll("[data-credit-step]").forEach((button) => button.addEventListener("click", () => {
+    const current = Number(credits.value);
+    const next = (Number.isFinite(current) ? current : 0) + Number(button.dataset.creditStep);
+    credits.value = String(Math.min(12, Math.max(0, Math.round(next * 2) / 2)));
+  }));
+  syncYear();
+}
+
+function bindTakenButton(body, c, selected) {
+  const button = body.querySelector("[data-taken]");
+  if (!button) return;
+  const actions = button.parentElement;
+  const head = button.closest(".m-folder-head");
+  const code = normCode(c.code);
+  let pop = null;
+  let cleanup = () => {};
+  const close = (focusButton = false) => {
+    if (!pop) return;
+    pop.remove();
+    pop = null;
+    cleanup();
+    button.setAttribute("aria-expanded", "false");
+    head?.classList.remove("is-taken-open");
+    if (focusButton && button.isConnected) button.focus();
+  };
+  const refreshButton = () => {
+    const holder = document.createElement("div");
+    holder.innerHTML = takenButtonMarkup(c.code);
+    const fresh = holder.firstElementChild;
+    button.className = fresh.className;
+    if (fresh.title) button.title = fresh.title;
+    else button.removeAttribute("title");
+    button.replaceChildren(...fresh.childNodes);
+  };
+  const open = () => {
+    actions.insertAdjacentHTML("beforeend", takenPopoverMarkup(c, selected));
+    pop = actions.lastElementChild;
+    button.setAttribute("aria-expanded", "true");
+    head?.classList.add("is-taken-open");
+    const onPointer = (event) => {
+      if (!pop?.isConnected) { cleanup(); return; }
+      if (pop.contains(event.target) || button.contains(event.target)) return;
+      close();
+    };
+    // Escape closes this form first, not the whole course window.
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      if (!pop?.isConnected) { cleanup(); return; }
+      event.stopPropagation();
+      event.preventDefault();
+      close(true);
+    };
+    document.addEventListener("pointerdown", onPointer, true);
+    window.addEventListener("keydown", onKey, true);
+    cleanup = () => {
+      document.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("keydown", onKey, true);
+      cleanup = () => {};
+    };
+    pop.querySelectorAll("[data-taken-cancel]").forEach((cancel) => cancel.addEventListener("click", () => close(true)));
+    const form = pop.querySelector("[data-taken-form]");
+    const message = pop.querySelector("[data-taken-msg]");
+    const setMessage = (text) => {
+      if (!message) return;
+      message.textContent = text || "";
+      message.hidden = !text;
+    };
+    const commit = async (courses, done, control) => {
+      if (control) control.disabled = true;
+      try {
+        const saved = await saveAcademicRecord(courses);
+        close(true);
+        refreshButton();
+        toast(`${done}${saved.synced ? " and synced" : ""}.`);
+      } catch (error) {
+        if (control) control.disabled = false;
+        setMessage(error.message || "Your academic record could not be saved.");
+      }
+    };
+    form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const credits = Number(data.get("credits"));
+      if (String(data.get("credits") || "").trim() === "" || !Number.isFinite(credits) || credits < 0 || credits > 12) {
+        setMessage("Credits must be a number from 0 to 12.");
+        form.elements.credits.focus();
+        return;
+      }
+      const existing = takenEntryFor(code);
+      const season = String(data.get("season") || "");
+      const entry = {
+        code,
+        title: existing?.title || String(c.title || "").trim(),
+        grade: String(data.get("grade") || "A"),
+        credits,
+        term: season ? `${data.get("year")}-${season}` : "",
+        updatedAt: new Date().toISOString(),
+      };
+      const others = state.completedCourses.filter((course) => normCode(course.code) !== code);
+      commit([entry, ...others], `${code} ${existing ? "updated in" : "added to"} your academic record`, form.querySelector('[type="submit"]'));
+    });
+    pop.querySelector("[data-taken-remove]")?.addEventListener("click", (event) => {
+      const others = state.completedCourses.filter((course) => normCode(course.code) !== code);
+      commit(others, `${code} removed from your academic record`, event.currentTarget);
+    });
+    bindTakenControls(form);
+    pop.focus({ preventScroll: true });
+  };
+  button.addEventListener("click", () => (pop ? close() : open()));
 }
 
 function renderCulpaReviews(data, instructor, host) {
@@ -5284,14 +5592,92 @@ async function loadCulpaReviews(code, instructor) {
   }
 }
 
-function renderPrereqs(prereqs) {
-  if (!prereqs || !prereqs.length) return "";
-  const groups = prereqs.map((g) => {
-    const codes = (Array.isArray(g) ? g : [g]).map((x) =>
-      `<span class="prereq-link" data-code="${esc(x)}">${esc(x)}</span>`);
-    return codes.length > 1 ? `(${codes.join(" or ")})` : codes.join("");
+/* Catalog prerequisite groups are parsed from description text, so they carry noise: the course itself
+   ("may enroll in COMS BC3895 more than once"), clipped codes and repeats. A group that names the
+   course itself is dropped (a course can't gate itself); the rest are de-duplicated. */
+// Two pools: this term's courses first (current codes), then every older code already loaded
+// (other terms' bundles, the history index).
+let prereqCodeIndex = null;
+function prereqKnownCodes() {
+  const history = window.ANTIVERGIL_COURSE_HISTORY?.courses;
+  const bundles = Object.values(TERM_DATA).filter((rows) => Array.isArray(rows) && rows.length);
+  const stamp = `${state.term}|${state.courses.length}|${bundles.length}|${history?.length || 0}`;
+  if (prereqCodeIndex?.stamp === stamp) return prereqCodeIndex.pools;
+  const current = new Set(state.courses.map((row) => normCode(row?.code)).filter(Boolean));
+  const past = new Set();
+  for (const rows of bundles) for (const row of rows) past.add(normCode(row?.code));
+  for (const row of history || []) past.add(normCode(row?.[0]));
+  for (const code of [...past]) if (!code || current.has(code)) past.delete(code);
+  prereqCodeIndex = { stamp, pools: [[...current], [...past]] };
+  return prereqCodeIndex.pools;
+}
+
+// Clipped codes back to real ones, only when exactly one course fits: "BC3895" → "COMS BC3895" (school
+// prefix + number), "TH2015" → "MATH UN2015" (the parser kept only the department's last letters).
+function resolvePrereqCode(code, nearby = []) {
+  if (code.includes(" ")) return code;
+  const m = code.match(/^([A-Z]{1,3})(\d{4}[A-Z]?)$/);
+  if (!m) return code;
+  const [, letters, number] = m;
+  const fits = (full) => {
+    const [dept, rest = ""] = full.split(" ");
+    return rest === code || (dept !== letters && dept.endsWith(letters) && rest.replace(/^[A-Z]+/, "") === number);
+  };
+  // The first pool with any fit decides: one fit resolves, several mean ambiguous and the code stays as printed.
+  for (const pool of [nearby, ...prereqKnownCodes()]) {
+    const hits = new Set(pool.filter(fits));
+    if (hits.size) return hits.size === 1 ? [...hits][0] : code;
+  }
+  return code;
+}
+
+function cleanPrereqGroups(prereqs, selfCode = "") {
+  if (!Array.isArray(prereqs) || !prereqs.length) return [];
+  const self = normCode(selfCode);
+  const selfNumber = self.split(" ").pop();
+  const nearby = [...new Set([self, ...prereqs.flat().map(normCode)].filter((code) => code.includes(" ")))];
+  const resolve = (code) => resolvePrereqCode(code, nearby);
+  const groups = [];
+  const seen = new Set();
+  for (const group of prereqs) {
+    const codes = [...new Set((Array.isArray(group) ? group : [group]).map(normCode).filter(Boolean).map(resolve))];
+    if (!codes.length || codes.some((code) => code === self || code === selfNumber)) continue;
+    const key = [...codes].sort().join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    groups.push(codes);
+  }
+  return groups;
+}
+
+// A prerequisite not offered this term opens search instead of silently doing nothing.
+function bindPrereqLinks(root) {
+  root.querySelectorAll(".prereq-link").forEach((link) => {
+    const go = async () => {
+      const target = normCode(link.dataset.code);
+      if (!(await openCourseAnyTerm(target))) location.assign(`/search/?q=${encodeURIComponent(target)}`);
+    };
+    link.addEventListener("click", go);
+    link.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      go();
+    });
   });
-  return groups.join(" and ");
+}
+
+function renderPrereqs(prereqs, selfCode = "") {
+  const groups = cleanPrereqGroups(prereqs, selfCode);
+  if (!groups.length) return "";
+  const taken = new Set((state.taken || []).map(normCode));
+  const chip = (code) => {
+    // A code that couldn't be matched to a real course stays as printed, not a link.
+    if (!code.includes(" ")) return `<span class="prereq-raw" title="As printed in the catalog">${esc(code)}</span>`;
+    const done = taken.has(code);
+    return `<span class="prereq-link${done ? " is-done" : ""}" data-code="${esc(code)}" role="link" tabindex="0"${done ? ' title="In your academic record"' : ""}>${done ? TAKEN_CHECK_ICON : ""}${esc(code)}</span>`;
+  };
+  const rows = groups.map((codes) => `<div class="prereq-row">${codes.map(chip).join('<span class="prereq-word">or</span>')}</div>`);
+  return `<div class="prereq-list">${rows.join('<span class="prereq-word prereq-and">and</span>')}</div>`;
 }
 
 function closeModal({ restoreCoursePath = true } = {}) {
@@ -7832,7 +8218,7 @@ async function renderDegreeAudit() {
   }
   const record = aiReadAcademicRecord();
   const result = audit.evaluate(program, record.completedCourses || [], state.schedule.map((course) => ({ code: course.code, points: course.points, term: state.term })));
-  const chip = (course) => `<span class="da-chip is-${course.status}" title="${esc(course.status === "planned" ? `On your ${termLabel(state.term)} schedule` : `Completed${course.term ? ` · ${course.term}` : ""}`)}">${esc(course.code)}${course.substitute ? " *" : ""}</span>`;
+  const chip = (course) => `<span class="da-chip is-${course.status}" data-da-code="${esc(course.code)}" role="link" tabindex="0" title="${esc(course.status === "planned" ? `On your ${termLabel(state.term)} schedule` : `Completed${course.term ? ` · ${course.term}` : ""}`)}">${esc(course.code)}${course.substitute ? " *" : ""}</span>`;
   const courseLink = (code) => `<a class="da-chip is-missing" href="/course/${esc(code.toLowerCase().replace(/\s+/g, "-"))}/" data-da-code="${esc(code)}">${esc(code)}</a>`;
   const ring = (ratio, tone) => `<span class="da-ring is-${tone}" style="--p:${Math.round(ratio * 100)}" aria-hidden="true"></span>`;
   const groupHTML = (group) => {
@@ -7877,12 +8263,19 @@ async function renderDegreeAudit() {
   renderPlanProgress(program, record);
   setSemesterPlanStatus(semesterPlanStatus);
   host.querySelector("[data-da-import]")?.addEventListener("click", () => window.AntivergilTranscriptImport?.open());
-  host.querySelectorAll("[data-da-code]").forEach((link) => link.addEventListener("click", (event) => {
-    const code = link.dataset.daCode;
-    if (!state.courses.some((course) => normCode(course.code) === normCode(code))) return;
-    event.preventDefault();
-    openCourse(code);
-  }));
+  // Every course chip opens the course window in place (its latest term when it isn't offered now);
+  // ctrl/cmd-click still opens the course page in a new tab.
+  host.querySelectorAll("[data-da-code]").forEach((link) => {
+    const open = async (event) => {
+      if (event.type === "click" && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+      if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      const href = link.getAttribute("href") || `/course/${normCode(link.dataset.daCode).toLowerCase().replace(/\s+/g, "-")}/`;
+      if (!(await openCourseAnyTerm(link.dataset.daCode))) location.assign(href);
+    };
+    link.addEventListener("click", open);
+    if (link.tagName !== "A") link.addEventListener("keydown", open);
+  });
 }
 
 const PLAN_MAX_SEMESTERS = 12;

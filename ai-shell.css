@@ -12777,3 +12777,126 @@ html body #nav > button.is-lens-off:is(button, #av-none):is(button, #av-none) {
    trackpad and keys, the same way the panels inside them already do. */
 html[data-look="flat"], html[data-look="flat"] body { scrollbar-width: none; -ms-overflow-style: none; }
 html[data-look="flat"]::-webkit-scrollbar, html[data-look="flat"] body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* "Already taken" beside Add to schedule: a quiet pill that opens a small form (term, grade, credits)
+   saved to the academic record. Once saved it reads "Taken · A-" with a green check. */
+html body #modal .m-folder-head > .modal-actions { position: relative; }
+html body #modal .m-folder-head.is-taken-open { z-index: 6; }
+html body #modal .m-folder .m-taken-btn {
+  display: inline-flex !important; align-items: center !important; gap: 6px !important;
+  height: 34px; min-height: 0 !important; padding: 0 16px 0 13px !important; border: 0 !important; border-radius: 999px !important;
+  background: #f2f1ee !important; color: var(--fd-ink) !important; font: 500 13.5px/34px var(--fd-sans) !important; box-shadow: none !important; white-space: nowrap;
+}
+html body #modal .m-folder .m-taken-btn:hover, html body #modal .m-folder .m-taken-btn[aria-expanded="true"] { background: #e9e7e2 !important; }
+html body #modal .m-folder .m-taken-btn svg { width: 14px; height: 14px; flex: none; fill: none; stroke: #9a968c; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html body #modal .m-folder .m-taken-btn.is-saved { background: #eaf3ec !important; color: #1f5b30 !important; }
+html body #modal .m-folder .m-taken-btn.is-saved:hover, html body #modal .m-folder .m-taken-btn.is-saved[aria-expanded="true"] { background: #deede2 !important; }
+html body #modal .m-folder .m-taken-btn.is-saved svg { stroke: #2f8a4a; stroke-width: 2.1; }
+html body #modal .m-folder .m-taken-pop {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 2; width: min(360px, calc(100vw - 40px)); outline: 0;
+  padding: 18px 18px 16px; border-radius: 18px; background: #fff; text-align: left;
+  box-shadow: 0 0 0 .5px rgba(31, 30, 27, .12), 0 14px 36px rgba(31, 30, 27, .16), 0 2px 6px rgba(31, 30, 27, .06);
+  animation: m-taken-in .16s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes m-taken-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+html body #modal .m-folder .m-taken-pop form { display: grid; gap: 14px; margin: 0; }
+html body #modal .m-folder .m-taken-pop-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 10px; }
+html body #modal .m-folder .m-taken-pop-head b { color: var(--fd-ink) !important; font: 600 15px/1.3 var(--fd-sans) !important; letter-spacing: -.005em !important; }
+html body #modal .m-folder .m-taken-pop-head span { grid-column: 1 / -1; color: var(--fd-mute) !important; font: 400 12.5px/1.45 var(--fd-sans) !important; }
+html body #modal .m-folder .m-taken-pop > .m-taken-pop-head { margin-bottom: 14px; }
+html body #modal .m-folder .m-taken-group { min-width: 0; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html body #modal .m-folder .m-taken-group legend { float: left; width: 100%; margin: 0 0 7px !important; padding: 0 !important; color: #6e6d68 !important; font: 500 12px/1.2 var(--fd-sans) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body #modal .m-folder .m-taken-group legend + * { clear: both; }
+/* Shared stepper: year and credits. */
+html body #modal .m-folder .m-taken-step { display: inline-flex; align-items: center; height: 34px; padding: 3px; border-radius: 10px; background: #f3f2ee; }
+html body #modal .m-folder .m-taken-step button {
+  display: grid !important; place-items: center; width: 28px !important; height: 28px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+  border: 0 !important; border-radius: 7px !important; background: none !important; color: #4a4842 !important; box-shadow: none !important; cursor: pointer;
+}
+html body #modal .m-folder .m-taken-step button:hover:not(:disabled) { background: #fff !important; box-shadow: 0 1px 2px rgba(31, 30, 27, .08) !important; }
+html body #modal .m-folder .m-taken-step button:disabled { opacity: .3; cursor: default; }
+html body #modal .m-folder .m-taken-step svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html body #modal .m-folder .m-taken-step :is(output, input) {
+  width: 44px !important; height: 28px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 6px !important;
+  background: none !important; box-shadow: none !important; color: var(--fd-ink) !important; text-align: center; font: 600 14px/28px var(--fd-sans) !important; font-variant-numeric: tabular-nums;
+}
+html body #modal .m-folder .m-taken-step input { width: 36px !important; -moz-appearance: textfield; appearance: textfield; }
+html body #modal .m-folder .m-taken-step input::-webkit-inner-spin-button, html body #modal .m-folder .m-taken-step input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+html body #modal .m-folder .m-taken-step input:focus { outline: 0 !important; background: #fff !important; box-shadow: 0 0 0 2px rgba(238, 111, 45, .45) !important; }
+/* Term: year stepper + season segments. */
+html body #modal .m-folder .m-taken-term { display: flex; gap: 8px; }
+html body #modal .m-folder .m-taken-seg { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: 34px; padding: 3px; border-radius: 10px; background: #f3f2ee; }
+html body #modal .m-folder :is(.m-taken-seg, .m-taken-grades) label { position: relative; display: block !important; min-width: 0; margin: 0 !important; cursor: pointer; }
+html body #modal .m-folder :is(.m-taken-seg, .m-taken-grades) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+html body #modal .m-folder .m-taken-seg span {
+  display: block; height: 28px; border-radius: 7px; color: #6e6d68 !important; text-align: center;
+  font: 500 13px/28px var(--fd-sans) !important; transition: background-color .15s, color .15s, box-shadow .15s;
+}
+html body #modal .m-folder .m-taken-seg label:hover span { color: var(--fd-ink) !important; }
+html body #modal .m-folder .m-taken-seg input:checked + span { background: #fff; color: var(--fd-ink) !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(31, 30, 27, .1), 0 0 0 .5px rgba(31, 30, 27, .06); }
+html body #modal .m-folder .m-taken-seg input:disabled + span { opacity: .35; }
+html body #modal .m-folder .m-taken-seg label:has(input:disabled) { cursor: default; }
+/* Grade: one tap. Pass/fail-style grades sit in the last row, lighter, since they don't count toward GPA. */
+html body #modal .m-folder .m-taken-grades { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+html body #modal .m-folder .m-taken-grades span {
+  display: block; height: 32px; border-radius: 9px; background: #f3f2ee; color: var(--fd-ink) !important; text-align: center;
+  font: 500 13.5px/32px var(--fd-sans) !important; transition: background-color .12s, color .12s;
+}
+html body #modal .m-folder .m-taken-grades label:hover span { background: #eae8e2; }
+html body #modal .m-folder .m-taken-grades .is-nogpa span { background: none; color: #8b877d !important; font-size: 12.5px !important; box-shadow: inset 0 0 0 1px rgba(31, 30, 27, .09); }
+html body #modal .m-folder .m-taken-grades .is-nogpa:hover span { background: #f6f5f2; }
+html body #modal .m-folder .m-taken-grades input:checked + span { background: #e8702f; color: #fff !important; font-weight: 600 !important; box-shadow: none; }
+html body #modal .m-folder :is(.m-taken-seg, .m-taken-grades) input:focus-visible + span { outline: 2px solid rgba(238, 111, 45, .6); outline-offset: 1px; }
+html body #modal .m-folder .m-taken-msg { margin: -4px 0 0 !important; color: #b0402a !important; font: 400 12.5px/1.4 var(--fd-sans) !important; }
+/* Footer: credits on the left, actions on the right. */
+html body #modal .m-folder .m-taken-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px; }
+html body #modal .m-folder .m-taken-credits { display: flex; align-items: center; gap: 8px; }
+html body #modal .m-folder .m-taken-credits > span { color: #6e6d68 !important; font: 500 12px/1 var(--fd-sans) !important; }
+html body #modal .m-folder .m-taken-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+html body #modal .m-folder .m-taken-actions :is(button, a) {
+  display: inline-flex !important; align-items: center; height: 32px !important; min-height: 0 !important; padding: 0 16px !important; margin: 0 !important;
+  border: 0 !important; border-radius: 999px !important; box-shadow: none !important; cursor: pointer; text-decoration: none !important;
+  font: 500 13px/32px var(--fd-sans) !important;
+}
+html body #modal .m-folder .m-taken-ghost { background: #efede8 !important; color: var(--fd-ink) !important; }
+html body #modal .m-folder .m-taken-ghost:hover { background: #e6e4de !important; }
+html body #modal .m-folder .m-taken-save { background: #e8702f !important; color: #fff !important; }
+html body #modal .m-folder .m-taken-save:hover { background: #d9632a !important; }
+html body #modal .m-folder .m-taken-save:disabled, html body #modal .m-folder .m-taken-remove:disabled { opacity: .55; cursor: default; }
+html body #modal .m-folder .m-taken-remove {
+  height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: #a3402a !important; font: 500 12.5px/1.3 var(--fd-sans) !important; cursor: pointer;
+}
+html body #modal .m-folder .m-taken-remove:hover { text-decoration: underline !important; }
+@media (max-width: 420px) {
+  html body #modal .m-folder .m-taken-term { flex-wrap: wrap; }
+  html body #modal .m-folder .m-taken-seg { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { html body #modal .m-folder .m-taken-pop { animation: none; } }
+/* Prerequisites: course codes as chips that wrap, "or" inside a group, "and" between groups.
+   Courses already in the academic record carry a green check. */
+html body #modal .m-folder .m-prereq-cell .prereq-list { display: grid; justify-items: start; gap: 6px; margin-top: 4px; }
+html body #modal .m-folder .m-prereq-cell .prereq-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+html body #modal .m-folder .m-prereq-cell .prereq-link {
+  display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border-radius: 7px; background: #fff;
+  color: var(--fd-ink) !important; font: 500 13px/26px var(--fd-sans) !important; white-space: nowrap; cursor: pointer; text-decoration: none !important;
+  box-shadow: 0 0 0 .5px rgba(31, 30, 27, .1), 0 1px 1px rgba(31, 30, 27, .04); transition: color .12s, box-shadow .12s;
+}
+html body #modal .m-folder .m-prereq-cell .prereq-link:hover { color: #c85a1f !important; box-shadow: 0 0 0 1px rgba(232, 112, 47, .45), 0 1px 2px rgba(31, 30, 27, .06); }
+html body #modal .m-folder .m-prereq-cell .prereq-link.is-done { background: #eaf3ec; color: #1f5b30 !important; box-shadow: none; }
+html body #modal .m-folder .m-prereq-cell .prereq-link svg { width: 12px; height: 12px; fill: none; stroke: #2f8a4a; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+html body #modal .m-folder .m-prereq-cell .prereq-word { color: var(--fd-mute) !important; font: 500 12px/1 var(--fd-sans) !important; }
+html body #modal .m-folder .m-prereq-cell .prereq-and { padding-left: 2px; }
+html body #modal .m-folder .m-prereq-cell .prereq-link:focus-visible { outline: 2px solid rgba(238, 111, 45, .6); outline-offset: 1px; }
+html body #modal .m-folder .m-prereq-cell .prereq-raw {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 7px;
+  color: #6e6d68 !important; font: 500 13px/26px var(--fd-sans) !important; white-space: nowrap; box-shadow: inset 0 0 0 1px rgba(31, 30, 27, .1);
+}
+/* A course window opened for a course that isn't offered this term: the latest term it ran, view-only. */
+html body #modal .m-folder .m-past-note {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px;
+  background: none; color: var(--fd-mute) !important; font: 500 13px/34px var(--fd-sans) !important; white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(31, 30, 27, .12);
+}
+/* Degree audit: every course chip opens its course window. */
+#degree-audit .da-chip[data-da-code] { cursor: pointer; }
+#degree-audit .da-chip[data-da-code]:focus-visible { outline: 2px solid rgba(238, 111, 45, .6); outline-offset: 2px; }
