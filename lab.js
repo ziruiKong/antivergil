@@ -3418,22 +3418,26 @@ function labDropText(c) {
 }
 
 const labBarHTML = (pct, tone = "") => `<span class="lm-bar${tone ? ` is-${tone}` : ""}"><i style="width:${Math.min(100, pct || 0)}%"></i></span>`;
-const labVerdictHTML = (v) => `<p class="lm-verdict"><span class="lm-dot"></span><b>${esc(v.label)}</b>${v.note ? `<small>${esc(v.note)}</small>` : ""}</p>`;
+const labVerdictHTML = (v, extra = "") => `<p class="lm-verdict"><span class="lm-dot"></span><b>${esc(v.label)}</b>${v.note ? `<small>${esc(v.note)}</small>` : ""}${extra ? `<small class="lm-extra">${esc(extra)}</small>` : ""}</p>`;
 
+// My courses card: what the course is (code, title, when and who) on top, and the seat status in a
+// tinted panel at the bottom, so the cards of a row line up and the ring reads as "how full".
 function labMineCardHTML({ c, taking }) {
   const v = labVerdict(c);
   const key = labRowKey(c);
-  const meta = [labMeetText(c.section), displayInstructorName(c.section?.instructor || "")].filter(Boolean).join(" · ");
+  const meta = [labMeetText(c.section), displayInstructorName(c.section?.instructor || "")].filter(Boolean);
   const drop = labDropText(c);
   const corner = taking
     ? `<span class="lm-tag">Taking</span>`
     : `<button type="button" class="lm-unwatch" data-lm-unwatch="${esc(key)}" title="Stop following" aria-label="Stop following">×</button>`;
   const title = labNiceTitle(c.title);
   return `<article class="lm-card is-${v.tone}" data-lm-open="${esc(key)}" tabindex="0" role="button" aria-label="${esc(c.code)} ${esc(title)}">
-    <header><span class="lm-code">${esc(c.code)}<em>Section ${esc(sectionLabel(c.section))}</em></span>${corner}</header>
-    <b class="lm-title" title="${esc(title)}">${esc(title)}</b>
-    <div class="lm-status">${labRingHTML(v.pct)}${labVerdictHTML(v)}</div>
-    <footer><span>${esc(meta)}</span>${drop ? `<span>${drop}</span>` : ""}</footer>
+    <div class="lm-id">
+      <header><span class="lm-code">${esc(c.code)}<em>Section ${esc(sectionLabel(c.section))}</em></span>${corner}</header>
+      <b class="lm-title" title="${esc(title)}">${esc(title)}</b>
+      ${meta.length ? `<p class="lm-meta" title="${esc(meta.join(" · "))}">${meta.map((part) => `<span>${esc(part)}</span>`).join("")}</p>` : ""}
+    </div>
+    <div class="lm-status">${labRingHTML(v.pct, "full")}${labVerdictHTML(v, drop)}</div>
   </article>`;
 }
 
@@ -3450,11 +3454,14 @@ function labNiceTitle(title) {
 }
 
 /** An activity-style ring: how full the section is, with the percent inside. */
-function labRingHTML(pct) {
+/** The seat ring; a caption (such as "full") goes under the number so the percent says what it counts. */
+function labRingHTML(pct, caption = "") {
   const r = 19;
   const len = 2 * Math.PI * r;
   const p = pct == null ? 0 : Math.min(100, Math.max(0, pct));
-  return `<span class="lm-ring" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="lm-ring-track" cx="24" cy="24" r="${r}"/>${p > 0 ? `<circle class="lm-ring-fill" cx="24" cy="24" r="${r}" stroke-dasharray="${((p / 100) * len).toFixed(1)} ${len.toFixed(1)}"/>` : ""}</svg><b>${pct == null ? "—" : `${pct}<small>%</small>`}</b></span>`;
+  const value = pct == null ? "—" : `${pct}<small>%</small>`;
+  const label = caption && pct != null ? `<span class="lm-ring-num">${value}</span><i>${esc(caption)}</i>` : value;
+  return `<span class="lm-ring${caption && pct != null ? " has-caption" : ""}" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="lm-ring-track" cx="24" cy="24" r="${r}"/>${p > 0 ? `<circle class="lm-ring-fill" cx="24" cy="24" r="${r}" stroke-dasharray="${((p / 100) * len).toFixed(1)} ${len.toFixed(1)}"/>` : ""}</svg><b>${label}</b></span>`;
 }
 
 function labMineSearchHTML() {

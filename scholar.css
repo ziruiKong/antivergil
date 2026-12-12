@@ -1309,7 +1309,10 @@ body[data-view="scholar"] #data-as-of { display: none !important; }
 /* Map views fill the content column exactly, so the card lines up with the sidebar top and bottom. */
 @media (min-width: 901px) {
   .sch-layout .sch-page:has(> .sch-body > .sch-net) { display: flex; flex-direction: column; overflow: hidden; padding: 0 !important; }
-  .sch-layout .sch-page:has(> .sch-body > .sch-net) > :not(.sch-body) { display: none; }
+  /* Every child but the map's body. Written without "X:has() > :not()", which restyles the whole page on
+     any DOM change: children before the body ask about their later sibling, children after it follow it. */
+  .sch-layout .sch-page > :not(.sch-body):has(~ .sch-body > .sch-net),
+  .sch-layout .sch-page > .sch-body:has(> .sch-net) ~ :not(.sch-body) { display: none; }
   .sch-layout .sch-page > .sch-body:has(> .sch-net) { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 !important; margin: 0 !important; }
   .sch-layout .sch-body > .sch-net { flex: 1; min-height: 0; height: auto !important; margin: 0 !important; box-sizing: border-box; }
   .sch-layout .sch-body > .sch-net .sch-net-stage { height: 100%; min-height: 0; }

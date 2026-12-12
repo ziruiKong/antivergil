@@ -104,6 +104,8 @@
     const sectionKey = (section) => `${section.classId}|${h.normCode(section.code)}`;
     const byClass = new Map(courses.map((course) => [sectionKey(course), course]));
     const live = h.schedule().map((section) => byClass.get(sectionKey(section)) || section);
+    // Sections of one course: the page's index when it has one, else a scan of the catalog.
+    const sectionsOf = (code) => (h.sectionsFor ? h.sectionsFor(code) : courses.filter((candidate) => h.normCode(candidate.code) === h.normCode(code)));
     let model = await h.forecast().catch(() => null);
     if (model && model.term !== term) model = null;
     const clock = registrationClock(model);
@@ -121,8 +123,8 @@
       if (item.atRisk) {
         const sameKind = (candidate) => isSupport(candidate) === isSupport(section)
           && (!isSupport(section) || String(candidate.type).toUpperCase() === String(section.type).toUpperCase());
-        item.sameCourse = courses
-          .filter((candidate) => h.normCode(candidate.code) === h.normCode(section.code) && candidate.classId !== section.classId && sameKind(candidate))
+        item.sameCourse = sectionsOf(section.code)
+          .filter((candidate) => candidate.classId !== section.classId && sameKind(candidate))
           .map((candidate) => ({ candidate, seats: seatsOf(candidate) }))
           .filter(({ candidate, seats }) => seats && seats.open > 0 && fits(candidate))
           .sort((a, b) => b.seats.open - a.seats.open)
@@ -135,8 +137,8 @@
             if (item.alternatives.length >= 3) break;
             const code = h.normCode(match.code);
             if (scheduledCodes.has(code) || match.crossListed) continue;
-            const best = courses
-              .filter((candidate) => h.normCode(candidate.code) === code && !isSupport(candidate) && h.allowed(candidate.code))
+            const best = sectionsOf(code)
+              .filter((candidate) => !isSupport(candidate) && h.allowed(candidate.code))
               .map((candidate) => ({ candidate, seats: seatsOf(candidate), forecast: forecastFor(model, candidate) }))
               .filter(({ candidate, seats }) => seats && seats.open > 0 && fits(candidate))
               .sort((a, b) => (a.forecast?.chanceFull ?? 50) - (b.forecast?.chanceFull ?? 50) || b.seats.open - a.seats.open)[0];
@@ -227,20 +229,29 @@
     } catch { watchState.loaded = true; }
   }
 
+  // Rewriting the panel restyles every row, so an unchanged panel keeps its DOM (and its listeners).
+  // The page writes this panel through the same check, so the remembered HTML stays current.
+  function write(target, html) {
+    if (target.avHTML === html && target.firstChild) return false;
+    target.innerHTML = html;
+    target.avHTML = html;
+    return true;
+  }
+
   async function render(target = document.getElementById("registration-day-body")) {
     if (!target || !host) return;
     const id = ++renderId;
     if (!host.schedule().length) {
-      target.innerHTML = `<div class="rd-empty"><b>Nothing to watch yet</b><p>Add this term's courses to your schedule. On registration day this shows which are full, the odds a seat opens and backups that fit.</p></div>`;
+      write(target, `<div class="rd-empty"><b>Nothing to watch yet</b><p>Add this term's courses to your schedule. On registration day this shows which are full, the odds a seat opens and backups that fit.</p></div>`);
       return;
     }
-    if (!target.firstElementChild) target.innerHTML = `<p class="rd-loading">Checking seats…</p>`;
+    if (!target.firstElementChild) write(target, `<p class="rd-loading">Checking seats…</p>`);
     await loadWatches();
     const result = await assess();
     if (id !== renderId || !target.isConnected) return;
     const { counts } = result;
     const fullWatchable = result.items.filter((item) => item.status === "full" && item.callNumber && !watchState.set.has(item.callNumber));
-    target.innerHTML = `
+    const changed = write(target, `
       <div class="rd-head">
         <div class="rd-clock">${clockHTML(result)}</div>
         <div class="rd-head-actions">
@@ -252,8 +263,14 @@
         ${[["full", "Full"], ["tight", "Almost full"], ["open", "Open"]].map(([key, label]) => `<span class="rd-count is-${key}"><b>${counts[key]}</b>${label}</span>`).join("")}
         ${host.dataThrough() ? `<span class="rd-through">Seats as of ${esc(host.dataThrough())}</span>` : ""}
       </div>
-      <ol class="rd-list">${result.items.sort((a, b) => Number(b.atRisk) - Number(a.atRisk)).map((item) => itemHTML(item, result.clock)).join("")}</ol>`;
-    bind(target);
+      <ol class="rd-list">${result.items.sort((a, b) => Number(b.atRisk) - Number(a.atRisk)).map((item) => itemHTML(item, result.clock)).join("")}</ol>`);
+    if (changed) bind(target);
+  }
+
+  // After a click the panel always redraws, so a button it disabled comes back even when nothing changed.
+  function rerender(target) {
+    target.avHTML = "";
+    return render(target);
   }
 
   function bind(target) {
@@ -262,7 +279,7 @@
       const to = host.courses().find((course) => course.classId === button.dataset.rdTo && host.normCode(course.code) === host.normCode(button.dataset.rdToCode || course.code));
       if (!to) return;
       host.swap(button.dataset.rdSwap, to);
-      render(target);
+      rerender(target);
     }));
     target.querySelectorAll("[data-rd-watch]").forEach((button) => button.addEventListener("click", async () => {
       if (!host.signedIn()) { host.toast("Sign in to turn on seat alerts."); return; }
@@ -276,7 +293,7 @@
       } catch (error) {
         host.toast(error?.message || "Couldn't change the seat alert.");
       }
-      render(target);
+      rerender(target);
     }));
     target.querySelector("[data-rd-watch-all]")?.addEventListener("click", async (event) => {
       if (!host.signedIn()) { host.toast("Sign in to turn on seat alerts."); return; }
@@ -287,7 +304,7 @@
         try { await host.alerts.set(callNumber, true); watchState.set.add(callNumber); done += 1; } catch { /* keep going */ }
       }
       host.toast(done ? `Watching ${plural(done, "full section")}.` : "Couldn't turn on seat alerts.");
-      render(target);
+      rerender(target);
     });
     target.querySelector("[data-rd-ask]")?.addEventListener("click", () => host.ask("Check my schedule for registration day: which courses are full or at risk, the odds a seat opens, and the best backups."));
   }

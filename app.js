@@ -8124,25 +8124,56 @@ function renderInstructorProfile() {
  * ============================================================ */
 
 // Planner sidebar: progress ring, section counts, scroll navigation and the AI shortcut.
+/* Planner speed. Every Planner change re-ran every panel and rewrote its HTML, and each rewrite
+   restyles that subtree against ~15k CSS rules (~30 ms) even when nothing in it changed.
+   setHTMLIfChanged skips identical HTML (keeping open <details> and focus too); every write to these
+   containers goes through it so the remembered HTML never goes stale. */
+function setHTMLIfChanged(el, html) {
+  if (!el) return false;
+  if (el.avHTML === html && el.firstChild) return false;
+  el.innerHTML = html;
+  el.avHTML = html;
+  return true;
+}
+
+// Sections by course code for the current term's catalog, built once per catalog: the Planner and the
+// registration check looked each code up by scanning all ~3,000 sections, many times per render.
+let sectionIndexCache = { source: null, map: new Map() };
+function sectionsForCode(code) {
+  if (sectionIndexCache.source !== state.courses) {
+    const map = new Map();
+    for (const section of state.courses) {
+      const key = normCode(section.code);
+      const list = map.get(key);
+      if (list) list.push(section);
+      else map.set(key, [section]);
+    }
+    sectionIndexCache = { source: state.courses, map };
+  }
+  return sectionIndexCache.map.get(normCode(code)) || [];
+}
+
 function renderPlannerSidebar(result) {
   const host = $("#planner-side-progress");
   if (!host) return;
   const semesterCount = state.planBuckets.reduce((sum, bucket) => sum + bucket.length, 0);
   const semesterBadge = $("#ps-count-semester");
-  if (semesterBadge) semesterBadge.textContent = semesterCount ? String(semesterCount) : "";
+  const semesterText = semesterCount ? String(semesterCount) : "";
+  if (semesterBadge && semesterBadge.textContent !== semesterText) semesterBadge.textContent = semesterText;
   const auditBadge = $("#ps-count-audit");
   if (!result) {
-    host.innerHTML = `<div class="ps-ring" style="--p:0"><b>–</b></div><div class="ps-progress-text"><b>No program</b></div>`;
-    if (auditBadge) auditBadge.textContent = "";
+    setHTMLIfChanged(host, `<div class="ps-ring" style="--p:0"><b>–</b></div><div class="ps-progress-text"><b>No program</b></div>`);
+    if (auditBadge && auditBadge.textContent) auditBadge.textContent = "";
     return;
   }
   const percent = result.groupCount ? Math.round(result.groupsMet / result.groupCount * 100) : 0;
   const open = result.groupCount - result.groupsMet;
-  if (auditBadge) auditBadge.textContent = open ? String(open) : "✓";
+  const auditText = open ? String(open) : "✓";
+  if (auditBadge && auditBadge.textContent !== auditText) auditBadge.textContent = auditText;
   const done = result.totals.completedCredits + result.totals.plannedCredits;
   const credits = result.totals.requiredCredits ? `${done} / ${result.totals.requiredCredits} cr` : `${done} cr`;
-  host.innerHTML = `<div class="ps-ring" style="--p:${percent}"><b>${percent}%</b></div>
-    <div class="ps-progress-text"><b>${result.groupsMet}/${result.groupCount} met</b><span>${esc(credits)}</span></div>`;
+  setHTMLIfChanged(host, `<div class="ps-ring" style="--p:${percent}"><b>${percent}%</b></div>
+    <div class="ps-progress-text"><b>${result.groupsMet}/${result.groupCount} met</b><span>${esc(credits)}</span></div>`);
 }
 
 function bindPlannerSidebar() {
@@ -8191,7 +8222,7 @@ async function renderDegreeAudit() {
   try {
     data = await audit.load();
   } catch (error) {
-    host.innerHTML = `<p class="degree-audit-empty">${esc(error.message)}</p>`;
+    setHTMLIfChanged(host, `<p class="degree-audit-empty">${esc(error.message)}</p>`);
     return;
   }
   if (run !== degreeAuditRender) return;
@@ -8206,11 +8237,12 @@ async function renderDegreeAudit() {
       renderDegreeAudit();
     });
   }
-  select.innerHTML = `<option value="">Program…</option>${(data.programs || []).map((program) =>
-    `<option value="${esc(program.id)}"${program.id === chosen ? " selected" : ""}>${esc(program.name)}</option>`).join("")}`;
+  setHTMLIfChanged(select, `<option value="">Program…</option>${(data.programs || []).map((program) =>
+    `<option value="${esc(program.id)}"${program.id === chosen ? " selected" : ""}>${esc(program.name)}</option>`).join("")}`);
+  if (select.value !== chosen && [...select.options].some((option) => option.value === chosen)) select.value = chosen;
   const program = (data.programs || []).find((item) => item.id === chosen);
   if (!program) {
-    host.innerHTML = `<div class="da-pick">← Pick a program</div>`;
+    setHTMLIfChanged(host, `<div class="da-pick">← Pick a program</div>`);
     state.planProgramName = "";
     renderPlannerSidebar(null);
     renderPlanProgress(null);
@@ -8245,7 +8277,7 @@ async function renderDegreeAudit() {
     </li>`;
   };
   const totals = result.totals;
-  host.innerHTML = `
+  setHTMLIfChanged(host, `
     <div class="da-summary">
       <div class="da-tile is-orange"><span>Groups met</span><b>${result.groupsMet}<small>/${result.groupCount}</small></b></div>
       <div class="da-tile is-green"><span>Completed</span><b>${totals.completedCredits}<small> cr</small></b></div>
@@ -8257,25 +8289,35 @@ async function renderDegreeAudit() {
     <div class="da-foot">
       ${result.program.notes.length ? `<details class="da-more"><summary>Rules</summary><ul>${result.program.notes.map((note) => `<li>${esc(note)}</li>`).join("")}</ul></details>` : ""}
       <details class="da-more"><summary>Sources</summary><ul>${result.program.sources.map((source) => `<li><a href="${esc(source.url)}" target="_blank" rel="noopener">${esc(source.title)}</a></li>`).join("")}</ul><p>${esc(data.disclaimer || "")}</p></details>
-    </div>`;
+    </div>`);
   state.planProgramName = program.name;
   renderPlannerSidebar(result);
   renderPlanProgress(program, record);
   setSemesterPlanStatus(semesterPlanStatus);
-  host.querySelector("[data-da-import]")?.addEventListener("click", () => window.AntivergilTranscriptImport?.open());
-  // Every course chip opens the course window in place (its latest term when it isn't offered now);
-  // ctrl/cmd-click still opens the course page in a new tab.
-  host.querySelectorAll("[data-da-code]").forEach((link) => {
-    const open = async (event) => {
-      if (event.type === "click" && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
-      if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      const href = link.getAttribute("href") || `/course/${normCode(link.dataset.daCode).toLowerCase().replace(/\s+/g, "-")}/`;
-      if (!(await openCourseAnyTerm(link.dataset.daCode))) location.assign(href);
-    };
-    link.addEventListener("click", open);
-    if (link.tagName !== "A") link.addEventListener("keydown", open);
-  });
+  bindDegreeAuditHost(host);
+}
+
+// One set of listeners on the audit card, bound once, instead of one per chip on every render.
+// Every course chip opens the course window in place (its latest term when it isn't offered now);
+// ctrl/cmd-click still opens the course page in a new tab.
+function bindDegreeAuditHost(host) {
+  if (host.dataset.bound) return;
+  host.dataset.bound = "1";
+  const open = async (event) => {
+    if (event.target.closest("[data-da-import]")) {
+      if (event.type === "click") window.AntivergilTranscriptImport?.open();
+      return;
+    }
+    const link = event.target.closest("[data-da-code]");
+    if (!link || !host.contains(link)) return;
+    if (event.type === "click" && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    if (event.type === "keydown" && (link.tagName === "A" || (event.key !== "Enter" && event.key !== " "))) return;
+    event.preventDefault();
+    const href = link.getAttribute("href") || `/course/${normCode(link.dataset.daCode).toLowerCase().replace(/\s+/g, "-")}/`;
+    if (!(await openCourseAnyTerm(link.dataset.daCode))) location.assign(href);
+  };
+  host.addEventListener("click", open);
+  host.addEventListener("keydown", open);
 }
 
 const PLAN_MAX_SEMESTERS = 12;
@@ -8285,7 +8327,7 @@ function renderPlanner() {
   if (!state.planBuckets.length) state.planBuckets.push([]);
   state.planTarget = Math.min(Math.max(0, state.planTarget), state.planBuckets.length - 1);
   const removable = state.planBuckets.length > 1;
-  buckets.innerHTML = state.planBuckets.map((b, i) => `
+  setHTMLIfChanged(buckets, state.planBuckets.map((b, i) => `
     <div class="bucket${i === state.planTarget ? " is-target" : ""}">
       <div class="b-line">
         <button class="b-row" type="button" data-set="${i}" aria-pressed="${i === state.planTarget}" title="${i === state.planTarget ? "Courses you add go here" : "Make this the target semester"}">
@@ -8295,42 +8337,41 @@ function renderPlanner() {
       </div>
       ${b.length ? `<div class="bucket-items">${b.map((code) => `<span class="bucket-item">${esc(code)}<button data-rm="${i}" data-code="${esc(code)}" aria-label="Remove ${esc(code)}">×</button></span>`).join("")}</div>` : ""}
     </div>`).join("") + (state.planBuckets.length < PLAN_MAX_SEMESTERS
-    ? `<button class="b-add" type="button" data-add-semester><span aria-hidden="true">+</span> Add semester</button>` : "");
-  buckets.querySelectorAll("[data-set]").forEach((b) =>
-    b.addEventListener("click", () => {
-      if (state.planTarget === Number(b.dataset.set)) return;
-      state.planTarget = Number(b.dataset.set);
-      commitSemesterPlan();
-      renderPlanner();
-    }));
-  buckets.querySelectorAll("[data-del]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const i = Number(b.dataset.del);
-      const count = state.planBuckets[i]?.length || 0;
-      if (count && !window.confirm(`Remove semester ${i + 1} and its ${count} course${count === 1 ? "" : "s"}?`)) return;
-      state.planBuckets.splice(i, 1);
-      if (state.planTarget > i || state.planTarget >= state.planBuckets.length) state.planTarget = Math.max(0, state.planTarget - 1);
-      commitSemesterPlan();
-      renderPlanner();
-    }));
-  buckets.querySelector("[data-add-semester]")?.addEventListener("click", () => {
-    state.planBuckets.push([]);
-    commitSemesterPlan();
-    renderPlanner();
-  });
-  buckets.querySelectorAll("[data-rm]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const i = Number(b.dataset.rm);
-      state.planBuckets[i] = state.planBuckets[i].filter((x) => x !== b.dataset.code);
-      commitSemesterPlan();
-      renderPlanner();
-    }));
+    ? `<button class="b-add" type="button" data-add-semester><span aria-hidden="true">+</span> Add semester</button>` : ""));
+  bindPlanBuckets(buckets);
   setSemesterPlanStatus(semesterPlanStatus);
   renderPlanStartTerm();
   bindPlannerSidebar();
   renderDegreeAudit();
   renderRegistrationDay();
   writePlannerSections();
+}
+
+// The semester list keeps one click listener, bound once (it used to bind one per button per render).
+function bindPlanBuckets(buckets) {
+  if (buckets.dataset.bound) return;
+  buckets.dataset.bound = "1";
+  buckets.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button || !buckets.contains(button)) return;
+    if (button.matches("[data-set]")) {
+      if (state.planTarget === Number(button.dataset.set)) return;
+      state.planTarget = Number(button.dataset.set);
+    } else if (button.matches("[data-del]")) {
+      const i = Number(button.dataset.del);
+      const count = state.planBuckets[i]?.length || 0;
+      if (count && !window.confirm(`Remove semester ${i + 1} and its ${count} course${count === 1 ? "" : "s"}?`)) return;
+      state.planBuckets.splice(i, 1);
+      if (state.planTarget > i || state.planTarget >= state.planBuckets.length) state.planTarget = Math.max(0, state.planTarget - 1);
+    } else if (button.matches("[data-add-semester]")) {
+      state.planBuckets.push([]);
+    } else if (button.matches("[data-rm]")) {
+      const i = Number(button.dataset.rm);
+      state.planBuckets[i] = state.planBuckets[i].filter((x) => x !== button.dataset.code);
+    } else return;
+    commitSemesterPlan();
+    renderPlanner();
+  });
 }
 
 function renderPlanStartTerm() {
@@ -8343,7 +8384,8 @@ function renderPlanStartTerm() {
   const options = [];
   for (let year = baseYear - 3; year <= baseYear + 1; year += 1) for (const season of ["Spring", "Fall"]) options.push(`${year}-${season}`);
   if (start && !options.includes(start)) options.push(start);
-  select.innerHTML = options.map((term) => `<option value="${term}"${term === start ? " selected" : ""}>${esc(termLabel(term))}</option>`).join("");
+  setHTMLIfChanged(select, options.map((term) => `<option value="${term}"${term === start ? " selected" : ""}>${esc(termLabel(term))}</option>`).join(""));
+  if (select.value !== start && options.includes(start)) select.value = start;
   if (!select.dataset.bound) {
     select.dataset.bound = "1";
     select.addEventListener("change", () => {
@@ -8362,6 +8404,7 @@ function registrationDayHost() {
     courses: () => state.courses,
     schedule: () => state.schedule,
     normCode,
+    sectionsFor: (code) => sectionsForCode(code),
     allowed: (code) => profileAllowsCourse(code),
     similar: (code, limit) => similarCoursesFor(code, limit),
     forecast: () => loadForecastModel(),
@@ -8402,7 +8445,7 @@ function renderRegistrationDay() {
   if ($("#view-planner")?.hidden) return;
   panel.render(body).catch((error) => {
     console.warn("Registration check failed", error);
-    body.innerHTML = '<p class="rd-loading">Couldn\'t check seats right now.</p>';
+    setHTMLIfChanged(body, '<p class="rd-loading">Couldn\'t check seats right now.</p>');
   });
 }
 window.addEventListener("antivergil-schedule-added", () => setTimeout(() => { renderRegistrationDay(); writePlannerSections(); }, 0));
@@ -8529,9 +8572,10 @@ function renderPlanProgress(program, record) {
   const host = $("#plan-progress");
   const label = $("#plan-progress-program");
   if (!host) return;
-  if (label) label.textContent = program ? program.name : "";
+  const labelText = program ? program.name : "";
+  if (label && label.textContent !== labelText) label.textContent = labelText;
   if (!program) {
-    host.innerHTML = `<div class="plan-template-note">Pick a program above.</div>`;
+    setHTMLIfChanged(host, `<div class="plan-template-note">Pick a program above.</div>`);
     return;
   }
   const byCode = new Map(getGrouped().map((course) => [normCode(course.code), course]));
@@ -8543,7 +8587,7 @@ function renderPlanProgress(program, record) {
   const need = result.totals.requiredCredits;
   const creditPct = need ? Math.min(100, Math.round(credits / need * 100)) : 0;
   const groupPct = result.groupCount ? Math.round(result.groupsMet / result.groupCount * 100) : 0;
-  host.innerHTML = `
+  setHTMLIfChanged(host, `
     <div class="progress-row">
       <div class="pr-top"><span>Credits ${credits}${need ? `/${need}` : ""}</span><b>${need ? `${creditPct}%` : ""}</b></div>
       <div class="bar"><span style="width:${creditPct}%"></span></div>
@@ -8551,7 +8595,7 @@ function renderPlanProgress(program, record) {
     <div class="progress-row">
       <div class="pr-top"><span>Groups ${result.groupsMet}/${result.groupCount}</span><b>${groupPct}%</b></div>
       <div class="bar"><span style="width:${groupPct}%"></span></div>
-    </div>`;
+    </div>`);
 }
 
 function addToPlan(code) {
@@ -8624,7 +8668,7 @@ function planSemesterSections() {
     if (!term || term !== state.term || !codes.length) return;
     const list = out[term] || (out[term] = []);
     for (const code of codes) {
-      const sections = state.courses.filter((section) => normCode(section.code) === normCode(code));
+      const sections = sectionsForCode(code);
       if (!sections.length) continue;
       const lecture = (section) => !/^(RECITATION|LABORATORY|LAB|DISCUSSION)$/i.test(section.type || "");
       const scheduled = state.schedule.find((section) => normCode(section.code) === normCode(code) && lecture(section));
@@ -8776,11 +8820,14 @@ function setSemesterPlanStatus(status) {
     synced: "Synced",
     offline: "Saved here · will sync",
   }[status] || "";
-  el.textContent = text;
-  el.dataset.state = status;
-  el.title = status === "synced" ? "Saved to your account; opens in any browser you sign in to."
+  // Called on every Planner render: writing the same text still swaps the text node, which restyles the
+  // page against its :has() rules, so only write what changed.
+  if (el.textContent !== text) el.textContent = text;
+  if (el.dataset.state !== status) el.dataset.state = status;
+  const title = status === "synced" ? "Saved to your account; opens in any browser you sign in to."
     : status === "offline" ? "Saved in this browser. It syncs to your account when the connection is back."
       : signedIn ? "Saved in this browser." : "Sign in to keep your plan on every device.";
+  if (el.title !== title) el.title = title;
 }
 
 // Call after every change to the plan.

@@ -17041,7 +17041,9 @@ body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) .topb
 body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) .main-wrap > main { flex: 1; min-height: 0; padding: 0; overflow: hidden; }
 body.auth-authenticated #view-community:not([hidden]):has(.community-tabs) { height: 100%; min-height: 0; padding: 0; }
 body.auth-authenticated #view-community:not([hidden]):has(.community-tabs) #my-page { height: 100%; min-height: 0; max-width: none; margin: 0; padding: 0; }
-body.auth-authenticated #view-community:not([hidden]):has(.community-tabs) #my-page > :not(#my-friends-mount) { display: none; }
+/* No :has() here: a :has() rule that styles every child (> :not(...), > *, *) makes the browser restyle
+   the whole page on any DOM change. The data-view rule below already hides these children. */
+body.auth-authenticated #view-community:not([hidden]) #my-page > :not(#my-friends-mount) { display: none; }
 body.auth-authenticated #view-community:not([hidden]):has(.community-tabs) #my-friends-mount { height: 100%; min-height: 0; }
 body.auth-authenticated #view-community:not([hidden]) .campus-friends:has(.community-tabs) { position: relative; inset: auto; width: 100%; height: 100%; }
 @media (max-width: 600px) {
