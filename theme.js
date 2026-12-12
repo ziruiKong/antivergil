@@ -29,6 +29,7 @@ html.av-theme-switching, html.av-theme-switching * { transition: none !important
   display: inline-grid; place-items: center; width: 26px; height: 26px; margin: 0 0 0 2px; padding: 0; border: 0; border-radius: 50%;
   background: none; color: inherit; cursor: pointer; opacity: .72;
 }
+.av-theme-btn[hidden] { display: none; }
 .av-theme-btn:hover { background: rgba(0, 0, 0, .06); opacity: 1; }
 .av-theme-btn:focus-visible { outline: 2px solid #d9622f; outline-offset: 1px; }
 .av-theme-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -77,16 +78,38 @@ html.av-theme-switching, html.av-theme-switching * { transition: none !important
   media?.addEventListener?.("change", () => { if (read() === "system") apply("system"); });
   window.addEventListener("storage", (event) => { if (event.key === KEY) apply(); });
 
-  function addButton() {
-    if (document.querySelector(".av-theme-btn")) return;
+  // The switch sits in the AI column's top bar while that column is open, and beside the bell otherwise.
+  function placeButton() {
+    const button = document.querySelector(".av-theme-btn");
+    if (!button) return;
+    const head = root.classList.contains("av-ai-side-open")
+      && document.querySelector("#antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions");
+    if (head) {
+      if (button.parentElement !== head) {
+        const next = head.querySelector("[data-ai-side-new]");
+        if (next) next.before(button); else head.prepend(button);
+      }
+      button.hidden = false;
+      return;
+    }
     const bell = document.querySelector(".av-id-bell");
-    if (!bell) return;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "av-theme-btn";
-    button.addEventListener("click", toggle);
-    bell.after(button);
-    paintButton();
+    if (bell && button.previousElementSibling !== bell) bell.after(button);
+    // With nowhere to sit (no bell, column closed) it stays hidden rather than float loose in the page.
+    button.hidden = !bell;
+  }
+
+  function addButton() {
+    if (!document.querySelector(".av-theme-btn")) {
+      if (!document.querySelector(".av-id-bell, #antivergil-ai .av-ai-side-actions")) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "av-theme-btn";
+      button.addEventListener("click", toggle);
+      document.body.append(button);
+      paintButton();
+      new MutationObserver(placeButton).observe(root, { attributes: true, attributeFilter: ["class"] });
+    }
+    placeButton();
   }
 
   apply();

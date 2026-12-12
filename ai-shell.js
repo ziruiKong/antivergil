@@ -5014,7 +5014,16 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       rewindToMessage(userNode, userCardOf(content)?.text ?? plainUserText(content));
       submitMessage(content);
     });
-    note.querySelector(".av-ai-message-body")?.append(button);
+    const body = note.querySelector(".av-ai-message-body");
+    body?.append(button);
+    if (/\bkey\b/i.test(reason) && !/sign in/i.test(reason)) {
+      const settings = document.createElement("button");
+      settings.type = "button";
+      settings.className = "av-ai-retry is-quiet";
+      settings.append(replyText("AI settings", "AI 设置"));
+      settings.addEventListener("click", () => { state.pinned = true; showSettings(); });
+      body?.append(settings);
+    }
     return note;
   }
 
@@ -9807,7 +9816,7 @@ Do not mention that you are an AI model.`,
         return;
       }
       const message = Number(error?.status) === 401
-        ? "API key rejected."
+        ? (error?.payload?.error || (error?.payload ? "" : "Your API key was rejected. Check it in AI settings.") || "Sign in again to use AI.")
         : Number(error?.status) === 402 && error?.payload?.code === "OFFICIAL_AI_INSUFFICIENT_POINTS"
           ? "Not enough points."
         : error?.name === "TimeoutError"

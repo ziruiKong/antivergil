@@ -285,6 +285,27 @@
     hint.setAttribute("aria-label", "Open the command palette");
     hint.addEventListener("click", () => open());
     host.append(hint);
+    // A squeezed search box (the AI column takes room) keeps its "Search" text and drops the hint.
+    // Its placeholder shortens to "Search" there; the page's own wording ("Search posts"…) comes back with the room.
+    const field = host.querySelector("input");
+    const fit = () => {
+      const tight = host.getBoundingClientRect().width < 160;
+      host.classList.toggle("is-tight", tight);
+      if (!field) return;
+      const shown = field.getAttribute("placeholder") || "";
+      if (tight && shown !== "Search") {
+        field.dataset.fullPlaceholder = shown;
+        field.setAttribute("placeholder", "Search");
+      } else if (!tight && field.dataset.fullPlaceholder != null) {
+        field.setAttribute("placeholder", field.dataset.fullPlaceholder);
+        delete field.dataset.fullPlaceholder;
+      }
+    };
+    if ("ResizeObserver" in window) new ResizeObserver(fit).observe(host);
+    // Pages change the placeholder as you move between them; keep the short one while squeezed.
+    if (field) new MutationObserver(() => { if (host.classList.contains("is-tight") && field.getAttribute("placeholder") !== "Search") fit(); })
+      .observe(field, { attributes: true, attributeFilter: ["placeholder"] });
+    fit();
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addHint, { once: true });
   else addHint();

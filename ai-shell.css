@@ -12074,3 +12074,36 @@ html body #community-message-input::-webkit-scrollbar { display: none; width: 0;
 
 /* Wide screens: the assistant column is permanent, so it shows no close controls. */
 html.av-ai-side-open:not(.av-ai-side-full) #antivergil-ai :is([data-ai-side-close], [data-ai-dismiss], [data-ai-close]) { display: none !important; }
+
+/* A squeezed top search box shows its "Search" text instead of the Ctrl K hint. */
+html body .topbar-search.is-tight .cmdk-hint { display: none !important; }
+html body .topbar-search.is-tight:is(.topbar-search, #av-none) input { padding-right: 0 !important; }
+
+/* Failed replies: one tidy row (icon, reason, actions) on a soft tint, the actions centred with the text. */
+html body #antivergil-ai .av-ai-panel .av-ai-message.is-error .av-ai-message-body {
+  display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: fit-content; max-width: 100%; box-sizing: border-box;
+  padding: 7px 7px 7px 10px; border-radius: 14px; background: rgba(217, 81, 44, .08); box-shadow: inset 0 0 0 .5px rgba(217, 81, 44, .18);
+  color: #9a3412; font-size: 12.5px; line-height: 1.4;
+}
+html body #antivergil-ai .av-ai-panel .av-ai-message.is-error .av-ai-message-body::before { flex: none; align-self: center; }
+html body #antivergil-ai .av-ai-panel .av-ai-message.is-error .av-ai-message-body p { flex: 1 1 auto; min-width: 0; margin: 0; color: inherit; }
+html body #antivergil-ai .av-ai-panel .av-ai-message.is-error .av-ai-message-body:not(:has(.av-ai-retry)) { padding-right: 12px; }
+html body #antivergil-ai .av-ai-message.is-error .av-ai-retry { flex: none; margin: 0 !important; padding: 3px 10px 3px 8px; font-size: 12px; line-height: 18px; }
+html body #antivergil-ai .av-ai-message.is-error .av-ai-retry.is-quiet { padding-left: 10px; background: transparent; box-shadow: inset 0 0 0 .5px rgba(154, 52, 18, .28); color: #9a3412; }
+html body #antivergil-ai .av-ai-message.is-error .av-ai-retry.is-quiet:hover { background: rgba(255, 255, 255, .6); }
+html body .topbar-search.is-tight:is(.topbar-search, #av-none) { gap: 6px !important; padding-left: 12px !important; padding-right: 8px !important; }
+/* An empty search field gives the browser's clear button no room, so the placeholder is not cut short. */
+html body .topbar-search input:placeholder-shown::-webkit-search-cancel-button { display: none; }
+/* With actions, the reason keeps its own line beside the icon and the buttons line up beneath the text. */
+html body #antivergil-ai .av-ai-panel .av-ai-message.is-error .av-ai-message-body:has(.av-ai-retry) { padding: 8px 10px 8px 10px; row-gap: 7px; }
+html body #antivergil-ai .av-ai-panel .av-ai-message.is-error .av-ai-message-body:has(.av-ai-retry) p { flex-basis: calc(100% - 23px); }
+html body #antivergil-ai .av-ai-panel .av-ai-message.is-error .av-ai-message-body p + .av-ai-retry { margin-left: 23px !important; }
+/* The error card wins over the assistant bubble's glass and pill shape. Hairlines are borders, since dark
+   mode removes every box-shadow. */
+html body #antivergil-ai .av-ai-panel .av-ai-message.is-error .av-ai-message-body:is(*, #av-none) {
+  border-radius: 14px !important; background: rgba(217, 81, 44, .07) !important; box-shadow: none !important;
+  border: .5px solid rgba(217, 81, 44, .22) !important;
+}
+html body #antivergil-ai .av-ai-message.is-error .av-ai-retry:is(*, #av-none) { box-shadow: none !important; border: .5px solid rgba(60, 55, 45, .16) !important; }
+html body #antivergil-ai .av-ai-message.is-error .av-ai-retry.is-quiet:is(*, #av-none) { background: transparent !important; border-color: rgba(154, 52, 18, .3) !important; color: #9a3412 !important; }
+html body #antivergil-ai .av-ai-message.is-error .av-ai-retry.is-quiet:is(*, #av-none):hover { background: rgba(255, 255, 255, .6) !important; }

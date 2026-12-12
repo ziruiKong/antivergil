@@ -840,7 +840,7 @@ const NAV = [
   ["browse", "Board"],
   ["community", "Community"],
   ["analysis", "Lab"],
-  ["plan", "Plan"],
+  ["plan", "Planner"],
   ["calendar", "Calendar"],
   ["scholar", "Scholar"],
 ];
