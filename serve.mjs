@@ -545,7 +545,7 @@ async function forwardOfficialAi(req, res) {
   const token = localAiToken();
   if (!token) {
     res.writeHead(401, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(JSON.stringify({ error: "To use Official AI locally, put your antivergil.cc session token in .local-ai-session and reload." }));
+    res.end(JSON.stringify({ error: "Local preview: AI needs a session token." }));
     return;
   }
   const chunks = [];
@@ -793,6 +793,7 @@ const server = http.createServer(async (req, res) => {
   else if (cleanPath === "/browse-preview") urlPath = "/browse-preview.html";
   else if (cleanPath === "/skills") urlPath = "/skills.html";
   else if (cleanPath === "/academic") urlPath = "/academic.html";
+  else if (cleanPath === "/posts") urlPath = "/posts.html";
   else if (cleanPath === "/reports") urlPath = "/reports.html";
   // Course permalinks (/course/coms-w3107/?term=…) are client routes, like on the live site.
   else if (/^\/course\/[^/.]+$/.test(cleanPath)) urlPath = "/index.html";
@@ -914,7 +915,7 @@ const server = http.createServer(async (req, res) => {
     try { await forwardOfficialAi(req, res); }
     catch (error) {
       res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ error: "Official AI could not be reached from the local preview." }));
+      res.end(JSON.stringify({ error: "AI could not be reached from the local preview." }));
     }
     return;
   }

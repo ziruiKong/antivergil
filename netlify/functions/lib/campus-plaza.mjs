@@ -428,7 +428,7 @@ export async function campusPlaza(request, send, sql, subject) {
     return send({ ok: true, bestCommentId: validCommentId });
   }
 
-  if (String(action || "").startsWith("buddy-")) return campusBuddies(send, sql, subject, action, { courses, course, note });
+  if (String(action || "").startsWith("buddy-")) return campusBuddies(send, sql, subject, action, { courses, note });
 
   if (action === "comment-delete") {
     const validCommentId = String(commentId || "");
@@ -445,9 +445,9 @@ export async function campusPlaza(request, send, sql, subject) {
   return send({ error: "Unknown action." }, 400);
 }
 
-// Course buddies: people opt in with the courses they want to be matched on, then get one random
-// person who shares a course, has not been shown to them in the last two weeks and is not
-// already a friend. Matching only ever happens between people who both joined.
+// Course buddies: a sign-up list per course. People put their name down for the courses they
+// pick; everyone on the list for a course you listed can see you, and you them, and anyone can add
+// anyone there as a friend. Only people who joined are ever shown, and only for the courses they chose.
 function cleanBuddyCourses(value) {
   const unique = new Set();
   for (const item of Array.isArray(value) ? value : []) {
@@ -459,14 +459,43 @@ function cleanBuddyCourses(value) {
   return [...unique];
 }
 
-async function campusBuddies(send, sql, subject, action, { courses, course, note }) {
-  if (action === "buddy-status") {
+async function buddyPeople(sql, subject, courses) {
+  const listJson = JSON.stringify(courses);
+  const rows = await sql`SELECT person.invite_code AS code, person.display_name AS name,
+      profile.profile->>'avatarUrl' AS "avatarUrl",
+      profile.profile->>'major' AS major,
+      profile.profile->>'institution' AS institution,
+      pool.note,
+      pool.updated_at AS "joinedAt",
+      ARRAY(SELECT unnest(pool.courses) INTERSECT SELECT jsonb_array_elements_text(${listJson}::jsonb)) AS "sharedCourses",
+      EXISTS (
+        SELECT 1 FROM campus_friendships friend
+        WHERE friend.person_a = least(${subject}, pool.subject)
+          AND friend.person_b = greatest(${subject}, pool.subject)
+      ) AS "isFriend"
+    FROM campus_buddy_pool pool
+    JOIN campus_people person ON person.subject = pool.subject
+    LEFT JOIN campus_profiles profile ON profile.subject = pool.subject
+    WHERE pool.subject <> ${subject}
+      AND pool.updated_at > now() - interval '150 days'
+      AND pool.courses && ARRAY(SELECT jsonb_array_elements_text(${listJson}::jsonb))
+    ORDER BY cardinality(ARRAY(SELECT unnest(pool.courses) INTERSECT SELECT jsonb_array_elements_text(${listJson}::jsonb))) DESC,
+      pool.updated_at DESC
+    LIMIT 200`;
+  // Account ids never leave the server; the invite code is what "Add friend" needs.
+  return rows.map(({ subject: _hidden, ...person }) => ({ ...person, isFriend: Boolean(person.isFriend) }));
+}
+
+async function campusBuddies(send, sql, subject, action, { courses, note }) {
+  if (action === "buddy-status" || action === "buddy-list") {
     const [entry] = await sql`SELECT courses, note FROM campus_buddy_pool WHERE subject = ${subject}`;
-    return send({ inPool: Boolean(entry), courses: entry?.courses || [], note: entry?.note || "" });
+    if (!entry) return send({ inPool: false, courses: [], note: "", people: [] });
+    const list = entry.courses || [];
+    return send({ inPool: true, courses: list, note: entry.note || "", people: list.length ? await buddyPeople(sql, subject, list) : [] });
   }
   if (action === "buddy-leave") {
     await sql`DELETE FROM campus_buddy_pool WHERE subject = ${subject}`;
-    return send({ ok: true, inPool: false });
+    return send({ ok: true, inPool: false, people: [] });
   }
   if (action === "buddy-join") {
     const list = cleanBuddyCourses(courses);
@@ -476,49 +505,7 @@ async function campusBuddies(send, sql, subject, action, { courses, course, note
     await sql`INSERT INTO campus_buddy_pool (subject, courses, note, updated_at)
       VALUES (${subject}, ARRAY(SELECT jsonb_array_elements_text(${listJson}::jsonb)), ${cleanNote}, now())
       ON CONFLICT (subject) DO UPDATE SET courses = excluded.courses, note = excluded.note, updated_at = now()`;
-    return send({ ok: true, inPool: true, courses: list, note: cleanNote });
+    return send({ ok: true, inPool: true, courses: list, note: cleanNote, people: await buddyPeople(sql, subject, list) });
   }
-  if (action !== "buddy-match") return send({ error: "Unknown action." }, 400);
-
-  const [mine] = await sql`SELECT courses FROM campus_buddy_pool WHERE subject = ${subject}`;
-  if (!mine) return send({ error: "Join course buddies first.", code: "BUDDY_NOT_JOINED" }, 409);
-  const wanted = cleanBuddyCourses(course ? [course] : mine.courses).filter((code) => mine.courses.includes(code));
-  if (!wanted.length) return send({ error: "Pick one of your listed courses." }, 400);
-  const wantedJson = JSON.stringify(wanted);
-  const pick = async (skipRecent) => {
-    const [row] = await sql`SELECT pool.subject, person.invite_code AS code, person.display_name AS name,
-        profile.profile->>'avatarUrl' AS "avatarUrl",
-        profile.profile->>'major' AS major,
-        profile.profile->>'institution' AS institution,
-        pool.note,
-        ARRAY(SELECT unnest(pool.courses) INTERSECT SELECT jsonb_array_elements_text(${wantedJson}::jsonb)) AS "sharedCourses"
-      FROM campus_buddy_pool pool
-      JOIN campus_people person ON person.subject = pool.subject
-      LEFT JOIN campus_profiles profile ON profile.subject = pool.subject
-      WHERE pool.subject <> ${subject}
-        AND pool.updated_at > now() - interval '150 days'
-        AND pool.courses && ARRAY(SELECT jsonb_array_elements_text(${wantedJson}::jsonb))
-        AND NOT EXISTS (
-          SELECT 1 FROM campus_friendships friend
-          WHERE friend.person_a = least(${subject}, pool.subject)
-            AND friend.person_b = greatest(${subject}, pool.subject)
-        )
-        AND (${!skipRecent} OR NOT EXISTS (
-          SELECT 1 FROM campus_buddy_matches seen
-          WHERE seen.subject = ${subject} AND seen.other = pool.subject
-            AND seen.created_at > now() - interval '14 days'
-        ))
-      ORDER BY random()
-      LIMIT 1`;
-    return row;
-  };
-  // Someone new first; when everyone has been shown recently, anyone who still fits.
-  const match = (await pick(true)) || (await pick(false));
-  if (!match) return send({ match: null });
-  const sharedJson = JSON.stringify(match.sharedCourses || []);
-  await sql`INSERT INTO campus_buddy_matches (subject, other, courses, created_at)
-    VALUES (${subject}, ${match.subject}, ARRAY(SELECT jsonb_array_elements_text(${sharedJson}::jsonb)), now())
-    ON CONFLICT (subject, other) DO UPDATE SET courses = excluded.courses, created_at = now()`;
-  const { subject: _hidden, ...person } = match;
-  return send({ match: person });
+  return send({ error: "Unknown action." }, 400);
 }

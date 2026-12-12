@@ -225,7 +225,7 @@ export default async function billing(request) {
       params.set("line_items[0][price_data][product_data][name]", `Antivergil ${pack.points} points`);
       params.set(
         "line_items[0][price_data][product_data][description]",
-        `${pack.label} pack · ${pack.points} Official AI message${pack.points === 1 ? "" : "s"}`,
+        `${pack.label} pack · ${pack.points} AI message${pack.points === 1 ? "" : "s"}`,
       );
       if (pack.recurring) {
         params.set("line_items[0][price_data][recurring][interval]", "month");

@@ -14,6 +14,9 @@
   // The page filter is invert → hue-rotate → contrast; photos run the exact inverse first, so they keep their real colours.
   style.textContent = `
 html[data-theme="dark"] { background: #fff; filter: invert(1) hue-rotate(180deg) contrast(.9); }
+/* Modal dialogs open in the browser's top layer, outside the page and its filter, so they stayed
+   white. They get the same filter; photos and emoji inside are flipped back by the rules below. */
+html[data-theme="dark"] dialog:modal { filter: invert(1) hue-rotate(180deg) contrast(.9); }
 html[data-theme="dark"] :is(img:not([src$=".svg"]), video, iframe, .av-ai-orb, .av-page-fx, .av-ai-slash-icon, .plaza-news-hero, .cp-map, .av-note-card, [data-theme-keep]) {
   filter: contrast(1.111) hue-rotate(-180deg) invert(1);
 }
@@ -32,6 +35,15 @@ html[data-theme="dark"] .av-ai-orb.is-melting { filter: drop-shadow(0 0 26px rgb
 html[data-theme="dark"]:not(#av-x):not(#av-y) body *:not(input):not(textarea):not(select):not(.av-ai-orb, .av-ai-orb *, .av-page-fx *, [data-theme-keep], [data-theme-keep] *) { box-shadow: none !important; }
 html[data-theme="dark"]:not(#av-x):not(#av-y) body :is(.course-card, .ticket, [class*="ticket-card"]) { filter: none !important; }
 html[data-theme="dark"]:not(#av-x):not(#av-y) body :is(.modal, .cmdk, .my-panel, .home-card, .cal-overview-day) { outline: .5px solid rgba(0, 0, 0, .14); outline-offset: -.5px; }
+/* The course window is a folder (tabs above a rounded card) inside a plain box: a hairline on the box
+   draws a frame that doesn't follow the card, so it has none. */
+html[data-theme="dark"]:not(#av-x):not(#av-y) body .modal:has(.m-folder) { outline: none; }
+/* Dimming layers behind windows: a dark tint turns pale once inverted, so the page flashed grey-white
+   as they faded in. A light tint inverts to the dark dim they were meant to be. (Native dialog
+   ::backdrops sit in the top layer, outside the page filter, and keep their own colours.) */
+html[data-theme="dark"]:not(#av-x):not(#av-y) body :is(.modal-backdrop, .cmdk-backdrop, .account-backdrop, .av-lab-sheet-backdrop, .av-plaza-drawer-backdrop, .membership-promo-backdrop) {
+  background-color: rgba(255, 255, 255, .42) !important; background-image: none !important;
+}
 html.av-theme-switching, html.av-theme-switching * { transition: none !important; }
 .av-theme-btn {
   display: inline-grid; place-items: center; width: 26px; height: 26px; margin: 0 0 0 2px; padding: 0; border: 0; border-radius: 50%;

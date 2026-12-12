@@ -1838,3 +1838,7 @@ body[data-view="scholar"] #data-as-of { display: none !important; }
   height: 1px;
   background: linear-gradient(90deg, rgba(40, 36, 28, .09), rgba(40, 36, 28, .04) 70%, transparent);
 }
+/* The research map sits straight on the page card: no white box or shadow of its own behind the globe. */
+@media (min-width: 901px) {
+  .sch-net, .sch-net.is-globe { background: none !important; box-shadow: none !important; }
+}

@@ -887,7 +887,7 @@ const LAB_TAB_SLUGS = {
   campus: "campus",
   dist: "distributions",
 };
-const LAB_TAB_TITLES = { home: "Overview", courses: "Courses", fill: "Fill speed", heat: "Heatmap", slots: "Times & buildings", factors: "Drop-off factors", instructors: "Instructors", trends: "Trends", dist: "Distributions", bottle: "Bottlenecks", campus: "Campus" };
+const LAB_TAB_TITLES = { home: "My courses", courses: "Courses", fill: "Fill speed", heat: "Heatmap", slots: "Times & buildings", factors: "Drop-off factors", instructors: "Instructors", trends: "Trends", dist: "Distributions", bottle: "Bottlenecks", campus: "Campus" };
 let labActiveTab = "home";
 
 function labTabFromSlug(slug) {
@@ -1159,7 +1159,8 @@ function mountCommunityEnrollment() {
   toolbar.innerHTML = `
     <div class="dc-title"><b>Enrollment</b><span data-dc-term></span></div>
     <nav class="dc-tabs" role="tablist" aria-label="Lab views">
-      <button type="button" role="tab" data-dc-tab="home" title="The term at a glance." aria-selected="true">Overview</button>
+      <button type="button" role="tab" data-dc-tab="home" title="Your sections and their seat odds." aria-selected="true">My courses</button>
+      <span class="dc-tabs-label" role="presentation">Explore campus</span>
       <button type="button" role="tab" data-dc-tab="courses" title="Every section with its enrollment curve and drop-off." aria-selected="false">Courses</button>
       <button type="button" role="tab" data-dc-tab="fill" title="Which sections fill first, and a forecast to the drop deadline." aria-selected="false">Fill speed</button>
       <button type="button" role="tab" data-dc-tab="heat" title="Adds and drops by day across the registration period." aria-selected="false">Heatmap</button>
@@ -1609,7 +1610,9 @@ function mountPlanBoard() {
     openCourse: (code) => openCourse(code),
     schedule: () => state.schedule || [],
     addToSchedule: (course) => {
-      const chosen = (state.courses || []).find((c) => c.classId && c.classId === course.classId) || course;
+      // Cross-listed sections share a class id across subjects: match the code as well.
+      const same = (state.courses || []).filter((c) => c.classId && c.classId === course.classId);
+      const chosen = same.find((c) => normCode(c.code) === normCode(course.code || "")) || same[0] || course;
       return commitScheduleSection(chosen);
     },
     term: () => state.term,
@@ -6507,6 +6510,12 @@ const LAB_HOME_VIEWS = [
 function renderLabHome() {
   const box = $("#community-enrollment-root .dc-home");
   if (!box) return;
+  // The Lab opens on your own courses (lab.js, "My courses").
+  if (typeof renderLabMine === "function") {
+    labHomeChartObserver?.disconnect();
+    renderLabMine(box);
+    return;
+  }
   const o = labOverview;
   const items = labExportItems || [];
   const ratio = ({ c }) => (c.hasCapacity && c.capacityTotal ? c.enrolledTotal / c.capacityTotal : null);
@@ -10697,7 +10706,11 @@ async function aiGetCourseDetails({ code = "", classId = "", term = "" } = {}) {
   }
   if (!resolvedTerm) resolvedTerm = state.term;
   const courses = await aiCatalogRowsForTerm(resolvedTerm);
-  const matches = courses.filter((course) =>
+  // A class id can belong to several cross-listed codes; when both are given, both must match.
+  const exact = classId && normalized
+    ? courses.filter((course) => course.classId === classId && normCode(course.code) === normalized)
+    : [];
+  const matches = exact.length ? exact : courses.filter((course) =>
     (classId && course.classId === classId)
     || (normalized && normCode(course.code) === normalized));
   if (!matches.length) {
@@ -14481,7 +14494,7 @@ function pointEventLabel(reason) {
     same_day_file_delete: "Same-day file removal",
     plaza_post: "Published a Plaza discussion",
     plaza_reply: "Replied on Plaza",
-    official_ai_message: "Used Antivergil Official AI",
+    official_ai_message: "Used Antivergil AI",
     points_purchase: "Purchased Antivergil points",
     points_subscription: "Monthly membership points",
     points_refund: "Refunded point purchase",
@@ -16544,7 +16557,8 @@ function positionSearchCaret() {
   const inputRect = input.getBoundingClientRect();
   const hostRect = host.getBoundingClientRect();
   const leftInset = Number.parseFloat(style.paddingLeft) || 0;
-  caret.style.left = `${inputRect.left - hostRect.left + leftInset + 2}px`;
+  // Just ahead of the placeholder text, not on top of its first letter.
+  caret.style.left = `${inputRect.left - hostRect.left + leftInset - (input.placeholder ? 5 : -2)}px`;
 }
 
 function updateSuggestActive() {

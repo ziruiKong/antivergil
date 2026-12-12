@@ -3326,3 +3326,326 @@ function bindLabFill(root) {
     if (next) openCourse(next.dataset.fcOpen, next.dataset.fcSection || "");
   });
 }
+
+/* ============================================================
+ * Lab · My courses: the Lab opens on the sections you take (your schedule) and the ones you
+ * follow, each with a plain verdict on seats. One click opens a course page with everything the
+ * Lab knows about that section. The campus-wide views sit below, under "Explore campus".
+ * ============================================================ */
+const LAB_WATCH_KEY = "antivergil-lab-watch-v1";
+let labFocus = "";
+let labMineQuery = "";
+let labMineShown = "";
+
+function labWatchList() {
+  try {
+    const all = JSON.parse(localStorage.getItem(LAB_WATCH_KEY) || "{}");
+    return Array.isArray(all?.[state.term]) ? all[state.term] : [];
+  } catch {
+    return [];
+  }
+}
+
+function labSetWatch(key, on) {
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem(LAB_WATCH_KEY) || "{}") || {}; } catch { all = {}; }
+  const list = new Set(Array.isArray(all[state.term]) ? all[state.term] : []);
+  if (on) list.add(key); else list.delete(key);
+  all[state.term] = [...list];
+  try { localStorage.setItem(LAB_WATCH_KEY, JSON.stringify(all)); } catch { /* storage blocked */ }
+}
+
+function labScheduleKeys() {
+  return new Set((state.schedule || []).map((s) => `${normCode(s.code)}|${s.classId || ""}`));
+}
+
+/** Your sections: the schedule first, then the ones you follow. */
+function labMineItems() {
+  const byKey = new Map(getLabSections().map((c) => [labRowKey(c), c]));
+  const out = [];
+  const seen = new Set();
+  const add = (key, taking) => {
+    const c = byKey.get(key);
+    if (c && !seen.has(key)) { seen.add(key); out.push({ c, taking }); }
+  };
+  labScheduleKeys().forEach((key) => add(key, true));
+  labWatchList().forEach((key) => add(key, false));
+  return out;
+}
+
+function labMeetText(s) {
+  const days = Array.isArray(s?.days) ? s.days.map((d) => DAY_SHORT[Number(d) - 1] || "").join("") : "";
+  const time = s?.startLabel && s?.endLabel ? `${s.startLabel}–${s.endLabel}` : "";
+  return [days, time].filter(Boolean).join(" ");
+}
+
+/** A plain verdict on a section's seats: tone (full, soon, watch, safe, none), label and note. */
+function labVerdict(c) {
+  const cap = c.capacityTotal || 0;
+  const pct = cap ? Math.round((c.enrolledTotal / cap) * 100) : null;
+  const left = Math.max(0, cap - c.enrolledTotal);
+  const ctx = fillModel ? fillTermContext() : null;
+  const f = ctx && ctx.model ? fillForecast(c, ctx) : null;
+  const fc = forecastModel && state.term === forecastModel.term ? forecastSectionRow(String(c.section?.callNumber || "")) : null;
+  const chance = fc && fc.enrolled < fc.capacity ? fc.chance : null;
+  if (!cap) return { tone: "none", label: "No seat limit", note: "", pct };
+  if (pct >= 100) {
+    const alt = getLabSections()
+      .filter((x) => x.code === c.code && x !== c && x.capacityTotal && x.enrolledTotal < x.capacityTotal)
+      .sort((a, b) => (b.capacityTotal - b.enrolledTotal) - (a.capacityTotal - a.enrolledTotal))[0];
+    return { tone: "full", label: "Full", note: alt ? `§${sectionLabel(alt.section)} has ${labNumber(alt.capacityTotal - alt.enrolledTotal)} open` : "Watch for drops", pct };
+  }
+  const eta = f?.status === "eta" ? `Fills ~${f.label}` : "";
+  // The section model's chance of being full at the drop deadline decides when there is one;
+  // the course's usual fill date only adds when.
+  if (chance != null) {
+    if (chance >= 60) return { tone: "soon", label: eta || "Likely to fill", note: `${chance}% chance it fills`, pct };
+    if (chance >= 25 || pct >= 90) return { tone: "watch", label: pct >= 90 ? "Nearly full" : "May fill", note: pct >= 90 ? `${labSeats(left)} left · ${chance}% chance it fills` : `${chance}% chance it fills`, pct };
+    return { tone: "safe", label: "Seats open", note: `${labNumber(left)} open · ${chance}% chance it fills`, pct };
+  }
+  if (eta) return { tone: f.remaining <= 7 ? "soon" : "watch", label: eta, note: `${labSeats(left)} left`, pct };
+  if (pct >= 90) return { tone: "soon", label: "Nearly full", note: `${labSeats(left)} left`, pct };
+  if (f && ["rare", "closed", "stalled"].includes(f.status)) return { tone: "safe", label: f.label, note: `${labSeats(left)} open`, pct };
+  return { tone: "safe", label: "Seats open", note: `${labNumber(left)} of ${labNumber(cap)} open`, pct };
+}
+
+const labSeats = (n) => `${labNumber(n)} seat${n === 1 ? "" : "s"}`;
+
+function labDropText(c) {
+  const an = enrollAnalysis(c);
+  if (!an || !an.hasPostStart || an.ended || an.lowSample) return "";
+  return `${Math.round(an.rate * 100)}% drop-off`;
+}
+
+const labBarHTML = (pct, tone = "") => `<span class="lm-bar${tone ? ` is-${tone}` : ""}"><i style="width:${Math.min(100, pct || 0)}%"></i></span>`;
+const labVerdictHTML = (v) => `<p class="lm-verdict"><span class="lm-dot"></span><b>${esc(v.label)}</b>${v.note ? `<small>${esc(v.note)}</small>` : ""}</p>`;
+
+function labMineCardHTML({ c, taking }) {
+  const v = labVerdict(c);
+  const key = labRowKey(c);
+  const meta = [labMeetText(c.section), displayInstructorName(c.section?.instructor || "")].filter(Boolean).join(" · ");
+  const drop = labDropText(c);
+  const corner = taking
+    ? `<span class="lm-tag">Taking</span>`
+    : `<button type="button" class="lm-unwatch" data-lm-unwatch="${esc(key)}" title="Stop following" aria-label="Stop following">×</button>`;
+  const title = labNiceTitle(c.title);
+  return `<article class="lm-card is-${v.tone}" data-lm-open="${esc(key)}" tabindex="0" role="button" aria-label="${esc(c.code)} ${esc(title)}">
+    <header><span class="lm-code">${esc(c.code)}<em>Section ${esc(sectionLabel(c.section))}</em></span>${corner}</header>
+    <b class="lm-title" title="${esc(title)}">${esc(title)}</b>
+    <div class="lm-status">${labRingHTML(v.pct)}${labVerdictHTML(v)}</div>
+    <footer><span>${esc(meta)}</span>${drop ? `<span>${drop}</span>` : ""}</footer>
+  </article>`;
+}
+
+/** Course titles arrive in capitals or cut short; show them the way people write them. */
+function labNiceTitle(title) {
+  const text = String(title || "").trim().replace(/\s+[a-z]$/, "");
+  if (text !== text.toUpperCase()) return text;
+  const small = new Set(["a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with"]);
+  return text.toLowerCase().replace(/[a-z][a-z'&]*/g, (word, at) => {
+    if (/^(i|ii|iii|iv|v|vi|vii|viii|ix|x)$/.test(word)) return word.toUpperCase();
+    if (at > 0 && small.has(word)) return word;
+    return word[0].toUpperCase() + word.slice(1);
+  });
+}
+
+/** An activity-style ring: how full the section is, with the percent inside. */
+function labRingHTML(pct) {
+  const r = 19;
+  const len = 2 * Math.PI * r;
+  const p = pct == null ? 0 : Math.min(100, Math.max(0, pct));
+  return `<span class="lm-ring" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="lm-ring-track" cx="24" cy="24" r="${r}"/>${p > 0 ? `<circle class="lm-ring-fill" cx="24" cy="24" r="${r}" stroke-dasharray="${((p / 100) * len).toFixed(1)} ${len.toFixed(1)}"/>` : ""}</svg><b>${pct == null ? "—" : `${pct}<small>%</small>`}</b></span>`;
+}
+
+function labMineSearchHTML() {
+  const q = labMineQuery.trim().toLowerCase();
+  if (q.length < 2) return "";
+  const mine = new Set(labMineItems().map(({ c }) => labRowKey(c)));
+  const hits = getLabSections()
+    .filter((c) => !mine.has(labRowKey(c)) && `${c.code} ${c.title} ${c.section?.instructor || ""}`.toLowerCase().includes(q))
+    .sort((a, b) => a.code.localeCompare(b.code) || sectionLabel(a.section).localeCompare(sectionLabel(b.section), undefined, { numeric: true }))
+    .slice(0, 7);
+  if (!hits.length) return `<div class="lm-hits"><p class="lm-none">No section matches “${esc(labMineQuery.trim())}”.</p></div>`;
+  return `<div class="lm-hits" role="listbox">${hits.map((c) => {
+    const v = labVerdict(c);
+    return `<button type="button" role="option" data-lm-watch="${esc(labRowKey(c))}"><span><b>${esc(c.code)} §${esc(sectionLabel(c.section))}</b> ${esc(labNiceTitle(c.title))}</span><em class="is-${v.tone}">${esc(v.label)}</em><i aria-hidden="true">Follow</i></button>`;
+  }).join("")}</div>`;
+}
+
+function labMineHomeHTML() {
+  const order = { full: 0, soon: 1, watch: 2, safe: 3, none: 4 };
+  const items = labMineItems().map((item) => ({ ...item, tone: labVerdict(item.c).tone }))
+    .sort((a, b) => (b.taking - a.taking) || order[a.tone] - order[b.tone]);
+  const mine = new Set(items.map(({ c }) => labRowKey(c)));
+  const filling = getLabSections()
+    .filter((c) => c.capacityTotal >= 10 && !mine.has(labRowKey(c)) && c.enrolledTotal < c.capacityTotal && c.enrolledTotal / c.capacityTotal >= 0.9)
+    .filter((c) => state.dailyDept === "all" || c.code.split(/\s+/)[0].toUpperCase() === state.dailyDept)
+    .sort((a, b) => b.enrolledTotal / b.capacityTotal - a.enrolledTotal / a.capacityTotal || b.enrolledTotal - a.enrolledTotal)
+    .slice(0, 5);
+  const o = labOverview;
+  const stat = (label, value) => `<div><span>${label}</span><b>${value}</b></div>`;
+  const cards = items.length
+    ? `<div class="lm-grid">${items.map(labMineCardHTML).join("")}</div>`
+    : `<div class="lm-empty"><b>No courses yet</b><span>Add sections to your schedule in Browse, or follow one with the search above. Each shows up here with its seat odds.</span></div>`;
+  const fillingHTML = filling.length ? `<section class="lm-filling">
+      <h3>Filling fast${state.dailyDept !== "all" ? ` in ${esc(state.dailyDept)}` : ""}</h3>
+      <ul>${filling.map((c) => `<li>
+        <button type="button" class="lm-fill-open" data-lm-open="${esc(labRowKey(c))}"><b>${esc(c.code)} §${esc(sectionLabel(c.section))}</b><span>${esc(labNiceTitle(c.title))}</span></button>
+        <em>${Math.round((c.enrolledTotal / c.capacityTotal) * 100)}%</em>
+        <button type="button" class="lm-follow" data-lm-watch="${esc(labRowKey(c))}">Follow</button>
+      </li>`).join("")}</ul>
+    </section>` : "";
+  return `
+    <header class="lm-head">
+      <div><h2>My courses</h2><span>${esc(termLabel(state.term))}</span></div>
+      <label class="lm-add">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+        <input type="search" data-lm-search placeholder="Follow a section" value="${esc(labMineQuery)}" autocomplete="off" aria-label="Follow a section by code, title or instructor">
+      </label>
+    </header>
+    <div class="lm-search-slot">${labMineSearchHTML()}</div>
+    ${cards}
+    ${fillingHTML}
+    <section class="lm-explore">
+      <h3>Explore campus <span>${esc(o && o.dept !== "all" ? o.dept : "All departments")}</span></h3>
+      <div class="lm-stats">
+        ${stat("Enrolled", o ? labNumber(o.enrolled) : "—")}
+        ${stat("Seats filled", o?.capacity ? `${o.fillPct}%` : "—")}
+        ${stat("Open seats", o?.openSeats != null ? labNumber(o.openSeats) : "—")}
+      </div>
+      <div class="lm-views">${LAB_HOME_VIEWS.map(([tab, name, text]) => `<button type="button" data-home-tab="${tab}"><i class="lm-view-icon" data-lm-icon="${tab}" aria-hidden="true"></i><b>${name}</b><span>${text}</span></button>`).join("")}</div>
+    </section>`;
+}
+
+function labFocusHTML(c, box) {
+  const v = labVerdict(c);
+  const key = labRowKey(c);
+  const an = enrollAnalysis(c);
+  const taking = labScheduleKeys().has(key);
+  const following = labWatchList().includes(key);
+  const cap = c.capacityTotal || 0;
+  const point = (p) => (p ? labNumber(p.e) : "—");
+  const where = c.section?.location ? String(c.section.location).split(",")[0] : "";
+  const sub = [displayInstructorName(c.section?.instructor || ""), labMeetText(c.section), where].filter(Boolean).join(" · ");
+  const w = Math.max(300, Math.round((box.clientWidth || 760) * 0.56) - 40);
+  const curve = sparklineSVG(c.series, w, 200, `${c.code}lm`, true);
+  const forecast = forecastSectionHTML(c);
+  const siblings = getLabSections().filter((x) => x.code === c.code)
+    .sort((a, b) => sectionLabel(a.section).localeCompare(sectionLabel(b.section), undefined, { numeric: true }));
+  const sibs = siblings.length > 1 ? `<section class="lm-panel lm-sibs"><h3>Every section of ${esc(c.code)}</h3>${siblings.map((x) => {
+    const sv = labVerdict(x);
+    const on = x === c;
+    const line = [labMeetText(x.section), displayInstructorName(x.section?.instructor || "")].filter(Boolean).join(" · ");
+    return `<button type="button" class="lm-sib${on ? " is-on" : ""}" data-lm-open="${esc(labRowKey(x))}"${on ? ` aria-current="true"` : ""}><b>§${esc(sectionLabel(x.section))}</b><span>${esc(line)}</span>${labBarHTML(sv.pct, sv.tone)}<em class="is-${sv.tone}">${esc(sv.label)}</em></button>`;
+  }).join("")}</section>` : "";
+  const after = an && an.hasPostStart
+    ? `<dl class="lm-kv"><div><dt>First day</dt><dd>${point(an.start)}</dd></div><div><dt>Week 2</dt><dd>${point(an.week2)}</dd></div><div><dt>Latest</dt><dd>${point(an.end)}</dd></div><div><dt>Drop-off</dt><dd>${an.ended || an.lowSample ? "—" : `${Math.round(an.rate * 100)}%`}</dd></div></dl>`
+    : `<p class="lm-note">Classes have not started yet${an?.deadline ? `. Drop deadline ${esc(labDateLabel(an.deadline))}` : ""}.</p>`;
+  const follow = taking ? "" : following
+    ? `<button type="button" data-lm-unwatch="${esc(key)}">Following</button>`
+    : `<button type="button" data-lm-watch="${esc(key)}">Follow</button>`;
+  return `
+    <div class="lm-crumbs"><button type="button" data-lm-back><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>My courses</button></div>
+    <header class="lm-focus-head is-${v.tone}">
+      <div class="lm-focus-title">
+        <span class="lm-code">${esc(c.code)}<em>Section ${esc(sectionLabel(c.section))}</em>${taking ? ` <span class="lm-tag">Taking</span>` : ""}</span>
+        <h2>${esc(labNiceTitle(c.title))}</h2>
+        ${sub ? `<p>${esc(sub)}</p>` : ""}
+      </div>
+      <div class="lm-focus-verdict">
+        ${labRingHTML(v.pct)}
+        <div>${labVerdictHTML(v)}<span class="lm-seats">${cap ? `${labNumber(c.enrolledTotal)} of ${labNumber(cap)} seats taken` : "No seat limit"}</span></div>
+      </div>
+      <div class="lm-actions">
+        <button type="button" class="av-ask lm-primary" data-ai-ask="course-seat" data-code="${esc(c.code)}" data-call="${esc(c.section?.callNumber || "")}" title="${AI_ASK_TITLE}">${AI_ASK_ICON}Will I get a seat?</button>
+        ${follow}
+        <button type="button" data-lm-course="${esc(key)}">Course page</button>
+      </div>
+    </header>
+    <div class="lm-focus-grid">
+      <section class="lm-panel lm-curve"><h3>Enrollment so far</h3>${curve || `<p class="lm-note">Not enough snapshots to draw a curve.</p>`}</section>
+      <div class="lm-side">
+        ${forecast ? `<div class="lm-panel lm-forecast">${forecast}</div>` : ""}
+        <section class="lm-panel"><h3>After classes start</h3>${after}</section>
+      </div>
+    </div>
+    ${sibs}`;
+}
+
+function renderLabMine(box) {
+  if (!fillModel) loadFillModel().then((m) => { if (m && labActiveTab === "home") renderLabHome(); });
+  if (!forecastModel) loadForecastModel().then((m) => { if (m && labActiveTab === "home") renderLabHome(); });
+  const focus = labFocus ? getLabSections().find((c) => labRowKey(c) === labFocus) : null;
+  if (labFocus && !focus) labFocus = "";
+  box.classList.toggle("is-lm-focus", Boolean(focus));
+  // Cards rise in when a page first opens, not on every refresh of the same page.
+  const view = focus ? labFocus : "home";
+  if (view !== labMineShown) {
+    labMineShown = view;
+    box.classList.remove("is-entering");
+    void box.offsetWidth;
+    box.classList.add("is-entering");
+    clearTimeout(box.lmEnterTimer);
+    box.lmEnterTimer = setTimeout(() => box.classList.remove("is-entering"), 900);
+  }
+  box.innerHTML = focus ? labFocusHTML(focus, box) : labMineHomeHTML();
+  if (focus) bindSparklines(box);
+  // The Explore tiles borrow the sidebar's icons.
+  box.querySelectorAll("[data-lm-icon]").forEach((icon) => {
+    const tab = document.querySelector(`#community-enrollment-root .dc-tabs > [data-dc-tab="${icon.dataset.lmIcon}"]`);
+    const mask = tab ? getComputedStyle(tab).getPropertyValue("--lab-icon").trim() : "";
+    if (mask) icon.style.setProperty("--lab-icon", mask);
+  });
+  if (box.dataset.lmBound) return;
+  box.dataset.lmBound = "1";
+  const top = () => box.closest(".dc-console")?.scrollTo?.({ top: 0 });
+  box.addEventListener("input", (event) => {
+    const input = event.target.closest("[data-lm-search]");
+    if (!input) return;
+    labMineQuery = input.value;
+    const slot = box.querySelector(".lm-search-slot");
+    if (slot) slot.innerHTML = labMineSearchHTML();
+  });
+  box.addEventListener("click", (event) => {
+    const t = event.target;
+    const watch = t.closest("[data-lm-watch]");
+    if (watch) {
+      labSetWatch(watch.dataset.lmWatch, true);
+      if (watch.closest(".lm-hits")) labMineQuery = "";
+      toast("Following this section.");
+      renderLabHome();
+      return;
+    }
+    const unwatch = t.closest("[data-lm-unwatch]");
+    if (unwatch) {
+      labSetWatch(unwatch.dataset.lmUnwatch, false);
+      renderLabHome();
+      return;
+    }
+    const course = t.closest("[data-lm-course]");
+    if (course) {
+      const c = getLabSections().find((x) => labRowKey(x) === course.dataset.lmCourse);
+      if (c) openCourse(c.code, c.section?.classId || "");
+      return;
+    }
+    if (t.closest("[data-lm-back]")) {
+      labFocus = "";
+      renderLabHome();
+      top();
+      return;
+    }
+    if (t.closest("[data-ai-ask], [data-home-tab]")) return;
+    const open = t.closest("[data-lm-open]");
+    if (open) {
+      labFocus = open.dataset.lmOpen;
+      renderLabHome();
+      top();
+    }
+  });
+  box.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    if (!event.target.matches?.("article[data-lm-open]")) return;
+    event.preventDefault();
+    event.target.click();
+  });
+}

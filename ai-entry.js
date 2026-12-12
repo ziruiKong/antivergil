@@ -53,6 +53,27 @@
     },
   };
 
+  // What the chat bubble shows for each button: a short question and a small card.
+  const SHORT = {
+    "course-fit": (d) => ({ text: "Is this a good fit for me?", card: { kind: "course", ...courseCard(d) } }),
+    "course-hard": (d) => ({ text: "How hard is it?", card: { kind: "course", ...courseCard(d) } }),
+    "course-seat": (d) => ({ text: "Will I get a seat?", card: { kind: "course", ...courseCard(d) } }),
+    "week-plan": (d) => ({ text: "Plan my week", card: { kind: "note", source: "Calendar", title: `Week of ${d.week || "this week"}` } }),
+    "conflict-alt": (d) => ({ text: "What could I take instead?", card: { kind: "note", source: "Schedule clash", title: `${d.a || ""} × ${d.b || ""}` } }),
+    "slot-pick": (d) => ({ text: "What fits this time slot?", card: { kind: "note", source: "Schedule", title: `${d.day || ""}s around ${d.time || ""}` } }),
+    "lab-moves": () => ({ text: "Explain today's moves", card: { kind: "note", source: "Lab", title: "Biggest enrollment moves today" } }),
+  };
+  function courseCard(d) {
+    const f = courseFacts(d.code, d.call);
+    return { code: f.code, title: f.title, facts: [f.section && `Section ${f.section}`, f.term].filter(Boolean).join(" · ") };
+  }
+  function wrap(kind, data, prompt) {
+    const short = SHORT[kind]?.(data);
+    if (!short) return prompt;
+    const json = JSON.stringify(short.card).replace(/</g, "\\u003c");
+    return `${short.text} <av-card>${json}</av-card> <av-ask>${prompt.replace(/</g, "‹")}</av-ask>`;
+  }
+
   /** Opens the assistant and asks it a question. Returns false when the assistant is not on this page. */
   function ask(prompt) {
     const ai = window.AntivergilAI;
@@ -68,7 +89,7 @@
     const build = PROMPTS[button.dataset.aiAsk];
     if (!build) return;
     event.preventDefault();
-    const prompt = build({ ...button.dataset });
+    const prompt = wrap(button.dataset.aiAsk, { ...button.dataset }, build({ ...button.dataset }));
     if (button.hasAttribute("data-ai-close-modal") && typeof closeModal === "function") closeModal();
     if (!ask(prompt) && typeof toast === "function") toast("The assistant isn't available on this page.");
   });

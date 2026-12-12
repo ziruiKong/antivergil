@@ -554,7 +554,7 @@ window.ANTIVERGIL_GUIDE = {
         { h: "Every block", body: [
           { table: [
             ["Block", "What it does"],
-            ["Ask", "Turns a sentence into filters, using the AI (Official AI points) or rules"],
+            ["Ask", "Turns a sentence into filters, using the AI (free daily messages, then points) or rules"],
             ["Catalog", "Courses by department, text and level"],
             ["Course", "One specific course"],
             ["Filter", "Rules on seats, fill, credits, times, level and days"],
@@ -739,7 +739,7 @@ window.ANTIVERGIL_GUIDE = {
           "The **Plaza updates** bell lists replies, new posts and votes on your threads, with **Mark all as read**."
         ] },
         { h: "Points", body: [
-          "Each post or reply earns **+1 point**, up to 5 a day. Points pay for Official AI messages and unlock material downloads. All posts follow the [community guidelines](/guidelines/); your full activity is at `/posts/`."
+          "Each post or reply earns **+1 point**, up to 5 a day. Points pay for AI messages once your 50 free a day are used, and unlock material downloads. All posts follow the [community guidelines](/guidelines/); your full activity is at `/posts/`."
         ] }
       ],
       related: ["plaza-news", "messages-inbox", "points-atm"]
@@ -793,7 +793,7 @@ window.ANTIVERGIL_GUIDE = {
 
     // ───────────────────────── AI
     {
-      slug: "ai-assistant", title: "The AI assistant", mark: "AI", cats: ["AI"], route: "Side panel · Ctrl+K", access: "Sign-in, or your own key",
+      slug: "ai-assistant", title: "The AI assistant", mark: "AI", cats: ["AI"], route: "Side panel · Ctrl+K", access: "Sign-in · 50 free messages a day",
       summary: "Search courses, read your record, plan schedules, use Plaza and the live web, from one side panel.",
       lede: "Antivergil AI lives in a side panel on every page. It can search courses, read your saved grades and GPA, plan schedules and calendar events, use Plaza, research the live web, navigate the site and change its theme.",
       sections: [
@@ -813,12 +813,12 @@ window.ANTIVERGIL_GUIDE = {
           "Pick **Visual** or **Efficient** in settings. Visual answers include charts, tables and course cards right in the chat. Anything that changes your data, such as adding courses or events, asks you to confirm first. When site data is not enough, it researches the live web and cites sources."
         ] },
         { h: "Chats and the menu", body: [
-          "The menu has **New chat**, **Chat history** (kept on this device), **Skills** and **API settings**."
+          "The menu has **New chat**, **Chat history** (kept on this device), **Skills** and **Daily AI & points**."
         ] },
         { h: "Cost", body: [
-          "With **Official AI**, each message costs 1 point. While the panel is open the points chip becomes a ring showing what is left and about how many messages that buys. Prefer your own provider? See [Your own API key](/guide/?r=ai-own-key).",
+          "Everyone gets **50 free messages a day**; they come back at midnight, New York time. After that, each message uses 1 point. While the panel is open the points chip becomes a ring showing what is left.",
           { faq: [
-            ["What happens when I run out of points?", "You'll see “Not enough points for another message.” Earn points on Plaza or by sharing materials, add points, or switch to your own key."],
+            ["What happens when I run out?", "Once the day's 50 free messages and your points are both used up, you'll see a note saying so. Wait for midnight, earn points on Plaza or by sharing materials, or add points."],
             ["Can it register me for classes?", "No. It can add sections to your Antivergil schedule and calendar. Registration only happens in Vergil."],
             ["Can it change how the site looks?", "Yes. Ask for a theme: Original, Graphite library, Paper & ink, Moss or Cobalt, or describe your own colors. Ask it to reset to go back."]
           ] }
@@ -873,22 +873,18 @@ window.ANTIVERGIL_GUIDE = {
       related: ["plaza-news", "ai-assistant", "messages-inbox"]
     },
     {
-      slug: "ai-own-key", title: "Your own API key, Skills and the API", mark: "{ }", cats: ["AI"], route: "/skills/ · /api-docs/", access: "Free with your own key",
+      slug: "ai-own-key", title: "Daily AI, Skills and the API", mark: "{ }", cats: ["AI"], route: "/skills/ · /api-docs/", access: "50 free messages a day",
       open: "/skills/", openLabel: "Skills",
-      summary: "Bring your own model provider, browse every tool the assistant can use, and read the API docs.",
+      summary: "How the daily AI allowance works, every tool the assistant can use, and the API docs.",
       sections: [
-        { h: "Two ways to connect", body: [
+        { h: "Daily allowance", body: [
           { table: [
-            ["Mode", "How it works", "Cost"],
-            ["Official AI", "Antivergil's model; needs sign-in", "1 point per message"],
-            ["Your API", "Your provider, model and key", "Billed by your provider"]
+            ["What", "Cost"],
+            ["First 50 messages each day", "Free"],
+            ["Each message after that", "1 point"],
+            ["File checks and Search overviews", "Free"]
           ] },
-          "Providers for **Your API**: OpenAI, Anthropic, Google Gemini, DeepSeek, OpenRouter, Groq, Mistral, xAI, Together AI, or any OpenAI-compatible endpoint.",
-          { steps: [
-            "Open the AI menu → **API settings**.",
-            "Choose **Your API**, a provider and a model.",
-            "Paste your key. It is encrypted for this tab, or saved to your profile with AES-256-GCM if you choose."
-          ] }
+          "The free messages come back at midnight, New York time. Open the AI menu → **Daily AI & points** to see what is left today. The assistant runs on Antivergil's own model; you don't need an API key."
         ] },
         { h: "Skills", body: [
           "`/skills/` is a searchable catalog of every tool the assistant can call, filtered by Courses, Lab, Academic, Schedule, Calendar, Plaza, Map, Interface and Web. Examples: `query_courses`, `get_course_details`, `read_academic_record`, `add_courses_to_schedule`, `read_enrollment_trend`, `forecast_enrollment`, `open_campus_map`, `set_theme`, `web_research`."
@@ -1027,7 +1023,7 @@ window.ANTIVERGIL_GUIDE = {
             ["Action", "Points"],
             ["Plaza post or reply", "+1 (up to 5 a day)"],
             ["Share a course PDF", "+1"],
-            ["Official AI message", "−1"],
+            ["AI message after the 50 free each day", "−1"],
             ["Download shared materials", "Needs at least 1 usable point"]
           ] },
           "`/points/` lists your **Permanent points** and **Membership points**, with the full history."

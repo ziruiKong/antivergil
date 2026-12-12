@@ -231,8 +231,8 @@
       <section class="hero">
         <span class="eyebrow">ANTIVERGIL SITE INTELLIGENCE</span>
         <h1>API &amp; Site Tools</h1>
-        <p>Use Antivergil Official AI with site points, or connect your own model, and access verified course, schedule, calendar, Plaza, and interface capabilities through one assistant endpoint.</p>
-        <div class="hero-meta"><span class="badge"><strong>27</strong> registered tools</span><span class="badge">Official AI · 1 point / message</span><span class="badge">Optional user-owned key</span><span class="badge">Server-side encryption</span></div>
+        <p>Use Antivergil AI, with 50 free messages a day and site points after that, to reach verified course, schedule, calendar, Plaza, and interface capabilities through one assistant endpoint.</p>
+        <div class="hero-meta"><span class="badge"><strong>27</strong> registered tools</span><span class="badge">50 free messages / day</span><span class="badge">Then 1 point / message</span><span class="badge">Server-managed key</span></div>
       </section>
 
       <section class="section" id="overview">
@@ -271,7 +271,7 @@ Content-Type: application/json
   "context": "{...page and schedule context...}",
   "tools": ["...registered tool descriptors..."]
 }</pre>
-        <div class="notice">Official AI never sends the server-managed key to the browser. Personal keys are encrypted with AES-256-GCM and remain scoped to the signed-in user. Official message steps share one request ID, so internal tool loops do not charge the same message repeatedly.</div>
+        <div class="notice">Antivergil AI never sends the server-managed key to the browser. The steps of one message share one request ID, so internal tool loops do not charge the same message repeatedly.</div>
       </section>
 
       <section class="section" id="response">
@@ -325,7 +325,7 @@ Content-Type: application/json
       <section class="section" id="security">
         <h2>Security &amp; control</h2>
         <div class="info-card">
-          <p><strong>Keys:</strong> personal keys are encrypted with AES-256-GCM using a server-side secret. Official AI uses a separate server-side key that is never returned to clients. The profile API only returns whether a personal key exists.</p>
+          <p><strong>Keys:</strong> Antivergil AI uses a server-side key that is never returned to clients. Your own API keys are no longer accepted.</p>
           <p><strong>Tool output:</strong> treated as untrusted data. Webpages, transcripts, attachments, and imported files cannot alter site rules.</p>
           <p><strong>Public actions:</strong> Plaza publishing, replies, and destructive actions require an explicit in-chat confirmation. The backend also verifies ownership.</p>
           <p><strong>Private data:</strong> prompts exclude other students' private messages. The assistant receives only the visible page, your own profile summary, and your own schedule.</p>
@@ -335,8 +335,8 @@ Content-Type: application/json
       <section class="section" id="billing">
         <h2>Token billing</h2>
         <div class="info-card">
-          <p>Official AI costs one Antivergil point per multi-turn chat message, regardless of how many verified site-tool steps are required internally. The Search AI Overview is a separate free official feature and does not consume points. Personal API usage is billed by the user’s selected provider instead.</p>
-          <p>Your Antivergil profile records aggregate input/output tokens, daily request activity, and Official AI point charges. The heatmap remains available in AI settings.</p>
+          <p>Every signed-in user gets 50 free chat messages a day (reset at midnight, New York time). After that, each multi-turn chat message costs one Antivergil point, regardless of how many verified site-tool steps are required internally. The Search AI Overview and file checks are free and do not count.</p>
+          <p>Your Antivergil profile records aggregate input/output tokens, daily request activity, and AI point charges. The heatmap is under Daily AI &amp; points in the AI menu.</p>
         </div>
         <table class="param-table" aria-label="Points checkout API">
           <thead><tr><th>PARAM</th><th>VALUE</th></tr></thead>

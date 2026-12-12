@@ -145,3 +145,12 @@ svg { flex: none; }
 .skills-brand { display: inline-flex; }
 .skills-brand img { width: 34px; height: 34px; border-radius: 50%; }
 .skills-back { color: #696a62; font-size: 12px; text-underline-offset: 3px; }
+
+/* The empty message shows only when nothing matches (its own display: grid was overriding [hidden]). */
+.skills-empty[hidden] { display: none; }
+/* Inside the site frame the page sits on the same light card as every other page. */
+html body:has(> .skills-shell) { background: #f7f6f2 !important; }
+html[data-theme="dark"] body:has(> .skills-shell) { background: #f7f6f2 !important; }
+.skills-section + .skills-section { margin-top: 18px; }
+html[data-look="flat"].av-ai-side-open body:has(> .skills-shell),
+html[data-look="flat"] body:has(> .skills-shell) { background: #f7f6f2 !important; }

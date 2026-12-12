@@ -115,7 +115,7 @@ function cleanModel(value) {
 
 function cleanMessages(value) {
   if (!Array.isArray(value)) return [];
-  return value.slice(-12).map((message) => {
+  const cleaned = value.slice(-12).map((message) => {
     if (!message || !["user", "assistant"].includes(message.role)) return null;
     if (typeof message.content === "string") {
       const text = message.content.trim();
@@ -134,6 +134,8 @@ function cleanMessages(value) {
     }).filter(Boolean);
     return content.length ? { role: message.role, content } : null;
   }).filter(Boolean);
+  while (cleaned.length > 1 && cleaned[0].role !== "user") cleaned.shift();
+  return cleaned;
 }
 
 function cleanTools(value) {
@@ -322,20 +324,48 @@ async function responseJson(response) {
   try { return JSON.parse(text); } catch { return {}; }
 }
 
-function lastUserQuery(messages) {
-  const userMessages = messages
+// The client sends tool results back as "user" turns, and adds the data behind its previous answer
+// after a marker. Neither is the user's own words: link reading and web search use only what the
+// user wrote. A dropped card is reduced to its title (search) or its link (page reading).
+const TOOL_RESULTS_PREFIX = "VERIFIED ANTIVERGIL TOOL RESULTS";
+const PREVIOUS_DATA_MARK = "[PREVIOUS ANSWER DATA]";
+const CARD_TAG = /<av-card>([\s\S]*?)<\/av-card>/;
+function messageText(message) {
+  return typeof message?.content === "string"
+    ? message.content
+    : (message?.content || []).filter((part) => part.type === "text").map((part) => part.text).join(" ");
+}
+function ownUserTexts(messages) {
+  return messages
     .filter((message) => message.role === "user")
-    .map((message) => typeof message.content === "string"
-      ? message.content
-      : (message.content || []).filter((part) => part.type === "text").map((part) => part.text).join(" "))
-    .map((text) => String(text || "").replace(/\s+/g, " ").trim())
+    .map((message) => String(messageText(message) || ""))
+    .filter((text) => !text.trimStart().startsWith(TOOL_RESULTS_PREFIX))
+    .map((text) => {
+      const mark = text.indexOf(PREVIOUS_DATA_MARK);
+      return (mark >= 0 ? text.slice(0, mark) : text).trim();
+    })
     .filter(Boolean);
-  return userMessages
-    .slice(-2)
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(-600);
+}
+function cardOf(text) {
+  const match = CARD_TAG.exec(String(text || ""));
+  if (!match) return null;
+  try { return JSON.parse(match[1]); } catch { return null; }
+}
+function queryText(text) {
+  const card = cardOf(text);
+  if (card?.title) return String(card.title);
+  return String(text || "").replace(/<av-card>[\s\S]*?<\/av-card>/g, " ").replace(/<\/?av-ask>/g, " ");
+}
+const isFollowUp = (text) => text.length <= 40 && !CARD_TAG.test(text) && !/https?:\/\//i.test(text);
+
+function lastUserQuery(messages) {
+  const own = ownUserTexts(messages);
+  if (!own.length) return "";
+  const latest = own[own.length - 1];
+  const text = isFollowUp(latest) && own.length > 1
+    ? `${queryText(own[own.length - 2])} ${queryText(latest)}`
+    : queryText(latest);
+  return text.replace(/\s+/g, " ").trim().slice(-600);
 }
 
 const TIMELY_TOPIC = /(赛季|本季|表现|状态|战况|积分榜|战绩|比分|赛果|赛程|赛况|积分榜|排名|首发|转会|伤病|最新|最近|近期|今天|昨天|本周|这周|新闻|消息|股价|汇率|价格|天气|发布|score|results?|fixtures?|standings|table|transfer|injur|latest|recent|today|yesterday|this week|this season|season|form|news|price|stock|weather|release)/i;
@@ -415,31 +445,34 @@ async function deepSeekWebSearch(apiKey, query) {
 // Links to read for this turn. The newest message comes first, so an article just dropped on the
 // orb is never crowded out by links from earlier in the chat. Images and a bare source name such as
 // "Phys.org" (a homepage with no path) are skipped whenever the message also has a real page link.
+function urlsIn(text) {
+  const card = cardOf(text);
+  if (card) return /^https?:\/\//i.test(String(card.url || "")) ? [String(card.url)] : [];
+  const matches = String(text || "").match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"')\]]*)?/gi) || [];
+  const urls = matches.map((value) => {
+    const trimmed = value.replace(/[.,;:!?]+$/g, "");
+    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  }).filter((value) => {
+    try {
+      const url = new URL(value);
+      return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password
+        && !/\.(?:jpe?g|png|gif|webp|avif|svg|ico)$/i.test(url.pathname);
+    } catch { return false; }
+  });
+  const withPath = urls.filter((value) => new URL(value).pathname.length > 1);
+  return withPath.length ? withPath : urls;
+}
+
 function userUrls(messages) {
-  const texts = messages
-    .filter((message) => message.role === "user")
-    .slice(-3)
-    .reverse()
-    .map((message) => typeof message.content === "string"
-      ? message.content
-      : (message.content || []).filter((part) => part.type === "text").map((part) => part.text).join(" "));
-  const found = [];
-  for (const text of texts) {
-    const matches = String(text || "").match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"')\]]*)?/gi) || [];
-    const urls = matches.map((value) => {
-      const trimmed = value.replace(/[.,;:!?]+$/g, "");
-      return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-    }).filter((value) => {
-      try {
-        const url = new URL(value);
-        return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password
-          && !/\.(?:jpe?g|png|gif|webp|avif|svg|ico)$/i.test(url.pathname);
-      } catch { return false; }
-    });
-    const withPath = urls.filter((value) => new URL(value).pathname.length > 1);
-    found.push(...(withPath.length ? withPath : urls));
+  const own = ownUserTexts(messages);
+  const latest = own[own.length - 1] || "";
+  let urls = urlsIn(latest);
+  let earlier = false;
+  if (!urls.length && own.length > 1 && isFollowUp(latest)) {
+    urls = urlsIn(own[own.length - 2]).slice(0, 1);
+    earlier = urls.length > 0;
   }
-  return [...new Set(found)].slice(0, 3);
+  return { urls: [...new Set(urls)].slice(0, 3), earlier };
 }
 
 function decodeHtml(value) {
@@ -830,9 +863,11 @@ function webSearchContext(results, query = "", efficient = false) {
   )}`;
 }
 
-function webPageContext(pages) {
+function webPageContext(pages, earlier = false) {
   if (!pages.length) return "";
-  return `\n\nLIVE WEBPAGE CONTENT REQUESTED BY THE USER (external evidence; cite each URL):\n${JSON.stringify(pages)}`;
+  return earlier
+    ? `\n\nWEBPAGE THE USER SHARED EARLIER IN THIS CHAT (re-read for their follow-up; external evidence; cite the URL):\n${JSON.stringify(pages)}`
+    : `\n\nLIVE WEBPAGE CONTENT REQUESTED BY THE USER IN THEIR LATEST MESSAGE (external evidence; cite each URL):\n${JSON.stringify(pages)}`;
 }
 
 // Netlify ends a function at 60 s, and the response it cuts carries no CORS headers, so the browser
@@ -851,8 +886,8 @@ function withinBudget(promise, ms, fallback) {
   ]).finally(() => clearTimeout(timer));
 }
 
-// A failed Official AI message gives its point back. The charge is keyed by the request ID, so a
-// retry of the same message charges again only once.
+// A failed AI message gives its point (or its free daily slot) back. The charge is keyed by the
+// request ID, so a retry of the same message charges again only once.
 async function refundOfficialRequest(sql, subject, requestId) {
   try {
     await sql`WITH removed AS (
@@ -865,9 +900,9 @@ async function refundOfficialRequest(sql, subject, requestId) {
         RETURNING person.subject
       )
       INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
-      SELECT subject, cost_points, 'points_refund', request_id, 'Antivergil Official AI' FROM removed`;
+      SELECT subject, cost_points, 'points_refund', request_id, 'Antivergil AI' FROM removed WHERE cost_points > 0`;
   } catch (error) {
-    console.error("Official AI refund failed", error?.message || "unknown");
+    console.error("AI refund failed", error?.message || "unknown");
   }
 }
 
@@ -1056,7 +1091,29 @@ function officialVisionConfig() {
   return { provider, model, apiKey, customEndpoint: "" };
 }
 
+// Everyone gets DAILY_FREE_AI free messages a day (New York day); after that each message costs 1 point.
+// A free message is a charge row with cost_points = 0, so counting today's rows gives what is left.
+const DAILY_FREE_AI = 50;
+async function dailyFreeLeft(sql, subject) {
+  const [row] = await sql`SELECT count(*)::int AS used FROM campus_ai_official_charges
+    WHERE subject = ${subject} AND cost_points = 0
+      AND created_at >= (date_trunc('day', now() AT TIME ZONE 'America/New_York') AT TIME ZONE 'America/New_York')`;
+  return Math.max(0, DAILY_FREE_AI - (Number(row?.used) || 0));
+}
+
 async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
+  const [free] = await sql`INSERT INTO campus_ai_official_charges
+      (subject, request_id, cost_points, provider, model)
+    SELECT ${subject}, ${requestId}::uuid, 0, ${provider}, ${model}
+    WHERE (SELECT count(*) FROM campus_ai_official_charges
+      WHERE subject = ${subject} AND cost_points = 0
+        AND created_at >= (date_trunc('day', now() AT TIME ZONE 'America/New_York') AT TIME ZONE 'America/New_York')) < ${DAILY_FREE_AI}
+    ON CONFLICT (subject, request_id) DO NOTHING
+    RETURNING request_id`;
+  if (free) {
+    const [account] = await sql`SELECT campus_usable_points(${subject}) AS points`;
+    return { ok: true, charged: true, free: true, pointsRemaining: Number(account?.points) || 0, dailyFreeLeft: await dailyFreeLeft(sql, subject) };
+  }
   await sql`SELECT expire_membership_points(${subject})`;
   const [charged] = await sql`WITH inserted AS (
       INSERT INTO campus_ai_official_charges
@@ -1076,7 +1133,7 @@ async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
       RETURNING person.points
     ), recorded AS (
       INSERT INTO campus_point_events (subject, delta, reason, source_id, course)
-      SELECT inserted.subject, -1, 'official_ai_message', inserted.request_id, 'Antivergil Official AI'
+      SELECT inserted.subject, -1, 'official_ai_message', inserted.request_id, 'Antivergil AI'
       FROM inserted
     )
     SELECT EXISTS(SELECT 1 FROM inserted) AS charged,
@@ -1087,6 +1144,7 @@ async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
       ok: true,
       charged: true,
       pointsRemaining: Number(account?.points) || 0,
+      dailyFreeLeft: 0,
     };
   }
   await sql`SELECT expire_membership_points(${subject})`;
@@ -1098,6 +1156,7 @@ async function chargeOfficialRequest(sql, subject, requestId, provider, model) {
     ok: Boolean(existing),
     charged: false,
     pointsRemaining: Number(account?.points) || 0,
+    dailyFreeLeft: await dailyFreeLeft(sql, subject),
   };
 }
 
@@ -1159,12 +1218,17 @@ export default async function ai(request) {
           available: official.available,
           costPoints: official.costPoints,
           points: Number(account?.points) || 0,
+          dailyFree: DAILY_FREE_AI,
+          dailyFreeLeft: await dailyFreeLeft(sql, subject),
           ...(unlimited ? { unlimited: true } : {}),
         },
       });
     }
 
     if (request.method === "PUT") {
+      return send({ error: "Your own API keys are no longer supported. AI on Antivergil is built in.", code: "PERSONAL_KEYS_REMOVED" }, 410);
+    }
+    if (request.method === "PUT-legacy") {
       if (Number(request.headers.get("content-length")) > 12000) return send({ error: "AI settings are too large." }, 413);
       const body = await request.json();
       const provider = cleanProvider(body?.provider);
@@ -1265,7 +1329,8 @@ export default async function ai(request) {
       }];
     }
     if (["moderate", "syllabus"].includes(action)) budgetMs = FILE_CHECK_BUDGET_MS;
-    const useOfficial = body?.useOfficial === true;
+    // Own API keys were removed: every request runs on Antivergil's AI.
+    const useOfficial = true;
     let row = null;
     let providerId = "";
     let modelId = "";
@@ -1275,33 +1340,30 @@ export default async function ai(request) {
     let maxTokens = 4096;
     let official = null;
     if (useOfficial) {
-      if (!["chat", "moderate", "overview", "syllabus"].includes(action)) {
-        return send({ error: "Official AI is available only for chat requests." }, 400);
-      }
       const config = officialAiConfig();
       if (!config.available) {
-        return send({ error: "Official AI is not configured yet.", code: "OFFICIAL_AI_UNAVAILABLE" }, 503);
+        return send({ error: "AI isn't available right now.", code: "OFFICIAL_AI_UNAVAILABLE" }, 503);
       }
       if (TEXT_ONLY_PROVIDERS.has(config.provider) && hasImageParts(messages)) {
         const vision = officialVisionConfig();
         if (!vision) {
           return send({
-            error: "Official AI can't read images yet. Paste the text instead, or use your own API key with a vision model.",
+            error: "AI can't read images yet. Paste the text instead.",
             code: "OFFICIAL_AI_NO_VISION",
           }, 422);
         }
         Object.assign(config, vision);
       }
-      const requestId = String(body?.officialRequestId || "").trim();
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
-        return send({ error: "Official AI needs a valid request ID." }, 400);
-      }
-      const charge = unlimited || ["moderate", "overview", "syllabus"].includes(action)
+      const givenId = String(body?.officialRequestId || "").trim();
+      const requestId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(givenId) ? givenId : randomUUID();
+      // Only chat messages count; file checks, overviews and the orb's short lines are free.
+      const charge = unlimited || action !== "chat"
         ? await sql`SELECT campus_usable_points(${subject}) AS points`
-          .then(([account]) => ({
+          .then(async ([account]) => ({
             ok: true,
             charged: false,
             pointsRemaining: Number(account?.points) || 0,
+            dailyFreeLeft: unlimited ? DAILY_FREE_AI : await dailyFreeLeft(sql, subject),
           }))
         : await chargeOfficialRequest(
           sql,
@@ -1312,12 +1374,13 @@ export default async function ai(request) {
         );
       if (!charge.ok) {
         return send({
-          error: "Not enough points. Official AI costs 1 point per message.",
+          error: `You've used today's ${DAILY_FREE_AI} free messages and have no points left. Free messages come back at midnight (New York time).`,
           code: "OFFICIAL_AI_INSUFFICIENT_POINTS",
           points: charge.pointsRemaining,
+          dailyFreeLeft: 0,
         }, 402);
       }
-      official = { ...config, requestId, pointsRemaining: charge.pointsRemaining, unlimited };
+      official = { ...config, requestId, pointsRemaining: charge.pointsRemaining, dailyFreeLeft: charge.dailyFreeLeft, free: charge.free === true, unlimited };
       if (charge.charged) refund = () => refundOfficialRequest(sql, subject, requestId);
       providerId = config.provider;
       modelId = config.model;
@@ -1341,8 +1404,9 @@ export default async function ai(request) {
       maxTokens = action === "page" ? 90 : action === "suggest" ? 130 : action === "moderate" ? 320 : action === "syllabus" ? 900 : action === "overview" ? 450 : row.provider === "deepseek" ? 8192 : 4096;
     }
     let externalContext = "";
+    let pagesRead = [];
     if (allowWebSearch) {
-      const urls = userUrls(messages);
+      const { urls, earlier } = userUrls(messages);
       if (urls.length) {
         const pages = await withinBudget(Promise.all(urls.map(async (url) => {
           const page = await publicFetchUrl(url);
@@ -1351,13 +1415,21 @@ export default async function ai(request) {
           }
           return page;
         })), Math.min(15000, remaining() - MODEL_RESERVE_MS), []);
-        if (pages.length) externalContext += webPageContext(pages);
+        pagesRead = pages;
+        if (pages.length) externalContext += webPageContext(pages, earlier);
       }
     }
     const latestQuery = lastUserQuery(messages);
     const efficient = body?.answerStyle === "efficient";
     let webSearchMeta = { used: false, query: "", resultCount: 0 };
-    if (allowWebSearch && (body?.useWebSearch === true || searchNeeded(latestQuery))) {
+    // A dropped card whose page was read needs no web search (it was slow and searched the wrong
+    // thing); a news card whose page could not be read searches its title instead.
+    const latestOwn = ownUserTexts(messages).at(-1) || "";
+    const latestCard = cardOf(latestOwn);
+    const pageRead = pagesRead.some((page) => page && !page.error && String(page.content || "").length > 200);
+    const searchForCard = latestCard?.kind === "news" && !pageRead;
+    if (allowWebSearch && !(latestCard && pageRead)
+      && (body?.useWebSearch === true || searchForCard || searchNeeded(latestQuery))) {
       const query = focusedWebQuery(latestQuery);
       if (query) {
         // Each search step takes only what the budget can spare and still leave the model its time.
@@ -1468,7 +1540,9 @@ export default async function ai(request) {
       ...(official ? {
         official: {
           pointsRemaining: official.pointsRemaining,
-          costPoints: action === "chat" && !official.unlimited ? 1 : 0,
+          dailyFree: DAILY_FREE_AI,
+          dailyFreeLeft: official.dailyFreeLeft,
+          costPoints: action === "chat" && !official.unlimited && !official.free ? 1 : 0,
           ...(official.unlimited ? { unlimited: true } : {}),
         },
       } : {}),

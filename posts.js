@@ -12,7 +12,9 @@
       if (user?.email) localStorage.setItem("cu-auth-user", JSON.stringify(user));
     } catch {}
   }
-  if (!user?.email || !user?.sub) {
+  // Same test as the login page (an email): asking for more here sent a signed-in user without an
+  // account id back and forth between /posts/ and /login/ forever.
+  if (!user?.email) {
     try { sessionStorage.setItem("antivergil-next", "/posts/"); } catch {}
     location.replace("/login/");
     return;

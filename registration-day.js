@@ -16,6 +16,8 @@
 
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   const pct = (value) => `${Math.round(value * 100)}%`;
+  // Same title clean-up as the Lab (lab.js): no stray trailing letter, ALL-CAPS titles in title case.
+  const niceTitle = (title) => (typeof labNiceTitle === "function" ? labNiceTitle(title) : String(title || ""));
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const isSupport = (section) => SUPPORT.test(String(section?.type || ""));
 
@@ -98,8 +100,10 @@
     if (!h) throw new Error("Registration assistant is not configured.");
     const term = h.term();
     const courses = h.courses();
-    const byClass = new Map(courses.map((course) => [course.classId, course]));
-    const live = h.schedule().map((section) => byClass.get(section.classId) || section);
+    // Cross-listed sections can share a class id across subjects, so match on the code too.
+    const sectionKey = (section) => `${section.classId}|${h.normCode(section.code)}`;
+    const byClass = new Map(courses.map((course) => [sectionKey(course), course]));
+    const live = h.schedule().map((section) => byClass.get(sectionKey(section)) || section);
     let model = await h.forecast().catch(() => null);
     if (model && model.term !== term) model = null;
     const clock = registrationClock(model);
@@ -178,11 +182,11 @@
     const meta = [option.meets, option.instructor, option.seats ? `${option.seats.open} open` : "", option.chanceFull != null ? `${option.chanceFull}% fill chance` : ""].filter(Boolean).join(" · ");
     return `<li class="rd-option">
       <button type="button" class="rd-option-main" data-rd-open="${esc(option.code)}" data-rd-class="${esc(option.classId)}">
-        <b>${esc(option.code)}</b>${label ? `<span class="rd-tag">${esc(label)}</span>` : ""}<span class="rd-option-title">${esc(option.title)}</span>
+        <b>${esc(option.code)}</b>${label ? `<span class="rd-tag">${esc(label)}</span>` : ""}<span class="rd-option-title">${esc(niceTitle(option.title))}</span>
         <small>${esc(meta)}</small>
       </button>
       <span class="rd-option-actions">
-        <button type="button" class="rd-btn" data-rd-swap="${esc(from)}" data-rd-to="${esc(option.classId)}">Swap in</button>
+        <button type="button" class="rd-btn" data-rd-swap="${esc(from)}" data-rd-to="${esc(option.classId)}" data-rd-to-code="${esc(option.code)}">Swap in</button>
         <button type="button" class="rd-btn is-quiet${watched ? " is-on" : ""}" data-rd-watch="${esc(option.callNumber)}" aria-pressed="${watched}">${watched ? "Watching" : "Watch"}</button>
       </span>
     </li>`;
@@ -196,7 +200,7 @@
     return `<li class="rd-item is-${item.status}${item.atRisk ? " is-risk" : ""}">
       <div class="rd-row">
         <button type="button" class="rd-course" data-rd-open="${esc(item.code)}" data-rd-class="${esc(item.classId)}">
-          <b>${esc(item.code)}</b><span>${esc(item.title)}</span>
+          <b>${esc(item.code)}</b><span>${esc(niceTitle(item.title))}</span>
           <small>${esc([item.type && item.type !== "LECTURE" ? item.type.toLowerCase() : "", item.meets, item.callNumber ? `#${item.callNumber}` : ""].filter(Boolean).join(" · "))}</small>
         </button>
         ${seatsHTML(item)}
@@ -255,7 +259,7 @@
   function bind(target) {
     target.querySelectorAll("[data-rd-open]").forEach((button) => button.addEventListener("click", () => host.openCourse(button.dataset.rdOpen, button.dataset.rdClass)));
     target.querySelectorAll("[data-rd-swap]").forEach((button) => button.addEventListener("click", () => {
-      const to = host.courses().find((course) => course.classId === button.dataset.rdTo);
+      const to = host.courses().find((course) => course.classId === button.dataset.rdTo && host.normCode(course.code) === host.normCode(button.dataset.rdToCode || course.code));
       if (!to) return;
       host.swap(button.dataset.rdSwap, to);
       render(target);

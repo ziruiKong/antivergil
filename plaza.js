@@ -580,7 +580,7 @@
       <p class="plaza-rail-heading">My courses</p>
       ${courses.length
         ? courses.map((code) => item(`course:${code}`, courseLabel(code), courseCount(code), "is-course", deptTint(code))).join("")
-          + `<button type="button" class="plaza-buddy-entry" data-plaza-buddy-open><span class="plaza-buddy-dice" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3.5"/><circle cx="7" cy="7" r="1.2"/><circle cx="13" cy="13" r="1.2"/><circle cx="10" cy="10" r="1.2"/></svg></span><span>Find a course buddy</span></button>`
+          + `<button type="button" class="plaza-buddy-entry" data-plaza-buddy-open><span class="plaza-buddy-dice" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="7.5" cy="7" r="2.6"/><path d="M2.8 15.6c.6-2.6 2.5-4 4.7-4s4.1 1.4 4.7 4"/><path d="M12.6 4.8a2.5 2.5 0 0 1 0 4.6M14.6 11.8c1.3.5 2.3 1.7 2.6 3.6"/></svg></span><span>Course buddies</span></button>`
         : '<p class="plaza-rail-empty">Add courses to a plan to follow their discussions here.</p>'}
       <p class="plaza-rail-heading">Site</p>
       ${item(`cat:${SITE_CATEGORY}`, `<i class="plaza-category-dot is-site" aria-hidden="true"></i>Site &amp; feedback`, counts.get(SITE_CATEGORY) || 0, "is-cat is-site")}`}`;
@@ -1473,7 +1473,7 @@
         <footer><button type="button" data-plaza-updates-read>Mark all as read</button></footer>
       </section>
     </dialog>
-    <dialog class="plaza-dialog plaza-buddy-dialog" aria-label="Course buddy">
+    <dialog class="plaza-dialog plaza-buddy-dialog" aria-label="Course buddies">
       <section class="plaza-buddy-panel" data-plaza-buddy-panel></section>
     </dialog>
     <div class="plaza-toast" data-plaza-toast role="status" aria-live="polite" hidden></div>`;
@@ -1529,7 +1529,7 @@
     const best = replies.find((comment) => String(comment.id) === String(post.bestCommentId || ""));
     const thread = best ? [best, ...replies.filter((comment) => comment !== best)] : replies;
     const summary = thread.length >= 3
-      ? `<button type="button" class="plaza-thread-summary" data-plaza-summarize="${esc(post.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/></svg>Summarize ${thread.length} replies with AI</button>`
+      ? `<button type="button" class="plaza-thread-summary" data-plaza-summarize="${esc(post.id)}" title="Summarize ${thread.length} replies with AI"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/></svg>Summarize</button>`
       : "";
     return `<section class="plaza-inline-thread">
       ${summary}
@@ -1621,7 +1621,7 @@
           ${postMenuOpen ? `<div class="plaza-mini-menu" role="menu">${(post.canEdit || post.canDelete) ? `<button type="button" role="menuitem" data-plaza-post-action="edit" data-post-id="${esc(post.id)}">Edit</button>` : ""}${post.canDelete ? `<button type="button" role="menuitem" data-plaza-post-action="delete" data-post-id="${esc(post.id)}">Delete</button>` : ""}<button type="button" role="menuitem" data-plaza-post-action="share" data-post-id="${esc(post.id)}">Share</button><button type="button" role="menuitem" data-plaza-copy-post="${esc(post.id)}">Copy</button><button type="button" role="menuitem" data-plaza-copy-post-link="${esc(post.id)}">Copy link</button><button type="button" role="menuitem" data-plaza-quote-post="${esc(post.id)}">Quote</button></div>` : ""}
         </div></header>
         <button type="button" class="plaza-post-open" data-plaza-toggle-thread="${esc(post.id)}"><h2>${esc(post.title)}</h2></button>
-        ${news ? `${news.excerpt.length ? `<p class="plaza-news-post-excerpt">${esc(news.excerpt.join(" "))}</p>` : ""}${news.image ? `<a class="plaza-news-post-image" href="${esc(news.url)}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="${esc(news.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"><span class="plaza-news-post-hint" aria-hidden="true">Enter</span></a>` : ""}` : !bodyText ? "" : canExpandBody && !bodyExpanded
+        ${news ? `${news.excerpt.length ? `<p class="plaza-news-post-excerpt">${esc(news.excerpt.join(" "))}</p>` : ""}${news.image ? `<a class="plaza-news-post-image" href="${esc(news.url)}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="${esc(news.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentElement.classList.add('is-loaded')" onerror="this.parentElement.remove()"><span class="plaza-news-post-hint" aria-hidden="true">Enter</span></a>` : ""}` : !bodyText ? "" : canExpandBody && !bodyExpanded
           ? `<div class="plaza-post-copy is-clamped" data-plaza-expand-body="${esc(post.id)}" role="button" tabindex="0" aria-expanded="false" aria-label="Show the full post">${postMarkdown(bodyText, { title: post.title })}</div>`
           : `<div class="plaza-post-copy${bodyExpanded ? " is-expanded" : ""}">${postMarkdown(bodyText, { title: post.title })}</div>${canExpandBody ? `<button type="button" class="plaza-collapse-body" data-plaza-expand-body="${esc(post.id)}" aria-expanded="true" aria-label="Collapse post" title="Collapse"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg></button>` : ""}`}
         ${attachedCoursesMarkup(post)}
@@ -1698,7 +1698,7 @@
     status.textContent = "";
     const mainFeed = activeTopic === "all" && activeScope === "all" && !query;
     list.innerHTML = visible.length
-      ? (mainFeed ? todayMarkup() : "") + visible.map(postMarkup).join("")
+      ? visible.map(postMarkup).join("")
       : activeScope === "saved"
         ? `<section class="plaza-empty"><b>Nothing saved yet.</b><p>Tap the bookmark on any post to keep it here.</p></section>`
       : activeSort === "unanswered"
@@ -2132,23 +2132,39 @@
     await copyText(url, "Discussion link copied.");
   }
 
-  // Course buddies: opt in with your courses, then get matched at random with a classmate who did too.
-  var buddy = { loaded: false, loading: false, inPool: false, courses: [], note: "", course: "", match: undefined, busy: false, error: "", editing: false, requested: new Set() };
+  // Course buddies: a sign-up list per course. Put your name down for your courses, then see
+  // everyone else on the list for them and add anyone as a friend. Nothing is random.
+  var buddy = { loaded: false, loading: false, inPool: false, courses: [], note: "", people: [], course: "", busy: false, error: "", editing: false, requested: new Set() };
   var previewBuddyState = { inPool: false, courses: [], note: "" };
 
   function previewBuddyCall(body) {
-    if (body.action === "buddy-status") return { ...previewBuddyState };
-    if (body.action === "buddy-leave") { previewBuddyState = { inPool: false, courses: [], note: "" }; return { ok: true, inPool: false }; }
+    const people = () => {
+      const list = previewBuddyState.courses;
+      if (!list.length) return [];
+      const notes = ["Looking for someone to do practice problems with before the final.", "Down to study at Butler most evenings.", "", "Want to compare notes after lecture?"];
+      return [demoPeople.jixuan, demoPeople.ray, demoPeople.maya, demoPeople.lin].map(({ points, ...person }, index) => ({
+        ...person,
+        note: notes[index],
+        isFriend: index === 1,
+        sharedCourses: index === 0 ? list.slice(0, 2) : [list[index % list.length]],
+      }));
+    };
+    if (body.action === "buddy-status") return { ...previewBuddyState, people: previewBuddyState.inPool ? people() : [] };
+    if (body.action === "buddy-leave") { previewBuddyState = { inPool: false, courses: [], note: "" }; return { ok: true, inPool: false, people: [] }; }
     if (body.action === "buddy-join") {
       previewBuddyState = { inPool: true, courses: (body.courses || []).slice(0, 12), note: String(body.note || "").slice(0, 140) };
-      return { ok: true, ...previewBuddyState };
+      return { ok: true, ...previewBuddyState, people: people() };
     }
-    const people = [demoPeople.jixuan, demoPeople.ray, demoPeople.maya, demoPeople.lin];
-    const notes = ["Looking for someone to do practice problems with before the final.", "Down to study at Butler most evenings.", "", "Want to compare notes after lecture?"];
-    const pickIndex = Math.floor(Math.random() * people.length);
-    const shared = body.course ? [body.course] : previewBuddyState.courses.slice(0, 1 + Math.floor(Math.random() * Math.min(2, previewBuddyState.courses.length)));
-    const { points, ...person } = people[pickIndex];
-    return { match: { ...person, note: notes[pickIndex], sharedCourses: shared } };
+    return { error: "Unknown action." };
+  }
+
+  function applyBuddy(result) {
+    buddy.inPool = Boolean(result.inPool);
+    buddy.courses = Array.isArray(result.courses) ? result.courses : [];
+    buddy.note = result.note || "";
+    buddy.people = Array.isArray(result.people) ? result.people : [];
+    if (buddy.course && !buddy.courses.includes(buddy.course)) buddy.course = "";
+    buddy.loaded = true;
   }
 
   function openBuddy() {
@@ -2157,18 +2173,15 @@
     buddy.error = "";
     renderBuddy();
     dialog.showModal?.() || (dialog.open = true);
-    if (!buddy.loaded) loadBuddy();
+    // Always refresh: the list changes as classmates join.
+    loadBuddy();
   }
 
   async function loadBuddy() {
-    buddy.loading = true;
+    buddy.loading = !buddy.loaded;
     renderBuddy();
     try {
-      const result = await call({ action: "buddy-status" });
-      buddy.inPool = Boolean(result.inPool);
-      buddy.courses = Array.isArray(result.courses) ? result.courses : [];
-      buddy.note = result.note || "";
-      buddy.loaded = true;
+      applyBuddy(await call({ action: "buddy-status" }));
     } catch (error) {
       buddy.error = error.message || "Course buddies are unavailable right now.";
     } finally {
@@ -2185,42 +2198,16 @@
       return;
     }
     const note = String(form.elements.note?.value || "").trim().slice(0, 140);
+    const wasEditing = buddy.editing;
     buddy.busy = true;
     buddy.error = "";
     renderBuddy();
     try {
-      const result = await call({ action: "buddy-join", courses, note });
-      const wasEditing = buddy.editing;
-      buddy.inPool = true;
-      buddy.courses = Array.isArray(result.courses) ? result.courses : courses;
-      buddy.note = result.note ?? note;
-      buddy.loaded = true;
+      applyBuddy(await call({ action: "buddy-join", courses, note }));
       buddy.editing = false;
-      if (!buddy.courses.includes(buddy.course)) buddy.course = "";
-      buddy.busy = false;
-      if (!wasEditing) await matchBuddy();
-      else renderBuddy();
+      if (!wasEditing) showToast("You're on the list.");
     } catch (error) {
-      buddy.busy = false;
       buddy.error = error.message || "Could not join right now.";
-      renderBuddy();
-    }
-  }
-
-  async function matchBuddy() {
-    if (buddy.busy) return;
-    buddy.busy = true;
-    buddy.error = "";
-    renderBuddy();
-    try {
-      // A short roll, so a new face doesn't just blink in.
-      const [result] = await Promise.all([
-        call({ action: "buddy-match", ...(buddy.course ? { course: buddy.course } : {}) }),
-        new Promise((resolve) => setTimeout(resolve, 650)),
-      ]);
-      buddy.match = result.match || null;
-    } catch (error) {
-      buddy.error = error.message || "Could not find a match right now.";
     } finally {
       buddy.busy = false;
       renderBuddy();
@@ -2244,9 +2231,9 @@
   async function leaveBuddy() {
     try {
       await call({ action: "buddy-leave" });
-      Object.assign(buddy, { inPool: false, courses: [], note: "", course: "", match: undefined, editing: false });
+      Object.assign(buddy, { inPool: false, courses: [], note: "", people: [], course: "", editing: false });
       renderBuddy();
-      showToast("You left course buddies. Nobody can match with you now.");
+      showToast("You're off the list. Nobody can see you there now.");
     } catch (error) {
       showToast(error.message || "Could not leave right now.", true);
     }
@@ -2255,49 +2242,50 @@
   function renderBuddy() {
     const panel = host.querySelector("[data-plaza-buddy-panel]");
     if (!panel) return;
-    const head = `<header><div><h2>Course buddy</h2><span>Meet someone from your classes</span></div><button type="button" data-plaza-close aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></header>`;
+    const head = `<header><div><h2>Course buddies</h2><span>A list of classmates who want to study together</span></div><button type="button" data-plaza-close aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></header>`;
     const error = buddy.error ? `<p class="plaza-buddy-error" role="alert">${esc(buddy.error)}</p>` : "";
     if (buddy.loading) {
       panel.innerHTML = `${head}<div class="plaza-buddy-body"><div class="plaza-loading"><i></i><i></i><i></i></div></div>`;
       return;
     }
     if (!buddy.inPool || buddy.editing) {
-      const mine = myCourses();
+      const mine = [...new Set([...myCourses(), ...buddy.courses])];
       const chosen = buddy.editing ? new Set(buddy.courses) : new Set(mine);
       panel.innerHTML = `${head}<form class="plaza-buddy-body plaza-buddy-join" data-plaza-buddy-form>
-        <p class="plaza-buddy-lede">${buddy.editing ? "Choose the courses you can be matched on." : "Get matched at random with a classmate. Only people who join can be matched, and only on the courses they pick."}</p>
-        ${mine.length ? `<fieldset class="plaza-buddy-courses"><legend>Match me on</legend>${mine.map((code) => `<label><input type="checkbox" name="course" value="${esc(code)}"${chosen.has(code) ? " checked" : ""}><span>${esc(code)}</span></label>`).join("")}</fieldset>`
-          : '<p class="plaza-buddy-empty">Add courses to a plan first, then come back to find a buddy.</p>'}
+        <p class="plaza-buddy-lede">${buddy.editing ? "Choose the courses you're on the list for." : "Put your name on the list for your courses. You'll see everyone else on the list for them, and they'll see you, so you can add each other as friends."}</p>
+        ${mine.length ? `<fieldset class="plaza-buddy-courses"><legend>List me for</legend>${mine.map((code) => `<label><input type="checkbox" name="course" value="${esc(code)}"${chosen.has(code) ? " checked" : ""}><span>${esc(code)}</span></label>`).join("")}</fieldset>`
+          : '<p class="plaza-buddy-empty">Add courses to a plan first, then come back to join the list.</p>'}
         <label class="plaza-buddy-note"><span>A line about you (optional)</span><input name="note" maxlength="140" value="${esc(buddy.note)}" placeholder="e.g. Looking for a study partner for the final"></label>
         ${error}
-        <footer>${buddy.editing ? '<button type="button" class="is-quiet" data-plaza-buddy-leave>Leave course buddies</button>' : '<span>You can leave any time.</span>'}<button type="submit"${mine.length && !buddy.busy ? "" : " disabled"}>${buddy.editing ? "Save" : buddy.busy ? "Joining…" : "Join and match"}</button></footer>
+        <footer>${buddy.editing ? '<button type="button" class="is-quiet" data-plaza-buddy-leave>Leave the list</button>' : '<span>Only people on the list see it. Leave any time.</span>'}<button type="submit"${mine.length && !buddy.busy ? "" : " disabled"}>${buddy.busy ? "Saving…" : buddy.editing ? "Save" : "Join the list"}</button></footer>
       </form>`;
       return;
     }
-    const chips = [["", "Any of my courses"], ...buddy.courses.map((code) => [code, code])]
-      .map(([value, label]) => `<button type="button" class="${buddy.course === value ? "is-active" : ""}" data-plaza-buddy-course="${esc(value)}" aria-pressed="${buddy.course === value}">${esc(label)}</button>`).join("");
-    let result = "";
-    if (buddy.busy) {
-      result = `<div class="plaza-buddy-result is-rolling"><span class="plaza-buddy-roll" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3.5"/><circle cx="7" cy="7" r="1.2"/><circle cx="13" cy="13" r="1.2"/><circle cx="10" cy="10" r="1.2"/></svg></span><p>Finding someone…</p></div>`;
-    } else if (buddy.match) {
-      const match = buddy.match;
-      const requested = buddy.requested.has(match.code);
-      result = `<article class="plaza-buddy-result plaza-buddy-card">
-        ${avatar(match, "is-buddy")}
-        <div class="plaza-buddy-who"><b>${esc(match.name)}</b><span class="plaza-major-chip">${esc(majorLabel(match))}</span></div>
-        <div class="plaza-buddy-shared">${(match.sharedCourses || []).map((code) => `<span>${esc(code)}</span>`).join("")}</div>
-        ${match.note ? `<p class="plaza-buddy-quote">“${esc(match.note)}”</p>` : ""}
-        <div class="plaza-buddy-actions"><button type="button" class="is-primary" data-plaza-buddy-add="${esc(match.code)}"${requested ? " disabled" : ""}>${requested ? "Request sent" : "Add friend"}</button><button type="button" data-plaza-buddy-match>Try another</button></div>
-      </article>`;
-    } else if (buddy.match === null) {
-      result = `<div class="plaza-buddy-result is-empty"><b>No one to match yet.</b><p>Nobody else from ${esc(buddy.course || "your courses")} has joined so far. Tell your classmates about it and try again later.</p></div>`;
-    }
+    const count = (value) => (value ? buddy.people.filter((person) => (person.sharedCourses || []).includes(value)).length : buddy.people.length);
+    const chips = [["", "All my courses"], ...buddy.courses.map((code) => [code, code])]
+      .map(([value, label]) => `<button type="button" class="${buddy.course === value ? "is-active" : ""}" data-plaza-buddy-course="${esc(value)}" aria-pressed="${buddy.course === value}">${esc(label)}<em>${count(value)}</em></button>`).join("");
+    const shown = buddy.people.filter((person) => !buddy.course || (person.sharedCourses || []).includes(buddy.course));
+    const rows = shown.map((person) => {
+      const requested = buddy.requested.has(person.code);
+      const action = person.isFriend
+        ? '<span class="plaza-buddy-state">Friends</span>'
+        : `<button type="button" class="is-primary" data-plaza-buddy-add="${esc(person.code)}"${requested ? " disabled" : ""}>${requested ? "Request sent" : "Add friend"}</button>`;
+      return `<li class="plaza-buddy-row">
+        ${avatar(person, "is-buddy")}
+        <div class="plaza-buddy-who">
+          <div><b>${esc(person.name)}</b><span class="plaza-major-chip">${esc(majorLabel(person))}</span></div>
+          <div class="plaza-buddy-shared">${(person.sharedCourses || []).map((code) => `<span>${esc(code)}</span>`).join("")}</div>
+          ${person.note ? `<p class="plaza-buddy-quote">${esc(person.note)}</p>` : ""}
+        </div>
+        ${action}
+      </li>`;
+    }).join("");
+    const empty = `<div class="plaza-buddy-result is-empty"><b>You're the first one here.</b><p>Nobody else is on the list for ${esc(buddy.course || "your courses")} yet. Tell your classmates, and they'll show up here when they join.</p></div>`;
     panel.innerHTML = `${head}<div class="plaza-buddy-body">
       <div class="plaza-buddy-chips" role="group" aria-label="Course">${chips}</div>
-      ${result || `<div class="plaza-buddy-result is-start"><p>Roll the dice to meet someone from ${esc(buddy.course || "one of your courses")}.</p></div>`}
+      ${shown.length ? `<ul class="plaza-buddy-list">${rows}</ul>` : empty}
       ${error}
-      <div class="plaza-buddy-go">${buddy.match ? "" : `<button type="button" class="is-primary" data-plaza-buddy-match${buddy.busy ? " disabled" : ""}>Match me</button>`}</div>
-      <footer><button type="button" class="is-quiet" data-plaza-buddy-edit>Edit my courses</button><button type="button" class="is-quiet" data-plaza-buddy-leave>Leave</button></footer>
+      <footer><button type="button" class="is-quiet" data-plaza-buddy-edit>Edit my courses</button><button type="button" class="is-quiet" data-plaza-buddy-leave>Leave the list</button></footer>
     </div>`;
   }
 
@@ -2338,33 +2326,49 @@
     }
     const title = String(post.title || "").replace(/\s+/g, " ").trim().slice(0, 140);
     const prompt = `Summarize the Plaza discussion "${title}" (#post-${post.id}) in a few short bullet points: the question, the main answers, where people agree or disagree, and anything still open.`;
+    const replies = postComments(post.id).length;
+    const card = { kind: "note", source: replies ? `Plaza · ${replies} ${replies === 1 ? "reply" : "replies"}` : "Plaza", title };
+    const message = `Summarize this discussion <av-card>${JSON.stringify(card).replace(/</g, "\\u003c")}</av-card> <av-ask>${prompt.replace(/</g, "‹")}</av-ask>`;
     window.AntivergilAI.open?.();
-    setTimeout(() => window.AntivergilAI.ask(prompt), 120);
+    setTimeout(() => window.AntivergilAI.ask(message), 120);
   }
 
-  // Today strip on top of All posts: five headlines, and the next exams from your calendar.
+  // Today strip on top of All posts: five headlines, and what's next on your calendar.
+  // Exams come first (up to 60 days out); the other dates of the next month fill the rest.
+  // Weekly class meetings are left out: they'd crowd the card every day.
   function upcomingExams() {
     let events = [];
     try { events = window.AntivergilCalendarAI?.listEvents?.({})?.events || []; } catch { return []; }
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const seen = new Set();
-    return events
-      .filter((event) => /\b(exams?|midterms?|finals?|quiz(?:zes)?|tests?|examinations)\b|考试|期中|期末|测验/i.test(event.title || ""))
+    const isExam = (event) => /\b(exams?|midterms?|finals?|quiz(?:zes)?|tests?|examinations)\b|考试|期中|期末|测验/i.test(event.title || "");
+    const dated = events
       .map((event) => {
         const [year, month, day] = String(event.date).split("-").map(Number);
         const days = Math.round((new Date(year, month - 1, day) - today) / 864e5);
-        return { ...event, days };
+        return { ...event, days, exam: isExam(event) };
       })
-      .filter((event) => event.days >= 0 && event.days <= 60)
-      .sort((a, b) => a.days - b.days || (a.start ?? 0) - (b.start ?? 0))
+      .filter((event) => event.days >= 0 && (event.exam ? event.days <= 60 : event.days <= 30 && event.kind !== "course"))
       .filter((event) => {
         const key = `${event.title}|${event.date}`.toLowerCase();
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
-      })
-      .slice(0, 3);
+      });
+    const byDate = (a, b) => a.days - b.days || (a.start ?? 0) - (b.start ?? 0);
+    const exams = dated.filter((event) => event.exam).sort(byDate).slice(0, 3);
+    const others = dated.filter((event) => !event.exam).sort(byDate).slice(0, Math.max(0, 4 - exams.length));
+    return [...exams, ...others].sort(byDate);
+  }
+
+  // "Guardian Money" -> "Guardian": the section name is noise next to a headline.
+  function shortSource(name) {
+    const text = String(name || "").trim();
+    if (/^(the )?guardian\b/i.test(text)) return "Guardian";
+    if (/^bbc\b/i.test(text)) return "BBC";
+    if (/^(the )?new york times\b|^nyt\b/i.test(text)) return "NYT";
+    return text;
   }
 
   function todayMarkup() {
@@ -2382,11 +2386,12 @@
     const when = (days) => (days === 0 ? "Today" : days === 1 ? "Tomorrow" : `${days} days`);
     const digest = headlines.length ? `<section class="plaza-today-card plaza-digest">
         <header><b>Today's headlines</b><button type="button" data-plaza-scope="news">All news</button></header>
-        <ol>${headlines.map((item) => `<li><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(item.title)}</span><em>${esc(item.source || item.sourceName || "")}</em></a></li>`).join("")}</ol>
+        <ol>${headlines.map((item) => `<li><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(item.title)}</span><em>${esc(shortSource(item.source || item.sourceName))}</em></a></li>`).join("")}</ol>
       </section>` : "";
     const countdown = exams.length ? `<section class="plaza-today-card plaza-countdown">
         <header><b>Coming up</b></header>
-        <ul>${exams.map((event) => `<li class="${event.days <= 3 ? "is-soon" : ""}"><strong>${esc(when(event.days))}</strong><span>${esc(event.title)}</span><time>${esc(new Date(`${event.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }))}</time></li>`).join("")}</ul>
+        <ul>${exams.map((event) => `<li class="${[event.days <= 3 && event.exam ? "is-soon" : "", event.exam ? "is-exam" : ""].join(" ").trim()}"><strong>${esc(when(event.days))}</strong><span>${esc(event.title)}</span><time>${esc(new Date(`${event.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }))}</time></li>`).join("")}</ul>
+        <button type="button" class="plaza-today-more" data-plaza-open-calendar>Open Calendar</button>
       </section>` : "";
     return `<div class="plaza-today${digest && countdown ? "" : " is-single"}">${digest}${countdown}<button type="button" class="plaza-today-hide" data-plaza-today-hide aria-label="Hide until tomorrow" title="Hide until tomorrow"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg></button></div>`;
   }
@@ -2465,10 +2470,6 @@
         renderBuddy();
         return;
       }
-      if (event.target.closest("[data-plaza-buddy-match]")) {
-        matchBuddy();
-        return;
-      }
       const buddyAdd = event.target.closest("[data-plaza-buddy-add]");
       if (buddyAdd) {
         addBuddyFriend(buddyAdd.dataset.plazaBuddyAdd);
@@ -2486,6 +2487,10 @@
       const summarize = event.target.closest("[data-plaza-summarize]");
       if (summarize) {
         summarizeThread(summarize.dataset.plazaSummarize);
+        return;
+      }
+      if (event.target.closest("[data-plaza-open-calendar]")) {
+        document.querySelector('button[data-view="calendar"]')?.click();
         return;
       }
       if (event.target.closest("[data-plaza-today-hide]")) {
