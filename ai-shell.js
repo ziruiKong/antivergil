@@ -9701,10 +9701,14 @@ Do not mention that you are an AI model.`,
           updateSendState();
           return;
         }
+        // Say why: the server's reason (no vision model, uploads paused, too large, timed out…) beats a bare "not sent".
+        const reason = String(error?.message || "").replace(/\s+/g, " ").trim().slice(0, 300);
         addMessage("assistant",
           error?.code === "ATTACHMENT_BLOCKED"
             ? `Attachment blocked: ${error.message}`
-            : "Attachment not sent.",
+            : reason && !/^(failed to fetch|load failed|networkerror)/i.test(reason)
+              ? `Attachment not sent: ${reason}`
+              : "Attachment not sent: the safety check couldn't be reached. Check your connection and try again.",
           { error: true });
         state.busy = false;
         updateSendState();
@@ -11108,7 +11112,7 @@ document.addEventListener("mouseover", (event) => {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let drag = null;
 
-  const visibleOrb = () => [...document.querySelectorAll("#antivergil-ai .av-ai-intro .av-ai-orb, #antivergil-ai .av-launcher-orb")]
+  const visibleOrb = () => [...document.querySelectorAll("#antivergil-ai .av-ai-intro .av-ai-orb, #antivergil-ai .av-ai-head-orb .av-ai-orb, #antivergil-ai .av-launcher-orb")]
     .find((orb) => { const r = orb.getBoundingClientRect(); return r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < innerHeight; });
   const panelRect = () => {
     const r = document.querySelector("#antivergil-ai .av-ai-panel:not([hidden])")?.getBoundingClientRect();
