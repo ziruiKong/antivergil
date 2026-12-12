@@ -14,10 +14,10 @@
   // The page filter is invert → hue-rotate → contrast; photos run the exact inverse first, so they keep their real colours.
   style.textContent = `
 html[data-theme="dark"] { background: #fff; filter: invert(1) hue-rotate(180deg) contrast(.9); }
-html[data-theme="dark"] :is(img:not([src$=".svg"]), video, iframe, .av-ai-orb, .plaza-news-hero, .cp-map, [data-theme-keep]) {
+html[data-theme="dark"] :is(img:not([src$=".svg"]), video, iframe, .av-ai-orb, .plaza-news-hero, .cp-map, .av-note-card, [data-theme-keep]) {
   filter: contrast(1.111) hue-rotate(-180deg) invert(1);
 }
-html[data-theme="dark"] :is(.av-ai-orb, .plaza-news-hero, .cp-map, [data-theme-keep]) :is(img, video, iframe, .av-ai-orb) { filter: none; }
+html[data-theme="dark"] :is(.av-ai-orb, .plaza-news-hero, .cp-map, .av-note-card, [data-theme-keep]) :is(img, video, iframe, .av-ai-orb) { filter: none; }
 /* Inverted, every dark shadow would turn into a pale glow. Dark mode goes flat instead: surfaces separate by tone,
    and the hairline the shadows used to draw comes back as a border. The :not(#…) pairs only raise specificity
    above the app's own !important rules. */

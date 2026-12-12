@@ -337,6 +337,8 @@
       noteLayer.addEventListener("pointerdown", (event) => { if (!noteCard.contains(event.target)) closeNote(); });
       inbox.querySelector("[data-inbox-note]").addEventListener("click", () => {
         spinX = 0; spinY = 0; spinVX = 0; spinVY = 0; paintSpin();
+        // The Inbox shares the top z-index; last in the page wins, so the note always opens over it.
+        if (noteLayer !== document.body.lastElementChild) document.body.append(noteLayer);
         noteLayer.hidden = false;
         document.addEventListener("keydown", onNoteKey, true);
       });
@@ -6851,9 +6853,7 @@ Story: ${story.title}. ${story.summary}`,
         if (konami < KONAMI.length) return;
         konami = 0;
         runCommand("party");
-        setMood("rainbow", 6000);
         pageFx.disco?.(4000);
-        pageFx.rainbow?.();
         speak(line("konami"));
       });
 
@@ -6912,7 +6912,7 @@ Story: ${story.title}. ${story.summary}`,
         kiss: () => { setMood("kiss", 3000); burst("heart", 4, { spread: 60, rise: 30 }); return "Mwah!"; },
         fight: () => { setMood("determined", 4000); move("is-hop", 600); return "Let's ace this semester!"; },
         push: () => (ram(3) ? "" : (setMood("smug", 2400), "Open me in the side panel first.")),
-        help: () => { setMood("happy", 3000); return "Try /party /dance /disco /snow /rain /storm /sakura /bubbles /meteor /rainbow /love /boom /money /angel /devil /ghost /pirate /zen /santa /spin /flip /magic /hiccup /push /shake /cool /nerd /starry /cry /smug /sus /kiss /fight /sleep"; },
+        help: () => { setMood("happy", 3000); return "Try /party /dance /disco /snow /rain /storm /sakura /bubbles /meteor /love /boom /money /angel /devil /ghost /pirate /zen /santa /spin /flip /magic /hiccup /push /shake /cool /nerd /starry /cry /smug /sus /kiss /fight /sleep"; },
       };
       const ALIASES = { recap: "wrapped", 回顾: "wrapped", 年度回顾: "wrapped", confetti: "party", 派对: "party", 跳舞: "dance", 下雪: "snow", 下雨: "rain", 爱: "love", 烟花: "boom", fireworks: "boom", 地震: "shake", 酷: "cool", 学霸: "nerd", 睡觉: "sleep", 哭: "cry", 星星: "starry", 帮助: "help", 加油: "fight", 撞: "push", 捣乱: "push", ram: "push" };
       // ── More play: new faces, particles, page effects, commands, events and easter eggs ─────────
@@ -7008,11 +7008,6 @@ Story: ${story.title}. ${story.summary}`,
           const box = pageBox();
           drop("is-flash", { "--x": `${box.left}px`, "--y": `${box.top}px`, "--w": `${box.width}px`, "--h": `${box.height}px` }, 700);
         },
-        rainbow() {
-          if (still) return;
-          const box = pageBox();
-          drop("is-rainbow", { "--x": `${box.left + box.width * .1}px`, "--y": `${box.top + box.height * .25}px`, "--w": `${box.width * .8}px` }, 3600);
-        },
         disco(ms = 4000) {
           if (still) return;
           const card = document.querySelector(".main-wrap");
@@ -7029,7 +7024,6 @@ Story: ${story.title}. ${story.summary}`,
         money: () => { setMood("money", 4500); pageFx.coins(36); burst("coin", 8, { spread: 160, rise: 30 }); return "Make it rain!"; },
         zen: () => { setMood("zen", 7000); burst("bubble", 5, { spread: 120, rise: 40, life: [1600, 2400] }); return "Breathe in… breathe out…"; },
         ghost: () => { setMood("ghost", 5000); return "Boooo!"; },
-        rainbow: () => { setMood("rainbow", 5000); pageFx.rainbow(); burst("star", 6); return "Somewhere over the rainbow…"; },
         pirate: () => { setMood("pirate", 5000); move("is-jelly", 700); return "Arrr, matey! Hand over the syllabus."; },
         sakura: () => { setMood("love", 4500); pageFx.sakura(6500); burst("petal", 8, { spread: 200, rise: 20 }); return "Cherry blossom season."; },
         bubbles: () => { setMood("happy", 4000); pageFx.bubbles(); burst("bubble", 6, { spread: 140, rise: 40 }); return "Blub blub."; },
@@ -7044,7 +7038,7 @@ Story: ${story.title}. ${story.summary}`,
       });
       Object.assign(ALIASES, {
         天使: "angel", 恶魔: "devil", 小恶魔: "devil", 钱: "money", 发财: "money", coins: "money", 冥想: "zen", 禅: "zen",
-        鬼: "ghost", boo: "ghost", 彩虹: "rainbow", 海盗: "pirate", 樱花: "sakura", 泡泡: "bubbles", bubble: "bubbles",
+        鬼: "ghost", boo: "ghost", 海盗: "pirate", 樱花: "sakura", 泡泡: "bubbles", bubble: "bubbles",
         流星: "meteor", meteors: "meteor", 打雷: "storm", 雷: "storm", thunder: "storm", 转圈: "spin", 翻跟头: "flip", 后空翻: "flip",
         魔法: "magic", 打嗝: "hiccup", 迪斯科: "disco", 蹦迪: "disco", 圣诞: "santa", christmas: "santa", xmas: "santa",
       });
@@ -7417,7 +7411,6 @@ Story: ${story.title}. ${story.summary}`,
         { mood: "money", fx: () => burst("coin", 5, { spread: 140, rise: 30 }), scene: () => pageFx.coins(14), say: ["Cha-ching!"] },
         { mood: "zen", fx: () => burst("bubble", 3, { spread: 100, rise: 40 }), scene: () => pageFx.bubbles(12), night: 2 },
         { mood: "ghost", fx: () => {}, scene: () => pageFx.bats(4), say: ["Boo!"], months: { 10: 4 } },
-        { mood: "rainbow", fx: () => burst("star", 5), scene: () => pageFx.rainbow() },
         { mood: "pirate", fx: () => move("is-jelly", 700), say: ["Arrr!"] },
         { mood: "santa", fx: () => burst("snow", 6, { fall: 10 }), scene: () => pageFx.snow(3500), say: ["Ho ho ho!"], base: 0, months: { 12: 4 } },
         { mood: "robot", fx: () => move("is-jelly", 700), scene: () => pageFx.matrix(2500), say: ["Beep boop."] },
@@ -8636,6 +8629,47 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       try { return JSON.parse(repaired); } catch { return null; }
     }
 
+    // Some models wrap tool calls as <actions>[{"tool":…,"input":…}]</actions>, or leave only one of the
+    // tags, instead of the JSON reply format. Run those calls (risky tools still ask first) and show only
+    // the prose around them, never the raw list.
+    const tagged = (() => {
+      const opener = /\[\s*\{\s*["']tool["']\s*:/.exec(raw) || /\{\s*["']tool["']\s*:/.exec(raw);
+      // Only for the tag form or a bare list: a normal {"message","actions"} reply is read below.
+      if (!opener || !(/<\s*\/?\s*actions\s*>/i.test(raw) || /^\s*\[/.test(raw))) return null;
+      const start = opener.index;
+      const close = raw[start] === "[" ? "]" : "}";
+      let depth = 0;
+      let inString = false;
+      let escaped = false;
+      let end = -1;
+      for (let index = start; index < raw.length && end < 0; index += 1) {
+        const character = raw[index];
+        if (inString) {
+          if (escaped) escaped = false;
+          else if (character === "\\") escaped = true;
+          else if (character === '"') inString = false;
+        } else if (character === '"') inString = true;
+        else if (character === "[" || character === "{") depth += 1;
+        else if (character === "]" || character === "}") {
+          depth -= 1;
+          if (depth === 0 && character === close) end = index + 1;
+        }
+      }
+      const parsed = parseLenient(raw.slice(start, end < 0 ? raw.length : end));
+      const list = (Array.isArray(parsed) ? parsed : [parsed])
+        .filter((item) => item && typeof item === "object" && typeof item.tool === "string" && item.tool.trim())
+        .map((item) => ({ tool: item.tool.trim(), input: item.input && typeof item.input === "object" ? item.input : {} }));
+      if (!list.length) return null;
+      const prose = (raw.slice(0, start) + (end < 0 ? "" : raw.slice(end)))
+        .replace(/<\s*\/?\s*actions\s*>/gi, "")
+        .trim();
+      return {
+        message: parseDsmlCalls(prose).message.trim() || "Checking the site data…",
+        actions: list.slice(0, 5),
+      };
+    })();
+    if (tagged) return tagged;
+
     const candidates = [
       unfenced,
       /^\s*"message"\s*:/.test(unfenced) ? `{${unfenced}}` : "",
@@ -9110,7 +9144,7 @@ When live webpage content is supplied in context, use it as external evidence, c
 When LIVE WEB SEARCH RESULTS or LIVE WEBPAGE CONTENT are present, label them as external web information, cite each source title and clickable URL, and never present them as verified Antivergil catalog or Plaza records. If a page is marked unreadable, say that directly and do not invent details.
 Relevant search-result titles and snippets are usable evidence even when the full destination page was not fetched. Answer directly from them when they clearly contain the fact, and cite the result URL. Do not refuse merely because the full page body is unavailable.
 If the user explicitly asks you to search an official external website and web research is enabled, do not answer that you cannot access external websites. Use the supplied live web evidence, or state that the live lookup returned no readable result.
-For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags, or provider control tokens in the user-visible message.
+For site tools, emit only the JSON actions object below. Never place DSML, XML tool tags (such as <actions>), raw tool-call lists, or provider control tokens in the user-visible message.
 
 For any question about the user's calendar, read_calendar_events must be called before you state what events exist. For non-course calendar changes, use the registered create, update, or delete tool. For any course or recurring class meeting, use add_course_to_schedule or add_courses_to_schedule; the site will render the complete course calendar automatically. Never print the JSON envelope to the user.
 
@@ -9910,7 +9944,6 @@ Do not mention that you are an AI model.`,
       ["sakura", "🌸", "Cherry blossoms", "樱花"],
       ["bubbles", "🫧", "Bubbles float up", "泡泡"],
       ["meteor", "🌠", "Shooting stars", "流星"],
-      ["rainbow", "🌈", "Rainbow mode", "彩虹"],
       ["money", "🪙", "Make it rain coins", "发财"],
       ["angel", "😇", "Halo on", "天使"],
       ["devil", "😈", "A little mischief", "小恶魔"],
@@ -10679,7 +10712,7 @@ document.addEventListener("mouseover", (event) => {
 // smiles on hover, now and then pulls a face, and reacts when a card goes through the validator.
 (() => {
   const FACES = ["wink", "curious", "love", "starry", "cool", "laugh", "smug", "nerd", "excited", "shy", "party", "kiss",
-    "money", "rainbow", "robot", "alien", "ghost", "zen", "cat", "clown", "detective", "frozen", "nervous", "mindblown"];
+    "money", "robot", "alien", "ghost", "zen", "cat", "clown", "detective", "frozen", "nervous", "mindblown"];
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const build = (launcher) => {
     if (launcher.querySelector(".av-launcher-orb")) return;
