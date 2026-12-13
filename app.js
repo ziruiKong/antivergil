@@ -532,7 +532,7 @@ function semesterStart(term) {
   }
   const knownStart = typeof CALENDAR_ACADEMIC_DATES !== "undefined"
     ? CALENDAR_ACADEMIC_DATES.find((event) =>
-        event.date.startsWith(`${m[1]}-`) && /classes begin/i.test(event.title))
+        event.date.startsWith(`${m[1]}-`) && new RegExp(`\\b${m[2]} classes begin\\b`, "i").test(event.title))
     : null;
   if (knownStart) return knownStart.date;
   const md = { Spring: "01-18", Summer: "05-27", Fall: "09-02" }[m[2]];
@@ -540,11 +540,12 @@ function semesterStart(term) {
 }
 
 function calendarTermStartKey(term) {
-  const year = String(term || "").match(/^(\d{4})-/)?.[1];
+  const [, year, season] = String(term || "").match(/^(\d{4})-(\w+)$/) || [];
   if (!year) return null;
   if (state.school === "miami") return semesterStart(term);
+  // This season's start only: "Spring classes begin" says nothing about Fall of the same year.
   const academicStart = CALENDAR_ACADEMIC_DATES.find((event) =>
-    event.date.startsWith(`${year}-`) && /classes begin/i.test(event.title));
+    event.date.startsWith(`${year}-`) && new RegExp(`\\b${season} classes begin\\b`, "i").test(event.title));
   return academicStart?.date || semesterStart(term);
 }
 
@@ -1663,6 +1664,7 @@ function switchView(id, opts = {}) {
   if (id !== "browse") setFilterPanelOpen(false);
   if (document.body.dataset.view === "map" && id !== "map") window.CampusSocial?.stop();
   document.body.dataset.view = id;
+  window.AntivergilPageState?.sync(); // page-state classes the stylesheets read (ai-shell.js)
   const courseValidator = $("#course-validator");
   const hasTicketCanvas = id === "browse" || id === "search";
   if (courseValidator) courseValidator.hidden = !hasTicketCanvas;
@@ -4506,51 +4508,8 @@ function bindCourseDataReport(host, section, term) {
 }
 
 // ---- Seat alerts: email and browser push (alerts-sw.js, netlify/functions/lib/web-push.mjs) ----
-const seatPush = {
-  supported: () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext,
-  async registration() {
-    return navigator.serviceWorker.register("/alerts-sw.js", { scope: "/" });
-  },
-  async current() {
-    if (!seatPush.supported()) return null;
-    const registration = await navigator.serviceWorker.getRegistration("/");
-    return registration?.pushManager ? registration.pushManager.getSubscription() : null;
-  },
-  keyBytes(key) {
-    const raw = atob(String(key).replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(key.length / 4) * 4, "="));
-    return Uint8Array.from(raw, (char) => char.charCodeAt(0));
-  },
-  label() {
-    const ua = navigator.userAgent;
-    const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
-    const os = /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? (/iPhone|iPad/.test(ua) ? "iOS" : "macOS") : /Android/.test(ua) ? "Android" : /Linux/.test(ua) ? "Linux" : "";
-    return [browser, os].filter(Boolean).join(" on ");
-  },
-  async enable(user, pushKey) {
-    if (!seatPush.supported()) throw new Error("This browser can't show push notifications.");
-    if (!pushKey) throw new Error("Browser notifications are not set up on the server yet.");
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") throw new Error(permission === "denied"
-      ? `Notifications are blocked for ${location.hostname}. Allow them in the browser's site settings, then try again.`
-      : "Notifications were not allowed.");
-    const registration = await seatPush.registration();
-    await navigator.serviceWorker.ready;
-    let subscription = await registration.pushManager.getSubscription();
-    const key = seatPush.keyBytes(pushKey);
-    const sameKey = subscription?.options?.applicationServerKey
-      && new Uint8Array(subscription.options.applicationServerKey).every((byte, i) => byte === key[i]);
-    if (subscription && !sameKey) { await subscription.unsubscribe().catch(() => {}); subscription = null; }
-    subscription ||= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-    await window.AntivergilScheduleCloud.courseAlerts(user, { channel: "push", subscription: subscription.toJSON(), label: seatPush.label() });
-    return subscription.endpoint;
-  },
-  async disable(user) {
-    const subscription = await seatPush.current();
-    if (!subscription) return;
-    await window.AntivergilScheduleCloud.courseAlerts(user, { channel: "push", enabled: false, endpoint: subscription.endpoint }).catch(() => {});
-    await subscription.unsubscribe().catch(() => {});
-  },
-};
+// Shared with the phone view (seat-push.js).
+const seatPush = window.AntivergilSeatPush;
 
 async function bindEnrollmentAlert(button, status, term, callNumber, code) {
   const cloud = window.AntivergilScheduleCloud;
@@ -8240,6 +8199,7 @@ async function renderDegreeAudit() {
   setHTMLIfChanged(select, `<option value="">Program…</option>${(data.programs || []).map((program) =>
     `<option value="${esc(program.id)}"${program.id === chosen ? " selected" : ""}>${esc(program.name)}</option>`).join("")}`);
   if (select.value !== chosen && [...select.options].some((option) => option.value === chosen)) select.value = chosen;
+  renderPlanProgramPicker(select, data.programs || [], chosen);
   const program = (data.programs || []).find((item) => item.id === chosen);
   if (!program) {
     setHTMLIfChanged(host, `<div class="da-pick">← Pick a program</div>`);
@@ -8344,6 +8304,7 @@ function renderPlanner() {
   bindPlannerSidebar();
   renderDegreeAudit();
   renderRegistrationDay();
+  renderTermGlance();
   writePlannerSections();
 }
 
@@ -8379,13 +8340,14 @@ function renderPlanStartTerm() {
   if (!select) return;
   const base = defaultPlanStartTerm();
   const start = planStartTerm();
-  if (!base) { select.closest("label").hidden = true; return; }
+  if (!base) { select.closest(".ps-start").hidden = true; return; }
   const baseYear = Number(base.slice(0, 4));
   const options = [];
   for (let year = baseYear - 3; year <= baseYear + 1; year += 1) for (const season of ["Spring", "Fall"]) options.push(`${year}-${season}`);
   if (start && !options.includes(start)) options.push(start);
   setHTMLIfChanged(select, options.map((term) => `<option value="${term}"${term === start ? " selected" : ""}>${esc(termLabel(term))}</option>`).join(""));
   if (select.value !== start && options.includes(start)) select.value = start;
+  renderPlanTermPicker(select, options, start, base);
   if (!select.dataset.bound) {
     select.dataset.bound = "1";
     select.addEventListener("change", () => {
@@ -8394,6 +8356,124 @@ function renderPlanStartTerm() {
       renderPlanner();
     });
   }
+}
+
+// Planner sidebar pickers: Sem 1's term and the program, each a button with its own menu. The native lists
+// ignored the dark theme and the program's long names were cut off. The hidden <select> keeps the value,
+// so picking sets it and fires its usual change handler.
+function planPickerParts(select, host, { cls, id, label, pre = "" }) {
+  let button = host.querySelector(`.${cls}-btn`);
+  if (button) return { button, menu: host.querySelector(`.${cls}-menu`), fresh: false };
+  select.hidden = true;
+  select.tabIndex = -1;
+  host.insertAdjacentHTML("beforeend", `
+    <button class="${cls}-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}">
+      ${pre}<b></b>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </button>
+    <div class="${cls}-menu" id="${id}" role="listbox" aria-label="${label}" hidden></div>`);
+  return { button: host.querySelector(`.${cls}-btn`), menu: host.querySelector(`.${cls}-menu`), fresh: true };
+}
+
+// One menu's behaviour: open on click or arrow keys, close on Escape, Tab or a click outside; arrow keys
+// move between options (`move` picks the next one), and a click picks.
+function bindPlanPicker(select, button, menu, move) {
+  const options = () => [...menu.querySelectorAll("[role=option]")];
+  const outside = (event) => { if (!button.parentElement.contains(event.target)) close(false); };
+  const open = () => {
+    menu.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    const list = options();
+    (list.find((option) => option.getAttribute("aria-selected") === "true") || list[0])?.focus();
+    document.addEventListener("pointerdown", outside, true);
+  };
+  function close(refocus) {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", outside, true);
+    if (refocus) button.focus();
+  }
+  button.addEventListener("click", () => (menu.hidden ? open() : close(true)));
+  button.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); open(); }
+  });
+  menu.addEventListener("click", (event) => {
+    const option = event.target.closest("[role=option]");
+    if (!option) return;
+    close(true);
+    if (option.dataset.value === select.value) return;
+    select.value = option.dataset.value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { event.preventDefault(); close(true); return; }
+    if (event.key === "Tab") { close(false); return; }
+    const list = options();
+    const at = list.indexOf(document.activeElement);
+    if (at < 0) return;
+    const target = event.key === "Home" ? 0 : event.key === "End" ? list.length - 1 : move(list, at, event.key);
+    if (target === undefined) return;
+    event.preventDefault();
+    list[Math.max(0, Math.min(list.length - 1, target))]?.focus();
+  });
+}
+
+function renderPlanTermPicker(select, terms, start, current) {
+  const { button, menu, fresh } = planPickerParts(select, select.closest(".ps-start"), {
+    cls: "ps-term", id: "plan-term-menu", label: "First semester", pre: `<span class="ps-term-pre">From</span>`,
+  });
+  // Left and right step through the list; up and down keep the season (the same column a row away).
+  if (fresh) bindPlanPicker(select, button, menu, (list, at, key) => {
+    if (key === "ArrowLeft") return at - 1;
+    if (key === "ArrowRight") return at + 1;
+    if (key !== "ArrowUp" && key !== "ArrowDown") return undefined;
+    const [year, season] = list[at].dataset.value.split("-");
+    const same = list.filter((option) => option.dataset.value.endsWith(`-${season}`));
+    const next = key === "ArrowDown" ? same.find((option) => option.dataset.value.slice(0, 4) > year)
+      : same.reverse().find((option) => option.dataset.value.slice(0, 4) < year);
+    return next ? list.indexOf(next) : at;
+  });
+  const [startYear, startSeason] = String(start || "").split("-");
+  const startText = startSeason ? `${startSeason} ${startYear}` : termLabel(start);
+  button.querySelector("b").textContent = startText;
+  button.title = "First semester";
+  button.setAttribute("aria-label", `First semester: ${startText}`);
+  const seasons = ["Spring", "Summer", "Fall"].filter((season) => terms.some((term) => term.endsWith(`-${season}`)));
+  const years = [...new Set(terms.map((term) => term.slice(0, 4)))].sort();
+  const cell = (year, season) => {
+    const term = `${year}-${season}`;
+    if (!terms.includes(term)) return `<span></span>`;
+    const now = term === current;
+    return `<button class="ps-term-opt${now ? " is-now" : ""}" type="button" role="option" tabindex="-1" data-value="${term}" aria-selected="${term === start}" aria-label="${season} ${year}${now ? ", this term" : ""}">${season}</button>`;
+  };
+  setHTMLIfChanged(menu, `
+    <p class="ps-term-cap">First semester</p>
+    <div class="ps-term-grid" style="--cols:${seasons.length}">
+      ${years.map((year) => `<span class="ps-term-year">${year}</span>${seasons.map((season) => cell(year, season)).join("")}`).join("")}
+    </div>
+    <p class="ps-term-foot"><i aria-hidden="true"></i>This term</p>`);
+}
+
+const PLAN_PROGRAM_SCHOOLS = { engineering: "Engineering", gsas: "Arts & Sciences", business: "Business", sipa: "International & Public Affairs" };
+function renderPlanProgramPicker(select, programs, chosen) {
+  const { button, menu, fresh } = planPickerParts(select, select.closest(".ps-program"), { cls: "ps-prog", id: "plan-program-menu", label: "Program" });
+  if (fresh) bindPlanPicker(select, button, menu, (list, at, key) => (key === "ArrowDown" ? at + 1 : key === "ArrowUp" ? at - 1 : undefined));
+  const shortName = window.AntivergilPlanInsights?.programShortName || ((name) => name);
+  const program = programs.find((item) => item.id === chosen);
+  button.querySelector("b").textContent = program ? shortName(program.name) : "Pick a program";
+  button.classList.toggle("is-empty", !program);
+  button.title = program ? program.name : "Pick a program";
+  button.setAttribute("aria-label", `Program: ${program ? program.name : "none"}`);
+  const groups = new Map();
+  for (const item of programs) {
+    const school = PLAN_PROGRAM_SCHOOLS[item.school] || item.school || "Other";
+    if (!groups.has(school)) groups.set(school, []);
+    groups.get(school).push(item);
+  }
+  setHTMLIfChanged(menu, [...groups].map(([school, items]) => `
+    <p class="ps-prog-cap">${esc(school)}</p>
+    ${items.map((item) => `<button class="ps-prog-opt" type="button" role="option" tabindex="-1" data-value="${esc(item.id)}" aria-selected="${item.id === chosen}">${esc(item.name)}</button>`).join("")}`).join(""));
 }
 
 // Planner → Registration (registration-day.js): seats, reopening odds and backups for the schedule.
@@ -8448,7 +8528,94 @@ function renderRegistrationDay() {
     setHTMLIfChanged(body, '<p class="rd-loading">Couldn\'t check seats right now.</p>');
   });
 }
-window.addEventListener("antivergil-schedule-added", () => setTimeout(() => { renderRegistrationDay(); writePlannerSections(); }, 0));
+window.addEventListener("antivergil-schedule-added", () => setTimeout(() => { renderRegistrationDay(); renderTermGlance(); writePlannerSections(); }, 0));
+
+/* ---------- Planner › This term: walks between classes and the weeks with exams ---------- */
+
+let termGlanceToken = 0;
+let termGlanceExams = { key: "", html: "" };
+const TERM_GLANCE_DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function termGlanceRange(week) {
+  const day = (key) => calendarFromKey(key).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `${day(week.start)} – ${day(week.end)}`;
+}
+
+function renderTermGlance() {
+  const body = $("#term-glance-body");
+  const insights = window.AntivergilPlanInsights;
+  if (!body || !insights || $("#view-planner")?.hidden) return;
+  const token = ++termGlanceToken;
+  const term = state.term;
+  if (!body.dataset.bound) {
+    body.dataset.bound = "1";
+    body.addEventListener("click", (event) => {
+      if (event.target.closest("[data-term-glance-exams]")) openSyllabusExamsDialog();
+    });
+  }
+  if (!state.schedule.length) {
+    setHTMLIfChanged(body, `<p class="tg-empty">Add your ${esc(termLabel(term))} sections to see the walks between classes and the weeks with exams.</p>`);
+    return;
+  }
+
+  const walks = insights.tightWalks(state.schedule, BUILDINGS);
+  const timed = state.schedule.filter((section) => Array.isArray(section.days) && section.days.length && Number.isFinite(section.start));
+  const unplaced = timed.filter((section) => !insights.buildingFor(section.location, BUILDINGS)).length;
+  const walkHTML = (walks.length
+    ? `<ul class="tg-list">${walks.map((walk) => `<li class="tg-walk${walk.late ? " is-late" : ""}">
+        <b>${TERM_GLANCE_DAYS[walk.day] || ""} ${esc(timeLabel(walk.start))} · ${esc(walk.from)} → ${esc(walk.to)}</b>
+        <small>${esc(walk.fromBuilding)} → ${esc(walk.toBuilding)}: about ${walk.minutes} min on foot, ${walk.gap} min between classes${walk.late ? " — you'd be late" : ""}</small>
+      </li>`).join("")}</ul>`
+    : '<p class="tg-ok">Every back-to-back pair is close enough to walk.</p>')
+    + (unplaced ? `<p class="tg-note">${unplaced} class${unplaced === 1 ? " has a room" : "es have rooms"} we can't place on the map, so ${unplaced === 1 ? "it isn't" : "they aren't"} checked.</p>` : "");
+  const shell = (examsHTML) => `
+    <div class="tg-block"><h3>Walks between classes</h3>${walkHTML}</div>
+    <div class="tg-block"><h3>Exam weeks</h3>${examsHTML}</div>`;
+
+  const start = calendarTermStartKey(term);
+  const end = calendarTermEndKey(term);
+  const syllabi = window.AntivergilSyllabi;
+  if (!syllabi?.termFacts || !start || !end) {
+    setHTMLIfChanged(body, shell('<p class="tg-empty">Exam dates aren\'t available for this term.</p>'));
+    return;
+  }
+  const codes = scheduleCourseCodes();
+  // Planner re-renders after every plan edit: keep the last exam weeks up while they are read again.
+  const examsKey = `${term}|${codes.join(",")}`;
+  setHTMLIfChanged(body, shell(termGlanceExams.key === examsKey ? termGlanceExams.html : '<p class="tg-empty">Reading syllabi…</p>'));
+  Promise.all(codes.map((code) => syllabi.termFacts(code, term)
+    .catch(() => ({ course: code, exams: [], otherTerms: [], hours: null }))))
+    .then((results) => {
+      if (token !== termGlanceToken || !body.isConnected) return;
+      if (results.some((result) => result.signedOut)) {
+        setHTMLIfChanged(body, shell('<p class="tg-empty">Sign in to read exam dates from the syllabi students shared.</p>'));
+        return;
+      }
+      const weeks = insights.termWeeks(start, end, results.map((result) => ({ code: result.course, exams: result.exams })));
+      const withDates = results.filter((result) => result.exams.length).length;
+      const withHours = results.filter((result) => result.hours);
+      const hours = Math.round(withHours.reduce((sum, result) => sum + result.hours.hours, 0));
+      const busiest = Math.max(1, ...weeks.map((week) => week.exams.length));
+      const weekTitle = (week) => `Week ${week.index} · ${termGlanceRange(week)}${week.exams.length ? `\n${week.exams.map((exam) => `${exam.code} ${exam.name}`).join("\n")}` : ""}`;
+      const strip = withDates ? `<ol class="tg-weeks" aria-label="Exams by week">${weeks.map((week) => `
+        <li class="tg-week${week.exams.length >= 3 ? " is-crunch" : week.exams.length ? " has-exams" : ""}" title="${esc(weekTitle(week))}">
+          <span class="tg-bar" style="--n:${(week.exams.length / busiest).toFixed(2)}"></span><small>${week.index}</small>
+        </li>`).join("")}</ol>` : "";
+      const busy = weeks.filter((week) => week.exams.length >= 2);
+      const busyHTML = busy.length ? `<ul class="tg-list">${busy.map((week) => `<li class="tg-crunch${week.exams.length >= 3 ? " is-crunch" : ""}">
+          <b>Week ${week.index} · ${esc(termGlanceRange(week))} · ${week.exams.length} exams</b>
+          <small>${esc(week.exams.map((exam) => `${exam.code} ${exam.name}`).join(", "))}</small>
+        </li>`).join("")}</ul>` : "";
+      const summary = `<p class="tg-summary">${withDates
+        ? `Exam dates from the syllabi of ${withDates} of your ${codes.length} courses.`
+        : "No dated exams in the syllabi shared for these courses yet."}${withHours.length
+        ? ` About <b>${hours} h a week</b> of work outside class, from ${withHours.length} ${withHours.length === 1 ? "syllabus" : "syllabi"}${withHours.some((result) => result.hours.estimated) ? " (partly AI estimates)" : ""}.`
+        : ""}</p>`;
+      const action = withDates ? '<button class="rd-btn is-quiet tg-action" type="button" data-term-glance-exams>Add exam dates to Calendar</button>' : "";
+      termGlanceExams = { key: examsKey, html: summary + strip + busyHTML + action };
+      setHTMLIfChanged(body, shell(termGlanceExams.html));
+    });
+}
 
 async function aiRegistrationDayCheck() {
   const panel = window.AntivergilRegistrationDay;
@@ -9126,13 +9293,8 @@ const CALENDAR_COURSE_COLORS = [
   "#657b3f",
   "#5b67a6",
 ];
-const CALENDAR_ACADEMIC_DATES = [
-  { date: "2026-11-25", title: "Thanksgiving break begins" },
-  { date: "2026-12-14", title: "Last day of fall classes" },
-  { date: "2026-12-15", title: "Reading period begins" },
-  { date: "2026-12-18", title: "Fall final examinations begin" },
-  { date: "2027-01-19", title: "Spring classes begin" },
-];
+// Kept in plan-insights.js, which the phone view (today.js) shares.
+const CALENDAR_ACADEMIC_DATES = window.AntivergilPlanInsights?.academicDates || [];
 
 function calendarUid(prefix = "event") {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -10890,12 +11052,138 @@ async function aiDeleteCalendarEvent({ id = "" } = {}) {
   return `Deleted “${removed.title}” on ${removed.date}.`;
 }
 
+/* ---------- Exam dates from shared syllabi ---------- */
+
+/** Whether an exam from a syllabus is already on the calendar (same title and day). */
+function syllabusExamInCalendar(course, exam) {
+  initializeCalendarState();
+  return window.AntivergilPlanInsights.examInCalendar(state.calendarEvents, course, exam);
+}
+
+/**
+ * Add syllabus exam dates as all-day Study events, skipping any already on the calendar.
+ * items: [{course, name, date: "YYYY-MM-DD", when}]. Saves once and returns {added, duplicates}.
+ */
+async function addSyllabusExamsToCalendar(items = []) {
+  initializeCalendarState();
+  const insights = window.AntivergilPlanInsights;
+  const added = [];
+  let duplicates = 0;
+  for (const item of items) {
+    const date = String(item?.date || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || calendarDateKey(calendarFromKey(date)) !== date) continue;
+    const title = insights.examEventTitle(item.course, item.name);
+    if (!title) continue;
+    if (insights.examInCalendar([...state.calendarEvents, ...added], item.course, item)) { duplicates += 1; continue; }
+    let payload = {
+      id: calendarUid("study"),
+      title,
+      source: "study",
+      date,
+      start: null,
+      end: null,
+      allDay: true,
+      location: "",
+      notes: String(item.when || "").trim().slice(0, 500),
+      googleEventId: null,
+    };
+    if (state.googleCalendarConnected && googleCalendarTokenValid()) {
+      try { payload = await pushCalendarEventToGoogle(payload); }
+      catch (error) { state.googleCalendarError = error.message; }
+    }
+    added.push(payload);
+  }
+  if (added.length) {
+    state.calendarEvents.push(...added);
+    if (!saveCalendarEvents()) {
+      state.calendarEvents.splice(state.calendarEvents.length - added.length, added.length);
+      throw new Error("The calendar could not be saved.");
+    }
+    renderCalendar();
+  }
+  return { added: added.length, duplicates };
+}
+
+/** This term's distinct course codes in the schedule, in schedule order. */
+function scheduleCourseCodes() {
+  return [...new Set(state.schedule.map((section) => normCode(section.code)).filter(Boolean))];
+}
+
+/** Calendar › Exams: the dated exams in shared syllabi for this term's courses, to add in one go. */
+async function openSyllabusExamsDialog() {
+  const term = state.term;
+  const codes = scheduleCourseCodes();
+  $("#modal-body").innerHTML = `
+    <div class="calendar-share-dialog syllabus-exams-dialog">
+      <h2>Exam dates from syllabi</h2>
+      <p class="calendar-share-note">From syllabi students shared for your ${esc(termLabel(term))} courses. The dates were read by AI, so check the syllabus before relying on one.</p>
+      <form id="syllabus-exams-form">
+        <div class="syllabus-exams-list" id="syllabus-exams-list" aria-live="polite"><p class="syllabus-exams-empty">${codes.length ? "Reading syllabi…" : `Add your ${esc(termLabel(term))} sections first; their syllabi are read from there.`}</p></div>
+        <div class="syllabus-exams-actions"><button class="btn small primary" id="syllabus-exams-add" type="submit" disabled>Add to calendar</button></div>
+      </form>
+    </div>`;
+  $("#modal").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("#modal-close")?.focus();
+  if (!codes.length) return;
+  const list = $("#syllabus-exams-list");
+  const addButton = $("#syllabus-exams-add");
+  const syllabi = window.AntivergilSyllabi;
+  const results = await Promise.all(codes.map((code) =>
+    syllabi.termFacts(code, term).catch((error) => ({ course: code, error: error.message || "Could not be read.", exams: [], otherTerms: [] }))));
+  if (!list.isConnected) return;
+  if (results.some((result) => result.signedOut)) {
+    list.innerHTML = '<p class="syllabus-exams-empty">Sign in to read the syllabi students shared.</p>';
+    return;
+  }
+  const items = [];
+  list.innerHTML = results.map((result) => {
+    const rows = result.exams.map((exam) => {
+      const index = items.push({ course: result.course, name: exam.name, date: exam.date, when: exam.when }) - 1;
+      const inCalendar = syllabusExamInCalendar(result.course, exam);
+      return `<label class="syllabus-exam-row${inCalendar ? " is-added" : ""}">
+          <input type="checkbox" data-exam="${index}"${inCalendar ? " disabled" : " checked"}>
+          <span><b>${esc(exam.name)}</b> · ${esc(calendarFromKey(exam.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }))}${exam.when ? ` <small>${esc(exam.when)}</small>` : ""}</span>
+          ${inCalendar ? "<em>In calendar</em>" : ""}
+        </label>`;
+    }).join("");
+    const note = result.error ? esc(result.error)
+      : rows ? ""
+      : result.otherTerms.length ? `Only a syllabus from ${esc(result.otherTerms.map(termLabel).join(", "))}, whose dates don't apply.`
+      : "No dated exams in a shared syllabus yet.";
+    return `<section class="syllabus-exams-course"><h3>${esc(result.course)}</h3>${rows}${note ? `<p class="syllabus-exams-empty">${note}</p>` : ""}</section>`;
+  }).join("");
+  const update = () => {
+    const count = list.querySelectorAll("input[data-exam]:checked:not(:disabled)").length;
+    addButton.disabled = !count;
+    addButton.textContent = count ? `Add ${count} date${count === 1 ? "" : "s"} to calendar` : "Add to calendar";
+  };
+  list.addEventListener("change", update);
+  update();
+  $("#syllabus-exams-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const chosen = [...list.querySelectorAll("input[data-exam]:checked:not(:disabled)")].map((input) => items[Number(input.dataset.exam)]);
+    addButton.disabled = true;
+    try {
+      const result = await addSyllabusExamsToCalendar(chosen);
+      closeModal();
+      toast(`${result.added} exam date${result.added === 1 ? "" : "s"} added to your calendar${result.duplicates ? ` · ${result.duplicates} already there` : ""}.`);
+    } catch (error) {
+      addButton.disabled = false;
+      toast(error.message || "The exam dates could not be added.");
+    }
+  });
+}
+
 window.AntivergilCalendarAI = {
   createEvent: aiCreateCalendarEvent,
   updateEvent: aiUpdateCalendarEvent,
   deleteEvent: aiDeleteCalendarEvent,
   listEvents: aiReadCalendarEvents,
   openComposer: openCalendarComposer,
+  addSyllabusExams: addSyllabusExamsToCalendar,
+  hasSyllabusExam: syllabusExamInCalendar,
+  openSyllabusExams: openSyllabusExamsDialog,
 };
 
 function aiCourseSummary(course) {
@@ -17384,6 +17672,7 @@ function bindGlobal() {
 
   $("#ics-export").addEventListener("click", exportICS);
   $("#calendar-share-code")?.addEventListener("click", openCalendarShareDialog);
+  $("#calendar-syllabus-exams")?.addEventListener("click", openSyllabusExamsDialog);
   $("#map-search").addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     const q = e.target.value.trim();

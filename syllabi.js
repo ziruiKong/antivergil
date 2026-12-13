@@ -70,10 +70,14 @@
       </div>`);
     }
     if (exams.length) {
+      const today = todayKey();
+      const upcoming = exams.filter((exam) => exam.date && exam.date >= today && !examInCalendar(course, exam));
       parts.push(`<div class="syl-block"><h5>Exams</h5><ul class="syl-exams">${exams.map((exam, i) => `<li>
           <span><b>${h(exam.name)}</b>${exam.date ? ` · ${h(dateLabel(exam.date))}` : exam.when ? ` · ${h(exam.when)}` : ""}</span>
-          ${exam.date ? `<button type="button" class="syl-cal" data-syl-cal="${i}" data-file="${h(file.id)}">Add to calendar</button>` : ""}
-        </li>`).join("")}</ul></div>`);
+          ${!exam.date ? "" : examInCalendar(course, exam)
+            ? '<span class="syl-cal is-added">In calendar</span>'
+            : `<button type="button" class="syl-cal" data-syl-cal="${i}" data-file="${h(file.id)}">Add to calendar</button>`}
+        </li>`).join("")}</ul>${upcoming.length > 1 ? `<button type="button" class="syl-cal syl-cal-all" data-syl-cal-all data-file="${h(file.id)}">Add all ${upcoming.length} upcoming dates</button>` : ""}</div>`);
     }
     if (facts.hoursPerWeek || facts.workload) {
       parts.push(`<div class="syl-block"><h5>Workload</h5><p>${facts.hoursPerWeek ? `<b>~${h(facts.hoursPerWeek)} h/week</b>${facts.hoursEstimated ? " <small>AI estimate</small>" : ""}${facts.workload ? " · " : ""}` : ""}${h(facts.workload || "")}</p></div>`);
@@ -84,13 +88,29 @@
       <small class="syl-note">Read from the PDF by AI. Check the file itself before relying on a date or weight.</small></div>`;
   }
 
-  async function addExamToCalendar(file, index, course) {
-    const exam = file?.facts?.exams?.[index];
-    if (!exam?.date || typeof aiCreateCalendarEvent !== "function") return;
+  function todayKey() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+
+  function examInCalendar(course, exam) {
+    try { return Boolean(window.AntivergilCalendarAI?.hasSyllabusExam?.(course, exam)); }
+    catch { return false; }
+  }
+
+  /** Add exams from one syllabus to the calendar (already-added ones are skipped). Returns true if any were added. */
+  async function addExamsToCalendar(file, exams, course) {
+    const calendar = window.AntivergilCalendarAI;
+    if (!calendar?.addSyllabusExams || !exams.length) return false;
     try {
-      await aiCreateCalendarEvent({ title: `${course} ${exam.name}`.slice(0, 80), date: exam.date, allDay: true, source: "study", notes: exam.when || "" });
+      const result = await calendar.addSyllabusExams(exams.map((exam) => ({ course, name: exam.name, date: exam.date, when: exam.when || "" })));
+      say(result.added
+        ? `${result.added === 1 ? "Exam" : `${result.added} exam dates`} added to your calendar.`
+        : "Already in your calendar.");
+      return result.added > 0;
     } catch (error) {
       say(error.message || "The exam could not be added.");
+      return false;
     }
   }
 
@@ -332,9 +352,11 @@
     const requestHost = host.querySelector("[data-syl-request]");
     let files = [];
     let unlocked = true;
+    let lastResult = null;
     const call = (method, body, id) => cloud().courseCommunity(user(), code, { method, body, id, files: true });
 
     function render(result) {
+      lastResult = result;
       files = result.files || [];
       unlocked = Number(result.points) > 0;
       const syllabi = files.filter((file) => file.kind === "syllabus");
@@ -388,6 +410,7 @@
         statusCard(status, "busy", "Reading your PDF", "The AI is checking it and filing it. This takes up to a minute; no points are used.");
         try {
           const result = await uploadCourseFile({ course: code, ...fields, courseTitle: title, department });
+          forgetTermFacts(code);
           await load();
           statusCard(status, "success", result.kind === "syllabus" ? "Syllabus added" : "File added", uploadResultMessage(result));
           return true;
@@ -400,9 +423,17 @@
     });
 
     host.addEventListener("click", async (event) => {
-      const cal = event.target.closest("[data-syl-cal]");
+      const cal = event.target.closest("[data-syl-cal], [data-syl-cal-all]");
       if (cal) {
-        addExamToCalendar(files.find((file) => file.id === cal.dataset.file), Number(cal.dataset.sylCal), code);
+        const file = files.find((item) => item.id === cal.dataset.file);
+        const exams = (file?.facts?.exams || []).filter((exam) => exam?.date);
+        const today = todayKey();
+        const chosen = cal.hasAttribute("data-syl-cal-all")
+          ? exams.filter((exam) => exam.date >= today)
+          : [file?.facts?.exams?.[Number(cal.dataset.sylCal)]].filter((exam) => exam?.date);
+        cal.disabled = true;
+        if (await addExamsToCalendar(file, chosen, code) && lastResult && host.isConnected) render(lastResult);
+        else cal.disabled = false;
         return;
       }
       const ask = event.target.closest("[data-syl-ask]");
@@ -1032,10 +1063,43 @@
     };
   }
 
+  /* ---------- For the Calendar and the Planner ---------- */
+
+  const termFactsCache = new Map();
+  const courseKey = (course) => String(course || "").trim().toUpperCase().replace(/\s+/g, " ");
+
+  /**
+   * A course's exam dates and weekly hours for a term, from its shared syllabi: {course, exams:[{name, date,
+   * when}], otherTerms, hours, syllabi} or {signedOut: true}. Read once per visit; an upload clears it.
+   */
+  function termFacts(course, term) {
+    const code = courseKey(course);
+    const key = `${code}|${term}`;
+    if (!termFactsCache.has(key)) {
+      const promise = (async () => {
+        if (!cloud()?.enabled || !user()) return { course: code, signedOut: true, exams: [], otherTerms: [], hours: null, syllabi: 0 };
+        const result = await cloud().courseCommunity(user(), code, { method: "GET", files: true });
+        const files = result.files || [];
+        const insights = window.AntivergilPlanInsights;
+        const { exams, otherTerms } = insights.syllabusExams(files, term, todayKey());
+        return { course: code, exams, otherTerms, hours: insights.syllabusHours(files, term), syllabi: files.filter((file) => file.kind === "syllabus").length };
+      })();
+      termFactsCache.set(key, promise);
+      promise.catch(() => termFactsCache.delete(key));
+    }
+    return termFactsCache.get(key);
+  }
+
+  function forgetTermFacts(course) {
+    const code = courseKey(course);
+    for (const key of [...termFactsCache.keys()]) if (key.startsWith(`${code}|`)) termFactsCache.delete(key);
+  }
+
   window.AntivergilSyllabi = {
     bindCourseFiles,
     mountLibrary,
     syllabusForAi,
+    termFacts,
     path: () => (library.root ? libraryPath() : `/syllabi/${location.pathname.startsWith("/syllabi") ? location.search : ""}`),
     title: () => (library.filters.q ? `${library.filters.q} · Syllabi · Antivergil` : "Syllabi · Antivergil"),
   };

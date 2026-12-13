@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Today · Antivergil</title>
+  <meta name="description" content="Your classes today, the walks between them, seat alerts and Plaza, on your phone." />
+  <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Antivergil" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/today.css?v=1" />
+</head>
+<body>
+  <main class="td-app">
+    <header class="td-top">
+      <div>
+        <p class="td-eyebrow" id="td-date"></p>
+        <h1>Today</h1>
+      </div>
+      <a class="td-account" id="td-account" href="/login/?next=/today/">Sign in</a>
+    </header>
+
+    <section class="td-card" id="td-classes" aria-labelledby="td-classes-title">
+      <h2 id="td-classes-title">Classes</h2>
+      <div class="td-body" id="td-classes-body" aria-live="polite"><p class="td-muted">Loading…</p></div>
+    </section>
+
+    <section class="td-card" id="td-coming" aria-labelledby="td-coming-title">
+      <h2 id="td-coming-title">Coming up</h2>
+      <div class="td-body" id="td-coming-body"><p class="td-muted">Loading…</p></div>
+    </section>
+
+    <section class="td-card" id="td-alerts" aria-labelledby="td-alerts-title">
+      <h2 id="td-alerts-title">Seat alerts</h2>
+      <div class="td-body" id="td-alerts-body"><p class="td-muted">Loading…</p></div>
+    </section>
+
+    <section class="td-card" id="td-plaza" aria-labelledby="td-plaza-title">
+      <h2 id="td-plaza-title">Plaza</h2>
+      <div class="td-body" id="td-plaza-body"><p class="td-muted">Loading…</p></div>
+    </section>
+
+    <footer class="td-foot">
+      <p id="td-install" hidden></p>
+      <p>Planning, Browse and the rest of Antivergil are on a computer at <b>antivergil.cc</b>.</p>
+    </footer>
+  </main>
+
+  <script src="/data/auth-config.js?v=billing-checkout-1"></script>
+  <script src="/schedule-cloud.js?v=today-1"></script>
+  <script src="/seat-push.js?v=1"></script>
+  <script src="/data/buildings.js"></script>
+  <script src="/plan-insights.js?v=phone-polish-1"></script>
+  <script src="/today.js?v=1"></script>
+</body>
+</html>

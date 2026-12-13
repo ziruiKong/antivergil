@@ -138,7 +138,7 @@ body:not([data-view="browse"]) .browse-intro-open { display: none; }
 .bt-hand.is-grabbing .bt-hand-open { opacity: 0; }
 .bt-hand.is-grabbing .bt-hand-closed { opacity: 1; scale: .94; }
 body.validator-open .browse-intro-open,
-body:has(.browse-tour) .browse-intro-open { display: none; }
+body.av-browse-tour-on .browse-intro-open { display: none; }
 
 /* Flat caption card: paper, one ink rule, square controls. */
 .bt-tip {
@@ -423,14 +423,14 @@ body.auth-authenticated:is([data-view="community"], [data-view="me"]) .main-foot
 }
 .main-footbar > .data-as-of > * { line-height: 20px; }
 /* Fixed-height footer: the card's own bottom padding no longer shows beneath it at the end of the page. */
-.main-wrap:has(> .main-footbar) { padding-bottom: 0 !important; }
+.main-wrap.with-footbar { padding-bottom: 0 !important; }
 .main-footbar { flex: none; height: 32px !important; min-height: 32px; max-height: 32px; }
 /* With the AI panel docked, a fixed rounded frame covers the bottom gap of the viewport;
    stop the footer above it so the whole bar (and its centred text) stays visible. */
 html.av-ai-side-open .main-footbar { bottom: var(--av-ai-gap, 0px); }
 /* Short pages: the card fills the viewport and the footer sits at its bottom, not right after the content. */
-.main-wrap:has(> .main-footbar) { display: flex; flex-direction: column; min-height: 100dvh; }
-.main-wrap:has(> .main-footbar) > main { flex: 1 0 auto; }
+.main-wrap.with-footbar { display: flex; flex-direction: column; min-height: 100dvh; }
+.main-wrap.with-footbar > main { flex: 1 0 auto; }
 .main-wrap > .main-footbar { margin-top: auto; }
 /* Guide play icon: a drawn triangle at the optical centre of its circle (the ▶ glyph sat low). */
 .main-footbar > .browse-intro-open span {

@@ -40,6 +40,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
   ".webp": "image/webp",
   ".jpg": "image/jpeg",
   ".ico": "image/x-icon",
@@ -794,6 +795,7 @@ const server = http.createServer(async (req, res) => {
   else if (cleanPath === "/skills") urlPath = "/skills.html";
   else if (cleanPath === "/academic") urlPath = "/academic.html";
   else if (cleanPath === "/posts") urlPath = "/posts.html";
+  else if (cleanPath === "/today") urlPath = "/today.html";
   else if (cleanPath === "/reports") urlPath = "/reports.html";
   // Course permalinks (/course/coms-w3107/?term=…) are client routes, like on the live site.
   else if (/^\/course\/[^/.]+$/.test(cleanPath)) urlPath = "/index.html";

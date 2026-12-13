@@ -346,6 +346,9 @@
       bar.className = "main-footbar";
       wrap.append(bar);
     }
+    // The stylesheet reads this class, not .main-wrap:has(> .main-footbar): a :has() on the wrapper
+    // of the whole app made Chrome restyle most of the page after every DOM change.
+    wrap.classList.add("with-footbar");
     const status = document.getElementById("data-as-of");
     const button = document.getElementById("browse-intro-open");
     if (status && status.parentElement !== bar) bar.prepend(status);

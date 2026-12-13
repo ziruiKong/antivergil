@@ -93,6 +93,92 @@
 }
 #view-planner .ps-start select:hover { background-color: rgb(118 118 128 / 14%); }
 #view-planner .ps-start select:focus-visible { outline: 2px solid #e8702f; outline-offset: 1px; }
+/* Sem 1's term picker (app.js renderPlanTermPicker): a pill button and a year-by-season menu. */
+#view-planner .ps-start { position: relative; --ps-font: var(--ap-font, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif); }
+#view-planner .ps-start select[hidden] { display: none !important; }
+#view-planner .ps-term-btn {
+  display: inline-flex; align-items: center; gap: 4px; height: 28px; margin: 0; padding: 0 8px 0 11px;
+  border: 0; border-radius: 999px; background: rgb(118 118 128 / 9%); box-shadow: none; color: #1d1d1f;
+  font: 500 12px/1 var(--ps-font);
+  white-space: nowrap; cursor: pointer; transition: background-color .15s ease, color .15s ease;
+}
+#view-planner .ps-term-btn:hover { background: rgb(118 118 128 / 15%); }
+#view-planner .ps-term-btn:active { background: rgb(118 118 128 / 20%); }
+#view-planner .ps-term-btn[aria-expanded="true"] { background: rgb(232 112 47 / 13%); color: #c4561b; }
+#view-planner .ps-term-btn:focus-visible { outline: 2px solid #e8702f; outline-offset: 2px; }
+#view-planner .ps-term-pre { color: #8e8e93; font-weight: 400; }
+#view-planner .ps-term-btn[aria-expanded="true"] .ps-term-pre { color: inherit; opacity: .7; }
+#view-planner .ps-term-btn b { font-weight: 600; font-variant-numeric: tabular-nums; }
+#view-planner .ps-term-btn svg {
+  width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  opacity: .5; transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .15s ease;
+}
+#view-planner .ps-term-btn[aria-expanded="true"] svg { transform: rotate(180deg); opacity: .9; }
+#view-planner .ps-term-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: 204px; padding: 8px;
+  border: .5px solid rgb(0 0 0 / 10%); border-radius: 14px; background: #fff;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 14%), 0 2px 6px rgb(0 0 0 / 6%);
+  transform-origin: 85% 0; animation: ps-term-in .16s cubic-bezier(.2, .8, .2, 1);
+}
+#view-planner .ps-term-menu[hidden] { display: none; }
+@keyframes ps-term-in { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+#view-planner .ps-term-cap { margin: 2px 6px 6px; color: #8e8e93; font: 600 10.5px/1.2 var(--ps-font); letter-spacing: .05em; text-transform: uppercase; }
+#view-planner .ps-term-grid { display: grid; grid-template-columns: 38px repeat(var(--cols, 2), minmax(0, 1fr)); align-items: center; gap: 2px 4px; }
+#view-planner .ps-term-year { padding-left: 6px; color: #8e8e93; font: 500 12px/1 var(--ps-font); font-variant-numeric: tabular-nums; }
+#view-planner .ps-term-opt {
+  position: relative; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none;
+  color: #1d1d1f; font: 500 13px/1 var(--ps-font); cursor: pointer; transition: background-color .12s ease;
+}
+#view-planner .ps-term-opt:hover, #view-planner .ps-term-opt:focus-visible { background: rgb(118 118 128 / 12%); outline: none; }
+#view-planner .ps-term-opt[aria-selected="true"] { background: #e8702f; color: #fff; font-weight: 600; }
+#view-planner .ps-term-opt[aria-selected="true"]:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(232 112 47 / 45%); }
+#view-planner .ps-term-opt.is-now::after,
+#view-planner .ps-term-foot i { content: ""; display: block; width: 5px; height: 5px; border-radius: 50%; background: #e8702f; }
+#view-planner .ps-term-opt.is-now::after { position: absolute; top: 6px; right: 7px; }
+#view-planner .ps-term-opt.is-now[aria-selected="true"]::after { background: #fff; }
+#view-planner .ps-term-foot { display: flex; align-items: center; gap: 6px; margin: 8px 6px 2px; padding-top: 8px; border-top: .5px solid rgb(0 0 0 / 8%); color: #8e8e93; font: 400 11px/1.2 var(--ps-font); }
+/* Program picker (app.js renderPlanProgramPicker): the button shows the short name ("M.A. QMSS"), the
+   menu the full names by school. */
+#view-planner .ps-program { position: relative; --ps-font: var(--ap-font, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif); }
+#view-planner .ps-program select[hidden] { display: none !important; }
+#view-planner .ps-prog-btn {
+  display: flex; align-items: center; gap: 6px; width: 100%; height: 34px; margin: 0; padding: 0 10px 0 12px;
+  border: 0; border-radius: 11px; background: rgb(118 118 128 / 8%); box-shadow: none; color: #1d1d1f;
+  font: 500 13px/1 var(--ps-font); text-align: left; cursor: pointer; transition: background-color .15s ease, color .15s ease;
+}
+#view-planner .ps-prog-btn:hover { background: rgb(118 118 128 / 14%); }
+#view-planner .ps-prog-btn:active { background: rgb(118 118 128 / 19%); }
+#view-planner .ps-prog-btn[aria-expanded="true"] { background: rgb(232 112 47 / 13%); color: #c4561b; }
+#view-planner .ps-prog-btn:focus-visible { outline: 2px solid #e8702f; outline-offset: 2px; }
+#view-planner .ps-prog-btn b { flex: 1 1 auto; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+#view-planner .ps-prog-btn.is-empty b { color: #8e8e93; font-weight: 500; }
+#view-planner .ps-prog-btn svg {
+  flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  opacity: .5; transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .15s ease;
+}
+#view-planner .ps-prog-btn[aria-expanded="true"] svg { transform: rotate(180deg); opacity: .9; }
+#view-planner .ps-prog-menu {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; box-sizing: border-box;
+  width: 100%; max-width: calc(100vw - 24px); max-height: min(380px, 60vh); padding: 6px; overflow-y: auto; overscroll-behavior: contain;
+  border: .5px solid rgb(0 0 0 / 10%); border-radius: 14px; background: #fff;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 14%), 0 2px 6px rgb(0 0 0 / 6%);
+  transform-origin: 20% 0; animation: ps-term-in .16s cubic-bezier(.2, .8, .2, 1);
+}
+#view-planner .ps-prog-menu[hidden] { display: none; }
+@media (max-width: 899px) { #view-planner .ps-prog-menu { min-width: 264px; } }
+#view-planner .ps-prog-cap { margin: 8px 8px 4px; color: #8e8e93; font: 600 10.5px/1.2 var(--ps-font); letter-spacing: .05em; text-transform: uppercase; }
+#view-planner .ps-prog-cap:first-child { margin-top: 4px; }
+#view-planner .ps-prog-opt {
+  display: block; width: 100%; margin: 0; padding: 7px 8px; border: 0; border-radius: 8px; background: none; box-shadow: none;
+  color: #1d1d1f; font: 400 13px/1.3 var(--ps-font); text-align: left; cursor: pointer; transition: background-color .12s ease;
+}
+#view-planner .ps-prog-opt:hover, #view-planner .ps-prog-opt:focus-visible { background: rgb(118 118 128 / 12%); outline: none; }
+#view-planner .ps-prog-opt[aria-selected="true"] { background: rgb(232 112 47 / 12%); color: #c4561b; font-weight: 600; }
+#view-planner .ps-prog-opt[aria-selected="true"]:focus-visible { box-shadow: inset 0 0 0 2px rgb(232 112 47 / 45%); }
+@media (prefers-reduced-motion: reduce) {
+  #view-planner :is(.ps-term-menu, .ps-prog-menu) { animation: none; }
+  #view-planner :is(.ps-term-btn, .ps-prog-btn) svg { transition: none; }
+}
 #view-planner .b-term { margin-left: 4px; color: #8e8e93; font: 400 11.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
 
 /* Send to Vergil sheet */
@@ -170,3 +256,45 @@
 .sp-groups-head b { justify-self: center; color: #6e6e73; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .vg-btn:disabled { opacity: .45; cursor: default; }
 .sp-chip.is-moved { background: rgb(255 149 0 / 13%); color: #8a4b00; }
+
+/* ---------- Planner › This term (app.js renderTermGlance): walks between classes, exam weeks ---------- */
+#view-planner .tg-block + .tg-block { margin-top: 18px; }
+#view-planner .tg-block h3 { margin: 0 0 8px; color: var(--ap-label); font: 600 15px/1.3 var(--ap-font); letter-spacing: -.01em; }
+#view-planner .tg-empty, #view-planner .tg-ok, #view-planner .tg-note, #view-planner .tg-summary { margin: 0 0 10px; color: var(--ap-2); font: 400 13.5px/1.45 var(--ap-font); }
+#view-planner .tg-ok { color: var(--ap-green-ink); }
+#view-planner .tg-note { margin-top: 8px; font-size: 12.5px; }
+#view-planner .tg-summary b { color: var(--ap-label); font-weight: 600; }
+#view-planner .tg-list {
+  margin: 0 0 12px; padding: 0; list-style: none; overflow: hidden;
+  border-radius: 16px; background: rgb(255 255 255 / 52%); box-shadow: 0 0 0 .5px rgb(0 0 0 / 5%);
+}
+#view-planner .tg-list li { position: relative; display: grid; gap: 2px; padding: 11px 16px 12px; }
+#view-planner .tg-list li + li::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: .5px; background: var(--ap-sep); }
+#view-planner .tg-list b { color: var(--ap-label); font: 600 14px/1.3 var(--ap-font); font-variant-numeric: tabular-nums; }
+#view-planner .tg-list small { color: var(--ap-2); font: 400 12.5px/1.35 var(--ap-font); }
+#view-planner .tg-walk b::before, #view-planner .tg-crunch b::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 8px 1px 0; border-radius: 50%; background: #ff9f0a;
+}
+#view-planner .tg-walk.is-late b::before, #view-planner .tg-crunch.is-crunch b::before { background: #ff3b30; }
+#view-planner .tg-weeks {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: end;
+  margin: 4px 0 14px; padding: 0; list-style: none;
+}
+#view-planner .tg-week { display: grid; gap: 4px; justify-items: center; }
+#view-planner .tg-bar {
+  display: block; width: 100%; height: 44px; border-radius: 6px;
+  background: linear-gradient(to top, var(--tg-color, transparent) calc(var(--n, 0) * 100%), var(--ap-fill) 0);
+}
+#view-planner .tg-week.has-exams { --tg-color: #ff9f0a; }
+#view-planner .tg-week.is-crunch { --tg-color: #ff3b30; }
+#view-planner .tg-week small { color: var(--ap-3); font: 500 10.5px/1 var(--ap-font); font-variant-numeric: tabular-nums; }
+
+/* ---------- Calendar › Exams dialog (app.js openSyllabusExamsDialog) ---------- */
+.syllabus-exams-list { display: grid; gap: 14px; max-height: min(56vh, 460px); margin: 14px 0; overflow: auto; }
+.syllabus-exams-course h3 { margin: 0 0 6px; font: 600 14px/1.3 var(--ap-font, system-ui); }
+.syllabus-exam-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; font: 400 13.5px/1.35 var(--ap-font, system-ui); cursor: pointer; }
+.syllabus-exam-row small { color: #6e6e73; }
+.syllabus-exam-row em { color: #248a3d; font: 600 12px/1 var(--ap-font, system-ui); font-style: normal; }
+.syllabus-exam-row.is-added { color: #6e6e73; cursor: default; }
+.syllabus-exams-empty { margin: 0; color: #6e6e73; font: 400 13px/1.4 var(--ap-font, system-ui); }
+.syllabus-exams-actions { display: flex; justify-content: flex-end; }

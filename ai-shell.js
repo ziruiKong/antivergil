@@ -1,3 +1,64 @@
+// Page states for the stylesheets. A :has() rule on <html> or <body> makes Chrome restyle most of the
+// page after every DOM change, so those rules read these classes instead. Each class is on (on both
+// <html> and <body>) exactly while the page has an element matching its selector; <html> also mirrors
+// <body data-view> as data-av-view. The stylesheets pad each class with a never-matching #av-none /
+// .av-none so the rules keep the specificity the :has() gave them.
+// Each state lists its selectors one by one: a single selector starting from an #id only searches
+// inside that element, while a comma list makes Chrome search the whole page.
+(function () {
+  const states = {
+    "av-left-panel": [
+      "#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail",
+      "#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar",
+      "#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side",
+      "#view-browse:not([hidden])",
+      "#view-search:not([hidden])",
+      "#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar",
+      "#view-me:not([hidden]) > .av-me-side",
+      "#view-planner:not([hidden]) .planner-layout > .planner-sidebar",
+      "#view-syllabi:not([hidden]) .syl-layout > .syl-side",
+    ],
+    "av-me-side-on": ["#view-me:not([hidden]) > .av-me-side"],
+    "av-community-tabs-on": ["#view-community:not([hidden]) .community-tabs"],
+    "av-modal-open": ["#modal:not([hidden])"],
+    "av-modal-shown": ["#modal.modal-backdrop.open"],
+    "av-dialog-open": ["#modal:not([hidden])", "#account-modal:not([hidden])"],
+    "av-ai-floating": ["#av-ai-panel:not([hidden]):not(.is-sidebar)"],
+    "av-lab-courses-tab": ['.dc-tabs [data-dc-tab="courses"][aria-selected="true"]'],
+    "av-lab-filter-open": ["#community-enrollment-root .dc-toolbar .filter-dd.open"],
+    "av-browse-tour-on": [".browse-tour"],
+    "av-floating-cta-on": [".floating-cta:not([hidden])"],
+    "av-plaza-news": ["#community-plaza-root .plaza-posts.is-news"],
+    "av-community-rail-collapsed": [
+      ".community-app .plaza-layout.is-sidebar-collapsed",
+      ".community-app .community-layout.is-sidebar-collapsed",
+    ],
+    "av-lab-rail-collapsed": [".community-app .enrollment-layout.is-sidebar-collapsed"],
+  };
+  const sync = () => {
+    const html = document.documentElement, body = document.body;
+    if (!body) return;
+    for (const name in states) {
+      const on = states[name].some((selector) => document.querySelector(selector) !== null);
+      html.classList.toggle(name, on);
+      body.classList.toggle(name, on);
+    }
+    const view = body.dataset.view;
+    if (view && html.dataset.avView !== view) html.dataset.avView = view;
+    else if (!view && "avView" in html.dataset) delete html.dataset.avView;
+  };
+  const start = () => {
+    sync();
+    new MutationObserver(sync).observe(document.body, {
+      subtree: true, childList: true, attributes: true,
+      attributeFilter: ["class", "hidden", "id", "data-view", "aria-selected", "data-dc-tab"],
+    });
+  };
+  window.AntivergilPageState = { sync };
+  if (document.body) start();
+  else document.addEventListener("DOMContentLoaded", start, { once: true });
+})();
+
 // One site look: glass navigation and search over the classic ticket cards.
 (function () {
   document.documentElement.dataset.look = "flat";
@@ -141,7 +202,13 @@
         // Otherwise (wrapped, narrow screens) it wraps the nav alone and the others keep their own glass.
         const b = bar.getBoundingClientRect();
         const navBox = navEl.getBoundingClientRect();
-        if (!navBox.width) return;
+        // No desktop nav (phone layout): drop the joined look, or the window narrowed from desktop keeps
+        // the desktop search well over the phone capsule.
+        if (!navBox.width) {
+          bar.classList.remove("is-joined");
+          seams.forEach((seam) => { seam.hidden = true; });
+          return;
+        }
         const idEls = [bar.querySelector(".topbar-actions"), document.getElementById("topbar-term")].filter((el) => el && el.getBoundingClientRect().width > 0);
         const idBox = idEls.length ? idEls.map((el) => el.getBoundingClientRect()).reduce((a, r) => ({ left: Math.min(a.left, r.left), right: Math.max(a.right, r.right), top: Math.min(a.top, r.top), bottom: Math.max(a.bottom, r.bottom) })) : null;
         const searchBox = search.getBoundingClientRect();

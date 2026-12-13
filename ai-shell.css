@@ -2120,7 +2120,7 @@ html[data-av-ai-theme="on"] .search-suggest {
   box-shadow: none;
 }
 
-#antivergil-ai:has(.av-ai-panel:not([hidden])) .av-ai-launcher {
+#antivergil-ai .av-ai-panel:not([hidden]) ~ .av-ai-launcher {
   opacity: 0;
   pointer-events: none;
 }
@@ -2258,7 +2258,7 @@ html[data-av-ai-theme="on"] .search-suggest {
   animation: av-ai-layer-in 180ms cubic-bezier(.2, .8, .2, 1);
 }
 
-#antivergil-ai:has(.av-ai-panel:not([hidden])) .av-ai-launcher {
+#antivergil-ai .av-ai-panel:not([hidden]) ~ .av-ai-launcher {
   opacity: 1;
   pointer-events: auto;
 }
@@ -2401,7 +2401,7 @@ html[data-av-ai-theme="on"] .search-suggest {
   transform-origin: center;
 }
 
-#antivergil-ai:has(.av-ai-panel:not([hidden])) .av-ai-launcher {
+#antivergil-ai .av-ai-panel:not([hidden]) ~ .av-ai-launcher {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
@@ -2549,7 +2549,7 @@ html body { transition: margin-right 220ms cubic-bezier(.2, .8, .2, 1); }
 }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript { -webkit-mask-image: none; mask-image: none; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-head { position: static; }
-#antivergil-ai:has(.av-ai-panel.is-sidebar:not([hidden])) .av-ai-launcher { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar:not([hidden]) ~ .av-ai-launcher { display: none; }
 
 /* Two rounded containers with a small gap, on a shared window backdrop:
    the page on the left, the assistant on the right. */
@@ -2592,7 +2592,7 @@ html.av-ai-side-open::after {
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer { border-radius: 12px; }
 /* Full-height views (Messages/Plaza) shrink by the top and bottom gaps so their bottom edge keeps its breathing room. */
 html.av-ai-side-open body.auth-authenticated[data-view="community"] .app-shell,
-html.av-ai-side-open body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) .app-shell {
+html.av-ai-side-open body.auth-authenticated:is(.av-community-tabs-on, #av-none.av-none.av-none) .app-shell {
   height: calc(100dvh - var(--av-ai-gap) * 2);
 }
 /* Narrower seam between the page and the assistant than around the outside. */
@@ -2851,7 +2851,7 @@ html.av-ai-side-open::after { opacity: 1; }
 /* The avatar launcher shrinks away into the panel instead of blinking out, and pops back on close. */
 #antivergil-ai .av-ai-launcher { transition: transform 360ms var(--av-ai-ease), opacity 240ms ease, visibility 0s linear 0s; }
 #antivergil-ai .av-ai-shell.has-sidebar .av-ai-launcher,
-#antivergil-ai:has(.av-ai-panel.is-sidebar:not([hidden]):not(.is-leaving)) .av-ai-launcher {
+#antivergil-ai .av-ai-panel.is-sidebar:not([hidden]):not(.is-leaving) ~ .av-ai-launcher {
   display: block !important; visibility: visible; opacity: 0; transform: scale(.4); pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2882,7 +2882,7 @@ html.av-ai-side-open::after { opacity: 1; }
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font, sans-serif);
   animation: av-ai-side-content 480ms var(--av-ai-ease, ease) 160ms both;
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) { display: none; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro h2 {
   margin: 0 0 6px; color: #1d1d1f; font-size: 24px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em;
 }
@@ -3088,7 +3088,7 @@ html.av-ai-side-open { background-color: var(--av-ai-backdrop); }
 
 /* Orb sits centred in the empty space above the greeting. */
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-intro { display: flex; flex-direction: column; flex: 1 0 auto; margin-top: 0; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) { display: none; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-orb { flex: none; margin: auto; margin-bottom: auto; transform: translateY(-20px); }
 
 /* Lighter, whiter backdrop. */
@@ -3719,7 +3719,7 @@ body, body .app-shell, body .main-wrap, body .topbar, body #view-browse,
   }
   /* While the side panel is open the tab tucks away off the edge. */
   #antivergil-ai .av-ai-shell.has-sidebar:not(.is-docked) .av-ai-launcher,
-  #antivergil-ai:has(.av-ai-panel.is-sidebar:not([hidden]):not(.is-leaving)) .av-ai-shell:not(.is-docked) .av-ai-launcher {
+  #antivergil-ai .av-ai-shell:not(.is-docked) > .av-ai-panel.is-sidebar:not([hidden]):not(.is-leaving) ~ .av-ai-launcher {
     display: flex !important; opacity: 0; transform: translateX(100%); pointer-events: none;
   }
   #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-nudge { right: calc(100% + 10px); bottom: auto; top: 50%; transform: translateY(-50%); }
@@ -3898,13 +3898,13 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):not(.is-suggestion) .av-ai-message-body::before { content: none; }
 
 /* Compact orb header once the chat has messages. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro {
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) {
   position: sticky; top: 0; z-index: 3; display: flex; flex: none; align-items: center; justify-content: center;
   margin: 0 0 4px; padding: 2px 0 10px;
   background: none;
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro :is(.av-ai-say, h2, p, .av-ai-intro-list) { display: none; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro .av-ai-orb { zoom: .42; margin: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) :is(.av-ai-say, h2, p, .av-ai-intro-list) { display: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) .av-ai-orb { zoom: .42; margin: 0; }
 
 /* Errors: one short line in a quiet pill. */
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-error { max-width: 100%; }
@@ -4061,7 +4061,7 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-attachments {
   padding: 16px 2px 8px; background: linear-gradient(rgba(243, 243, 240, 0), #f3f3f0 16px);
 }
-#antivergil-ai .av-ai-panel.is-sidebar:has(.av-ai-attachments:not([hidden])) .av-ai-transcript { padding-bottom: 170px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(~ .av-ai-attachments:not([hidden])) { padding-bottom: 170px; }
 /* File cards: one row, equal width whatever the name length (a lone file takes half the row). */
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-attachments { flex-wrap: nowrap !important; gap: 6px; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip {
@@ -4072,53 +4072,53 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-text b { font-size: 12px; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-text small { overflow: hidden; font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-chip button { width: 20px; height: 20px; margin-left: 0; }
-#antivergil-ai .av-ai-panel.is-sidebar:has(.av-ai-attachments:not([hidden])) .av-ai-transcript { padding-bottom: 140px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(~ .av-ai-attachments:not([hidden])) { padding-bottom: 140px; }
 /* File-type icons: white page glyph on the family colour. */
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-icon svg {
   width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
 }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-file-icon .av-file-page { fill: rgba(255, 255, 255, .16); }
 /* Compact orb header: panel-coloured strip that fades out below, so scrolled text never shows behind the orb. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro {
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) {
   padding-bottom: 18px; margin-bottom: -8px;
   background-color: #f3f3f0; background-image: var(--av-noise, none); background-size: 160px 160px;
   -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent);
 }
 
 /* Orb header reaches the very top of the scroll area (no padding gap where text can peek above it). */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro {
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) {
   top: -16px; margin-top: -16px; padding-top: 6px;
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro .av-ai-orb { zoom: .56; margin-top: 0; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) .av-ai-orb { zoom: .56; margin-top: 0; }
 /* Messages stop above the input: nothing shows behind or below the composer. */
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript {
   -webkit-mask-image: linear-gradient(to top, transparent 0 var(--av-ai-clip, 62px), #000 calc(var(--av-ai-clip, 62px) + 14px));
   mask-image: linear-gradient(to top, transparent 0 var(--av-ai-clip, 62px), #000 calc(var(--av-ai-clip, 62px) + 14px));
 }
-#antivergil-ai .av-ai-panel.is-sidebar:has(.av-ai-attachments:not([hidden])) .av-ai-transcript { --av-ai-clip: 150px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(~ .av-ai-attachments:not([hidden])) { --av-ai-clip: 150px; }
 /* Orb header v3: a solid strip that fully holds the orb and its shadow; messages fade out just below it
    instead of sliding under the orb. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro {
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) {
   margin-bottom: 6px; padding-bottom: 8px;
   -webkit-mask-image: none; mask-image: none;
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro::after {
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome))::after {
   content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; pointer-events: none;
   background: linear-gradient(#f3f3f0, rgba(243, 243, 240, 0));
 }
 /* Orb header v4: a clean edge, no half-faded text under the orb. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro::after { content: none; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro { margin-bottom: 10px; padding-bottom: 6px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome))::after { content: none; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) { margin-bottom: 10px; padding-bottom: 6px; }
 /* The orb is not text: no caret or selection on it anywhere. */
 #antivergil-ai .av-ai-intro, #antivergil-ai .av-ai-orb, #antivergil-ai .av-ai-orb * {
   -webkit-user-select: none; user-select: none; caret-color: transparent; outline: none;
 }
 /* The compact header strip spans the full panel width so no seam shows at its sides; the orb keeps its full design. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro {
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) {
   margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; align-self: stretch;
 }
 /* Orb centred between the top bar and the chat: as much room below the orb (and its floor shadow) as above it. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro { margin-bottom: 20px; }
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) { margin-bottom: 20px; }
 /* Edge tab v2: solid orange with white text, no dot. !important beats the avatar colour set inline. */
 @media (min-width: 1000px) {
   #antivergil-ai .av-ai-shell:not(.is-docked) .av-ai-launcher {
@@ -4260,12 +4260,12 @@ html.av-ai-side-open .ticket-drop-layer {
 }
 
 /* Compact chat header: headroom above the orb so its float, shake, squash and angry fume never hit the top bar. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:has(.av-ai-message:not(.is-welcome)) .av-ai-intro {
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:has(~ .av-ai-message:not(.is-welcome)) {
   padding-top: 22px; margin-bottom: 12px;
 }
 
 /* Welcome screen: orb and its line sit a little above centre. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript:not(:has(.av-ai-message:not(.is-welcome))) .av-ai-intro > :is(.av-ai-orb, .av-ai-say) {
+#antivergil-ai .av-ai-panel.is-sidebar .av-ai-transcript .av-ai-intro:not(:has(~ .av-ai-message:not(.is-welcome))) > :is(.av-ai-orb, .av-ai-say) {
   position: relative; top: -36px;
 }
 
@@ -6497,7 +6497,7 @@ html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-com
 html[data-look="flat"] body #community-plaza-root .plaza-compose-form .plaza-course-picker input::placeholder { color: #8e8e93; }
 
 /* News: no New post button. */
-html[data-look="flat"] body #community-plaza-root:has(.plaza-posts.is-news) .av-plaza-fab { display: none !important; }
+html[data-look="flat"] body:is(.av-plaza-news, .av-none.av-none) #community-plaza-root .av-plaza-fab { display: none !important; }
 
 /* A lead story whose picture fails shows a plain dark card in its channel's spirit, not a broken image. */
 .plaza-news-hero-slide.is-broken .plaza-news-hero-media img { display: none; }
@@ -7179,8 +7179,8 @@ html[data-look="flat"] body #view-calendar .cal-overview-stack { height: 64px !i
     order: 3; flex: 0 0 auto; width: auto !important; max-width: none !important; margin: 0 10px 10px !important;
   }
   /* While it is open, hide the peeking orb and keep the page behind from scrolling. */
-  html:has(#av-ai-panel:not([hidden]):not(.is-sidebar)) #antivergil-ai :is(.av-ai-launcher, .av-ai-nudge) { display: none !important; }
-  html:has(#av-ai-panel:not([hidden]):not(.is-sidebar)) body { overflow: hidden !important; }
+  html:is(.av-ai-floating, #av-none.av-none.av-none) #antivergil-ai :is(.av-ai-launcher, .av-ai-nudge) { display: none !important; }
+  html:is(.av-ai-floating, #av-none.av-none.av-none) body { overflow: hidden !important; }
 }
 @media (max-width: 999px) {
   /* The shell carries a transform (it follows the orb), which would anchor the fixed panel to the orb. */
@@ -8965,7 +8965,7 @@ html body .topbar .av-dock-glass {
 }
 
 /* With a pop-up open, the top bar stays under the backdrop so the dim and blur cover the full page height. */
-html body:has(#modal:not([hidden])) .topbar { visibility: visible !important; opacity: 1 !important; z-index: 1 !important; pointer-events: none !important; }
+html body:is(.av-modal-open, #av-none.av-none) .topbar { visibility: visible !important; opacity: 1 !important; z-index: 1 !important; pointer-events: none !important; }
 
 /* Term button hover: a full soft pill, not a half pill with a flat edge. */
 html body.auth-authenticated .topbar-term .term-menu-btn:hover,
@@ -9168,16 +9168,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
 /* Left side panel: each page's own sidebar stands apart on the left, mirroring the AI panel on the right. */
 :root { --av-left-w: 260px; --av-left-gap: 8px; }
 @media (min-width: 900px) {
-  html body:is(
-    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
-    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
-    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
-    :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
-    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
-  ) {
+  html body:is(.av-left-panel, #av-none#av-none#av-none.av-none) {
     margin-left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
     transition: margin 220ms cubic-bezier(.2, .8, .2, 1);
   }
@@ -9215,16 +9206,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
 /* With a left panel, the fixed top bar sits only above the middle card. */
 @media (min-width: 900px) {
   /* Only while the AI panel is open is the flat top bar pinned (position: fixed); otherwise it flows with the body margin. */
-  html.av-ai-side-open body:is(
-    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
-    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
-    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
-    :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
-    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
-  ) .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none):is(.topbar, #av-none) {
+  html.av-ai-side-open body:is(.av-left-panel, #av-none#av-none#av-none.av-none) .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none):is(.topbar, #av-none) {
     left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
     width: auto !important;
     margin-left: 0 !important;
@@ -9232,16 +9214,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
     padding-left: 4.6px !important; /* the id pill glass reaches 4.6px left of the avatar */
     padding-right: 0 !important;
   }
-  html body:is(
-    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
-    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
-    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
-    :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
-    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
-  ) .app-shell .topbar .topbar-search:is(.topbar-search, #av-none):is(.topbar-search, #av-none) {
+  html body:is(.av-left-panel, #av-none#av-none#av-none.av-none) .app-shell .topbar .topbar-search:is(.topbar-search, #av-none):is(.topbar-search, #av-none) {
     /* The bar is narrower here: the search pill takes the slack so nothing spills past the card edges. */
     flex: 1 1 auto !important; width: auto !important; min-width: 40px !important;
   }
@@ -9249,17 +9222,8 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
 /* The page frame (html::after) paints the backdrop over everything outside the middle card:
    start it after the left panel and lift the panel above it, exactly like the AI panel. */
 @media (min-width: 900px) {
-  /* :has() cannot nest, so the conditions sit directly on <html>. */
-  html:is(
-    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
-    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
-    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
-    :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
-    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
-  )::after { left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important; }
+  /* html.av-left-panel: the current view has a left panel (set by ai-shell.js). */
+  html:is(.av-left-panel, #av-none#av-none#av-none.av-none)::after { left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important; }
   html body #community-plaza-root .plaza-layout > .plaza-rail,
   html body #view-scholar .sch-layout > .sch-side,
   html body #view-calendar #calendar-app > #calendar-sidebar,
@@ -9267,16 +9231,7 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
 }
 /* Right edge of the narrowed top bar: the window edge, or the AI panel when it is open. */
 @media (min-width: 900px) {
-  html.av-ai-side-open body:is(
-    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
-    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
-    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
-    :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
-    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
-  ) .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none):is(.topbar, #av-none) { right: calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)) !important; }
+  html.av-ai-side-open body:is(.av-left-panel, #av-none#av-none#av-none.av-none) .app-shell .topbar:is(.topbar, #av-none):is(.topbar, #av-none):is(.topbar, #av-none) { right: calc(var(--av-ai-side-w) + var(--av-ai-gap) + var(--av-ai-mid-gap)) !important; }
 }
 /* The AI panel is as wide as the left panel. */
 :root:not(.av-ai-side-full) { --av-ai-side-w: var(--av-left-w); }
@@ -9364,42 +9319,15 @@ html body #av-inbox-messages #community-chat-root .community-layout.is-sidebar-c
 }
 /* The bell drawer opens beside the left panel, over the middle card, instead of under the panel. */
 @media (min-width: 900px) {
-  html:is(
-    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
-    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
-    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
-    :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
-    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
-  ) body .av-inbox:is(.av-inbox, #av-none) {
+  html:is(.av-left-panel, #av-none#av-none#av-none.av-none) body .av-inbox:is(.av-inbox, #av-none) {
     left: calc(var(--av-left-w) + var(--av-left-gap) * 2) !important;
     z-index: 2147483647 !important;
   }
 }
 @media (min-width: 900px) {
   /* Keep the drawer within the middle card: it never runs under the AI panel. */
-  html:is(
-    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
-    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
-    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
-    :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
-    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
-  ) body .av-inbox:is(.av-inbox, #av-none) { max-width: calc(100vw - var(--av-left-w) - var(--av-left-gap) * 3) !important; }
-  html.av-ai-side-open:is(
-    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
-    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
-    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
-    :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
-    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
-  ) body .av-inbox:is(.av-inbox, #av-none) { max-width: calc(100vw - var(--av-left-w) - var(--av-left-gap) * 2 - var(--av-ai-side-w) - var(--av-ai-gap) - var(--av-ai-mid-gap)) !important; }
+  html:is(.av-left-panel, #av-none#av-none#av-none.av-none) body .av-inbox:is(.av-inbox, #av-none) { max-width: calc(100vw - var(--av-left-w) - var(--av-left-gap) * 3) !important; }
+  html.av-ai-side-open:is(.av-left-panel, #av-none#av-none#av-none.av-none) body .av-inbox:is(.av-inbox, #av-none) { max-width: calc(100vw - var(--av-left-w) - var(--av-left-gap) * 2 - var(--av-ai-side-w) - var(--av-ai-gap) - var(--av-ai-mid-gap)) !important; }
 }
 
 /* Top bar pills: clear liquid glass with a thick, rounded rim that light spills over. */
@@ -9461,7 +9389,7 @@ html body #community-plaza-root .plaza-posts .plaza-news-hero:is(.plaza-news-her
 
 /* Board (and search results): the filters become the left panel, always open. */
 @media (min-width: 900px) {
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel:is(#filter-panel, #av-none) {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel:is(#filter-panel, #av-none) {
     display: flex !important; flex-direction: column !important; gap: 0 !important;
     position: fixed !important; z-index: 2147483647 !important;
     top: var(--av-left-gap) !important; bottom: var(--av-left-gap) !important; left: var(--av-left-gap) !important; right: auto !important;
@@ -9479,79 +9407,79 @@ html body #community-plaza-root .plaza-posts .plaza-news-hero:is(.plaza-news-her
       inset 0 0 24px rgb(255 255 255 / 45%), inset 0 -10px 20px -14px rgb(40 36 28 / 10%) !important;
     animation: none !important;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-panel-head {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-panel-head {
     display: flex !important; align-items: center; padding: 4px 6px 12px !important; margin: 0 !important; border: 0 !important;
     font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; color: #1d1d1f !important; letter-spacing: 0 !important; text-transform: none !important;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-panel-close { display: none !important; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters:is(#filters, #av-none) {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-panel-close { display: none !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters:is(#filters, #av-none) {
     display: flex !important; flex-direction: column !important; gap: 6px !important; padding: 0 !important; margin: 0 !important; grid-template-columns: none !important;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-dd { position: relative; width: 100% !important; min-width: 0 !important; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-dd-btn {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-dd { position: relative; width: 100% !important; min-width: 0 !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-dd-btn {
     width: 100% !important; height: 36px !important; justify-content: space-between !important; padding: 0 12px !important;
     border: 0 !important; border-radius: 11px !important; background: rgb(255 255 255 / 55%) !important;
     box-shadow: inset 0 0 0 .5px rgb(40 36 28 / 9%) !important; font-size: 13px !important; color: #2b2a27 !important;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-dd-btn:hover { background: rgb(255 255 255 / 80%) !important; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-dd-menu { left: 0 !important; right: 0 !important; width: auto !important; min-width: 0 !important; z-index: 5 !important; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-panel-foot {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-dd-btn:hover { background: rgb(255 255 255 / 80%) !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-dd-menu { left: 0 !important; right: 0 !important; width: auto !important; min-width: 0 !important; z-index: 5 !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-panel-foot {
     margin: auto 0 0 !important; padding: 12px 0 0 !important; border: 0 !important; border-top: .5px solid rgb(40 36 28 / 10%) !important; background: none !important;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-clear { width: 100% !important; height: 34px !important; border-radius: 11px !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-clear { width: 100% !important; height: 34px !important; border-radius: 11px !important; }
   /* The panel replaces the Filters button in the search pill. */
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) .topbar #filter-toggle { display: none !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) .topbar #filter-toggle { display: none !important; }
 }
 @media (min-width: 900px) {
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd:is(.filter-dd, #av-none) { height: auto !important; min-height: 0 !important; max-height: none !important; flex: none !important; margin: 0 !important; padding: 0 !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd:is(.filter-dd, #av-none) { height: auto !important; min-height: 0 !important; max-height: none !important; flex: none !important; margin: 0 !important; padding: 0 !important; }
 }
 
 /* Board filters panel: one grouped list (label left, value right), like a settings list. */
 @media (min-width: 900px) {
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-panel-head {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-panel-head {
     padding: 6px 6px 14px !important; font: 600 15px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif !important; letter-spacing: -.01em !important;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters:is(#filters, #av-none) {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters:is(#filters, #av-none) {
     gap: 0 !important; padding: 2px 0 !important; border-radius: 14px !important;
     background: rgb(255 255 255 / 52%) !important;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 0 .5px rgb(40 36 28 / 8%) !important;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd:is(.filter-dd, #av-none) {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd:is(.filter-dd, #av-none) {
     display: flex !important; align-items: center !important; gap: 8px !important; padding: 0 6px 0 14px !important; min-height: 40px !important;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd + .filter-dd::after {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd + .filter-dd::after {
     content: ""; position: absolute; top: 0; left: 14px; right: 0; height: .5px; background: rgb(40 36 28 / 11%); pointer-events: none;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd::before {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd::before {
     flex: none; color: #6e6e73; font: 400 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="dept"]::before { content: "Department"; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="level"]::before { content: "Level"; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="campus"]::before { content: "Campus"; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="method"]::before { content: "Mode"; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="day"]::before { content: "Day"; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-btn:is(.filter-dd-btn, #av-none) {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd[data-filter="dept"]::before { content: "Department"; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd[data-filter="level"]::before { content: "Level"; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd[data-filter="campus"]::before { content: "Campus"; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd[data-filter="method"]::before { content: "Mode"; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd[data-filter="day"]::before { content: "Day"; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters .filter-dd-btn:is(.filter-dd-btn, #av-none) {
     flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; height: 32px !important;
     justify-content: flex-end !important; gap: 6px !important; padding: 0 8px !important;
     background: transparent !important; box-shadow: none !important; border-radius: 9px !important;
     color: #1d1d1f !important; font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="sort"] .filter-dd-btn { justify-content: space-between !important; padding-left: 0 !important; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-btn:hover,
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-btn[aria-expanded="true"] { background: rgb(40 36 28 / 5%) !important; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-btn svg { flex: none; color: #a1a1a6; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters .filter-dd-menu { top: calc(100% + 2px) !important; left: 6px !important; right: 6px !important; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-panel-foot { border-top: 0 !important; padding: 10px 0 0 !important; }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-clear:is(.filter-clear, #av-none) {
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd[data-filter="sort"] .filter-dd-btn { justify-content: space-between !important; padding-left: 0 !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters .filter-dd-btn:hover,
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters .filter-dd-btn[aria-expanded="true"] { background: rgb(40 36 28 / 5%) !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters .filter-dd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters .filter-dd-btn svg { flex: none; color: #a1a1a6; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters .filter-dd-menu { top: calc(100% + 2px) !important; left: 6px !important; right: 6px !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-panel-foot { border-top: 0 !important; padding: 10px 0 0 !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-clear:is(.filter-clear, #av-none) {
     background: transparent !important; box-shadow: none !important; border: 0 !important; color: #8e8e93 !important;
     font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
   }
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel .filter-clear:hover { color: #e8702f !important; background: rgb(40 36 28 / 4%) !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel .filter-clear:hover { color: #e8702f !important; background: rgb(40 36 28 / 4%) !important; }
 }
 @media (min-width: 900px) {
   /* Sort has its label in its value ("Sort: For you"): read it from the left like the other labels. */
-  html body:has(#view-browse:not([hidden]), #view-search:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="sort"] .filter-dd-btn:is(.filter-dd-btn, #av-none):is(.filter-dd-btn, #av-none) { justify-content: space-between !important; padding-left: 0 !important; font-weight: 400 !important; color: #3a3a3c !important; }
+  html body:is([data-view="browse"], [data-view="search"], #av-none.av-none) #filter-panel #filters > .filter-dd[data-filter="sort"] .filter-dd-btn:is(.filter-dd-btn, #av-none):is(.filter-dd-btn, #av-none) { justify-content: space-between !important; padding-left: 0 !important; font-weight: 400 !important; color: #3a3a3c !important; }
 }
 
 /* Lab: the toolbar becomes the left panel, laid out like Plaza's rail. */
@@ -9641,9 +9569,9 @@ html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab
 /* Board panel extras: totals, quick chips, departments (Plaza-style rows). */
 #board-side-extras { display: none; }
 @media (min-width: 900px) {
-  html body:has(#view-browse:not([hidden])) #filter-panel #board-side-extras { display: flex; flex-direction: column; gap: 14px; margin: 0 0 14px; }
-  html body:has(#view-browse:not([hidden])) #filter-panel :is(#filters, .filter-panel-foot) { flex: none !important; }
-  html body:has(#view-browse:not([hidden])) #filter-panel:is(#filter-panel, #av-none) { overflow-y: auto !important; scrollbar-width: none; }
+  html body:is([data-view="browse"], #av-none.av-none) #filter-panel #board-side-extras { display: flex; flex-direction: column; gap: 14px; margin: 0 0 14px; }
+  html body:is([data-view="browse"], #av-none.av-none) #filter-panel :is(#filters, .filter-panel-foot) { flex: none !important; }
+  html body:is([data-view="browse"], #av-none.av-none) #filter-panel:is(#filter-panel, #av-none) { overflow-y: auto !important; scrollbar-width: none; }
   #board-side-extras .bse-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #board-side-extras .bse-stats > div { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 14px; background: rgb(255 255 255 / 52%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 0 .5px rgb(40 36 28 / 8%); }
   #board-side-extras .bse-stats b { font: 600 19px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; color: #1d1d1f; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
@@ -9666,8 +9594,8 @@ html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab
 }
 @media (min-width: 900px) {
   /* The Level and Day chips above replace those two dropdown rows on Board. */
-  html body:has(#view-browse:not([hidden])) #filter-panel #filters > .filter-dd:is([data-filter="level"], [data-filter="day"]):is(.filter-dd, #av-none) { display: none !important; }
-  html body:has(#view-browse:not([hidden])) #filter-panel #filters > .filter-dd[data-filter="campus"]::after { display: none; }
+  html body:is([data-view="browse"], #av-none.av-none) #filter-panel #filters > .filter-dd:is([data-filter="level"], [data-filter="day"]):is(.filter-dd, #av-none) { display: none !important; }
+  html body:is([data-view="browse"], #av-none.av-none) #filter-panel #filters > .filter-dd[data-filter="campus"]::after { display: none; }
 }
 
 /* Board panel: Apple-style liquid glass for the stat tiles and segmented chips. */
@@ -9702,8 +9630,8 @@ html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab
 
 /* Board: every filter open in the panel; the combined dropdown card is gone. */
 @media (min-width: 900px) {
-  html body:has(#view-browse:not([hidden])) #filter-panel #filters:is(#filters, #av-none) { display: none !important; }
-  html body:has(#view-browse:not([hidden])) #filter-panel #board-side-extras { flex: 1 1 auto; min-height: 0; margin-bottom: 8px; }
+  html body:is([data-view="browse"], #av-none.av-none) #filter-panel #filters:is(#filters, #av-none) { display: none !important; }
+  html body:is([data-view="browse"], #av-none.av-none) #filter-panel #board-side-extras { flex: 1 1 auto; min-height: 0; margin-bottom: 8px; }
   #board-side-extras .bse-sections { display: flex; flex-direction: column; gap: 14px; }
   #board-side-extras .bse-depts { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   #board-side-extras .bse-dept-list { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; scrollbar-width: none; margin: 0 -7px; padding: 4px 7px; }
@@ -9719,7 +9647,7 @@ html body #community-enrollment-root .dc-toolbar > .dc-tabs > button[data-dc-tab
   #board-side-extras .bse-dept-search:focus { background: rgb(255 255 255 / 70%); box-shadow: inset 0 0 0 .5px rgb(40 36 28 / 12%), 0 0 0 3px rgb(232 112 47 / 14%); }
   #board-side-extras .bse-empty { margin: 8px 12px; font-size: 12px; color: #a1a1a6; }
   #board-side-extras .bse-chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px !important; }
-  html body:has(#view-browse:not([hidden])) #filter-panel .filter-panel-foot { padding-top: 6px !important; }
+  html body:is([data-view="browse"], #av-none.av-none) #filter-panel .filter-panel-foot { padding-top: 6px !important; }
 }
 
 /* Department search: iOS-style clear button (small grey disc with a white ×) instead of the native blue cross. */
@@ -9948,7 +9876,7 @@ html body #community-enrollment-root .dc-console .dc-detail .dc-detail-block:has
   html.av-lab-list body #community-enrollment-root .dc-toolbar .dc-export { display: none !important; }
   html.av-lab-list body #community-enrollment-root .dc-toolbar .av-lab-list-slot { order: 4; display: block; flex: 1 1 auto; min-height: 120px; margin: 2px -12px 0; }
   html.av-lab-list body #community-enrollment-root .dc-toolbar .analysis-sort-block:is(*, #av-none) { margin-top: 0 !important; }
-  html.av-lab-list body:not(:has(.dc-tabs [data-dc-tab="courses"][aria-selected="true"])) #community-enrollment-root .dc-toolbar .analysis-sort-block { display: none !important; }
+  html.av-lab-list body:not(:is(.av-lab-courses-tab, .av-none.av-none.av-none)) #community-enrollment-root .dc-toolbar .analysis-sort-block { display: none !important; }
 
   /* The list itself, pinned over the slot. */
   html.av-lab-list body #community-enrollment-root .dc-console > .dc-body:is(*, #av-none) { grid-template-columns: minmax(0, 1fr) !important; }
@@ -10008,7 +9936,7 @@ html.av-lab-narrow:not(.av-lab-sheet) body #community-enrollment-root .dc-consol
 /* Lab second page: while the department menu is open, the list pinned under it steps aside
    (both sit at the top layer, and the list would otherwise paint over the menu). */
 @media (min-width: 900px) {
-  html.av-lab-list body:has(#community-enrollment-root .dc-toolbar .filter-dd.open) #community-enrollment-root .dc-console > .dc-body > .dc-main:is(.dc-main, #av-none):is(.dc-main, #av-none) { clip-path: inset(var(--lab-menu-cut, 0px) 0 0 0); }
+  html.av-lab-list body:is(.av-lab-filter-open, #av-none.av-none.av-none.av-none) #community-enrollment-root .dc-console > .dc-body > .dc-main:is(.dc-main, #av-none):is(.dc-main, #av-none) { clip-path: inset(var(--lab-menu-cut, 0px) 0 0 0); }
   html.av-lab-list body #community-enrollment-root .dc-toolbar .dc-filter-slot .filter-dd-menu:is(*, #av-none) { max-height: min(420px, calc(100vh - 220px)) !important; }
 }
 /* Bottlenecks detail: the network ("What it unlocks") comes first, right under the course name. */
@@ -10301,12 +10229,12 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
     background: rgb(118 118 128 / 8%); color: #3a3a3c; font: 600 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   }
   .av-me-side .av-me-signout:hover { background: rgb(255 59 48 / 10%); color: #d70015; }
-  /* The page's own Sign out moves to the panel. */
-  html body:has(#view-me:not([hidden]) > .av-me-side) #my-page .my-footer-actions [data-my-signout] { display: none !important; }
+                                                   
+  html body:is(.av-me-side-on, #av-none.av-none.av-none) #my-page .my-footer-actions [data-my-signout] { display: none !important; }
 }
 @media (min-width: 900px) {
   /* The avatar lives in the left panel; the profile card shows only the name and details. */
-  html body:has(#view-me:not([hidden]) > .av-me-side) #my-page .my-hero .my-avatar-wrap { display: none !important; }
+  html body:is(.av-me-side-on, #av-none.av-none.av-none) #my-page .my-hero .my-avatar-wrap { display: none !important; }
 }
 @media (min-width: 900px) {
   .av-me-side .av-me-switch {
@@ -10335,18 +10263,18 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
 }
 @media (min-width: 900px) {
   /* No avatar in the card: one left-aligned column, name on top, details below. */
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity {
+  html body.auth-authenticated[data-view="me"]:is(.av-me-side-on, #av-none.av-none.av-none) #view-me #my-page .my-identity {
     grid-template-columns: minmax(0, 1fr) !important; row-gap: 14px !important; justify-items: start;
   }
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page :is(.my-identity-copy, .my-identity-meta) { grid-column: 1 !important; }
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-name-row { row-gap: 10px !important; }
+  html body.auth-authenticated[data-view="me"]:is(.av-me-side-on, #av-none.av-none.av-none) #view-me #my-page :is(.my-identity-copy, .my-identity-meta) { grid-column: 1 !important; }
+  html body.auth-authenticated[data-view="me"]:is(.av-me-side-on, #av-none.av-none.av-none) #view-me #my-page .my-name-row { row-gap: 10px !important; }
   /* One type scale for the detail chips: small grey label, regular value. */
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta > span:not([hidden]) {
+  html body.auth-authenticated[data-view="me"]:is(.av-me-side-on, #av-none.av-none.av-none) #view-me #my-page .my-identity-meta > span:not([hidden]) {
     height: 28px; font: 500 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
   }
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta .my-identity-field > span { font-size: 12px !important; font-weight: 500 !important; color: #8e8e93 !important; }
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta .my-identity-field > b { font-size: 12.5px !important; font-weight: 500 !important; color: #1d1d1f !important; }
-  html body.auth-authenticated[data-view="me"]:has(#view-me:not([hidden]) > .av-me-side) #view-me #my-page .my-identity-meta .my-friend-code :is(button, code) { font: inherit !important; color: #6e6e73 !important; }
+  html body.auth-authenticated[data-view="me"]:is(.av-me-side-on, #av-none.av-none.av-none) #view-me #my-page .my-identity-meta .my-identity-field > span { font-size: 12px !important; font-weight: 500 !important; color: #8e8e93 !important; }
+  html body.auth-authenticated[data-view="me"]:is(.av-me-side-on, #av-none.av-none.av-none) #view-me #my-page .my-identity-meta .my-identity-field > b { font-size: 12.5px !important; font-weight: 500 !important; color: #1d1d1f !important; }
+  html body.auth-authenticated[data-view="me"]:is(.av-me-side-on, #av-none.av-none.av-none) #view-me #my-page .my-identity-meta .my-friend-code :is(button, code) { font: inherit !important; color: #6e6e73 !important; }
 }
 @media (min-width: 900px) {
   /* Settings rows: label on the left, its value on the right. */
@@ -10396,16 +10324,7 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
 /* Tours (Browse, course pop-up, ATM) dim only the main card: the left panel stays as it is.
    Clipped rather than moved, so the tip and spotlight keep their window coordinates. */
 @media (min-width: 900px) {
-  html:is(
-    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
-    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
-    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
-    :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
-    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
-  ) body .browse-tour {
+  html:is(.av-left-panel, #av-none#av-none#av-none.av-none) body .browse-tour {
     clip-path: inset(0 0 0 calc(var(--av-left-w) + var(--av-left-gap) * 2));
   }
 }
@@ -10413,17 +10332,8 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
 /* A pop-up takes the whole page: the left panel hides, the page frame runs from the window edge
    again (so it no longer cuts the pop-up off), and tours dim the full width. */
 @media (min-width: 900px) {
-  html:is(
-    :has(#view-community:not([hidden]) #community-plaza-root:not([hidden]) .plaza-layout > .plaza-rail),
-    :has(#view-calendar:not([hidden]) #calendar-app > #calendar-sidebar),
-    :has(#view-scholar:not([hidden]) .sch-layout:not(.is-pub-focus) > .sch-side),
-    :has(#view-browse:not([hidden]), #view-search:not([hidden])),
-    :has(#view-community:not([hidden]) #community-enrollment-root:not([hidden]) .dc-toolbar),
-    :has(#view-me:not([hidden]) > .av-me-side),
-    :has(#view-planner:not([hidden]) .planner-layout > .planner-sidebar),
-    :has(#view-syllabi:not([hidden]) .syl-layout > .syl-side)
-  ):has(#modal:not([hidden]))::after { left: var(--av-ai-gap) !important; }
-  html body:has(#modal:not([hidden])) :is(
+  html:is(.av-left-panel, #av-none#av-none#av-none.av-none):is(.av-modal-open, #av-none.av-none)::after { left: var(--av-ai-gap) !important; }
+  html body:is(.av-modal-open, #av-none.av-none) :is(
     #community-plaza-root .plaza-layout > .plaza-rail,
     #view-scholar .sch-layout > .sch-side,
     #view-calendar #calendar-app > #calendar-sidebar,
@@ -10432,7 +10342,7 @@ html body #community-plaza-root .plaza-topics .plaza-channel-icon:is(svg, #av-no
     #view-planner .planner-layout > .planner-sidebar,
     #filter-panel
   ):is(*, #av-none) { visibility: hidden !important; }
-  html body:has(#modal:not([hidden])) .browse-tour:is(.browse-tour, #av-none) { clip-path: none !important; }
+  html body:is(.av-modal-open, #av-none.av-none) .browse-tour:is(.browse-tour, #av-none) { clip-path: none !important; }
 }
 /* Points pop-over in the AI panel: anchored to the panel header and centred, so the panel's
    rounded edge never clips it (the ring sits too close to the left edge for a 168px card). */
@@ -11263,8 +11173,8 @@ html[data-look="flat"] body #view-calendar #calendar-sidebar .cal-overview-stack
 
 /* While a dialog is open, the page frame (drawn above everything) steps aside, so the dimmed
    backdrop covers the whole page, top bar included. */
-html:has(#modal.modal-backdrop.open)::after,
-html:has(#modal.modal-backdrop.open)::before { opacity: 0 !important; transition: opacity .2s ease; }
+html:is(.av-modal-shown, #av-none.av-none.av-none)::after,
+html:is(.av-modal-shown, #av-none.av-none.av-none)::before { opacity: 0 !important; transition: opacity .2s ease; }
 /* Calendar: the top bar searches events, so the sidebar search goes. */
 html.av-calendar-search body #calendar-sidebar .calendar-search { display: none !important; }
 /* Scholar Explore / Publish: the active segment is the top nav's solid orange pill. */
@@ -11354,7 +11264,7 @@ html body #antivergil-ai .av-gen-stat-grid.has-text .av-gen-stat strong { font-s
    from under the top bar to the backdrop's top edge, so its solid surround no longer paints over the
    strip above 58px, and the backdrop takes the frame's 18px corners. */
 @media (min-width: 901px) {
-  html[data-look="flat"]:has(:is(#modal, #account-modal):not([hidden]))::after { top: var(--av-ai-gap, 8px) !important; }
+  html[data-look="flat"]:is(.av-dialog-open, #av-none.av-none)::after { top: var(--av-ai-gap, 8px) !important; }
   html[data-look="flat"].av-ai-side-open :is(#modal, #account-modal) { border-radius: 18px; }
 }
 
@@ -12223,8 +12133,10 @@ html body .app-shell .topbar.is-joined .av-search-glass { display: none !importa
   background: linear-gradient(180deg, transparent, rgba(40, 36, 28, .14) 25%, rgba(40, 36, 28, .14) 75%, transparent);
 }
 .app-shell .topbar .av-dock-seam[hidden] { display: none; }
-/* Joined bar, take two: no seams; the search box is a soft inset well inside the one capsule. */
+/* Joined bar, take two: no seams; the search box is a soft inset well inside the one capsule. Desktop
+   widths only: on a phone the search is half of the [search | page] capsule. */
 html body .app-shell .topbar .av-dock-seam { display: none !important; }
+@media (min-width: 901px) {
 html[data-look] body .app-shell .topbar.is-joined .topbar-search:not(#av-x):not(#av-y),
 html body .app-shell .topbar.is-joined .topbar-search:not(#av-x):not(#av-y) {
   height: 32px !important; align-self: center; border-radius: 999px !important;
@@ -12236,6 +12148,7 @@ html[data-look] body .app-shell .topbar.is-joined .topbar-search:not(#av-x):not(
 html body .app-shell .topbar.is-joined .topbar-search:not(#av-x):not(#av-y):focus-within {
   background: rgba(255, 255, 255, .85) !important;
   box-shadow: inset 0 1px 1.5px rgba(40, 36, 28, .05), 0 0 0 .5px rgba(40, 36, 28, .1), 0 0 0 3px rgba(226, 98, 45, .14) !important;
+}
 }
 
 /* Daily AI allowance card (replaces the old connection picker). */
@@ -12753,7 +12666,7 @@ html body #antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-head > .av-ai-hi
 /* Pages without the site's top bar (Skills and other standalone pages): the frame starts 8px from the
    window top, level with the AI column, instead of leaving 58px for a top bar that isn't there. */
 @media (min-width: 901px) {
-  html[data-look="flat"]:not(:has(.app-shell .topbar))::after { top: var(--av-ai-gap, 8px) !important; }
+  html[data-look="flat"]:not(:is(.av-shell, .av-none.av-none))::after { top: var(--av-ai-gap, 8px) !important; }
 }
 /* AI activity grid: today's square gets a thin orange ring instead of a heavy black outline. */
 #antivergil-ai .av-ai-panel.is-sidebar .av-usage .profile-ai-cell.is-active:is(*, #av-none) { outline: none !important; box-shadow: inset 0 0 0 1.5px #e2622d !important; }
@@ -12764,10 +12677,10 @@ html body #antivergil-ai .av-ai-panel.is-sidebar .av-ai-history-head > .av-ai-hi
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:is(*, #av-none) { -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; }
 /* Standalone pages (Skills, Academic record, Posts) have no app shell: inside the site frame they sit
    on the same light card as the main pages, not on the grey backdrop. */
-html[data-look="flat"]:not(:has(.app-shell)) body,
-html[data-look="flat"].av-ai-side-open:not(:has(.app-shell)) body { background: #f7f6f2 !important; }
+html[data-look="flat"]:not(.av-shell) body,
+html[data-look="flat"].av-ai-side-open:not(.av-shell) body { background: #f7f6f2 !important; }
 /* Short standalone pages: the card still fills the frame to the bottom. */
-html[data-look="flat"]:not(:has(.app-shell)) body { box-sizing: border-box !important; min-height: 100vh !important; }
+html[data-look="flat"]:not(.av-shell) body { box-sizing: border-box !important; min-height: 100vh !important; }
 /* AI input bar: denser frosted glass, so bubbles scrolling underneath no longer show through as grey or
    orange bands behind the text; long text fades out before the send button instead of being cut. */
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer:is(*, #av-none) {
@@ -12930,3 +12843,55 @@ html body #modal .m-folder .m-past-note {
 /* Degree audit: every course chip opens its course window. */
 #degree-audit .da-chip[data-da-code] { cursor: pointer; }
 #degree-audit .da-chip[data-da-code]:focus-visible { outline: 2px solid rgba(238, 111, 45, .6); outline-offset: 2px; }
+
+/* Calendar notice line: the bold part ("Classes start Tue, Jan 19") ends in "…" instead of running under
+   the Today link; the grey note after it gives way first. */
+html body .calendar-notice-row b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .calendar-notice-row p span { flex-shrink: 999; }
+
+/* Calendar on a narrow window. The view switch grows with its 40px+ touch buttons instead of letting
+   them spill out of a 28px track, and fills the row. Notices stack one per line. */
+@media (max-width: 760px) {
+  html[data-look="flat"] body #view-calendar .calendar-toolbar-actions { flex: 1 1 auto !important; min-width: 0 !important; }
+  html[data-look="flat"] body #view-calendar .calendar-view-switch { flex: 1 1 auto !important; height: 36px !important; margin-left: 0 !important; }
+  html[data-look="flat"] body #view-calendar .calendar-view-switch button { flex: 1 1 0 !important; min-height: 0 !important; padding: 0 4px !important; font-size: 13px !important; }
+  html body #view-calendar .calendar-notice {
+    flex-direction: column; align-items: stretch; gap: 0; height: auto; padding: 3px 10px; overflow: visible;
+  }
+  html body #view-calendar .calendar-notice-row { flex: none; min-width: 0; min-height: 26px; }
+  html body #view-calendar .calendar-notice-row + .calendar-notice-row {
+    margin-left: 0; padding-left: 0; border-left: 0; border-top: 1px solid rgba(60, 55, 45, .12);
+  }
+  html body #view-calendar .calendar-notice-row p { flex: 1 1 auto; }
+  html body #view-calendar .calendar-notice button { flex: none; margin-left: auto; padding-left: 8px; }
+}
+
+/* Lab · My courses header: "Follow a section" moves to its own line when the title leaves it too little
+   room, instead of running past the right edge; on a phone it then takes the full width. */
+html body #community-enrollment-root .dc-home .lm-head { flex-wrap: wrap; row-gap: 10px; }
+html body #community-enrollment-root .dc-home .lm-add { flex: 1 1 200px; }
+@media (max-width: 600px) { html body #community-enrollment-root .dc-home .lm-add { max-width: none; } }
+
+/* Full-screen assistant (under 1000px): a solid panel. Its glass blurred the page edge behind it into a
+   light band down the left side. The colour is what the glass showed over the plain page. */
+html.av-ai-side-full body #antivergil-ai .av-ai-panel.is-sidebar:is(*, #av-none) {
+  background: linear-gradient(rgba(255, 255, 255, .34), rgba(255, 255, 255, .16)), #fbfbf9 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+
+/* Planner strip on small screens (under 900px): the same type as the desktop sidebar. The ring and the
+   "0 / 30 cr" line were in the mono face. */
+@media (max-width: 899px) {
+  html body #view-planner .planner-sidebar .ps-ring b { font: 600 11px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  html body #view-planner .planner-sidebar .ps-progress-text b { font: 600 15px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: -.01em; }
+  html body #view-planner .planner-sidebar .ps-progress-text span { color: #8e8e93; font: 400 12.5px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  html body #view-planner .planner-sidebar .b-sum { color: #8e8e93; font: 400 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  html body #view-planner .planner-sidebar :is(.b-add, .b-del) { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+}
+
+/* Phone top bar: the search half of the [search | page] capsule is as tall as the page half (40px). The
+   desktop's slimmer 30px search pill was winning here and left a step in the capsule. */
+@media (max-width: 900px) {
+  html body .app-shell .topbar .topbar-search:is(.topbar-search, #av-none):is(.topbar-search, #av-none):is(.topbar-search, #av-none) { height: 40px !important; min-height: 40px !important; }
+  html body .app-shell .topbar .topbar-search #search.search:is(*, #av-none):is(*, #av-none) { height: 38px !important; line-height: 38px !important; }
+}

@@ -7471,13 +7471,13 @@ body:not([data-view="browse"]) .filter-panel {
   margin: 16px 0 18px;
 }
 
-html:has(body[data-view="search"]),
+html:is([data-av-view="search"], av-none.av-none),
 body[data-view="search"] {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-html:has(body[data-view="search"])::-webkit-scrollbar,
+html:is([data-av-view="search"], av-none.av-none)::-webkit-scrollbar,
 body[data-view="search"]::-webkit-scrollbar {
   display: none;
   width: 0;
@@ -11716,7 +11716,7 @@ body[data-view="map"] .topbar-search {
   display: none !important;
 }
 
-html:has(body[data-view="calendar"]),
+html:is([data-av-view="calendar"], av-none.av-none),
 body[data-view="calendar"] {
   height: 100vh;
   overflow: hidden !important;
@@ -12620,7 +12620,7 @@ body.join-page-open {
     margin-left: 0;
   }
 
-  html:has(body[data-view="calendar"]),
+  html:is([data-av-view="calendar"], av-none.av-none),
   body[data-view="calendar"] {
     height: auto;
     overflow-y: auto !important;
@@ -12688,7 +12688,7 @@ body.join-page-open {
     flex-wrap: wrap;
   }
 
-  body:has(.floating-cta:not([hidden]))[data-view="browse"] .data-as-of {
+  body:is(.av-floating-cta-on, .av-none.av-none)[data-view="browse"] .data-as-of {
     margin-bottom: 84px;
   }
 }
@@ -13352,12 +13352,12 @@ main:has(> #view-browse:not([hidden])) {
   padding: 8px 20px 24px;
   box-sizing: border-box;
 }
-html:has(body[data-view="browse"]),
+html:is([data-av-view="browse"], av-none.av-none),
 body[data-view="browse"] {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
-html:has(body[data-view="browse"])::-webkit-scrollbar,
+html:is([data-av-view="browse"], av-none.av-none)::-webkit-scrollbar,
 body[data-view="browse"]::-webkit-scrollbar {
   display: none;
   width: 0;
@@ -17023,7 +17023,7 @@ body.auth-authenticated #view-community .community-empty-state svg { width: 58px
 body.auth-authenticated #view-community .community-empty-state span { color: #a7a8a4; font-size: 12px; }
 body.auth-authenticated #view-community .community-friend-settings { padding: 28px; background: #f8f8f7; min-height: 520px; }
 body.auth-authenticated #view-community .campus-friend-status { grid-column: 2; }
-body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) { overflow: hidden; }
+body.auth-authenticated:is(.av-community-tabs-on, #av-none.av-none.av-none) { overflow: hidden; }
 body.auth-authenticated #view-community:not([hidden]) .campus-friends:has(.community-tabs) { position: fixed; inset: 0; z-index: 200; width: 100%; height: 100dvh; min-height: 0; margin: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); }
 body.auth-authenticated #view-community .community-layout { height: 100%; min-height: 0; }
 body.auth-authenticated #view-community #community-panel-chats, body.auth-authenticated #view-community #community-panel-friends { height: 100%; min-height: 0; }
@@ -17033,18 +17033,18 @@ body.auth-authenticated #view-community .community-friend-settings { min-height:
 body.auth-authenticated #view-community .community-exit { display: grid; place-items: center; width: 38px; height: 30px; color: #60635e; text-decoration: none; font-size: 22px; }
 body.auth-authenticated #view-community .campus-friend-status { position: absolute; z-index: 2; bottom: 3px; right: 18px; }
 /* Keep the main navigation visible above the fixed-height Community workspace. */
-body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) .app-shell { height: 100dvh; min-height: 0; }
-body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) .main-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) .topbar { flex: none; z-index: 300; }
-body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) .topbar-search { display: none; }
-body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) .topbar-meta-row { border-bottom: 2px solid var(--sa-line); }
-body.auth-authenticated:has(#view-community:not([hidden]) .community-tabs) .main-wrap > main { flex: 1; min-height: 0; padding: 0; overflow: hidden; }
+body.auth-authenticated:is(.av-community-tabs-on, #av-none.av-none.av-none) .app-shell { height: 100dvh; min-height: 0; }
+body.auth-authenticated:is(.av-community-tabs-on, #av-none.av-none.av-none) .main-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+body.auth-authenticated:is(.av-community-tabs-on, #av-none.av-none.av-none) .topbar { flex: none; z-index: 300; }
+body.auth-authenticated:is(.av-community-tabs-on, #av-none.av-none.av-none) .topbar-search { display: none; }
+body.auth-authenticated:is(.av-community-tabs-on, #av-none.av-none.av-none) .topbar-meta-row { border-bottom: 2px solid var(--sa-line); }
+body.auth-authenticated:is(.av-community-tabs-on, #av-none.av-none.av-none) .main-wrap > main { flex: 1; min-height: 0; padding: 0; overflow: hidden; }
 body.auth-authenticated #view-community:not([hidden]):has(.community-tabs) { height: 100%; min-height: 0; padding: 0; }
-body.auth-authenticated #view-community:not([hidden]):has(.community-tabs) #my-page { height: 100%; min-height: 0; max-width: none; margin: 0; padding: 0; }
+body.auth-authenticated:is(.av-community-tabs-on, .av-none) #view-community:not([hidden]) #my-page { height: 100%; min-height: 0; max-width: none; margin: 0; padding: 0; }
 /* No :has() here: a :has() rule that styles every child (> :not(...), > *, *) makes the browser restyle
    the whole page on any DOM change. The data-view rule below already hides these children. */
 body.auth-authenticated #view-community:not([hidden]) #my-page > :not(#my-friends-mount) { display: none; }
-body.auth-authenticated #view-community:not([hidden]):has(.community-tabs) #my-friends-mount { height: 100%; min-height: 0; }
+body.auth-authenticated:is(.av-community-tabs-on, .av-none) #view-community:not([hidden]) #my-friends-mount { height: 100%; min-height: 0; }
 body.auth-authenticated #view-community:not([hidden]) .campus-friends:has(.community-tabs) { position: relative; inset: auto; width: 100%; height: 100%; }
 @media (max-width: 600px) {
   body.auth-authenticated #view-community .campus-friends:has(.community-tabs) { grid-template-columns: 50px minmax(0, 1fr); }
@@ -17084,7 +17084,7 @@ body.auth-authenticated[data-view="community"] .topbar-search { display: none; }
 body.auth-authenticated[data-view="community"] .topbar-meta-row { border-bottom: 2px solid var(--sa-line); }
 body.auth-authenticated[data-view="community"] .main-wrap > main { flex: 1; min-height: 0; padding: 0; overflow: hidden; }
 body.auth-authenticated[data-view="community"] #view-community:not([hidden]) { height: 100%; min-height: 0; padding: 0; }
-body.auth-authenticated[data-view="community"] #view-community:not([hidden]):has(.community-tabs) #my-page { width: calc(100% - 64px); height: 100%; min-height: 0; max-width: none; margin-inline: auto; padding: 0; }
+body.auth-authenticated[data-view="community"]:is(.av-community-tabs-on, .av-none) #view-community:not([hidden]) #my-page { width: calc(100% - 64px); height: 100%; min-height: 0; max-width: none; margin-inline: auto; padding: 0; }
 body.auth-authenticated[data-view="community"] #my-page > :not(#my-friends-mount) { display: none; }
 body.auth-authenticated[data-view="community"] #my-friends-mount { height: 100%; min-height: 0; }
 body.auth-authenticated[data-view="community"] #community-chat-root { position: relative; inset: auto; width: 100%; height: 100%; margin-inline: auto; }
@@ -17097,7 +17097,7 @@ body.auth-authenticated[data-view="community"] #data-as-of { display: none; }
 body.auth-authenticated[data-view="community"] #community-message-input { scrollbar-width: none; -ms-overflow-style: none; }
 body.auth-authenticated[data-view="community"] #community-message-input::-webkit-scrollbar { display: none; width: 0; height: 0; }
 @media (max-width: 600px) {
-  body.auth-authenticated[data-view="community"] #view-community:not([hidden]):has(.community-tabs) #my-page { width: calc(100% - 24px); }
+  body.auth-authenticated[data-view="community"]:is(.av-community-tabs-on, .av-none) #view-community:not([hidden]) #my-page { width: calc(100% - 24px); }
 }
 
 /* Keep the Field Notes rail available as a compact, reversible panel. */
@@ -24720,7 +24720,7 @@ body.auth-authenticated[data-view="me"] #my-page .my-name-button:focus-visible {
 }
 
 /* Collapsing either conversation or Plaza sidebar must also remove the mode switch rail. */
-body[data-view="community"] .community-app:has(.plaza-layout.is-sidebar-collapsed, .community-layout.is-sidebar-collapsed) .community-mode-tabs {
+body[data-view="community"]:is(.av-community-rail-collapsed, .av-none.av-none) .community-app .community-mode-tabs {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
@@ -25270,7 +25270,7 @@ body[data-view="community"] #community-enrollment-root .analysis-table-head {
   margin-top: 12px;
 }
 
-body[data-view="community"] .community-app:has(.enrollment-layout.is-sidebar-collapsed) .community-mode-tabs {
+body[data-view="community"]:is(.av-lab-rail-collapsed, .av-none.av-none) .community-app .community-mode-tabs {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
@@ -26120,7 +26120,7 @@ body.auth-authenticated[data-view="me"] #my-page .my-overview-grid .my-profile-s
   margin: 0;
 }
 
-body:has(#modal:not([hidden])) .topbar {
+body:is(.av-modal-open, #av-none.av-none) .topbar {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
@@ -28912,7 +28912,7 @@ body.auth-authenticated[data-view="me"] #view-me #my-page :is(.my-plan-panel, .m
     background: #efefeb;
     transition: opacity .24s ease, transform .42s cubic-bezier(.32, .72, 0, 1), visibility 0s linear 0s;
   }
-  body[data-view="community"] .community-app:has(.plaza-layout.is-sidebar-collapsed, .community-layout.is-sidebar-collapsed) .community-mode-tabs {
+  body[data-view="community"]:is(.av-community-rail-collapsed, .av-none.av-none) .community-app .community-mode-tabs {
     transform: translateX(-16px);
     transition: opacity .24s ease, transform .42s cubic-bezier(.32, .72, 0, 1), visibility 0s linear .42s;
   }
@@ -32018,7 +32018,9 @@ main:has(> #view-browse:not([hidden])) { padding-bottom: 8px; }
   -webkit-font-smoothing: antialiased;
 }
 #view-planner .planner-content :is(b, small, span, a, summary, p, li, input, button) { font-family: inherit; }
-#view-planner .card.planner-card { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; scroll-margin-top: 72px; }
+/* No glass on these open sections: with no background the 30px backdrop blur showed nothing but a light
+   band in dark mode, and it is costly over a long page. */
+#view-planner .card.planner-card { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; scroll-margin-top: 72px; }
 #view-planner .planner-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
 #view-planner .section-title {
   margin: 0; padding: 0; border: 0;

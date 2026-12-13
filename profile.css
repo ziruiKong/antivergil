@@ -1365,8 +1365,9 @@ body[data-institution="miami"] { --ob-accent: #a5273c; }
   .profile-rail span { display: none; }
   .profile-options { grid-template-columns: minmax(0, 1fr) !important; }
 }
-/* The shared shell locks html/body to the viewport for the app; onboarding is a normal scrolling page. */
-html:has(.profile-shell):not(#ob-none), html:has(.profile-shell):not(#ob-none) body { height: auto !important; min-height: 100dvh; overflow-x: hidden !important; overflow-y: auto !important; }
+/* The shared shell locks html/body to the viewport for the app; onboarding is a normal scrolling page.
+   .profile-page is set on <html> in profile.html (a :has() on <html> made Chrome recheck it after every DOM change). */
+html.profile-page:not(#ob-none), html.profile-page:not(#ob-none) body { height: auto !important; min-height: 100dvh; overflow-x: hidden !important; overflow-y: auto !important; }
 /* Let the page scroll instead of a box inside the card. */
 .profile-major-grid { max-height: none !important; overflow: visible !important; }
 /* Rail floats on the page without a band behind it. */
@@ -1415,7 +1416,7 @@ html:has(.profile-shell):not(#ob-none), html:has(.profile-shell):not(#ob-none) b
   .profile-major-grid, .profile-interest-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
 /* Liquid glass: soft colour fields behind the page give the glass something to refract. */
-html:has(.profile-shell):not(#ob-none) body { background: #efeee9 !important; }
+html.profile-page:not(#ob-none) body { background: #efeee9 !important; }
 .profile-shell { position: relative; isolation: isolate; }
 .profile-shell::before {
   content: ""; position: fixed; inset: -10%; z-index: -1; pointer-events: none;
@@ -1471,8 +1472,8 @@ html:has(.profile-shell):not(#ob-none) body { background: #efeee9 !important; }
 .profile-step-kicker { display: none; }
 @media (max-width: 720px) { .profile-progress.is-rail { border-radius: 22px !important; } }
 /* Hide the page scrollbar; the page still scrolls. */
-html:has(.profile-shell):not(#ob-none), html:has(.profile-shell):not(#ob-none) body { scrollbar-width: none !important; -ms-overflow-style: none; }
-html:has(.profile-shell)::-webkit-scrollbar, html:has(.profile-shell) body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+html.profile-page:not(#ob-none), html.profile-page:not(#ob-none) body { scrollbar-width: none !important; -ms-overflow-style: none; }
+html.profile-page::-webkit-scrollbar, html.profile-page body::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* School badge, simplified: just the crest and name, set off by a hairline. */
 .profile-rail-school { height: 28px; gap: 7px; padding: 0 16px 0 10px; border-radius: 0; background: none; box-shadow: none; border-right: 1px solid rgba(31, 30, 27, .1); }
 .profile-rail-school img { width: 20px; height: 20px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
@@ -1501,8 +1502,8 @@ html:has(.profile-shell)::-webkit-scrollbar, html:has(.profile-shell) body::-web
 .profile-major-search:focus { background: rgba(255, 255, 255, .8) !important; box-shadow: 0 0 0 2px var(--ob-accent) !important; }
 .profile-year-dropdown > summary { background: rgba(31, 30, 27, .055) !important; box-shadow: none !important; }
 /* Fixed backdrop: no stray body margin, background pinned to the viewport, no overscroll bounce. */
-html:has(.profile-shell):not(#ob-none) { background: #efeee9 !important; overscroll-behavior: none; }
-html:has(.profile-shell):not(#ob-none) body { margin: 0 !important; padding: 0 !important; background: #efeee9 fixed !important; overscroll-behavior: none; }
+html.profile-page:not(#ob-none) { background: #efeee9 !important; overscroll-behavior: none; }
+html.profile-page:not(#ob-none) body { margin: 0 !important; padding: 0 !important; background: #efeee9 fixed !important; overscroll-behavior: none; }
 .profile-shell { box-sizing: border-box; min-height: 100dvh !important; }
 /* Larger wordmark. */
 .profile-brand img { width: auto !important; height: 40px !important; max-width: none !important; }

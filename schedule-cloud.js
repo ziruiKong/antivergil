@@ -154,6 +154,10 @@
       if (value?.sub === user?.sub && value?.token) await request("DELETE", null, value.token);
     },
     sync,
+    // Read only (the phone view): { schedules: [{ term, sections, revision }], calendar }, sending no queued changes.
+    schedules(user) {
+      return request("GET", null, session(user));
+    },
     courseCommunity(user, code, { method, body, id, files }) {
       const url = new URL(endpoint, location.href);
       url.searchParams.set("reviews", code);

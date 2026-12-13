@@ -114,6 +114,12 @@ const runtimeFiles = [
   "planner-tools.css",
   "plaza-more.css",
   "plan-share.js",
+  "plan-insights.js",
+  "seat-push.js",
+  "today.html",
+  "today.css",
+  "today.js",
+  "manifest.webmanifest",
 ];
 
 const appRoutes = [
@@ -207,6 +213,7 @@ await writeRoute("guide", "guide.html");
 await writeRoute("privacy", "privacy-policy.html");
 await writeRoute("skills", "skills.html");
 await writeRoute("posts", "posts.html");
+await writeRoute("today", "today.html");
 await writeRoute("extension-link", "extension-link.html");
 await writeRoute("extension", "extension.html");
 await Promise.all(appRoutes.map((route) => writeRoute(route, "index.html")));

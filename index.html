@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" class="app-booting">
-<head><script src="/desktop-only.js?v=4"></script><script src="/theme.js?v=13"></script>
+<html lang="en" class="app-booting av-shell">
+<head><script src="/desktop-only.js?v=6"></script><script src="/theme.js?v=13"></script>
   <script>document.documentElement.dataset.look="flat"</script>
   <style>
     html.app-booting body{visibility:hidden}
@@ -86,18 +86,18 @@
   <link rel="preload" as="image" href="/assets/antivergil-connected-logo.png" />
   <link rel="icon" href="assets/favicon.png?v=20261124-favicon-1" type="image/png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261124-favicon-1" />
-<link rel="stylesheet" href="styles.css?v=planner-fast-1" />
+<link rel="stylesheet" href="styles.css?v=term-picker-1" />
 <link rel="stylesheet" href="plan-board.css?v=plan-text-1" />
-<link rel="stylesheet" href="/browse-intro.css?v=41" />
+<link rel="stylesheet" href="/browse-intro.css?v=has-rules-2" />
 <link rel="stylesheet" href="/academy.css?v=19" />
 <link rel="stylesheet" href="/recharge-atm.css?v=atm-mobile-11" />
 <link rel="stylesheet" href="/member-card.css?v=lock-1" />
-<link rel="stylesheet" href="/scholar.css?v=scholar-93" />
-<link rel="stylesheet" href="/syllabi.css?v=syllabi-16" />
+<link rel="stylesheet" href="/scholar.css?v=has-rules-2" />
+<link rel="stylesheet" href="/syllabi.css?v=term-tools-1" />
 <link rel="stylesheet" href="/publish.css?v=publish-33" />
-<link rel="stylesheet" href="ai-shell.css?v=planner-fast-2" />
+<link rel="stylesheet" href="ai-shell.css?v=phone-polish-3" />
 <link rel="stylesheet" href="/transcript-import.css?v=2" />
-<link rel="stylesheet" href="/planner-tools.css?v=4" />
+<link rel="stylesheet" href="/planner-tools.css?v=phone-polish-2" />
 <link rel="stylesheet" href="inbox-chat.css?v=inbox-4" />
 <link rel="stylesheet" href="/plaza-more.css?v=8" />
 </head>
@@ -382,9 +382,9 @@
       <div class="planner-layout">
         <aside class="planner-sidebar" aria-label="Academic plan">
           <div class="ps-head"><b>Plan</b></div>
-          <label class="ps-program">
+          <div class="ps-program">
             <select id="degree-audit-program" aria-label="Program"><option value="">Loading…</option></select>
-          </label>
+          </div>
           <div class="ps-progress" id="planner-side-progress" aria-live="polite">
             <div class="ps-ring" style="--p:0"><b>–</b></div>
             <div class="ps-progress-text"><b>No program</b></div>
@@ -398,10 +398,14 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
               <span>Registration</span>
             </a>
+            <a href="#term-glance" data-plan-nav="term-glance">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2"/></svg>
+              <span>This term</span>
+            </a>
           </nav>
           <section class="ps-section" id="plan-semester-card" aria-label="Semesters">
             <h3 class="ps-label">Semesters <em id="ps-count-semester"></em></h3>
-            <label class="ps-start"><select id="plan-start-term" aria-label="Term of semester 1" title="First semester"></select></label>
+            <div class="ps-start"><select id="plan-start-term" aria-label="Term of semester 1" title="First semester"></select></div>
             <p class="ps-sync" id="plan-sync-status" aria-live="polite"></p>
             <div class="plan-buckets" id="plan-buckets"></div>
           </section>
@@ -448,6 +452,13 @@
             <div id="registration-day-body" aria-live="polite"></div>
           </section>
 
+          <section class="card planner-card term-glance" id="term-glance" aria-labelledby="term-glance-title">
+            <div class="planner-card-head">
+              <h2 class="section-title" id="term-glance-title">This term</h2>
+            </div>
+            <div id="term-glance-body" aria-live="polite"></div>
+          </section>
+
         </div>
       </div>
     </section>
@@ -468,6 +479,7 @@
           <div class="calendar-sidebar-tools" aria-label="Calendar tools">
             <button id="ics-export" class="calendar-text-btn" type="button" title="Export calendar as .ics">Export</button>
             <button id="calendar-share-code" class="calendar-text-btn" type="button" title="Share or import a course code">Share</button>
+            <button id="calendar-syllabus-exams" class="calendar-text-btn" type="button" title="Add exam dates from your courses' syllabi">Exams</button>
           </div>
 
           <div class="calendar-source-section">
@@ -615,26 +627,28 @@
   <script src="data/maps-config.js"></script>
   <script src="data/auth-config.js?v=billing-checkout-1"></script>
 <script src="profile-store.js?v=forest-avatar-2"></script>
-<script src="schedule-cloud.js?v=syllabi-1"></script>
+<script src="schedule-cloud.js?v=today-1"></script>
 <script src="degree-audit.js?v=2"></script>
 <script src="transcript-import.js?v=1"></script>
 <script src="registration-day.js?v=5"></script>
 <script src="plan-share.js?v=3"></script>
+<script src="plan-insights.js?v=phone-polish-1"></script>
+<script src="seat-push.js?v=1"></script>
 <script src="plaza.js?v=features-6"></script>
   <script src="privacy.js?v=20261126-privacy-1"></script>
 <script src="campus-social.js?v=lazy-terms-2"></script>
   <script src="/scholar-stacks.js?v=stacks-3"></script>
   <script src="/scholar.js?v=scholar-67"></script>
-  <script src="/syllabi.js?v=syllabi-17"></script>
+  <script src="/syllabi.js?v=term-tools-1"></script>
   <script src="/publish.js?v=publish-28"></script>
   <script src="lab.js?v=mine-8"></script>
-  <script src="app.js?v=planner-fast-1"></script>
+  <script src="app.js?v=phone-polish-1"></script>
   <script src="command-palette.js?v=8" defer></script>
   <script src="ai-entry.js?v=3" defer></script>
-  <script src="browse-intro.js?v=16" defer></script>
+  <script src="browse-intro.js?v=has-rules-2" defer></script>
   <script src="course-intro.js?v=10" defer></script>
   <script src="atm-intro.js?v=8" defer></script>
   <script src="academy.js?v=13" defer></script>
-  <script src="ai-shell.js?v=nav-3" defer></script>
+  <script src="ai-shell.js?v=phone-polish-1" defer></script>
 </body>
 </html>

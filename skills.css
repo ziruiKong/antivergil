@@ -148,9 +148,10 @@ svg { flex: none; }
 
 /* The empty message shows only when nothing matches (its own display: grid was overriding [hidden]). */
 .skills-empty[hidden] { display: none; }
-/* Inside the site frame the page sits on the same light card as every other page. */
-html body:has(> .skills-shell) { background: #f7f6f2 !important; }
-html[data-theme="dark"] body:has(> .skills-shell) { background: #f7f6f2 !important; }
+/* Inside the site frame the page sits on the same light card as every other page.
+   .skills-page is set on <body> in skills.html (a :has() on <body> made Chrome recheck it after every DOM change). */
+html body.skills-page { background: #f7f6f2 !important; }
+html[data-theme="dark"] body.skills-page { background: #f7f6f2 !important; }
 .skills-section + .skills-section { margin-top: 18px; }
-html[data-look="flat"].av-ai-side-open body:has(> .skills-shell),
-html[data-look="flat"] body:has(> .skills-shell) { background: #f7f6f2 !important; }
+html[data-look="flat"].av-ai-side-open body.skills-page,
+html[data-look="flat"] body.skills-page { background: #f7f6f2 !important; }

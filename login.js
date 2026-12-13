@@ -93,7 +93,7 @@ async function completeSignIn(user) {
   }
   const next = safeNextPath();
   const profile = window.AntivergilProfile?.read(user.email);
-  if (!profile) {
+  if (!profile && !/^\/today\/?(?:[?#]|$)/.test(next)) {
     try { sessionStorage.setItem(NEXT_KEY, next); } catch (_) {}
     location.replace("/onboarding/");
     return;
@@ -431,7 +431,7 @@ async function redirectSavedUser() {
 
   restoreRemoteProfile(user);
   const next = safeNextPath();
-  if (!window.AntivergilProfile?.read(user.email)) {
+  if (!window.AntivergilProfile?.read(user.email) && !/^\/today\/?(?:[?#]|$)/.test(next)) {
     try {
       if (!sessionStorage.getItem(NEXT_KEY)) sessionStorage.setItem(NEXT_KEY, next);
     } catch {}

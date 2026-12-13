@@ -1379,8 +1379,8 @@ body[data-view="scholar"] #data-as-of { display: none !important; }
   /* main fills .main-wrap exactly, then Scholar scrolls inside its own column. */
   body[data-view="scholar"] .main-wrap > main { flex: 1 1 0 !important; min-height: 0 !important; }
   /* No page scrollbar on Scholar. */
-  html:has(body[data-view="scholar"]) { overflow: hidden; scrollbar-width: none; }
-  html:has(body[data-view="scholar"])::-webkit-scrollbar { display: none; }
+  html:is([data-av-view="scholar"], av-none.av-none) { overflow: hidden; scrollbar-width: none; }
+  html:is([data-av-view="scholar"], av-none.av-none)::-webkit-scrollbar { display: none; }
 }
 /* Bigger globe: tight viewBox, arcs that lift past the rim may draw outside it. */
 .sch-net.is-globe .sch-net-svg { overflow: visible; }
