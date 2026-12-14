@@ -8475,24 +8475,94 @@ function renderPlanTermPicker(select, terms, start, current) {
 }
 
 const PLAN_PROGRAM_SCHOOLS = { engineering: "Engineering", gsas: "Arts & Sciences", business: "Business", sipa: "International & Public Affairs" };
+// The program menu is a grid like the term menu: one row per field of study, one pill per track.
+// [field, degree, pill]; a program missing here falls back to its name ("M.S. X (Y Track)" → X / Y).
+const PLAN_PROGRAM_FIELDS = {
+  "seas-ms-operations-research": ["IEOR", "M.S.", "Operations Research"],
+  "seas-ms-financial-engineering": ["IEOR", "M.S.", "Financial Engineering"],
+  "seas-ms-business-analytics": ["IEOR", "M.S.", "Business Analytics"],
+  "seas-ms-management-science-engineering": ["IEOR", "M.S.", "Management Science"],
+  "seas-ms-industrial-engineering": ["IEOR", "M.S.", "Industrial Engineering"],
+  "seas-ms-computer-science-ml": ["Computer Science", "M.S.", "Machine Learning"],
+  "seas-ms-computer-science-software-systems": ["Computer Science", "M.S.", "Software Systems"],
+  "seas-ms-computer-science-nlp": ["Computer Science", "M.S.", "NLP"],
+  "seas-ms-computer-science-security": ["Computer Science", "M.S.", "Security"],
+  "seas-ms-data-science": ["Data Science", "M.S.", "Data Science"],
+  "gsas-ma-statistics": ["Statistics", "M.A.", "General"],
+  "gsas-ma-statistics-ml-track": ["Statistics", "M.A.", "Machine Learning"],
+  "gsas-ma-statistics-risk-finance-track": ["Statistics", "M.A.", "Risk & Finance"],
+  "gsas-ma-qmss": ["Social Sciences", "M.A.", "QMSS"],
+  "cbs-mba-core": ["MBA", "Full-time", "Core Curriculum"],
+  "sipa-mia-track-1": ["International Affairs", "MIA", "Track I"],
+  "sipa-mia-track-2": ["International Affairs", "MIA", "Track II"],
+  "sipa-mpa": ["Public Administration", "MPA", "MPA"],
+};
+function planProgramField(program) {
+  if (PLAN_PROGRAM_FIELDS[program.id]) return PLAN_PROGRAM_FIELDS[program.id];
+  const name = String(program.name || "");
+  const degree = (name.match(/^(M\.[A-Z]\.|MBA|MPA|MIA|Ph\.D\.)\s*/) || ["", ""])[1];
+  const rest = name.slice(degree.length).trim();
+  const track = (rest.match(/\(([^)]+)\)/) || ["", ""])[1].replace(/\s*Track$/i, "");
+  const field = rest.replace(/\s*\([^)]*\)\s*/, " ").trim() || name;
+  return [field, degree, track || field];
+}
 function renderPlanProgramPicker(select, programs, chosen) {
   const { button, menu, fresh } = planPickerParts(select, select.closest(".ps-program"), { cls: "ps-prog", id: "plan-program-menu", label: "Program" });
-  if (fresh) bindPlanPicker(select, button, menu, (list, at, key) => (key === "ArrowDown" ? at + 1 : key === "ArrowUp" ? at - 1 : undefined));
+  // Left/right step through the pills; up/down jump to the nearest pill in the row above or below.
+  if (fresh) bindPlanPicker(select, button, menu, (list, at, key) => {
+    if (key === "ArrowLeft") return at - 1;
+    if (key === "ArrowRight") return at + 1;
+    if (key !== "ArrowUp" && key !== "ArrowDown") return undefined;
+    const row = list[at].closest(".ps-prog-row");
+    const rows = [...menu.querySelectorAll(".ps-prog-row")];
+    const next = rows[rows.indexOf(row) + (key === "ArrowDown" ? 1 : -1)];
+    if (!next) return at;
+    const x = list[at].getBoundingClientRect().left;
+    const pills = [...next.querySelectorAll("[role=option]")];
+    const near = pills.reduce((best, pill) => (Math.abs(pill.getBoundingClientRect().left - x) < Math.abs(best.getBoundingClientRect().left - x) ? pill : best));
+    return list.indexOf(near);
+  });
+  // The sidebar scrolls (overflow: auto), so the wide menu is fixed to the window, under the button.
+  if (fresh) {
+    const place = () => {
+      if (menu.hidden) return;
+      const r = button.getBoundingClientRect();
+      const top = Math.round(r.bottom + 8);
+      menu.style.top = `${top}px`;
+      menu.style.left = `${Math.round(Math.max(12, Math.min(r.left, innerWidth - menu.offsetWidth - 12)))}px`;
+      menu.style.maxHeight = `${Math.max(220, Math.min(560, innerHeight - top - 16))}px`;
+    };
+    button.addEventListener("click", place);
+    button.addEventListener("keydown", () => requestAnimationFrame(place));
+    addEventListener("resize", place);
+    button.closest(".planner-sidebar")?.addEventListener("scroll", place, { passive: true });
+  }
   const shortName = window.AntivergilPlanInsights?.programShortName || ((name) => name);
   const program = programs.find((item) => item.id === chosen);
   button.querySelector("b").textContent = program ? shortName(program.name) : "Pick a program";
   button.classList.toggle("is-empty", !program);
   button.title = program ? program.name : "Pick a program";
   button.setAttribute("aria-label", `Program: ${program ? program.name : "none"}`);
-  const groups = new Map();
+  // school → field → programs, in the data's order.
+  const schools = new Map();
   for (const item of programs) {
     const school = PLAN_PROGRAM_SCHOOLS[item.school] || item.school || "Other";
-    if (!groups.has(school)) groups.set(school, []);
-    groups.get(school).push(item);
+    const [field, degree, pill] = planProgramField(item);
+    if (!schools.has(school)) schools.set(school, new Map());
+    const fields = schools.get(school);
+    if (!fields.has(field)) fields.set(field, { degree, items: [] });
+    fields.get(field).items.push({ item, pill });
   }
-  setHTMLIfChanged(menu, [...groups].map(([school, items]) => `
-    <p class="ps-prog-cap">${esc(school)}</p>
-    ${items.map((item) => `<button class="ps-prog-opt" type="button" role="option" tabindex="-1" data-value="${esc(item.id)}" aria-selected="${item.id === chosen}">${esc(item.name)}</button>`).join("")}`).join(""));
+  const pillHTML = ({ item, pill }) => `<button class="ps-prog-opt" type="button" role="option" tabindex="-1" data-value="${esc(item.id)}" aria-selected="${item.id === chosen}" aria-label="${esc(item.name)}" title="${esc(item.name)}">${esc(pill)}</button>`;
+  setHTMLIfChanged(menu, [...schools].map(([school, fields]) => `
+    <section class="ps-prog-school">
+      <p class="ps-prog-cap">${esc(school)}</p>
+      ${[...fields].map(([field, { degree, items }]) => `
+        <div class="ps-prog-row" role="group" aria-label="${esc(field)}">
+          <span class="ps-prog-field"><b>${esc(field)}</b>${degree ? `<small>${esc(degree)}</small>` : ""}</span>
+          <span class="ps-prog-pills">${items.map(pillHTML).join("")}</span>
+        </div>`).join("")}
+    </section>`).join(""));
 }
 
 // Planner → Registration (registration-day.js): seats, reopening odds and backups for the schedule.
