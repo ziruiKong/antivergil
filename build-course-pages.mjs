@@ -1,7 +1,11 @@
 // Static, crawlable pages for every Columbia course (/course/<slug>/), department indexes
 // (/courses/ and /courses/<dept>/), sitemap.xml and robots.txt. Called by build-site.mjs.
-// Pages carry public catalog facts only; enrollment history, forecasts and reviews stay in the app.
+// Besides the catalog facts, each course page shows a short "at a glance" teaser built from data only
+// Antivergil has: seats taken now and this week's change, how fast past sections filled
+// (data/fill-model.json) and the CULPA rating (data/culpa-reviews.json). The full trend, forecast,
+// seat alerts and student reviews stay in the app, which the teaser links to.
 import { mkdir, writeFile } from "./build-output.mjs"; // incremental: unchanged pages are not rewritten
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { displayTitle, termKey } from "./course-corpus.mjs";
 
@@ -52,6 +56,144 @@ function summary(course, title) {
 function appUrl(course) {
   const params = new URLSearchParams({ course: course.code, term: course.latestTerm, coursePath: course.slug });
   return `/board/?${params}`;
+}
+
+const SUPPORT_TYPE = /^(RECITATION|LABORATORY|DISCUSSION|LAB)$/i;
+const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
+
+/** Reads the data the teaser uses. Missing or broken files only drop that part of the teaser. */
+export async function loadTeaserData(dataDir) {
+  const readJson = async (file) => {
+    try { return JSON.parse(await readFile(path.join(dataDir, file), "utf8")); } catch { return null; }
+  };
+  const [fillModel, culpa] = await Promise.all([readJson("fill-model.json"), readJson("culpa-reviews.json")]);
+  return { fillModel, culpa };
+}
+
+/** Seats taken across the lecture sections of the latest term, and the change over the last 7 days. */
+export function seatSnapshot(course) {
+  const lectures = course.sections.filter((section) => !SUPPORT_TYPE.test(section.type || ""));
+  const rows = (lectures.length ? lectures : course.sections)
+    .filter((section) => Number.isFinite(Number(section.enrolled)) && Number(section.capacity) > 0);
+  if (!rows.length) return null;
+  let enrolled = 0, capacity = 0, full = 0, week = 0, weekKnown = false, asOf = "";
+  for (const section of rows) {
+    const taken = Number(section.enrolled), seats = Number(section.capacity);
+    enrolled += taken;
+    capacity += seats;
+    if (taken >= seats) full += 1;
+    const series = Array.isArray(section.enrollSeries) ? section.enrollSeries.filter((p) => Array.isArray(p) && Number.isFinite(Number(p[1]))) : [];
+    if (series.length) {
+      const [lastDate, lastValue] = series.at(-1);
+      if (String(lastDate) > asOf) asOf = String(lastDate);
+      const cutoff = new Date(Date.parse(`${lastDate}T00:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10);
+      const before = [...series].reverse().find(([date]) => String(date) <= cutoff);
+      if (before) { week += Number(lastValue) - Number(before[1]); weekKnown = true; }
+    }
+  }
+  return { enrolled, capacity, sections: rows.length, full, week: weekKnown ? week : null, asOf };
+}
+
+/** How fast this course's sections filled in past terms of the same season (fill-model.json). */
+export function fillHistory(course, fillModel) {
+  const season = String(course.latestTerm).split("-")[1];
+  const row = fillModel?.seasons?.[season]?.courses?.[course.code];
+  const grid = fillModel?.grid;
+  if (!Array.isArray(row) || !Array.isArray(grid)) return null;
+  const [seen, filled, medianDay, ...curve] = row.map(Number);
+  if (!(seen >= 2)) return null;
+  return { season, seen, filled, medianDay: filled ? medianDay : null, curve: curve.slice(0, grid.length), grid };
+}
+
+/** CULPA rating for the course: average of rated reviews, the count and one short excerpt. */
+export function culpaSummary(course, culpa) {
+  const entry = culpa?.courses?.[course.code];
+  const reviews = (entry?.reviews || []).filter((review) => review && (review.content || review.rating));
+  if (!reviews.length) return null;
+  const rated = reviews.map((review) => Number(review.rating)).filter((rating) => rating > 0 && rating <= 5);
+  const average = rated.length ? Math.round((rated.reduce((sum, r) => sum + r, 0) / rated.length) * 10) / 10 : null;
+  const text = String(reviews.find((review) => String(review.content || "").trim().length > 60)?.content || "").replace(/\s+/g, " ").trim();
+  const excerpt = text.length > 170 ? `${text.slice(0, 167).replace(/\s+\S*$/, "")}…` : text;
+  const count = Math.max(Number(entry.reviewCount) || 0, reviews.length);
+  const url = /^\d+$/.test(String(entry.courseId || "")) ? `https://culpa.info/course/${entry.courseId}` : "https://culpa.info/";
+  return { average, count, excerpt, url };
+}
+
+function daysPhrase(day) {
+  if (!Number.isFinite(day)) return "";
+  if (day <= 1) return "within a day of registration opening";
+  if (day < 14) return `about ${Math.round(day)} days after registration opened`;
+  return `about ${Math.round(day / 7)} weeks after registration opened`;
+}
+
+/** One sentence for the meta description, so search results show the fill speed. */
+export function fillSentence(fill) {
+  if (!fill) return "";
+  if (!fill.filled) return `None of ${plural(fill.seen, "past " + fill.season + " section")} filled up.`;
+  const when = daysPhrase(fill.medianDay);
+  return `${fill.filled} of ${plural(fill.seen, "past " + fill.season + " section")} filled${when ? `, typically ${when}` : ""}.`;
+}
+
+// Median fill (percent of seats) on each day of past registrations: a small inline chart.
+function fillChart(fill) {
+  const points = fill.curve.map((value, i) => [i, Math.max(0, Math.min(100, Number(value) || 0))]);
+  if (points.length < 2 || !points.some(([, v]) => v > 0)) return "";
+  const W = 260, H = 64, pad = 4;
+  const x = (i) => pad + (i / (points.length - 1)) * (W - pad * 2);
+  const y = (v) => H - pad - (v / 100) * (H - pad * 2);
+  const line = points.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const area = `${x(0).toFixed(1)},${y(0)} ${line} ${x(points.length - 1).toFixed(1)},${y(0)}`;
+  const lastDay = fill.grid[points.length - 1];
+  return `<figure class="cp-spark">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Median share of seats taken over the first ${Math.round(lastDay / 7)} weeks of past ${esc(fill.season)} registrations">
+        <line x1="${pad}" x2="${W - pad}" y1="${y(100)}" y2="${y(100)}" class="cp-spark-full"/>
+        <polygon points="${area}" class="cp-spark-area"/>
+        <polyline points="${line}" class="cp-spark-line"/>
+      </svg>
+      <figcaption><span>Registration opens</span><span>Week ${Math.round(lastDay / 7)}</span></figcaption>
+    </figure>`;
+}
+
+/** The "at a glance" block: seats, fill speed, rating and the links into the app. */
+export function teaserHtml(course, { seats, fill, culpa }, href) {
+  const cards = [];
+  if (seats) {
+    const pct = Math.round((seats.enrolled / seats.capacity) * 100);
+    const week = seats.week == null ? "" : seats.week === 0 ? "No change this week" : `${seats.week > 0 ? "+" : "−"}${Math.abs(seats.week).toLocaleString("en-US")} this week`;
+    cards.push(`<div class="cp-glance-card">
+      <p class="cp-glance-label">${seats.final ? `Final enrollment · ${esc(termLabel(course.latestTerm))}` : `${esc(termLabel(course.latestTerm))} seats`}</p>
+      <p class="cp-glance-value">${pct >= 100 ? `Full${pct > 100 ? " <small>over capacity</small>" : ""}` : `${pct}% <small>taken</small>`}</p>
+      <div class="cp-meter" aria-hidden="true"><span style="width:${Math.min(100, pct)}%"></span></div>
+      <p class="cp-glance-note">${seats.enrolled.toLocaleString("en-US")} of ${seats.capacity.toLocaleString("en-US")} across ${plural(seats.sections, "section")}${seats.full ? ` · ${seats.full} full` : ""}${week ? ` · ${esc(week)}` : ""}${seats.asOf ? ` · as of ${esc(seats.asOf)}` : ""}</p>
+    </div>`);
+  }
+  if (fill) {
+    const value = fill.filled ? `${Math.round((fill.filled / fill.seen) * 100)}% <small>of sections filled</small>` : `Rarely <small>fills</small>`;
+    cards.push(`<div class="cp-glance-card cp-glance-wide">
+      <p class="cp-glance-label">How fast it fills · past ${esc(fill.season)} terms</p>
+      <p class="cp-glance-value">${value}</p>
+      <p class="cp-glance-note">${esc(fillSentence(fill))}</p>
+      ${fillChart(fill)}
+    </div>`);
+  }
+  if (culpa) {
+    cards.push(`<div class="cp-glance-card">
+      <p class="cp-glance-label">CULPA</p>
+      <p class="cp-glance-value">${culpa.average != null ? `${culpa.average.toFixed(1)} <small>/ 5</small>` : `${culpa.count} <small>reviews</small>`}</p>
+      <p class="cp-glance-note">${plural(culpa.count, "review")} · <a href="${esc(culpa.url)}" rel="nofollow noopener" target="_blank">culpa.info</a></p>
+      ${culpa.excerpt ? `<blockquote class="cp-quote">“${esc(culpa.excerpt)}”</blockquote>` : ""}
+    </div>`);
+  }
+  const lede = seats && seats.full && !seats.final
+    ? `Some sections are full. Antivergil can tell you when a seat opens.`
+    : !seats?.final && fill && fill.filled && fill.filled / fill.seen >= 0.5
+      ? `This course usually fills. Get an alert before the seats are gone.`
+      : `Follow the enrollment trend, the fill forecast and seat changes in Antivergil.`;
+  return `<section class="cp-glance" aria-labelledby="cp-glance-h">
+    <h2 id="cp-glance-h">At a glance</h2>
+    ${cards.length ? `<div class="cp-glance-grid">${cards.join("")}</div>` : ""}
+    <div class="cp-cta"><p><b>${esc(lede)}</b> The full enrollment curve, this term's forecast, open-seat alerts, student reviews and a schedule-conflict check are in the app.</p><a class="cp-button" href="${esc(href)}">${seats?.final ? `Open ${esc(course.code)} in Antivergil` : "Alert me about seats"}</a></div>
+  </section>`;
 }
 
 export function deptSlug(deptCode) {
@@ -105,10 +247,22 @@ export function appHandoff(target, { keep = [], signedInOnly = false } = {}) {
 }
 const APP_HANDOFF = (target) => appHandoff(target, { keep: ["term", "section", "school"] });
 
-function coursePage(course, courses, similar, instructorLink) {
+export function coursePage(course, courses, similar, instructorLink, teaserData = {}) {
   const title = displayTitle(course.title) || course.code;
   const canonical = `${SITE}/course/${course.slug}/`;
-  const description = summary(course, title);
+  const seats = seatSnapshot(course);
+  if (seats && course.latestKey < (teaserData.liveFromKey ?? 0)) { seats.final = true; seats.week = null; seats.asOf = ""; }
+  const glance = {
+    seats,
+    fill: fillHistory(course, teaserData.fillModel),
+    culpa: culpaSummary(course, teaserData.culpa),
+  };
+  // Search results lead with the fill speed when there is one: the fact the catalog does not have.
+  const fillFact = fillSentence(glance.fill);
+  const catalogSummary = summary(course, title);
+  const description = fillFact
+    ? (() => { const text = `${course.code}: ${fillFact} ${catalogSummary}`; return text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, "")}…` : text; })()
+    : catalogSummary;
   const terms = [...course.terms].sort((a, b) => termKey(b) - termKey(a));
   const lectures = course.sections.filter((section) => !/^(RECITATION|LABORATORY|DISCUSSION|LAB)$/i.test(section.type || ""));
   const shown = (lectures.length ? lectures : course.sections).slice(0, 30);
@@ -160,8 +314,8 @@ function coursePage(course, courses, similar, instructorLink) {
     <div><dt>Latest term</dt><dd>${esc(termLabel(course.latestTerm))}</dd></div>
     <div><dt>Offered</dt><dd>${terms.length} term${terms.length === 1 ? "" : "s"} since ${esc(termLabel(terms.at(-1)))}</dd></div>
   </dl>
+  ${teaserHtml(course, glance, appUrl(course))}
   <section><h2>About this course</h2><p class="cp-desc">${esc(course.desc || "No catalog description is published for this course.")}</p></section>
-  <section class="cp-cta"><p><b>See it live in Antivergil.</b> Enrollment trends, how fast it fills, open-seat alerts, student reviews and a schedule-conflict check are in the app.</p><a class="cp-button" href="${esc(appUrl(course))}">Open ${esc(course.code)} in Antivergil</a></section>
   <section><h2>${esc(termLabel(course.latestTerm))} sections</h2>
     <div class="cp-table"><table><thead><tr><th>Section</th><th>Instructor</th><th>Meets</th><th>Location</th><th>Format</th><th></th></tr></thead><tbody>${sectionRows}</tbody></table></div>
     ${course.sections.length > shown.length ? `<p class="cp-note">${course.sections.length - shown.length} more sections (recitations, labs or extra sections) are listed in the app.</p>` : ""}
@@ -204,14 +358,18 @@ function indexPage(departments) {
   });
 }
 
-export async function writeCoursePages({ output, courses, similar, staticRoutes = [], instructorLink = null, extraUrls = [] }) {
+export async function writeCoursePages({ output, courses, similar, staticRoutes = [], instructorLink = null, extraUrls = [], teaserData = {} }) {
   const all = [...courses.values()].filter((course) => course.latestTerm);
   const pages = all.filter((course) => /^[a-z0-9-]+$/.test(course.slug));
+  // Seats are "live" for the two newest terms in the catalog (e.g. Spring and Summer 2027); older
+  // courses show their final enrollment instead.
+  const newestKeys = [...new Set(all.map((course) => course.latestKey))].sort((a, b) => b - a);
+  teaserData = { liveFromKey: newestKeys[1] ?? newestKeys[0] ?? 0, ...teaserData };
   for (let i = 0; i < pages.length; i += 200) {
     await Promise.all(pages.slice(i, i + 200).map(async (course) => {
       const folder = path.join(output, "course", course.slug);
       await mkdir(folder, { recursive: true });
-      await writeFile(path.join(folder, "index.html"), coursePage(course, courses, similar, instructorLink));
+      await writeFile(path.join(folder, "index.html"), coursePage(course, courses, similar, instructorLink, teaserData));
     }));
   }
 

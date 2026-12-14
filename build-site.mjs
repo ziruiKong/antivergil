@@ -3,7 +3,7 @@ import { readFile, readdir, rm } from "node:fs/promises";
 import { beginOutput, copyOne, copyTree, finishOutput, mkdir, writeFile } from "./build-output.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { writeCoursePages } from "./build-course-pages.mjs";
+import { loadTeaserData, writeCoursePages } from "./build-course-pages.mjs";
 import { buildInstructorDirectory, writeInstructorPages } from "./build-instructor-pages.mjs";
 import { buildSimilarity, loadColumbiaCourses } from "./course-corpus.mjs";
 import { recentCourseCodes, similarCoursesPayload } from "./build-similar-courses.mjs";
@@ -283,6 +283,7 @@ const courseStats = await writeCoursePages({
   similar: similarCourses,
   instructorLink: instructorDirectory.linkFor,
   extraUrls: instructorStats.urls,
+  teaserData: await loadTeaserData(path.join(root, "data")),
   staticRoutes: ["", "lobby", "about", "browse", "rankings", "enrollment", "lab", "plan", "map", "plaza", "guide", "features", "extension", "contact", "privacy"],
 });
 
