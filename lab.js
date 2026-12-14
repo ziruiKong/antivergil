@@ -3437,7 +3437,7 @@ function labMineCardHTML({ c, taking }) {
       <b class="lm-title" title="${esc(title)}">${esc(title)}</b>
       ${meta.length ? `<p class="lm-meta" title="${esc(meta.join(" · "))}">${meta.map((part) => `<span>${esc(part)}</span>`).join("")}</p>` : ""}
     </div>
-    <div class="lm-status">${labRingHTML(v.pct, "full")}${labVerdictHTML(v, drop)}</div>
+    <div class="lm-status">${labRingHTML(v.pct)}${labVerdictHTML(v, drop)}</div>
   </article>`;
 }
 

@@ -4398,7 +4398,6 @@
             <button type="button" class="av-ai-book" data-ai-side-book aria-pressed="false" aria-label="Handbook" title="Handbook"><svg viewBox="0 0 20 20"><path d="M10 5.6C8.4 4.4 6.2 3.9 3.5 4.1v10.6c2.7-.2 4.9.3 6.5 1.5 1.6-1.2 3.8-1.7 6.5-1.5V4.1c-2.7-.2-4.9.3-6.5 1.5zM10 5.6v10.6"/></svg></button>
             <button type="button" class="av-ai-wide" data-ai-side-wide aria-pressed="false" aria-label="Widen panel" title="Widen panel"><svg viewBox="0 0 20 20"><path class="w-out" d="M3.5 10h13M6.5 7l-3 3 3 3M13.5 7l3 3-3 3"/><path class="w-in" d="M2.5 10h5M12.5 10h5M5.5 7l2.5 3-2.5 3M14.5 7 12 10l2.5 3"/></svg></button>
             <button type="button" data-ai-side-new aria-label="New chat" title="New chat"><svg viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
-            <button type="button" data-ai-side-history aria-label="Chat history" title="Chat history"><svg viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 4.5v3.2h3.2M10 7v3.4l2.3 1.4"/></svg></button>
             <button type="button" data-ai-side-close aria-label="Close assistant" title="Close assistant"><svg viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button>
           </span>
           <button type="button" class="av-ai-back" data-ai-back aria-label="Back to chat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg>Back to chat</button>
@@ -4412,6 +4411,7 @@
             <button class="av-ai-menu-button" type="button" data-ai-menu-button aria-label="${initialAssistantText.menu}" aria-expanded="false" aria-controls="av-ai-menu-popover">⋯</button>
           </div>
           <div class="av-ai-menu-popover" id="av-ai-menu-popover" data-ai-menu-popover hidden>
+            <button type="button" data-ai-history>${initialAssistantText.history}</button>
             <button type="button" data-ai-skills>${initialAssistantText.skills}</button>
             <button type="button" data-ai-menu-settings>${initialAssistantText.apiSettings}</button>
             <button type="button" data-ai-close>${initialAssistantText.close}</button>
@@ -10190,7 +10190,10 @@ Do not mention that you are an AI model.`,
     else showSettings();
   });
   host.querySelector("[data-ai-new-chat]")?.addEventListener("click", startNewChat);
-  host.querySelector("[data-ai-history]")?.addEventListener("click", showChatHistory);
+  host.querySelector("[data-ai-history]")?.addEventListener("click", () => {
+    hideMenu();
+    showChatHistory();
+  });
   host.querySelector("[data-ai-skills]").addEventListener("click", () => {
     hideMenu();
     location.assign("/skills/");
@@ -10329,7 +10332,6 @@ Do not mention that you are an AI model.`,
   window.AntivergilHandbook = handbookWindow;
   host.querySelector("[data-ai-side-wide]").addEventListener("click", () => setWidePanel(!document.documentElement.classList.contains("av-ai-wide")));
   host.querySelector("[data-ai-side-new]").addEventListener("click", startNewChat);
-  host.querySelector("[data-ai-side-history]").addEventListener("click", showChatHistory);
   host.querySelector("[data-ai-back]").addEventListener("click", backToChat);
   host.querySelector("[data-ai-side-close]").addEventListener("click", closePanel);
   sideQuery.addEventListener("change", () => {
