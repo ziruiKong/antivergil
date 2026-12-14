@@ -6925,7 +6925,7 @@ Story: ${story.title}. ${story.summary}`,
         const home = panelEl.getBoundingClientRect();
         const floor = composer.getBoundingClientRect();
         const scale = (orb.getBoundingClientRect().width / 76) || 1;
-        const w = 62 * scale, h = 54 * scale;
+        const w = 76 * scale, h = 66 * scale;
         const el = document.createElement("button");
         el.type = "button";
         el.className = "av-santa-fallen";
@@ -11574,100 +11574,135 @@ document.addEventListener("mouseover", (event) => {
     state.orb?.classList.remove("is-hungry", "is-gaping");
   });
 
-  // Teach the gesture: resting the mouse on a story brings up a small "Drag to AI" tag on its top
-  // edge, its arrow pointing at the orb, and the orb opens a hungry little mouth. It stops once a
-  // story has been fed to the orb, or after it has come up on eight separate visits.
-  const HINT_KEY = "antivergil-eat-hint-v1";
-  const HINT_LIMIT = 8;
+  // Teach the gesture once: the first time stories and the orb are both on screen and the page is
+  // quiet, a pointer picks up the top story, carries a copy of it to the orb and drops it in; the
+  // orb gulps and a caption says what that does. Any click, key or scroll skips it. Mouse and pen
+  // only, and never again once it has played or a story has been fed to the orb by hand.
+  const HINT_KEY = "antivergil-eat-demo-v1";
   const canHover = matchMedia("(hover: hover) and (pointer: fine)");
-  let hintStore = {};
-  try { hintStore = JSON.parse(localStorage.getItem(HINT_KEY) || "{}") || {}; } catch { /* storage blocked */ }
-  const saveHint = () => { try { localStorage.setItem(HINT_KEY, JSON.stringify(hintStore)); } catch { /* storage blocked */ } };
-  // Counted once per page visit, so hovering across a few stories does not use it up; the visit it
-  // runs out on keeps it to the end.
-  const retiredAtLoad = (hintStore.visits || 0) >= HINT_LIMIT;
-  let hintCounted = false;
-  const hintRetired = () => hintStore.learned || retiredAtLoad;
-  let hintEl = null;
-  let hintCard = null;
-  let hintTimer = 0;
-  let hintOrb = null;
-  const HINT_DOTS = '<svg viewBox="0 0 10 14" aria-hidden="true"><circle cx="2.5" cy="2.5" r="1.4"/><circle cx="7.5" cy="2.5" r="1.4"/><circle cx="2.5" cy="7" r="1.4"/><circle cx="7.5" cy="7" r="1.4"/><circle cx="2.5" cy="11.5" r="1.4"/><circle cx="7.5" cy="11.5" r="1.4"/></svg>';
-  const HINT_ARROW = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5"/></svg>';
-  function hintNode() {
-    if (hintEl?.isConnected) return hintEl;
-    hintEl = document.createElement("div");
-    hintEl.className = "av-eat-hint";
-    hintEl.setAttribute("aria-hidden", "true");
-    hintEl.innerHTML = `<span class="av-eat-hint-dots">${HINT_DOTS}</span><span class="av-eat-hint-text"></span><span class="av-eat-hint-arrow">${HINT_ARROW}</span>`;
-    document.body.append(hintEl);
-    return hintEl;
-  }
-  function hideHint() {
-    clearTimeout(hintTimer);
-    hintCard = null;
-    hintEl?.classList.remove("is-on");
-    // Once a drag has begun the orb's open mouth belongs to the drag, which closes it itself.
-    if (hintOrb && !drag?.started) hintOrb.classList.remove("is-hungry");
-    hintOrb = null;
-  }
+  let hintDone = false;
+  try { hintDone = !!localStorage.getItem(HINT_KEY); } catch { hintDone = true; }
   function learnHint() {
-    if (hintStore.learned) return;
-    hintStore.learned = true;
-    saveHint();
-    hideHint();
+    if (hintDone) return;
+    hintDone = true;
+    try { localStorage.setItem(HINT_KEY, "1"); } catch { /* storage blocked */ }
   }
-  function showHint(card) {
-    if (hintCard !== card || drag || hintRetired() || !card.isConnected) return;
-    const orb = visibleOrb();
+  const DEMO_POINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v17.2l4.3-4.1 2.9 6.6 3-1.3-2.9-6.5H18z"/></svg>';
+  const demoCard = () => [...document.querySelectorAll(CARD)].find((card) => {
     const r = card.getBoundingClientRect();
-    if (!orb || r.width < 120 || r.bottom < 0 || r.top > innerHeight) return;
-    const el = hintNode();
+    const seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    return r.width >= 160 && seen >= Math.min(r.height, 220) * 0.8 && articleOf(card).url;
+  });
+  function playDemo(card, orb) {
+    learnHint();
+    const article = articleOf(card);
     const zh = /chinese/i.test(window.AntivergilAI?.language?.() || "");
-    el.querySelector(".av-eat-hint-text").textContent = zh ? "拖给 AI 解读" : "Drag to AI";
-    // On the top story the tag sits inside, beside its Discuss button; a story tucked under the top
-    // bar gets it just inside its top edge instead of on it.
-    let right = r.right - 14;
-    let top = r.top - 13;
-    const discuss = card.querySelector(".plaza-news-hero-discuss");
-    const bar = document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
-    if (discuss?.getClientRects().length) {
-      const d = discuss.getBoundingClientRect();
-      right = d.left - 8;
-      top = d.top + d.height / 2 - 13;
-    } else if (top < bar + 4) top = r.top + 10;
-    el.style.left = `${Math.round(right)}px`;
-    el.style.top = `${Math.round(top)}px`;
+    const layer = makeLayer();
+    const tip = document.createElement("div");
+    tip.className = "av-eat-demo-tip";
+    tip.textContent = zh ? "把新闻拖给 AI，帮你解读" : "Drag a story onto the AI to have it explained";
+    layer.append(tip);
+    const r = card.getBoundingClientRect();
     const o = orb.getBoundingClientRect();
-    const h = el.getBoundingClientRect();
-    const fromX = right - h.width / 2;
-    const fromY = top + h.height / 2;
-    const angle = Math.atan2(o.top + o.height / 2 - fromY, o.left + o.width / 2 - fromX) * 180 / Math.PI;
-    el.style.setProperty("--av-eat-dir", `${Math.round(angle)}deg`);
-    el.classList.add("is-on");
-    if (!orb.classList.contains("is-hungry")) { orb.classList.add("is-hungry"); hintOrb = orb; }
-    if (!hintCounted) {
-      hintCounted = true;
-      hintStore.visits = (hintStore.visits || 0) + 1;
-      saveHint();
-    }
+    const sx = r.left + r.width * 0.5;
+    const sy = Math.max(r.top, 0) + Math.min(r.height * 0.42, 150);
+    const mx = o.left + o.width / 2;
+    const my = o.top + o.height * 0.6;
+    tip.style.left = `${Math.round(sx)}px`;
+    tip.style.top = `${Math.round(sy - 58)}px`;
+    const anims = [];
+    let stopped = false;
+    const end = () => {
+      if (stopped) return;
+      stopped = true;
+      anims.forEach((a) => { try { a.cancel(); } catch {} });
+      removeEventListener("pointerdown", end, true);
+      removeEventListener("keydown", end, true);
+      removeEventListener("wheel", end, true);
+      orb.classList.remove("is-hungry", "is-gaping");
+      orb.style.removeProperty("--suck");
+      tip.classList.remove("is-on");
+      setTimeout(() => { try { layer.hidePopover?.(); } catch {} layer.remove(); }, 260);
+    };
+    addEventListener("pointerdown", end, true);
+    addEventListener("keydown", end, true);
+    addEventListener("wheel", end, { capture: true, passive: true });
+    requestAnimationFrame(() => tip.classList.add("is-on"));
+    if (still) { setTimeout(end, 4200); return; }
+
+    const run = (el, frames, opts) => { const a = el.animate(frames, { fill: "forwards", ...opts }); anims.push(a); return a.finished; };
+    const hand = document.createElement("span");
+    hand.className = "av-eat-demo-hand";
+    hand.innerHTML = DEMO_POINTER;
+    const ring = document.createElement("span");
+    ring.className = "av-eat-demo-ring";
+    layer.append(ring, hand);
+    ring.style.transform = `translate(${sx - 18}px, ${sy - 18}px)`;
+    const at = (x, y, k = 1) => `translate(${x - 4}px, ${y - 2}px) scale(${k})`;
+    // The ghost hangs just below and left of the pointer, as it does in a real drag.
+    const ghostAt = (x, y, turn = 0, k = 1) => `translate(${x - 90}px, ${y - 30}px) rotate(${turn}deg) scale(${k})`;
+    // A gentle arc from the story up to the mouth.
+    const cx = sx + (mx - sx) * 0.55;
+    const cy = Math.min(sy, my) - 70;
+    const arc = (t) => [(1 - t) ** 2 * sx + 2 * (1 - t) * t * cx + t * t * mx, (1 - t) ** 2 * sy + 2 * (1 - t) * t * cy + t * t * my];
+    (async () => {
+      try {
+        await new Promise((done) => setTimeout(done, 500));
+        if (stopped) return;
+        await run(hand, [{ transform: at(sx + 60, sy + 50), opacity: 0 }, { transform: at(sx, sy), opacity: 1 }], { duration: 520, easing: "cubic-bezier(.2, .8, .2, 1)" });
+        // Press: the pointer dips, a ring spreads, the copy of the story lifts off.
+        run(ring, [{ opacity: 0.7, scale: 0.4 }, { opacity: 0, scale: 1.3 }], { duration: 520, easing: "ease-out" });
+        await run(hand, [{ transform: at(sx, sy) }, { transform: at(sx, sy, 0.86) }, { transform: at(sx, sy) }], { duration: 260 });
+        const ghost = ghostFor(article, layer);
+        ghost.classList.add("is-demo");
+        orb.classList.add("is-hungry");
+        await run(ghost, [{ transform: ghostAt(sx, sy, 0, 0.6), opacity: 0 }, { transform: ghostAt(sx, sy), opacity: 1 }], { duration: 200, easing: "ease-out" });
+        // Carry it over along the arc; near the orb the mouth opens wide.
+        const steps = 14;
+        const handFrames = [];
+        const ghostFrames = [];
+        for (let i = 0; i <= steps; i += 1) {
+          const t = i / steps;
+          const [x, y] = arc(t);
+          handFrames.push({ transform: at(x, y) });
+          ghostFrames.push({ transform: ghostAt(x, y, -6 * Math.sin(t * Math.PI), 1 - 0.35 * t) });
+        }
+        setTimeout(() => { if (!stopped) orb.classList.add("is-gaping"); }, 900);
+        const timing = { duration: 1300, easing: "cubic-bezier(.45, 0, .25, 1)" };
+        await Promise.all([run(hand, handFrames, timing), run(ghost, ghostFrames, timing)]);
+        // Let go: it spirals into the mouth, the pointer drifts off, the orb gulps.
+        orb.style.setProperty("--suck", "1");
+        run(hand, [{ transform: at(mx, my), opacity: 1 }, { transform: at(mx + 26, my + 34), opacity: 0 }], { duration: 420, delay: 120, easing: "ease-in" });
+        await run(ghost, [
+          { transform: ghostAt(mx, my, 0, 0.65), opacity: 1 },
+          { transform: `translate(${mx - 90}px, ${my - 50}px) rotate(200deg) scale(.2)`, opacity: 0.9, offset: 0.6 },
+          { transform: `translate(${mx - 90}px, ${my - 50}px) rotate(380deg) scale(.01)`, opacity: 0 },
+        ], { duration: 460, easing: "cubic-bezier(.55, 0, .85, .35)" });
+        ghost.remove();
+        orb.style.removeProperty("--suck");
+        gulp(orb);
+        setTimeout(end, 2600);
+      } catch {
+        end();
+      }
+    })();
   }
-  document.addEventListener("pointerover", (event) => {
-    if (event.pointerType === "touch" || !canHover.matches || hintRetired() || drag) return;
-    const card = event.target.closest?.(CARD);
-    if (!card || card === hintCard) return;
-    hideHint();
-    if (!articleOf(card).url) return;
-    hintCard = card;
-    hintTimer = setTimeout(() => showHint(card), 450);
-  });
-  document.addEventListener("pointerout", (event) => {
-    if (!hintCard || hintCard.contains(event.relatedTarget)) return;
-    hideHint();
-  });
-  document.addEventListener("pointerdown", () => { if (hintCard) { clearTimeout(hintTimer); hintEl?.classList.remove("is-on"); } }, true);
-  addEventListener("scroll", () => { if (hintCard) hideHint(); }, { capture: true, passive: true });
-  addEventListener("blur", () => { if (hintCard) hideHint(); });
+  if (!hintDone) {
+    let lastInput = Date.now();
+    let seenCard = null;
+    const touched = () => { lastInput = Date.now(); };
+    ["pointermove", "keydown", "wheel", "scroll"].forEach((type) => addEventListener(type, touched, { capture: true, passive: true }));
+    const poll = setInterval(() => {
+      if (hintDone) { clearInterval(poll); return; }
+      if (!canHover.matches || document.hidden || drag || Date.now() - lastInput < 1200) return;
+      const orb = visibleOrb();
+      const card = orb && demoCard();
+      // The same story on two checks in a row: the feed has settled.
+      if (!card || card !== seenCard) { seenCard = card || null; return; }
+      clearInterval(poll);
+      playDemo(card, orb);
+    }, 1000);
+  }
 })();
 
 // Links to a Plaza post (Inbox updates, AI answers and their sources) open that post right here:
