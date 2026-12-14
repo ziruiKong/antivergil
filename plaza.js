@@ -1135,7 +1135,8 @@
         : "";
       return `<button type="button" data-plaza-news-channel="${esc(entry.key)}" class="is-channel${active ? " is-active" : ""}"><span>${channelIcon(entry.key)}${esc(entry.label)}</span>${settings || `<em>${newsItems(entry.key).length}</em>`}</button>`;
     };
-    return `<p class="plaza-rail-heading">Channels</p>${channels.map(row).join("")}`;
+    // No "Channels" title: a hairline is enough to set the channels apart from the scopes above.
+    return `<span class="plaza-rail-sep" aria-hidden="true"></span>${channels.map(row).join("")}`;
   }
 
   // Sources card: floats beside the sidebar next to the chosen channel, on <body> so sidebar

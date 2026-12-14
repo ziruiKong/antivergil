@@ -11445,6 +11445,7 @@ document.addEventListener("mouseover", (event) => {
   // so the orb pulls on that one: the portal shrinks toward the mouth, then spirals in.
   let ticket = null;
   const gulp = (orb) => {
+    learnHint();
     if (!orb) return;
     orb.classList.remove("is-hungry", "is-gaping");
     orb.style.removeProperty("--suck");
@@ -11572,6 +11573,101 @@ document.addEventListener("mouseover", (event) => {
     state.card?.classList.remove("is-being-eaten");
     state.orb?.classList.remove("is-hungry", "is-gaping");
   });
+
+  // Teach the gesture: resting the mouse on a story brings up a small "Drag to AI" tag on its top
+  // edge, its arrow pointing at the orb, and the orb opens a hungry little mouth. It stops once a
+  // story has been fed to the orb, or after it has come up on eight separate visits.
+  const HINT_KEY = "antivergil-eat-hint-v1";
+  const HINT_LIMIT = 8;
+  const canHover = matchMedia("(hover: hover) and (pointer: fine)");
+  let hintStore = {};
+  try { hintStore = JSON.parse(localStorage.getItem(HINT_KEY) || "{}") || {}; } catch { /* storage blocked */ }
+  const saveHint = () => { try { localStorage.setItem(HINT_KEY, JSON.stringify(hintStore)); } catch { /* storage blocked */ } };
+  // Counted once per page visit, so hovering across a few stories does not use it up; the visit it
+  // runs out on keeps it to the end.
+  const retiredAtLoad = (hintStore.visits || 0) >= HINT_LIMIT;
+  let hintCounted = false;
+  const hintRetired = () => hintStore.learned || retiredAtLoad;
+  let hintEl = null;
+  let hintCard = null;
+  let hintTimer = 0;
+  let hintOrb = null;
+  const HINT_DOTS = '<svg viewBox="0 0 10 14" aria-hidden="true"><circle cx="2.5" cy="2.5" r="1.4"/><circle cx="7.5" cy="2.5" r="1.4"/><circle cx="2.5" cy="7" r="1.4"/><circle cx="7.5" cy="7" r="1.4"/><circle cx="2.5" cy="11.5" r="1.4"/><circle cx="7.5" cy="11.5" r="1.4"/></svg>';
+  const HINT_ARROW = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5"/></svg>';
+  function hintNode() {
+    if (hintEl?.isConnected) return hintEl;
+    hintEl = document.createElement("div");
+    hintEl.className = "av-eat-hint";
+    hintEl.setAttribute("aria-hidden", "true");
+    hintEl.innerHTML = `<span class="av-eat-hint-dots">${HINT_DOTS}</span><span class="av-eat-hint-text"></span><span class="av-eat-hint-arrow">${HINT_ARROW}</span>`;
+    document.body.append(hintEl);
+    return hintEl;
+  }
+  function hideHint() {
+    clearTimeout(hintTimer);
+    hintCard = null;
+    hintEl?.classList.remove("is-on");
+    // Once a drag has begun the orb's open mouth belongs to the drag, which closes it itself.
+    if (hintOrb && !drag?.started) hintOrb.classList.remove("is-hungry");
+    hintOrb = null;
+  }
+  function learnHint() {
+    if (hintStore.learned) return;
+    hintStore.learned = true;
+    saveHint();
+    hideHint();
+  }
+  function showHint(card) {
+    if (hintCard !== card || drag || hintRetired() || !card.isConnected) return;
+    const orb = visibleOrb();
+    const r = card.getBoundingClientRect();
+    if (!orb || r.width < 120 || r.bottom < 0 || r.top > innerHeight) return;
+    const el = hintNode();
+    const zh = /chinese/i.test(window.AntivergilAI?.language?.() || "");
+    el.querySelector(".av-eat-hint-text").textContent = zh ? "拖给 AI 解读" : "Drag to AI";
+    // On the top story the tag sits inside, beside its Discuss button; a story tucked under the top
+    // bar gets it just inside its top edge instead of on it.
+    let right = r.right - 14;
+    let top = r.top - 13;
+    const discuss = card.querySelector(".plaza-news-hero-discuss");
+    const bar = document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
+    if (discuss?.getClientRects().length) {
+      const d = discuss.getBoundingClientRect();
+      right = d.left - 8;
+      top = d.top + d.height / 2 - 13;
+    } else if (top < bar + 4) top = r.top + 10;
+    el.style.left = `${Math.round(right)}px`;
+    el.style.top = `${Math.round(top)}px`;
+    const o = orb.getBoundingClientRect();
+    const h = el.getBoundingClientRect();
+    const fromX = right - h.width / 2;
+    const fromY = top + h.height / 2;
+    const angle = Math.atan2(o.top + o.height / 2 - fromY, o.left + o.width / 2 - fromX) * 180 / Math.PI;
+    el.style.setProperty("--av-eat-dir", `${Math.round(angle)}deg`);
+    el.classList.add("is-on");
+    if (!orb.classList.contains("is-hungry")) { orb.classList.add("is-hungry"); hintOrb = orb; }
+    if (!hintCounted) {
+      hintCounted = true;
+      hintStore.visits = (hintStore.visits || 0) + 1;
+      saveHint();
+    }
+  }
+  document.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch" || !canHover.matches || hintRetired() || drag) return;
+    const card = event.target.closest?.(CARD);
+    if (!card || card === hintCard) return;
+    hideHint();
+    if (!articleOf(card).url) return;
+    hintCard = card;
+    hintTimer = setTimeout(() => showHint(card), 450);
+  });
+  document.addEventListener("pointerout", (event) => {
+    if (!hintCard || hintCard.contains(event.relatedTarget)) return;
+    hideHint();
+  });
+  document.addEventListener("pointerdown", () => { if (hintCard) { clearTimeout(hintTimer); hintEl?.classList.remove("is-on"); } }, true);
+  addEventListener("scroll", () => { if (hintCard) hideHint(); }, { capture: true, passive: true });
+  addEventListener("blur", () => { if (hintCard) hideHint(); });
 })();
 
 // Links to a Plaza post (Inbox updates, AI answers and their sources) open that post right here:
