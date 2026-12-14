@@ -675,9 +675,18 @@
     if (!frame || frame.getAttribute("src")) return;
     const [w, h] = viewportSize();
     if (!w || !h) return;
-    frame.addEventListener("load", () => { const l = $("#map-loading"); if (l) l.hidden = true; syncSceneTheme(); }, { once: true });
+    frame.addEventListener("load", () => { const l = $("#map-loading"); if (l) l.hidden = true; syncSceneTheme(); sendSchedule(); }, { once: true });
     frame.src = frame.dataset.src;
     new MutationObserver(syncSceneTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+
+  /** Your classes go to the 3D scene too: a pin on each class building, the chosen day's walk drawn in order,
+      and the building you picked in the list brought into view. */
+  function sendSchedule() {
+    let win = null;
+    try { win = $("#campus-3d-frame")?.contentWindow; } catch { return; }
+    if (typeof win?.campusSchedule !== "function") return;
+    win.campusSchedule({ targets: S.targets || [], route: S.route || [], selected: S.selectedName || "" });
   }
 
   /** The scene is its own page, so it gets the site's light/dark theme from here to match the map card. */
@@ -870,6 +879,8 @@
 
   /** Highlight a building (switching campus if need be); the view itself stays put. */
   function focus(name) {
+    S.selectedName = String(name || "").trim();
+    sendSchedule();
     const run = () => {
       const entry = findBuilding(name);
       S.selected = entry ? (entry.b.label || entry.b.name) : String(name || "").trim();
@@ -993,6 +1004,7 @@
     S.targets = Array.isArray(targets) ? targets : [];
     S.route = Array.isArray(route) ? route : [];
     window.CAMPUS_MODEL_COURSE_TARGETS = S.targets;
+    sendSchedule();
     if (!S.areaPicked) S.area = "";
     if (S.data) render();
     else load().then((d) => d && render());

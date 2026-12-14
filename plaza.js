@@ -1680,8 +1680,6 @@
       else if (activeScope.startsWith("cat:")) {
         const category = categoryInfo(activeScope.slice(4));
         heading = `<h1>${esc(category.label)}</h1><p>${esc(category.hint)} · ${count}</p>`;
-      } else if (activeScope === "saved") {
-        heading = `<h1>Saved</h1><p>${visible.length} saved on this device</p>`;
       } else if (activeScope.startsWith("course:")) {
         const code = activeScope.slice(7);
         heading = `<h1>${esc(code)}</h1><p>${count} about this course</p><button type="button" class="plaza-ask-course" data-plaza-create>Ask about ${esc(code)}</button>`;
