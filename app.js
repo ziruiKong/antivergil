@@ -17336,16 +17336,25 @@ function bindGlobal() {
   let searchSubmitAfterComposition = false;
   let searchSuppressCompositionEnter = false;
   const mapRailToggle = $("#map-rail-toggle");
-  mapRailToggle?.addEventListener("click", () => {
+  const MAP_RAIL_KEY = "antivergil-map-rail-collapsed";
+  const setMapRail = (collapsed, remember = true) => {
     const shell = $("#view-map .campus-model-shell");
-    if (!shell) return;
-    const collapsed = shell.classList.toggle("is-rail-collapsed");
+    if (!shell || !mapRailToggle) return;
+    shell.classList.toggle("is-rail-collapsed", collapsed);
     mapRailToggle.setAttribute("aria-expanded", String(!collapsed));
-    mapRailToggle.setAttribute("aria-label", collapsed ? "Expand field notes" : "Collapse field notes");
-    const icon = mapRailToggle.querySelector("span");
-    if (icon) icon.textContent = collapsed ? "‹" : "›";
+    mapRailToggle.setAttribute("aria-label", collapsed ? "Expand my classes" : "Collapse my classes");
+    if (remember) { try { localStorage.setItem(MAP_RAIL_KEY, collapsed ? "1" : "0"); } catch {} }
     requestAnimationFrame(onMapResize);
+  };
+  mapRailToggle?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setMapRail(!$("#view-map .campus-model-shell")?.classList.contains("is-rail-collapsed"));
   });
+  // Folded, the panel is one small bar: a click anywhere on it opens it again.
+  $("#campus-model-rail .campus-model-rail-head")?.addEventListener("click", () => {
+    if ($("#view-map .campus-model-shell")?.classList.contains("is-rail-collapsed")) setMapRail(false);
+  });
+  try { if (localStorage.getItem(MAP_RAIL_KEY) === "1") setMapRail(true, false); } catch {}
   searchInput.addEventListener("input", () => {
     renderSearchSuggestions();
     positionSearchCaret();

@@ -32232,3 +32232,140 @@ main:has(> #view-browse:not([hidden])) { padding-bottom: 8px; }
 #view-map .campus-building-tooltip { display: none !important; }
 #view-map .campus-model-loading { z-index: 1; color: #fff; }
 #view-map .map-calendar-switch { z-index: 2; }
+
+/* ───────── Map side panel, Apple Maps style. On a wide screen it is a frosted card floating over
+   the 3D campus (the scene runs under it and shows through the blur); inside, a grey search field,
+   a segmented day control and the classes as one grouped list with hairline separators. The card
+   stops short of the bottom so the scene's viewpoint bar stays clear. */
+#view-map #campus-model-rail {
+  --ap-label: #1d1d1f;
+  --ap-label-2: rgba(60, 60, 67, .62);
+  --ap-fill: rgba(118, 118, 128, .12);
+  --ap-group: #fff;
+  --ap-hover: #f2f2f7;
+  --ap-sep: rgba(60, 60, 67, .2);
+  --ap-thumb: #fff;
+  --ap-accent: #c4314f;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--ap-label);
+}
+@media (min-width: 901px) {
+  body #view-map .campus-model-shell,
+  body #view-map .campus-model-shell.is-rail-collapsed { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  body #view-map #campus-model-rail {
+    position: absolute;
+    z-index: 5;
+    top: 12px;
+    right: 12px;
+    width: 232px;
+    max-height: calc(100% - 108px);
+    padding: 9px;
+    border: 0;
+    border-radius: 15px;
+    background: rgba(246, 246, 248, .74);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 12px 40px rgba(20, 24, 40, .18);
+  }
+  body #view-map .campus-model-shell.is-rail-collapsed #campus-model-rail { width: auto; padding: 8px 8px 8px 14px; border-radius: 14px; align-items: stretch; }
+  body #view-map .campus-model-shell.is-rail-collapsed #campus-model-rail .campus-model-rail-head { flex-direction: row; margin: 0; }
+  body #view-map .campus-model-shell.is-rail-collapsed #campus-model-rail .campus-rail-kicker { writing-mode: horizontal-tb; }
+}
+#view-map #campus-model-rail .campus-model-rail-head { min-height: 26px; margin: 0 0 8px; padding: 0 0 0 4px; gap: 10px; }
+#view-map #campus-model-rail .campus-rail-kicker { color: var(--ap-label); font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; text-transform: none; }
+#view-map #campus-model-rail .campus-model-rail-toggle { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--ap-fill); color: var(--ap-label-2); font-size: 14px; line-height: 1; }
+#view-map #campus-model-rail .campus-model-rail-toggle:hover { background: rgba(118, 118, 128, .2); color: var(--ap-label); }
+#view-map #campus-model-rail .campus-model-rail-search { min-height: 30px; margin: 0; padding: 0 9px; gap: 5px; border: 0; border-radius: 8px; background: var(--ap-fill); color: var(--ap-label-2); box-shadow: none; }
+#view-map #campus-model-rail .campus-model-rail-search:focus-within { background: var(--ap-fill); box-shadow: 0 0 0 3px rgba(0, 122, 255, .28); }
+#view-map #campus-model-rail .campus-model-rail-search svg { width: 13px; height: 13px; stroke-width: 2.3; }
+#view-map #campus-model-rail .campus-model-rail-search input { font-family: inherit; font-size: 13px; line-height: 1.2; color: var(--ap-label); }
+#view-map #campus-model-rail .campus-model-rail-search input::placeholder { color: var(--ap-label-2); }
+#view-map #campus-model-rail .cloud-schedule-status { margin: 6px 3px 0; padding: 0; border: 0; background: none; color: var(--ap-label-2); font-family: inherit; font-size: 10.5px; line-height: 1.3; }
+#view-map #campus-model-rail .campus-model-course-list { display: flex; flex-direction: column; gap: 0; min-height: 0; margin-top: 12px; padding: 0; overflow: auto; margin-top: 9px; }
+
+/* Walking route: a grouped card with an iOS segmented control for the day. */
+#view-map #campus-model-rail .map-route { gap: 7px; margin: 0 0 10px; padding: 9px; border: 0; border-radius: 10px; background: var(--ap-group); box-shadow: none; }
+#view-map #campus-model-rail .map-route-head b { color: var(--ap-label); font-size: 12.5px; font-weight: 600; letter-spacing: -.01em; }
+#view-map #campus-model-rail .map-route-head span { color: var(--ap-label-2); font-size: 11px; font-weight: 500; font-family: inherit; }
+#view-map #campus-model-rail .map-route-days { flex-wrap: nowrap; gap: 0; padding: 2px; border-radius: 7px; background: var(--ap-fill); }
+#view-map #campus-model-rail .map-route-days button { flex: 1 1 0; min-width: 0; padding: 3px 0; border: 0; border-radius: 5px; background: transparent; color: var(--ap-label); font-family: inherit; font-size: 11px; font-weight: 500; line-height: 1.2; box-shadow: none; transition: background-color .2s, box-shadow .2s; }
+#view-map #campus-model-rail .map-route-days button:hover { background: transparent; }
+#view-map #campus-model-rail .map-route-days button[aria-pressed="true"] { background: var(--ap-thumb); color: var(--ap-label); font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04), 0 0 0 .5px rgba(0, 0, 0, .04); }
+#view-map #campus-model-rail .map-route-legs { gap: 6px; }
+#view-map #campus-model-rail .map-route-step { min-width: 26px; padding: 2px 4px; border-radius: 5px; background: var(--ap-accent); font-family: inherit; font-size: 9.5px; font-weight: 600; line-height: 1.1; }
+#view-map #campus-model-rail .map-route-copy b { color: var(--ap-label); font-size: 11px; font-weight: 500; }
+#view-map #campus-model-rail .map-route-copy small,
+#view-map #campus-model-rail .map-route-time small { color: var(--ap-label-2); font-size: 10px; }
+#view-map #campus-model-rail .map-route-time { color: var(--ap-label); font-size: 11px; font-weight: 600; }
+#view-map #campus-model-rail .map-route-empty { color: var(--ap-label-2); font-size: 11px; line-height: 1.35; }
+
+/* Classes: one inset group, a red pin badge on the left, hairlines inset to the text. */
+#view-map #campus-model-rail .map-course-row { position: relative; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 9px; padding: 8px 9px; border: 0; border-radius: 0; background: var(--ap-group); color: var(--ap-label); }
+#view-map #campus-model-rail .map-course-row + .map-course-row::before { content: ""; position: absolute; top: 0; left: 42px; right: 0; height: 1px; background: var(--ap-sep); transform: scaleY(.5); transform-origin: top; }
+#view-map #campus-model-rail .map-course-row:first-child,
+#view-map #campus-model-rail .map-route + .map-course-row { border-top-left-radius: 10px; border-top-right-radius: 10px; }
+#view-map #campus-model-rail .map-course-row:last-child { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+#view-map #campus-model-rail button.map-course-row:is(:hover, :focus-visible) { background: var(--ap-hover); }
+#view-map #campus-model-rail button.map-course-row[aria-pressed="true"] { background: var(--ap-hover); box-shadow: inset 3px 0 0 var(--ap-accent); }
+#view-map #campus-model-rail .map-course-pin { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(180deg, #ff5a6e, #d3264a); }
+#view-map #campus-model-rail .map-course-pin svg { width: 9px; height: 12px; fill: #fff; }
+#view-map #campus-model-rail .map-course-pin circle { fill: #d3264a; }
+#view-map #campus-model-rail .map-course-pin:empty { background: var(--ap-fill); }
+#view-map #campus-model-rail .map-course-pin:empty::after { content: ""; width: 8px; height: 8px; border: 2px solid var(--ap-label-2); border-radius: 50%; opacity: .7; }
+#view-map #campus-model-rail .map-course-copy { gap: 1px; }
+#view-map #campus-model-rail .map-course-copy b { color: var(--ap-accent); font-family: inherit; font-size: 9.5px; font-weight: 600; line-height: 1.3; letter-spacing: .02em; }
+#view-map #campus-model-rail .map-course-copy > span { color: var(--ap-label); font-size: 12px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
+#view-map #campus-model-rail .map-course-copy small { color: var(--ap-label-2); font-size: 10.5px; line-height: 1.3; }
+#view-map #campus-model-rail .campus-model-course-list .notice { border: 0; border-radius: 10px; background: var(--ap-group); color: var(--ap-label-2); font-size: 11px; }
+/* Dark theme: the site darkens by inverting the whole page, so these are the light values that
+   come out as Apple's dark greys after the invert (panel ~#1e1e20, groups ~#2c2c2e, thumb ~#636366),
+   and the drop shadow, which would invert into a pale glow, becomes a thin light rim instead. */
+html[data-theme="dark"] #view-map #campus-model-rail {
+  --ap-group: #dadadc;
+  --ap-hover: #cdcdd0;
+  --ap-thumb: #a4a4a7;
+  --ap-sep: rgba(60, 60, 67, .28);
+}
+@media (min-width: 901px) {
+  /* No backdrop blur here: blurring the live 3D scene through the page-wide invert flickers in bands. */
+  html[data-theme="dark"] body #view-map #campus-model-rail { background: #e6e6ea; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .22); }
+}
+
+/* Calendar | Map switch on the map: an iOS segmented control in the same glass as the side card. */
+body #view-map .map-calendar-switch {
+  top: 12px; left: 12px; height: auto; gap: 0; padding: 3px; border: 0; border-radius: 11px;
+  background: rgba(246, 246, 248, .74);
+  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 8px 24px rgba(20, 24, 40, .14);
+}
+body #view-map .map-calendar-switch button {
+  min-width: 0; height: auto; padding: 5px 13px; border: 0; border-radius: 8px; background: transparent;
+  color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 12px; font-weight: 500; letter-spacing: -.01em; text-transform: none; box-shadow: none;
+  transition: background-color .2s, box-shadow .2s;
+}
+body #view-map .map-calendar-switch button:hover { background: rgba(118, 118, 128, .12); color: #1d1d1f; }
+body #view-map .map-calendar-switch button.active,
+body #view-map .map-calendar-switch button.active:hover {
+  background: #fff; color: #1d1d1f; font-weight: 600;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 1px 1px rgba(0, 0, 0, .04), 0 0 0 .5px rgba(0, 0, 0, .04);
+}
+/* Dark (the page is inverted): solid, no blur, values that come out as the card's dark greys. */
+html[data-theme="dark"] body #view-map .map-calendar-switch { background: #e6e6ea; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .22); }
+html[data-theme="dark"] body #view-map .map-calendar-switch button.active { background: #a4a4a7; box-shadow: none; }
+/* Dark: keep the pin glyph white on its red badge (black here inverts to white). */
+html[data-theme="dark"] #view-map #campus-model-rail .map-course-pin svg { fill: #000; }
+
+/* The map card has a header row ("My classes" and a chevron). The chevron folds the card into one
+   small bar at the top right; a click anywhere on the bar opens it again. */
+#view-map #campus-model-rail .campus-model-rail-head { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin: 0 0 7px; padding: 0 0 0 3px; gap: 8px; }
+#view-map #campus-model-rail .campus-rail-kicker { color: var(--ap-label); font-size: 13px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; text-transform: none; writing-mode: horizontal-tb; }
+#view-map #campus-model-rail .campus-model-rail-toggle { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: var(--ap-fill); color: var(--ap-label-2); cursor: pointer; }
+#view-map #campus-model-rail .campus-model-rail-toggle:hover { background: rgba(118, 118, 128, .2); color: var(--ap-label); }
+#view-map #campus-model-rail .campus-model-rail-toggle span { display: block; width: 6px; height: 6px; margin-top: 3px; border: solid currentColor; border-width: 1.6px 1.6px 0 0; transform: rotate(-45deg); transition: transform .2s ease, margin .2s ease; }
+#view-map .campus-model-shell.is-rail-collapsed #campus-model-rail .campus-model-rail-toggle span { margin-top: -3px; transform: rotate(135deg); }
+@media (min-width: 901px) {
+  body #view-map .campus-model-shell.is-rail-collapsed #campus-model-rail { width: auto; min-width: 0; padding: 5px 5px 5px 12px; border-radius: 12px; align-items: stretch; cursor: pointer; }
+  body #view-map .campus-model-shell.is-rail-collapsed #campus-model-rail .campus-model-rail-head { margin: 0; gap: 10px; }
+}

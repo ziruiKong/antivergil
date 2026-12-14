@@ -675,8 +675,18 @@
     if (!frame || frame.getAttribute("src")) return;
     const [w, h] = viewportSize();
     if (!w || !h) return;
-    frame.addEventListener("load", () => { const l = $("#map-loading"); if (l) l.hidden = true; }, { once: true });
+    frame.addEventListener("load", () => { const l = $("#map-loading"); if (l) l.hidden = true; syncSceneTheme(); }, { once: true });
     frame.src = frame.dataset.src;
+    new MutationObserver(syncSceneTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+
+  /** The scene is its own page, so it gets the site's light/dark theme from here to match the map card. */
+  function syncSceneTheme() {
+    let root = null;
+    try { root = $("#campus-3d-frame")?.contentDocument?.documentElement; } catch { return; }
+    if (!root) return;
+    if (document.documentElement.dataset.theme === "dark") root.dataset.theme = "dark";
+    else delete root.dataset.theme;
   }
 
   function render() {
