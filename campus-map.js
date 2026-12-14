@@ -669,7 +669,18 @@
     S.area = S.area || "ms";
   }
 
+  /** The 3D Morningside scene loads the first time the map is actually on screen. */
+  function loadScene() {
+    const frame = $("#campus-3d-frame");
+    if (!frame || frame.getAttribute("src")) return;
+    const [w, h] = viewportSize();
+    if (!w || !h) return;
+    frame.addEventListener("load", () => { const l = $("#map-loading"); if (l) l.hidden = true; }, { once: true });
+    frame.src = frame.dataset.src;
+  }
+
   function render() {
+    loadScene();
     const svg = $("#campus-model-svg");
     const loading = $("#map-loading");
     if (!svg) return;

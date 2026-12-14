@@ -32222,3 +32222,13 @@ main:has(> #view-browse:not([hidden])) { padding-bottom: 8px; }
   mix-blend-mode: multiply;
   pointer-events: none;
 }
+
+/* Map: the 3D Morningside scene (assets/campus-3d/morningside.html) replaces the drawn SVG model. */
+#view-map .campus-model-viewport { background: #384e78; }
+#view-map .campus-3d-frame { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: #384e78; }
+#view-map #campus-model-svg,
+#view-map .cm-controls,
+#view-map .campus-model-compass,
+#view-map .campus-building-tooltip { display: none !important; }
+#view-map .campus-model-loading { z-index: 1; color: #fff; }
+#view-map .map-calendar-switch { z-index: 2; }

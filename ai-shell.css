@@ -7064,6 +7064,11 @@ html[data-look="flat"] body #view-calendar .cal-overview-stack { height: 64px !i
   html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle::before {
     content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 1px; background: rgba(40, 36, 28, .14);
   }
+  /* One seamless capsule: no divider, no border on the page-menu half, and the search half (which
+     tucks 6px under it) clipped where the page menu starts, so the translucent fill isn't doubled. */
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle::before { display: none !important; }
+  html[data-look="flat"] body .app-shell .topbar #mobile-nav-toggle:is(#mobile-nav-toggle, #av-none) { border: 0 !important; }
+  html[data-look="flat"] body .app-shell .topbar .topbar-search:is(.topbar-search, #av-none) { clip-path: inset(-8px 6px -8px -8px) !important; }
   html[data-look="flat"] body .app-shell .topbar #mobile-nav-label { font-size: 14px !important; }
   /* Pages without search (Plaza, Lab, profile…): the page menu is a whole capsule filling the row. */
   html[data-look="flat"] body:is(.auth-authenticated[data-view="community"], .auth-authenticated[data-view="me"], .auth-authenticated[data-view="points"], .auth-authenticated[data-view="recharge"], [data-view="enrollment"], [data-view="analysis"]) .app-shell .topbar #mobile-nav-toggle {

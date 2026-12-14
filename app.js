@@ -8141,13 +8141,32 @@ function bindPlannerSidebar() {
   sidebar.dataset.bound = "1";
   const links = [...sidebar.querySelectorAll("[data-plan-nav]")];
   const setActive = (id) => links.forEach((link) => link.classList.toggle("is-active", link.dataset.planNav === id));
+  // "This term" is a page of its own; Audit and Registration share the main page and the sidebar
+  // scrolls between them. The page you were on comes back for the rest of the session.
+  const PAGE_KEY = "antivergil-plan-page";
+  const termPage = document.getElementById("term-glance");
+  const mainSections = ["degree-audit", "registration-day"].map((id) => document.getElementById(id)).filter(Boolean);
+  const showPage = (page) => {
+    const term = page === "term";
+    if (termPage) termPage.hidden = !term;
+    mainSections.forEach((section) => { section.hidden = term; });
+    try { sessionStorage.setItem(PAGE_KEY, page); } catch { /* storage blocked */ }
+  };
   links.forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
-    const target = document.getElementById(link.dataset.planNav);
-    target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    setActive(link.dataset.planNav);
+    const id = link.dataset.planNav;
+    const term = id === "term-glance";
+    const switching = term === Boolean(termPage?.hidden);
+    showPage(term ? "term" : "main");
+    const target = document.getElementById(id);
+    const instant = switching || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target?.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
+    setActive(id);
   }));
-  setActive("degree-audit");
+  let startPage = "main";
+  try { startPage = sessionStorage.getItem(PAGE_KEY) || "main"; } catch { /* storage blocked */ }
+  showPage(startPage);
+  setActive(startPage === "term" ? "term-glance" : "degree-audit");
   if ("IntersectionObserver" in window) {
     const visible = new Map();
     const observer = new IntersectionObserver((entries) => {
