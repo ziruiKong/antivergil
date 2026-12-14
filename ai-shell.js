@@ -4395,6 +4395,7 @@
           <span class="av-ai-side-mark" aria-hidden="true"><img data-ai-side-avatar alt=""></span>
           <span class="av-ai-side-copy"><b>Antivergil Assistant</b></span>
           <span class="av-ai-side-actions">
+            <button type="button" class="av-ai-book" data-ai-side-book aria-pressed="false" aria-label="Handbook" title="Handbook"><svg viewBox="0 0 20 20"><path d="M10 5.6C8.4 4.4 6.2 3.9 3.5 4.1v10.6c2.7-.2 4.9.3 6.5 1.5 1.6-1.2 3.8-1.7 6.5-1.5V4.1c-2.7-.2-4.9.3-6.5 1.5zM10 5.6v10.6"/></svg></button>
             <button type="button" class="av-ai-wide" data-ai-side-wide aria-pressed="false" aria-label="Widen panel" title="Widen panel"><svg viewBox="0 0 20 20"><path class="w-out" d="M3.5 10h13M6.5 7l-3 3 3 3M13.5 7l3 3-3 3"/><path class="w-in" d="M2.5 10h5M12.5 10h5M5.5 7l2.5 3-2.5 3M14.5 7 12 10l2.5 3"/></svg></button>
             <button type="button" data-ai-side-new aria-label="New chat" title="New chat"><svg viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
             <button type="button" data-ai-side-history aria-label="Chat history" title="Chat history"><svg viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 4.5v3.2h3.2M10 7v3.4l2.3 1.4"/></svg></button>
@@ -10232,6 +10233,100 @@ Do not mention that you are an AI model.`,
     wideButton.title = wide ? "Narrow panel" : "Widen panel";
     wideButton.setAttribute("aria-label", wideButton.title);
   }
+  // The handbook: a small book that floats over whatever page you are on. The book icon in the AI
+  // bar opens and closes it; it remembers where you put it, its size, and whether it was open,
+  // so it stays with you from page to page. The book itself is handbook.html in an iframe.
+  const handbookWindow = (() => {
+    const KEY = "antivergil-handbook-window";
+    const bookButton = host.querySelector("[data-ai-side-book]");
+    let box = null;
+    const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { return {}; } };
+    const save = (patch) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...patch })); } catch { /* private mode */ } };
+    const fit = (g) => {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const w = Math.max(320, Math.min(g.w || 720, vw - 16));
+      const h = Math.max(280, Math.min(g.h || 560, vh - 16));
+      const x = Math.max(8, Math.min(g.x ?? 24, vw - w - 8));
+      const y = Math.max(8, Math.min(g.y ?? vh - h - 20, vh - h - 8));
+      return { x, y, w, h };
+    };
+    const place = (g) => Object.assign(box.style, { left: `${g.x}px`, top: `${g.y}px`, width: `${g.w}px`, height: `${g.h}px` });
+    const current = () => { const r = box.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+    function build() {
+      const style = document.createElement("style");
+      style.textContent = `
+#av-handbook { position: fixed; inset: auto; z-index: 2147483000; display: flex; flex-direction: column; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; }
+#av-handbook[hidden], #av-handbook[popover]:not(:popover-open) { display: none; }
+#av-handbook.is-opening { animation: av-handbook-in .38s cubic-bezier(.2, .8, .3, 1.15); }
+@keyframes av-handbook-in { from { opacity: 0; transform: translateY(16px) scale(.94); } }
+#av-handbook .avhb-bar { align-self: center; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 4px 0 12px; border-radius: 999px; background: rgba(32, 24, 16, .8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #f6ead2; font: 600 12px/1 -apple-system, "Segoe UI", system-ui, sans-serif; letter-spacing: .02em; cursor: grab; user-select: none; touch-action: none; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
+#av-handbook.is-moving .avhb-bar { cursor: grabbing; }
+#av-handbook .avhb-grip { width: 14px; height: 9px; opacity: .6; background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / 4.7px 4.5px; }
+#av-handbook .avhb-x { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: inherit; font: 400 16px/1 system-ui, sans-serif; cursor: pointer; }
+#av-handbook .avhb-x:hover { background: rgba(255, 255, 255, .26); }
+#av-handbook iframe { flex: 1; width: 100%; min-height: 0; margin-top: 2px; border: 0; background: transparent; color-scheme: light; filter: none !important; }
+/* The top layer sits outside the page's dark-mode invert, so the handbook keeps its own colours. */
+#av-handbook.is-moving iframe { pointer-events: none; }
+#av-handbook .avhb-size { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; opacity: .55; background: linear-gradient(135deg, transparent 52%, #6b5235 52% 60%, transparent 60% 70%, #6b5235 70% 78%, transparent 78%); }
+#av-handbook .avhb-size:hover { opacity: 1; }`;
+      document.head.append(style);
+      box = document.createElement("div");
+      box.id = "av-handbook";
+      // The top layer keeps it above the top bar and panels, which use the highest z-index.
+      if (typeof box.showPopover === "function") box.setAttribute("popover", "manual");
+      else box.hidden = true;
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-label", "The Antivergil Handbook");
+      box.innerHTML = '<div class="avhb-bar"><span class="avhb-grip" aria-hidden="true"></span><b>Handbook</b><button type="button" class="avhb-x" aria-label="Close the handbook" title="Close">×</button></div><iframe title="The Antivergil Handbook" src="/handbook.html?embed=1"></iframe><span class="avhb-size" aria-hidden="true" title="Resize"></span>';
+      document.body.append(box);
+      const follow = (event, move) => {
+        if (event.button !== 0 || event.target.closest(".avhb-x")) return;
+        event.preventDefault();
+        const start = { x: event.clientX, y: event.clientY, g: current() };
+        box.classList.add("is-moving");
+        const onMove = (e) => place(fit(move(start.g, e.clientX - start.x, e.clientY - start.y)));
+        const onUp = () => {
+          box.classList.remove("is-moving");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          save(current());
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      };
+      box.querySelector(".avhb-bar").addEventListener("pointerdown", (e) => follow(e, (g, dx, dy) => ({ ...g, x: g.x + dx, y: g.y + dy })));
+      box.querySelector(".avhb-size").addEventListener("pointerdown", (e) => follow(e, (g, dx, dy) => ({ ...g, w: g.w + dx, h: g.h + dy })));
+      box.querySelector(".avhb-x").addEventListener("click", () => close());
+      window.addEventListener("resize", () => { if (isOpen()) place(fit(current())); });
+      window.addEventListener("message", (event) => {
+        if (event.origin === location.origin && event.data?.type === "handbook:close") close();
+      });
+    }
+    const isOpen = () => Boolean(box) && (box.hasAttribute("popover") ? box.matches(":popover-open") : !box.hidden);
+    function open({ quiet = false } = {}) {
+      if (!box) build();
+      if (box.hasAttribute("popover")) { if (!isOpen()) box.showPopover(); } else box.hidden = false;
+      place(fit(read()));
+      if (!quiet) {
+        box.classList.remove("is-opening");
+        void box.offsetWidth;
+        box.classList.add("is-opening");
+      }
+      bookButton?.setAttribute("aria-pressed", "true");
+      save({ open: true });
+    }
+    function close() {
+      if (isOpen()) { if (box.hasAttribute("popover")) box.hidePopover(); else box.hidden = true; }
+      bookButton?.setAttribute("aria-pressed", "false");
+      save({ open: false });
+    }
+    bookButton?.addEventListener("click", () => (isOpen() ? close() : open()));
+    if (read().open) open({ quiet: true });
+    return { open, close };
+  })();
+  window.AntivergilHandbook = handbookWindow;
   host.querySelector("[data-ai-side-wide]").addEventListener("click", () => setWidePanel(!document.documentElement.classList.contains("av-ai-wide")));
   host.querySelector("[data-ai-side-new]").addEventListener("click", startNewChat);
   host.querySelector("[data-ai-side-history]").addEventListener("click", showChatHistory);

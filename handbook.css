@@ -1,0 +1,1088 @@
+/* Antivergil Handbook (/handbook/): the whole site as a paper journal on a desk.
+   Everything is CSS and inline SVG: paper fibre, wood grain, washi tape, polaroids, stamps. */
+@font-face { font-family: "DM Mono"; src: url("assets/fonts/dm-mono-regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("assets/fonts/dm-mono-medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url("assets/fonts/instrument-sans-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
+:root {
+  --paper: #f5eee0;
+  --ink: #2e2620;
+  --pen: #2b3546;
+  --red-pen: #9c3b2b;
+  --accent: #a8642c;
+  --hand: "Ink Free", "Segoe Print", "Bradley Hand", "Noteworthy", "Chalkboard SE", "Comic Sans MS", cursive;
+  --mono: "DM Mono", ui-monospace, "Cascadia Mono", monospace;
+  --sans: "Instrument Sans", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .32 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .11 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --fibre: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.012 .05' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .3 0 0 0 .06 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  --grunge: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='9'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 2.05'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font: 15px/1.55 var(--sans);
+  background-color: #8d5d3b;
+  overflow-x: hidden;
+}
+/* The desk: oak grain plus a lamp-lit vignette. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 80% 65% at 45% 20%, rgba(255, 214, 160, .28), transparent 70%),
+    radial-gradient(ellipse at center, transparent 45%, rgba(25, 12, 4, .55) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='.0035 .075' numOctaves='4' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .2  0 0 0 0 .1  0 0 0 0 .04  0 0 0 .85 0'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>"),
+    linear-gradient(90deg, #9a6842, #87573a 30%, #9c6b45 55%, #835535 80%, #94643f);
+}
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+
+/* ───────── Things lying on the desk */
+.desk-tag {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 26px;
+  background: linear-gradient(#f4e9d2, #e9dbbd), var(--noise);
+  background-blend-mode: multiply;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+  font: 500 12.5px/1 var(--mono);
+  letter-spacing: .04em;
+  text-decoration: none;
+  color: #4a3b29;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .35));
+}
+.desk-tag::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: #6d5b44;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6);
+}
+.desk-tag:hover { color: #000; }
+
+/* ───────── The book: a stage scaled to fit, sheets that turn around the spine */
+.desk { position: relative; display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; overflow: hidden; }
+.stage {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 26px);
+  width: 1200px;
+  height: 860px;
+  margin: -430px 0 0 -600px;
+  transition: transform .9s cubic-bezier(.35, .05, .25, 1);
+}
+.book { position: relative; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+/* Page edges: the thickness of the paper already turned (left) and still to turn (right). */
+.stack { position: absolute; top: 0; bottom: 0; width: 600px; border-radius: 4px; pointer-events: none; }
+/* Each on a layer of its own: a turn adds or takes away an edge, and that must not repaint the big
+   soft shadow (it shows and hides by opacity, which costs nothing). */
+.stack::before, .stack::after { content: ""; position: absolute; inset: 0; border-radius: inherit; will-change: transform; }
+.stack-l { left: 0; border-radius: 8px 2px 2px 8px; }
+.stack-r { right: 0; border-radius: 2px 8px 8px 2px; }
+.stack-l::before { box-shadow: -14px 28px 44px -10px rgba(20, 10, 0, .55); opacity: var(--shadow-l, 0); transition: opacity calc(.06s + .34s * var(--shadow-l, 0)); }
+.stack-r::before { box-shadow: 14px 28px 44px -10px rgba(20, 10, 0, .55); opacity: var(--shadow-r, 1); transition: opacity calc(.06s + .34s * var(--shadow-r, 1)); }
+.stack-l::after { box-shadow: var(--edge-l, none); }
+.stack-r::after { box-shadow: var(--edge-r, none); }
+
+.sheet {
+  position: absolute;
+  top: 0;
+  left: 600px;
+  width: 600px;
+  height: 860px;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  transform: perspective(2600px) rotateY(var(--angle, 0deg));
+  cursor: pointer;
+}
+.sheet.flipped { --angle: -180deg; }
+
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.sheet .face:nth-child(2) { transform: rotateY(180deg); }
+/* Chrome does not hide rotated stickers inside a face that has turned away, so the side facing
+   away is hidden outright; the script swaps sides at the middle of each turn. */
+.sheet:not(.show-back) .face:nth-child(2), .sheet.show-back .face:first-child { visibility: hidden; }
+/* Light falling across a page while it turns. */
+.sheet .face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  opacity: var(--shade, 0);
+  background: linear-gradient(90deg, rgba(0, 0, 0, .5), rgba(0, 0, 0, .12) 45%, rgba(255, 255, 255, .18));
+}
+.sheet .face:nth-child(2)::after { background: linear-gradient(270deg, rgba(0, 0, 0, .5), rgba(0, 0, 0, .12) 45%, rgba(255, 255, 255, .18)); }
+
+
+/* A sheet while it turns: thin strips, each a slice of the page, rotated a little more than the
+   one nearer the spine so the paper curls. The script sets each strip's transform and shading. */
+/* The WebGL paper (handbook-paper.js): one canvas over the spread, reaching past it for curls and shadows. */
+.paper-gl { position: absolute; left: -110px; top: -110px; width: 1420px; height: 1080px; z-index: 4000; pointer-events: none; }
+.bend { position: absolute; top: 0; left: 600px; width: 600px; height: 860px; perspective: 6200px; perspective-origin: 0 50%; transform-style: preserve-3d; pointer-events: none; }
+.strip { position: absolute; top: 0; left: 0; transform-origin: 0 50%; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; will-change: transform; }
+.leaf { position: absolute; left: 0; top: 0; width: 600px; height: 860px; transform-origin: 0 0; }
+.leaf > .face { -webkit-backface-visibility: visible; backface-visibility: visible; }
+.leaf .tab { pointer-events: none; }
+.strip .lit { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+.bend-flat { top: 0; pointer-events: none; }
+.bend-shade { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bend-shadow { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+
+/* A page: paper, dot grid, fibre, and the curve into the binding. */
+.page {
+  padding: 50px 50px 56px;
+  background-color: var(--paper);
+  background-image: var(--fibre), var(--noise), radial-gradient(circle, rgba(105, 80, 50, .2) 1px, transparent 1.4px);
+  background-size: auto, auto, 24px 24px;
+  background-position: 0 0, 0 0, 12px 12px;
+}
+.sheet > .face.page:first-child, .gf > .face.page { border-radius: 2px 8px 8px 2px; box-shadow: inset 40px 0 42px -30px rgba(60, 40, 15, .5), inset 3px 0 3px -2px rgba(0, 0, 0, .35); }
+.sheet > .face.page:nth-child(2), .gb > .face.page { border-radius: 8px 2px 2px 8px; box-shadow: inset -40px 0 42px -30px rgba(60, 40, 15, .5), inset -3px 0 3px -2px rgba(0, 0, 0, .35); }
+.lined-page { background-image: var(--fibre), var(--noise), linear-gradient(90deg, transparent 72px, rgba(168, 72, 56, .42) 72px, rgba(168, 72, 56, .42) 73px, transparent 73px), repeating-linear-gradient(transparent 0 31px, rgba(112, 124, 136, .38) 31px 32px); background-size: auto; background-position: 0 0, 0 0, 0 0, 0 18px; padding-left: 92px; }
+.folio { position: absolute; bottom: 22px; font: 400 12px/1 var(--mono); color: #9a8a70; }
+.sheet > .face:first-child .folio, .gf > .face .folio { right: 50px; }
+.sheet > .face:nth-child(2) .folio, .gb > .face .folio { left: 50px; }
+
+/* Covers: oxblood leather, smooth and a little worn, held shut by a round elastic cord that runs
+   across the front into a leather tab. The grain is relief, not a print: noise lit from the lamp's
+   side (feDiffuseLighting) and laid over the leather in soft-light, with slow darker mottling over
+   that. The corners are rounded like the pages', so neither shows past the other. */
+.cover-face, .endpaper, .leather, .pocket-front.leather, .cover-tab {
+  background:
+    radial-gradient(ellipse 70% 50% at 30% 16%, rgba(255, 214, 196, .14), transparent 70%),
+    radial-gradient(ellipse 125% 100% at 50% 45%, transparent 55%, rgba(22, 6, 4, .55)),
+    var(--leather-mottle),
+    var(--leather-grain),
+    linear-gradient(155deg, #713429, #5c281f 40%, #4b1f19 74%, #3e1914);
+  background-blend-mode: normal, normal, multiply, soft-light, normal;
+}
+.cover-face {
+  border-radius: 2px 8px 8px 2px;
+  box-shadow: inset 0 0 0 1px rgba(24, 6, 4, .72), inset 0 0 0 3px rgba(255, 206, 190, .05), inset 18px 0 22px -12px rgba(18, 4, 2, .72), inset 0 -12px 20px -14px rgba(18, 4, 2, .55);
+  color: #ecd3b8;
+}
+.back-cover { border-radius: 8px 2px 2px 8px; box-shadow: inset 0 0 0 1px rgba(24, 6, 4, .72), inset 0 0 0 3px rgba(255, 206, 190, .05), inset -18px 0 22px -12px rgba(18, 4, 2, .72), inset 0 -12px 20px -14px rgba(18, 4, 2, .55); }
+/* Saddle stitching on the pen roll and the pockets: a dark row of holes, waxed thread laid in them. */
+.stitch { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke-linecap: round; }
+.stitch rect { x: var(--si, 9px); y: var(--st, var(--si, 9px)); width: calc(100% - 2 * var(--si, 9px)); height: calc(100% - var(--st, var(--si, 9px)) - var(--si, 9px)); rx: var(--sr, 5px); }
+.stitch .holes { stroke: rgba(24, 6, 3, .62); stroke-width: 3.6; stroke-dasharray: 7 6; }
+.stitch .thread { stroke: #dcc29a; stroke-width: 2.1; stroke-dasharray: 7 6; transform: translate(-.5px, -.7px); }
+/* The cord: round elastic in a woven sheath, from the spine across the front into its tab. */
+.cover-band {
+  position: absolute;
+  left: -2px;
+  right: 30px;
+  top: 470px;
+  z-index: 3;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(#140705, #3e2119 30%, #6e4a3e 46%, #41231b 60%, #120604 90%);
+  box-shadow: 0 5px 5px -1px rgba(12, 3, 1, .62), 0 -1px 2px rgba(12, 3, 1, .3);
+}
+.cover-band::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(32deg, rgba(255, 255, 255, .08) 0 1.5px, transparent 1.5px 4px); }
+.back-cover .cover-band { right: -2px; }
+.cover-tab {
+  position: absolute;
+  right: 0;
+  top: 440px;
+  z-index: 4;
+  width: 46px;
+  height: 68px;
+  border-radius: 34px 0 0 34px;
+  box-shadow: -3px 3px 6px rgba(12, 3, 1, .55), inset 0 0 0 1px rgba(20, 5, 3, .62), inset 1px 1px 0 rgba(255, 206, 190, .12);
+}
+.cover-tab::before { content: ""; position: absolute; left: 10px; top: 28px; width: 16px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, #0c0302 45%, rgba(12, 3, 1, 0)); }
+.cover-tab::after { content: ""; position: absolute; inset: 6px 0 6px 6px; border: 1.4px dashed rgba(236, 211, 184, .36); border-right: 0; border-radius: 28px 0 0 28px; }
+.cover-title { position: absolute; left: 60px; right: 60px; top: 250px; text-align: center; }
+/* A blind-debossed ring: pressed into the leather, no foil. */
+.cover-mark {
+  display: block;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 0 27px, rgba(26, 6, 4, .34) 28px 30px, transparent 31px), radial-gradient(circle at 50% 38%, rgba(26, 6, 4, .22), transparent 70%);
+  box-shadow: inset 0 3px 4px rgba(20, 5, 3, .66), inset 0 -1px 1px rgba(255, 214, 196, .26), 0 1px 0 rgba(255, 214, 196, .16);
+}
+.deboss { margin: 0; font: 600 13px/1 var(--mono); letter-spacing: .42em; text-transform: uppercase; color: rgba(30, 7, 4, .7); text-shadow: 0 1px 0 rgba(255, 214, 196, .18), 0 -1px 0 rgba(0, 0, 0, .3); }
+.cover-emboss { position: absolute; left: 0; right: 0; bottom: 10.5%; text-align: center; }
+/* Under the cord: a scrap of old newsprint, and on it a die-cut sticker of a stack of papers held by
+   a brass binder clip, the title typed on the top sheet. The white edge is the sticker's own: it
+   follows the stack's outline, clip and all. */
+.cover-card {
+  position: absolute;
+  left: 94px;
+  top: 150px;
+  z-index: 2;
+  width: 372px;
+  height: 452px;
+  background: var(--foxing), linear-gradient(170deg, #ece0c6, #dfcfac);
+  transform: rotate(-1.4deg);
+  box-shadow: 0 1px 1px rgba(12, 3, 1, .5), 0 12px 20px -8px rgba(12, 3, 1, .75);
+}
+.cover-card::after { content: ""; position: absolute; inset: 54px 14px 16px; background: var(--news) 0 0 / 312px 300px; opacity: .75; }
+.cc-label { position: absolute; left: 18px; top: 14px; margin: 0; color: #22170f; }
+.cc-label b { display: block; font: 700 19px/1 Georgia, "Times New Roman", serif; letter-spacing: .02em; }
+.cc-label span { display: block; margin-top: 5px; font: 600 8.5px/1 var(--mono); letter-spacing: .26em; text-transform: uppercase; }
+.cc-sticker { position: absolute; left: 36px; top: 80px; z-index: 1; width: 300px; height: 336px; filter: drop-shadow(6px 0 0 #fbf7ee) drop-shadow(-6px 0 0 #fbf7ee) drop-shadow(0 6px 0 #fbf7ee) drop-shadow(0 -6px 0 #fbf7ee) drop-shadow(0 3px 3px rgba(20, 8, 2, .42)); }
+.cc-sheet { position: absolute; border-radius: 2px; }
+.cc-sheet.b { inset: 22px -8px -10px 18px; background: var(--noise), linear-gradient(#d8c39c, #c9b086); transform: rotate(4deg); }
+.cc-sheet.a { inset: 10px 2px -4px -6px; background: var(--noise), linear-gradient(#e7d9bb, #dbc8a3); transform: rotate(-3.2deg); }
+.cc-top { position: absolute; inset: 0 14px 22px 4px; padding: 62px 16px 20px 42px; background: var(--foxing), var(--noise), linear-gradient(#f5eddc, #eadfc6); transform: rotate(.6deg); color: #2f2117; }
+.cc-top::before { content: ""; position: absolute; left: 13px; top: 44px; bottom: 44px; width: 12px; background: radial-gradient(circle, #c3a87e 0 3.6px, rgba(80, 55, 30, .45) 4px, transparent 4.8px) 0 0 / 12px 56px repeat-y; }
+.cc-top small { display: block; font: 600 9.5px/1 var(--mono); letter-spacing: .3em; text-transform: uppercase; color: #7a6142; }
+.cc-top h1 { margin: 14px 0 16px; font: 400 32px/1.06 "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; color: #2c1d13; }
+.cc-top p { margin: 0; font: 400 17px/1.35 var(--hand); color: #5a4330; transform: rotate(-1deg); }
+.cc-sticker .binder { right: 24px; top: -27px; --w: 56px; transform: rotate(9deg); }
+
+/* Endpapers: the leather turned in round three edges, plain kraft pasted inside it. The kraft
+   reaches the spine; the gutter shadow sits on it. */
+.endpaper::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 14px;
+  right: 0;
+  border-radius: 4px 0 0 4px;
+  background: var(--kraft);
+  box-shadow: inset -34px 0 36px -26px rgba(30, 12, 0, .6), 0 0 0 1px rgba(40, 18, 4, .45), 0 1px 3px rgba(20, 8, 0, .45);
+}
+.sheet > .face.endpaper:first-child, .gf > .face.endpaper { border-radius: 2px 8px 8px 2px; box-shadow: inset 0 0 0 1px rgba(28, 12, 2, .7); }
+.sheet > .face.endpaper:nth-child(2), .gb > .face.endpaper { border-radius: 8px 2px 2px 8px; box-shadow: inset 0 0 0 1px rgba(28, 12, 2, .7); }
+.sheet > .face.endpaper:first-child::before, .gf > .face.endpaper::before { left: 0; right: 14px; border-radius: 0 4px 4px 0; box-shadow: inset 34px 0 36px -26px rgba(30, 12, 0, .6), 0 0 0 1px rgba(40, 18, 4, .45), 0 1px 3px rgba(20, 8, 0, .45); }
+.bookplate {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  padding: 26px 24px 22px;
+  transform: translate(-50%, -50%) rotate(-1.5deg);
+  text-align: center;
+  background: linear-gradient(#f7efdc, #ecdfc2), var(--noise);
+  background-blend-mode: multiply;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 6px #f4ead4, inset 0 0 0 7px rgba(120, 90, 40, .45), 0 3px 6px rgba(0, 0, 0, .5);
+}
+.bookplate small { font: 500 12px/1 var(--mono); letter-spacing: .3em; text-transform: uppercase; color: #8b6f3e; }
+.bookplate .line { display: block; height: 30px; margin: 4px 20px 8px; border-bottom: 1.5px solid #6d5a3c; }
+.bookplate .note { margin: 10px 0 0; }
+.note.small { font-size: 14px; color: #7a6a52; }
+
+/* Contents. */
+.toc { margin: 10px 0 26px; padding: 0; list-style: none; }
+.toc button {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 2px;
+  border: 0;
+  background: none;
+  font: 400 23px/1.2 var(--hand);
+  color: var(--pen);
+  text-align: left;
+  cursor: pointer;
+}
+.toc button i { flex: 1; border-bottom: 2px dotted rgba(70, 55, 40, .35); transform: translateY(-5px); }
+.toc button b { font: 500 15px/1 var(--mono); color: #8a7a60; }
+.toc button:hover span { text-decoration: underline wavy rgba(156, 59, 43, .5); text-underline-offset: 5px; }
+
+/* Index tabs glued to the sheet where each chapter starts. They turn with the page. */
+.tab {
+  position: absolute;
+  right: -34px;
+  top: var(--ty);
+  width: 34px;
+  height: 92px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+.tab span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 0 9px 9px 0;
+  background: var(--tab) var(--noise);
+  background-blend-mode: multiply;
+  writing-mode: vertical-rl;
+  font: 500 11.5px/1 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: rgba(40, 26, 16, .84);
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .4);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.tab span + span { transform: rotateY(180deg); border-radius: 9px 0 0 9px; }
+.tab:hover span { filter: brightness(1.06); }
+
+/* Controls under the book. */
+.controls {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(30, 18, 8, .5);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .3);
+}
+.controls button {
+  min-width: 38px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 246, 228, .1);
+  color: #f6ead2;
+  font: 500 18px/1 var(--mono);
+  cursor: pointer;
+}
+.controls button:hover:not(:disabled) { background: rgba(255, 246, 228, .22); }
+.controls button:disabled { opacity: .35; cursor: default; }
+.controls .where { min-width: 150px; font-size: 12.5px; letter-spacing: .06em; }
+.controls .lens { display: none; }
+.controls .lens svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; vertical-align: -3px; }
+.hint { position: absolute; left: 0; right: 0; bottom: 70px; z-index: 30; margin: 0; text-align: center; font: 400 15px/1 var(--hand); color: rgba(255, 240, 215, .8); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); transition: opacity .6s; pointer-events: none; }
+.hint.gone { opacity: 0; }
+
+/* Reading glass: the current page, reflowed at full size (phones). */
+.reader { position: fixed; inset: 0; z-index: 50; display: grid; place-items: start center; overflow-y: auto; padding: 18px 12px 40px; background: rgba(20, 12, 4, .6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.reader[hidden] { display: none; }
+.reader-sheet { position: relative; width: min(600px, 100%); border-radius: 6px; box-shadow: 0 20px 40px rgba(0, 0, 0, .5); }
+.reader-sheet .face { position: relative; inset: auto; overflow: visible; min-height: 70vh; }
+.reader-sheet .page { padding: 34px 22px 50px; }
+.reader-sheet .lined-page { padding-left: 84px; }
+.reader-close { position: fixed; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 246, 228, .92); font: 400 24px/1 var(--sans); cursor: pointer; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); }
+
+/* Without the script, the pages simply stack. */
+html:not(.js) .stage, html:not(.js) .controls, html:not(.js) .hint { display: none; }
+html:not(.js) .faces { display: grid; gap: 30px; justify-content: center; padding: 60px 16px; }
+html:not(.js) .faces .face { position: relative; width: min(600px, 92vw); min-height: 860px; }
+.js .faces { display: none; }
+
+/* Inside the app (?embed=1): no desk, no back link; the host draws the backdrop. */
+.embed body { background: transparent; }
+.embed body::before, .embed .desk-tag { display: none; }
+/* The floating window is small: tabs stay, the reading glass only shows once it is too narrow for a spread. */
+@media (max-width: 480px) { .embed .controls .lens { display: inline-block; } .embed .tab { display: none; } }
+
+/* ───────── Text on the page */
+/* A typed label: a strip of old card, its ends notched, the words struck on a typewriter. */
+.dymo {
+  display: inline-block;
+  padding: 5px 16px 4px;
+  background: var(--noise), linear-gradient(#f1e7d1, #e6d9bd);
+  color: #3a2a1c;
+  font: 700 12px/1.2 "Courier New", Courier, var(--mono);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%);
+  filter: drop-shadow(0 1px 1.2px rgba(40, 25, 5, .45));
+  transform: rotate(-1.2deg);
+}
+.dymo.blue { color: #2b3e5c; }
+.dymo.red { color: #8f2f22; }
+h2.hand {
+  margin: 16px 0 18px;
+  font: 400 44px/1.05 var(--hand);
+  color: var(--pen);
+  letter-spacing: -.01em;
+}
+h3.hand {
+  margin: 26px 0 8px;
+  font: 400 24px/1.15 var(--hand);
+  color: var(--pen);
+}
+.note { font: 400 17px/1.45 var(--hand); color: var(--pen); }
+.note.red { color: var(--red-pen); }
+kbd {
+  display: inline-block;
+  min-width: 1.9em;
+  padding: 2px 6px 3px;
+  border-radius: 5px;
+  background: linear-gradient(#fdfdfb, #e9e6df);
+  border: 1px solid #c9c3b7;
+  border-bottom-width: 3px;
+  font: 500 12px/1.2 var(--mono);
+  color: #3b3934;
+  text-align: center;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .15), inset 0 1px 0 #fff;
+}
+code { font: 500 13px var(--mono); background: rgba(120, 100, 70, .1); padding: 1px 5px; border-radius: 4px; }
+.go {
+  font: 400 16px/1.3 var(--hand);
+  color: var(--red-pen);
+  text-decoration: underline wavy rgba(156, 59, 43, .5);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.go:hover { color: #8e1d16; }
+
+/* A printed slip glued in with tape. */
+.clip {
+  position: relative;
+  margin: 18px 0;
+  padding: 16px 18px;
+  background: linear-gradient(#f9f3e6, #f2eadb), var(--noise);
+  background-blend-mode: multiply;
+  font-size: 14.5px;
+  color: #34322f;
+  transform: rotate(var(--r, 0deg));
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .12), 0 6px 12px -6px rgba(40, 25, 5, .45);
+}
+.clip p { margin: 0 0 8px; }
+.clip p:last-child { margin-bottom: 0; }
+.clip ul { margin: 6px 0 0; padding-left: 18px; }
+.clip li { margin: 3px 0; }
+.clip.torn {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), 96% 100%, 92% calc(100% - 5px), 87% 100%, 81% calc(100% - 4px), 76% 100%, 70% calc(100% - 6px), 64% 100%, 58% calc(100% - 3px), 52% 100%, 46% calc(100% - 6px), 40% 100%, 34% calc(100% - 4px), 28% 100%, 22% calc(100% - 6px), 16% 100%, 10% calc(100% - 3px), 5% 100%, 0 calc(100% - 5px));
+  filter: drop-shadow(0 4px 5px rgba(40, 25, 5, .35));
+  box-shadow: none;
+}
+.clip.lined {
+  background:
+    linear-gradient(90deg, transparent 34px, rgba(168, 72, 56, .45) 34px, rgba(168, 72, 56, .45) 35px, transparent 35px),
+    repeating-linear-gradient(#f9f3e6 0 25px, #c8cbc6 25px 26px);
+  padding: 26px 18px 10px 48px;
+  line-height: 26px;
+}
+
+/* Washi tape: translucent, patterned, torn ends. */
+.tape {
+  position: absolute;
+  z-index: 4;
+  width: var(--w, 118px);
+  height: 30px;
+  top: var(--t, -14px);
+  left: var(--l, calc(50% - 59px));
+  transform: rotate(var(--tr, -4deg));
+  opacity: .9;
+  background:
+    linear-gradient(rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 40%, rgba(60, 40, 20, .06)),
+    var(--pattern, repeating-linear-gradient(45deg, rgba(172, 182, 152, .88) 0 7px, rgba(204, 208, 184, .88) 7px 14px));
+  clip-path: polygon(0 4%, 3% 14%, 0 26%, 3% 38%, 0 50%, 3% 62%, 0 74%, 3% 86%, 0 96%, 100% 100%, 97% 88%, 100% 76%, 97% 64%, 100% 52%, 97% 40%, 100% 28%, 97% 16%, 100% 2%);
+}
+.tape.pink { --pattern: var(--script) -20px -6px / 300px auto, rgba(214, 180, 164, .9); }
+.tape.kraft { --pattern: linear-gradient(rgba(190, 156, 108, .92), rgba(172, 136, 88, .92)); opacity: .94; }
+.tape.grid { --pattern: linear-gradient(90deg, rgba(110, 80, 50, .22) 1px, transparent 1px) 0 0 / 9px 9px, linear-gradient(rgba(110, 80, 50, .22) 1px, transparent 1px) 0 0 / 9px 9px, rgba(226, 216, 192, .9); }
+.tape.yellow { --pattern: repeating-linear-gradient(90deg, rgba(212, 178, 108, .9) 0 10px, rgba(230, 206, 154, .9) 10px 20px); }
+.tape.lilac { --pattern: var(--news) 0 0 / 312px 300px, rgba(234, 224, 202, .95); }
+
+/* Polaroids of real screens. */
+.polaroid {
+  position: relative;
+  margin: 26px 0 22px;
+  padding: 12px 12px 48px;
+  background: linear-gradient(#fbf7ee, #f1eadb);
+  transform: rotate(var(--r, -2deg));
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .18), 0 10px 18px -8px rgba(30, 15, 0, .55), 0 26px 40px -26px rgba(30, 15, 0, .5);
+}
+.polaroid .shot { position: relative; overflow: hidden; background: #ddd; }
+.polaroid img { width: 100%; aspect-ratio: var(--ratio, 16 / 10); object-fit: cover; object-position: var(--pos, top left); filter: saturate(.92) contrast(.99) sepia(.06); }
+.polaroid .shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 38%), radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, .12));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08);
+  pointer-events: none;
+}
+.polaroid figcaption { position: absolute; left: 14px; right: 14px; bottom: 10px; font: 400 18px/1.2 var(--hand); color: #3a2f25; text-align: center; }
+.polaroid.small { width: 78%; }
+.polaroid.right { margin-left: auto; }
+.pins { position: absolute; inset: 0; }
+.pin {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border: 2px solid var(--red-pen);
+  border-radius: 54% 46% 52% 48%;
+  background: rgba(255, 252, 240, .82);
+  font: 700 13px/1 var(--hand);
+  color: var(--red-pen);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+}
+.legend { margin: 10px 0 0; padding: 0; list-style: none; }
+.legend li { position: relative; display: flex; gap: 10px; margin: 7px 0; font-size: 14px; }
+.legend b.num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--red-pen);
+  border-radius: 50% 46% 52% 48%;
+  font: 700 12px/1 var(--hand);
+  color: var(--red-pen);
+}
+
+/* Sticky notes with a lifted corner. */
+/* Notes as die-cut paper stickers: the note, a darker sheet under it, a white edge round both. */
+.sticky {
+  position: relative;
+  margin: 22px 0;
+  padding: 22px 18px 20px;
+  width: var(--sw, 240px);
+  border-radius: 2px 2px 26px 2px / 2px 2px 5px 2px;
+  font: 400 17px/1.4 var(--hand);
+  color: #3a2f22;
+  transform: rotate(var(--r, 2deg));
+  box-shadow: 0 0 0 5px #fbf7ee, 0 1px 1px 5px rgba(40, 25, 5, .14), 0 12px 14px -8px rgba(40, 25, 5, .45);
+}
+.sticky::before, .sticky::after { content: ""; position: absolute; border-radius: inherit; }
+.sticky::before { inset: 0; z-index: -1; background: linear-gradient(rgba(60, 40, 20, .06), transparent 16px), var(--noise), linear-gradient(170deg, var(--s1, #f2e6c2), var(--s2, #ead9ab) 85%, var(--s3, #dfca92)); }
+.sticky::after { inset: 7px -5px -7px 9px; z-index: -2; background: var(--noise), color-mix(in srgb, var(--s3, #dfca92) 78%, #7a5a36); transform: rotate(2.2deg); box-shadow: 0 0 0 5px #fbf7ee, 0 6px 10px -2px rgba(40, 25, 5, .3); }
+.sticky.pink { --s1: #efdad0; --s2: #e6c7b9; --s3: #d8b2a1; }
+.sticky.blue { --s1: #e2e6e1; --s2: #d3dbd8; --s3: #c1ccca; }
+.sticky.green { --s1: #e4e5cc; --s2: #d6d9b7; --s3: #c7cba2; }
+.sticky b { font-weight: 400; color: var(--red-pen); }
+
+/* Index card. */
+.card {
+  position: relative;
+  margin: 24px 0;
+  padding: 34px 18px 14px;
+  background:
+    linear-gradient(#f8f2e3 31px, rgba(160, 70, 55, .55) 31px, rgba(160, 70, 55, .55) 33px, transparent 33px),
+    repeating-linear-gradient(#f7f0e0 0 27px, #c8cbc6 27px 28px);
+  background-position: 0 0, 0 5px;
+  transform: rotate(var(--r, -1deg));
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .15), 0 10px 16px -10px rgba(30, 15, 0, .55);
+}
+.card .title { position: absolute; top: 6px; left: 18px; font: 400 18px/1 var(--hand); color: var(--red-pen); }
+.card dl { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; margin: 0; line-height: 28px; font-size: 14px; }
+.card dt { white-space: nowrap; }
+.card dd { margin: 0; }
+
+/* Rubber stamps. */
+.stamps { display: flex; flex-wrap: wrap; gap: 14px 18px; margin: 22px 0 8px; }
+.stamp {
+  display: inline-block;
+  padding: 7px 12px 6px;
+  border: 3px double currentColor;
+  border-radius: 6px;
+  color: rgba(146, 50, 38, .78);
+  font: 500 13px/1.15 var(--mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  text-align: center;
+  transform: rotate(var(--r, -6deg));
+  -webkit-mask-image: var(--grunge);
+  mask-image: var(--grunge);
+  mix-blend-mode: multiply;
+}
+.stamp.blue { color: rgba(44, 62, 92, .76); }
+.stamp.green { color: rgba(70, 92, 60, .76); }
+.stamp big { display: block; font: 500 22px/1.1 var(--mono); letter-spacing: .04em; }
+
+/* Paper clip. */
+.paperclip { position: absolute; z-index: 5; top: -22px; right: 26px; width: 26px; height: 72px; transform: rotate(8deg); filter: drop-shadow(1px 2px 1.5px rgba(0, 0, 0, .35)); }
+
+/* A pencil sketch of the top bar. */
+.sketch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 6px; margin: 14px 0 6px; padding: 16px 10px 10px; border: 2px solid #4b5a78; border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; }
+.sketch-bar span {
+  position: relative;
+  padding: 4px 7px;
+  border: 1.6px solid #4b5a78;
+  border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px;
+  font: 400 13px/1 var(--hand);
+  white-space: nowrap;
+  color: #2c3a58;
+}
+.sketch-bar span.grow { flex: 1; min-width: 90px; color: #8693ab; }
+.sketch-bar sup { position: absolute; top: -14px; right: -6px; font: 700 13px/1 var(--hand); color: var(--red-pen); }
+.numbered { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: n; }
+.numbered li { counter-increment: n; position: relative; padding-left: 26px; margin: 5px 0; font-size: 14px; }
+.numbered li::before { content: counter(n); position: absolute; left: 0; top: 1px; font: 700 15px/1.2 var(--hand); color: var(--red-pen); }
+
+/* Manila folder with tabs. */
+.folder { position: relative; margin: 34px 0 20px; padding: 20px 18px 16px; background: linear-gradient(#f0d9a4, #e6c98a), var(--noise); background-blend-mode: multiply; border-radius: 0 6px 6px 6px; transform: rotate(var(--r, .6deg)); box-shadow: 0 1px 1px rgba(0, 0, 0, .15), 0 10px 16px -10px rgba(40, 25, 0, .6); }
+.folder-tabs { position: absolute; left: 0; top: -24px; display: flex; gap: 3px; }
+.folder-tabs span { padding: 5px 10px 6px; background: linear-gradient(#f3dfae, #ecd398); border-radius: 6px 6px 0 0; font: 500 11px/1 var(--mono); letter-spacing: .04em; color: #6a5025; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4); }
+.folder-tabs span:first-child { background: linear-gradient(#f0d9a4, #e9cf93); color: #3d2c10; }
+.folder p { margin: 0 0 6px; font-size: 14px; color: #3d321c; }
+
+/* Thermal receipt. */
+.receipt {
+  position: relative;
+  width: var(--rw, 250px);
+  margin: 24px 0;
+  padding: 18px 18px 26px;
+  background: linear-gradient(#fdfdfa, #f4f3ee);
+  font: 400 12.5px/1.55 var(--mono);
+  color: #3a3a3a;
+  transform: rotate(var(--r, 1.5deg));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), 95% 100%, 90% calc(100% - 8px), 85% 100%, 80% calc(100% - 8px), 75% 100%, 70% calc(100% - 8px), 65% 100%, 60% calc(100% - 8px), 55% 100%, 50% calc(100% - 8px), 45% 100%, 40% calc(100% - 8px), 35% 100%, 30% calc(100% - 8px), 25% 100%, 20% calc(100% - 8px), 15% 100%, 10% calc(100% - 8px), 5% 100%, 0 calc(100% - 8px));
+  filter: drop-shadow(0 6px 6px rgba(30, 15, 0, .35));
+}
+.receipt h4 { margin: 0 0 4px; font: 500 13px/1.3 var(--mono); text-align: center; letter-spacing: .18em; }
+.receipt .sub { text-align: center; font-size: 11px; color: #777; }
+.receipt hr { border: 0; border-top: 1.5px dashed #b9b9b9; margin: 8px 0; }
+.receipt .row { display: flex; justify-content: space-between; gap: 10px; }
+.receipt .barcode { height: 30px; margin-top: 10px; background: repeating-linear-gradient(90deg, #333 0 2px, transparent 2px 3px, #333 3px 4px, transparent 4px 7px, #333 7px 10px, transparent 10px 11px); }
+
+/* Kraft envelope pocket. */
+.envelope { position: relative; margin: 36px 0 20px; padding: 16px 0 0; }
+.envelope .pocket {
+  position: relative;
+  z-index: 2;
+  margin-top: -64px;
+  padding: 60px 18px 16px;
+  background: linear-gradient(#c9a678, #b8925f), var(--noise);
+  background-blend-mode: multiply;
+  clip-path: polygon(0 0, 50% 38px, 100% 0, 100% 100%, 0 100%);
+  border-radius: 0 0 6px 6px;
+  color: #3c2a14;
+  filter: drop-shadow(0 6px 8px rgba(30, 15, 0, .45));
+}
+.envelope .pocket p { margin: 0; font: 400 16px/1.35 var(--hand); }
+
+/* Member cards. */
+.cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 6px; }
+.mcard {
+  position: relative;
+  width: 150px;
+  aspect-ratio: 1.586;
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: #2b2b2b;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  transform: rotate(var(--r, 0deg));
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .2), 0 8px 14px -6px rgba(0, 0, 0, .5);
+  overflow: hidden;
+}
+.mcard::before { content: ""; position: absolute; left: 12px; top: 34%; width: 24px; height: 18px; border-radius: 4px; background: linear-gradient(135deg, #e9d18b, #b8954a 50%, #e8cf87); box-shadow: inset 0 0 0 1px rgba(90, 60, 10, .35); }
+.mcard::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, .15)); }
+.mcard small { position: absolute; left: 12px; bottom: 9px; font-size: 9.5px; opacity: .75; }
+.mcard.classic { background: linear-gradient(135deg, #fbfaf6, #e3dfd5); }
+.mcard.platinum { background: linear-gradient(135deg, #e8ebef, #b9c0c9 45%, #eef1f4 70%, #aab2bc); }
+.mcard.black { background: linear-gradient(135deg, #34343a, #121214 55%, #2a2a30); color: #e9e2cf; }
+
+/* Checklist. */
+.checklist { margin: 8px 0 0; padding: 0; list-style: none; }
+.checklist li { margin: 2px 0; }
+.checklist label { display: flex; align-items: flex-start; gap: 12px; padding: 5px 0; cursor: pointer; font: 400 17.5px/1.35 var(--hand); color: #26314a; }
+.checklist input { position: absolute; opacity: 0; pointer-events: none; }
+.checklist .box { position: relative; flex: none; width: 22px; height: 22px; margin-top: 1px; border: 2px solid #3b4a6b; border-radius: 3px 5px 4px 6px; }
+.checklist .box svg { position: absolute; left: -3px; top: -9px; width: 30px; height: 30px; stroke: var(--red-pen); stroke-width: 3.2; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; transition: stroke-dashoffset .35s ease; }
+.checklist input:checked + .box svg { stroke-dashoffset: 0; }
+.checklist input:checked ~ .txt { text-decoration: line-through; text-decoration-color: rgba(196, 56, 43, .6); color: #6b7180; }
+.checklist input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.arrow { display: block; width: 120px; height: 56px; stroke: var(--pen); stroke-width: 2; fill: none; stroke-linecap: round; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.the-end { margin-top: 30px; text-align: right; }
+
+/* ───────── More page furniture */
+.mini { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.chips span { padding: 6px 10px; border-radius: 4px; background: #f7f0e0; font: 500 12px/1 var(--mono); color: #3d3528; box-shadow: 0 1px 2px rgba(0, 0, 0, .25), inset 0 0 0 1px rgba(80, 60, 30, .15); transform: rotate(var(--cr, -1deg)); }
+.chips span:nth-child(even) { --cr: 1.2deg; }
+.chips span:nth-child(3n) { --cr: -.4deg; background: #efe2bd; }
+.chips.small span { padding: 5px 8px; font-size: 11px; }
+.paper-card { position: relative; margin: 0; padding: 10px 10px 34px; background: #fffdf8 var(--noise); background-blend-mode: multiply; transform: rotate(var(--r, 0deg)); box-shadow: 0 2px 4px rgba(0, 0, 0, .2), 0 10px 18px -8px rgba(0, 0, 0, .3); }
+.paper-card figcaption { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font: 400 16px/1 var(--hand); color: #2a3550; }
+.paper-card svg { display: block; width: 100%; height: auto; }
+.paper-card svg text { font: 500 10px var(--mono); fill: #5a4d3a; }
+.paper-card.wide { margin: 8px 0 14px; }
+.ticket { position: relative; width: 360px; margin: 14px 0 12px 16px; padding: 16px 16px 12px; background: #fffef9; border-radius: 4px; transform: rotate(var(--r, 0deg)); box-shadow: 0 2px 4px rgba(0, 0, 0, .2), 0 12px 20px -10px rgba(0, 0, 0, .35); font-size: 13px; }
+.ticket::before { content: ""; position: absolute; top: -6px; left: 50%; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fbeab0, #c99a3e 60%, #6b4a12); box-shadow: 0 2px 3px rgba(0, 0, 0, .4); transform: translateX(-50%); }
+.t-head b { display: block; font: 600 16px/1.2 var(--sans); }
+.t-head span { font: 500 11.5px/1.5 var(--mono); color: #6b6253; }
+.t-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.t-chips span { padding: 4px 7px; border-radius: 999px; background: #f1ece0; font: 500 11px/1 var(--mono); }
+.t-chips .who { background: #e4ecfb; color: #24508f; }
+.t-days { display: flex; align-items: center; gap: 3px; }
+.t-days i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: #f3efe6; font: 600 10.5px/1 var(--mono); font-style: normal; color: #b0a690; }
+.t-days i.on { background: #2c2a2e; color: #fff; }
+.t-days span { margin-left: auto; padding: 4px 8px; border-radius: 4px; background: #fff3c8; font: 500 11.5px/1.2 var(--mono); }
+.t-bar { height: 6px; margin: 10px 0 5px; overflow: hidden; border-radius: 99px; background: #eee6d6; }
+.t-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c99a4a, #a5523a); }
+.t-foot { display: flex; justify-content: space-between; font: 500 11.5px/1 var(--mono); color: #6b6253; }
+.t-foot .drop { color: var(--red-pen); }
+.flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px 34px; margin: 18px 6px 16px; }
+.flow span { position: relative; padding: 10px 10px 9px; border: 1.5px solid #2c2a2e; border-radius: 8px; background: #fff; font: 600 14px/1.2 var(--sans); box-shadow: 2px 3px 0 rgba(44, 42, 46, .85); transform: rotate(var(--fr, -.8deg)); }
+.flow span:nth-child(even) { --fr: .9deg; background: #f3e8cc; }
+.flow small { display: block; margin-top: 3px; font: 400 12px/1.25 var(--sans); color: #6b6253; }
+.flow span:not(:nth-child(3n)):not(:last-child)::after { content: "→"; position: absolute; right: -28px; top: 50%; transform: translateY(-50%); font: 700 20px/1 var(--hand); color: var(--red-pen); }
+.flow span:nth-child(3)::after { content: "↙"; position: absolute; left: -26px; bottom: -30px; font: 700 22px/1 var(--hand); color: var(--red-pen); }
+.code-slip { width: 300px; margin: 16px auto 4px; padding: 12px 16px; text-align: center; background: #fff; border: 2px dashed #b9a98a; border-radius: 8px; transform: rotate(var(--r, 0deg)); box-shadow: 0 2px 5px rgba(0, 0, 0, .2); }
+.code-slip b { display: block; margin: 6px 0; font: 600 26px/1 var(--mono); letter-spacing: .12em; color: var(--pen); }
+.code-slip small { font: 400 11px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #8a7a60; }
+.card.tight dl { line-height: 25px; }
+
+@media (max-width: 760px) {
+  html:not(.embed) .controls .lens { display: inline-block; }
+  .controls .where { min-width: 110px; }
+  html:not(.embed) .tab { display: none; }
+  .desk-tag { top: 10px; left: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage, .sheet { transition-duration: .01s; }
+  .sheet.turning .face::after { animation: none; }
+  .checklist .box svg { transition: none; }
+}
+@media print {
+  body::before, .desk-tag, .controls, .hint, .stage { display: none; }
+  .js .faces { display: block; }
+  .faces .face { position: relative; width: 600px; height: 860px; break-after: page; }
+}
+
+/* ── Doodles: pen marks, scrawled notes, round stickers and coffee rings in the margins. */
+.doodles { position: absolute; inset: 0; pointer-events: none; }
+.doodle { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); transform: rotate(var(--r)); fill: var(--f, none); stroke: color-mix(in srgb, var(--c) 62%, #6b4a2c); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; opacity: .82; overflow: visible; }
+.doodle use { vector-effect: non-scaling-stroke; }
+.scrawl { position: absolute; left: var(--x); top: var(--y); transform: rotate(var(--r)); font-family: var(--hand, "Caveat", "Segoe Print", cursive); font-size: var(--fs, 21px); color: color-mix(in srgb, var(--c) 68%, #5a3a22); white-space: nowrap; opacity: .9; }
+.scrawl::after { content: ""; display: block; height: 6px; margin-top: -2px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6'%3E%3Cpath d='M1 4c20-3 40 1 60-1s28-1 38 0' fill='none' stroke='%238f3a2c' stroke-width='1.6' stroke-linecap='round' opacity='.6'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.dot-sticker { filter: sepia(.35) saturate(.72); position: absolute; left: var(--x); top: var(--y); width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; text-align: center; line-height: .95; transform: rotate(var(--r)); background: var(--b); color: #3a2a14; font: 800 13px/1 "Inter", system-ui, sans-serif; letter-spacing: .04em; box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 2px 3px rgba(60,40,10,.22); border: 2px dashed rgba(255,255,255,.65); outline: 3px solid var(--b); }
+.coffee { position: absolute; left: var(--x); top: var(--y); width: 118px; height: 118px; border-radius: 50%; transform: rotate(var(--r)); border: 5px solid rgba(140,90,40,.16); box-shadow: inset 0 0 0 2px rgba(140,90,40,.08), 0 0 0 1px rgba(140,90,40,.06); clip-path: polygon(0 0, 100% 0, 100% 72%, 62% 100%, 0 100%); mix-blend-mode: multiply; }
+
+/* ───────── Materials: leather, kraft, pencil grain */
+:root {
+  --leather-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' seed='3' stitchTiles='stitch'/><feDiffuseLighting surfaceScale='1.25' lighting-color='%23fff'><feDistantLight azimuth='225' elevation='50'/></feDiffuseLighting><feColorMatrix values='2 0 0 0 -.95  2 0 0 0 -.95  2 0 0 0 -.95  0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  --leather-mottle: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='m' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='3' seed='14' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .16  0 0 0 0 .05  0 0 0 0 .03  0 0 0 .75 -.3'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>");
+  --kraft:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='c' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.014' numOctaves='3' seed='5' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .22  0 0 0 0 .09  0 0 0 1.2 -.46'/></filter><filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.09 .55' numOctaves='2' seed='21' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .93  0 0 0 0 .83  0 0 0 0 .66  0 0 0 1.5 -.86'/></filter><filter id='s' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .14  0 0 0 0 .05  0 0 0 9 -6.6'/></filter><rect width='100%' height='100%' filter='url(%23c)'/><rect width='100%' height='100%' filter='url(%23f)'/><rect width='100%' height='100%' filter='url(%23s)'/></svg>"),
+    linear-gradient(160deg, #d2b07f, #c6a06d 55%, #bd9461);
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 2.05'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+}
+/* A page of kraft paper bound in with the cream ones. */
+.page.kraft-page { background-color: #c39c6b; background-image: var(--kraft), radial-gradient(circle, rgba(255, 248, 230, .35) 1px, transparent 1.4px); background-size: auto, auto, 24px 24px; }
+.kraft-page .folio { color: #6b4c2a; }
+
+/* ───────── Pens. The key on the first spread says what each colour means. */
+/* Highlighter: felt-tip ink in one pass, streaky across the stroke, darker where the pen first
+   landed and where it lifted. Multiply, so the print shows through as it does on paper. */
+.hl {
+  --hl: 226, 190, 96;
+  padding: 0 .2em;
+  margin: 0 -.08em;
+  border-radius: .3em .5em .35em .45em / .55em .4em .6em .45em;
+  background:
+    linear-gradient(90deg, rgba(var(--hl), .42) 0 .45em, transparent .45em calc(100% - .32em), rgba(var(--hl), .3) calc(100% - .32em)),
+    linear-gradient(rgba(var(--hl), .46), rgba(var(--hl), .68) 18%, rgba(var(--hl), .55) 46%, rgba(var(--hl), .7) 78%, rgba(var(--hl), .4));
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  mix-blend-mode: multiply;
+}
+.hl.pink { --hl: 214, 146, 132; }
+.hl.green { --hl: 160, 180, 120; }
+.hl.blue { --hl: 140, 168, 190; }
+.hl.orange { --hl: 220, 158, 100; }
+.hl.purple { --hl: 168, 146, 180; }
+/* The underline way of holding a highlighter: the lower half of the line only. */
+.hl.under { background-size: 100% 46%; background-position: 0 100%; background-repeat: no-repeat; border-radius: .2em; }
+.pen-ink { font-family: var(--hand); color: #2b3b5e; }
+.pen-red { font-family: var(--hand); color: var(--red-pen); }
+/* Fountain pen: the ink pools where the nib slows, so it is never one flat colour. */
+.pen-fountain {
+  font-family: var(--hand);
+  color: #1f2a3d;
+  background: linear-gradient(172deg, #1a2333, #3a4a66 32%, #222d42 58%, #45577a 82%, #1d2638);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.pen-pencil { font-family: var(--hand); color: #55524c; -webkit-mask-image: var(--grain); mask-image: var(--grain); }
+.pen-white { font-family: var(--hand); color: #fffaf0; text-shadow: 0 0 .7px rgba(60, 40, 20, .55); }
+.pen-gold {
+  font-family: var(--hand);
+  color: #d6a944;
+  background: linear-gradient(100deg, #a8772a, #f1d37f 30%, #fff3c4 42%, #d8a845 58%, #b98a35 80%, #f0cf7a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 .6px 0 rgba(60, 30, 0, .4));
+}
+.pen-brush { font: 400 1.6em/.95 "Brush Script MT", "Brush Script Std", "Snell Roundhand", var(--hand); color: #1b1712; }
+.pen-marker { font-family: var(--hand); font-weight: 700; color: #161616; text-shadow: 0 0 1px rgba(0, 0, 0, .45); }
+/* Correction tape over a slip of the pen, written on again. */
+.wite { padding: 0 .18em; border-radius: 1px; background: linear-gradient(#fffffb, #f6f4ec); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 1px rgba(60, 40, 10, .2); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* Brush and marker strokes that are drawings rather than words. */
+.brush { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); transform: rotate(var(--r, 0deg)); fill: var(--c, #1b1712); color: var(--c, #1b1712); pointer-events: none; overflow: visible; }
+.brush.ring { fill: none; stroke: var(--c, #c4382b); stroke-width: 2.6; stroke-linecap: round; }
+.brush.ring use { vector-effect: non-scaling-stroke; }
+.swoosh { display: block; width: var(--w, 220px); height: 14px; margin: -14px 0 8px 2px; fill: var(--c, #d9572b); overflow: visible; }
+
+/* The pens themselves, drawn. */
+.pen-art { display: block; width: var(--w, 280px); height: calc(var(--w, 280px) * 32 / 300); overflow: visible; filter: drop-shadow(1px 3px 2px rgba(30, 16, 2, .4)); }
+.pen-art.abs { position: absolute; left: var(--x); top: var(--y); transform: rotate(var(--r, 0deg)); }
+/* A leather pen roll: a strap with loops, pens tucked through them. */
+.pen-roll { position: relative; height: 252px; margin: 10px -8px 14px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(28, 12, 2, .6), 0 4px 10px -2px rgba(30, 12, 0, .55); transform: rotate(-1.2deg); }
+.pen-roll .stitch .holes, .pen-roll .stitch .thread { stroke-dasharray: 6 5; }
+.pen-roll .pen-art { position: absolute; left: 22px; }
+.pen-roll .loop { position: absolute; top: 10px; bottom: 10px; width: 26px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(28, 12, 2, .55), 3px 0 5px rgba(20, 8, 0, .5), -2px 0 4px rgba(20, 8, 0, .35); z-index: 2; }
+.pen-roll .loop.a { left: 120px; }
+.pen-roll .loop.b { left: 230px; }
+.swatches { margin: 0; padding: 0; list-style: none; }
+.swatches li { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 12px; min-height: 31px; border-bottom: 1px solid rgba(110, 150, 200, .35); font-size: 14px; }
+.swatches li > :first-child { font-size: 18px; }
+
+/* ───────── Stickers. Die-cut vinyl: a white border round any shape, then its shadow. */
+.stk {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w, 64px);
+  height: var(--h, var(--w, 64px));
+  overflow: visible;
+  transform: rotate(var(--r, 0deg));
+  filter: sepia(.22) saturate(.8) drop-shadow(2.2px 0 0 #fbf7ee) drop-shadow(-2.2px 0 0 #fbf7ee) drop-shadow(0 2.2px 0 #fbf7ee) drop-shadow(0 -2.2px 0 #fbf7ee) drop-shadow(0 2px 1.6px rgba(40, 25, 5, .38));
+  pointer-events: none;
+}
+.stk.flat { position: relative; left: auto; top: auto; display: inline-block; vertical-align: middle; }
+/* Word stickers: printed labels, white-bordered. */
+/* Word stickers: old printed labels, a double rule round the word. */
+.badge {
+  display: inline-block;
+  padding: 4px 9px 3px;
+  border-radius: 3px;
+  font: 700 10.5px/1.3 var(--mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--bc, #8f3a2c);
+  background: #f4ecda;
+  box-shadow: inset 0 0 0 1.4px currentColor, inset 0 0 0 3px #f4ecda, inset 0 0 0 3.6px currentColor, 0 0 0 2.4px #fbf7ee, 0 2px 3px 2px rgba(40, 25, 5, .25);
+  transform: rotate(var(--r, -3deg));
+  vertical-align: 2px;
+}
+.badge.tip { --bc: #8a6a1e; }
+.badge.ai { --bc: #5e4876; }
+.badge.free { --bc: #4d6843; }
+.badge.key { --bc: #3a5270; }
+.badge.soon { --bc: #7a6a52; }
+.badge.abs { position: absolute; left: var(--x); top: var(--y); }
+/* A kiss-cut sheet: stickers on glossy backing, the used ones leaving their outline behind. */
+.kiss {
+  position: relative;
+  height: 300px;
+  margin: 14px 0 10px;
+  border-radius: 8px;
+  background: var(--noise), linear-gradient(135deg, #f4eddc, #e9e0cb 60%, #f1e9d6);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 3px 6px rgba(40, 25, 5, .25);
+  transform: rotate(.8deg);
+}
+.kiss::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, rgba(255, 255, 255, .35), transparent 30%, transparent 70%, rgba(255, 255, 255, .25)); pointer-events: none; }
+.kiss .peeled { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h, var(--w)); border: 1.5px dashed rgba(120, 95, 70, .45); border-radius: var(--br, 12px); transform: rotate(var(--r, 0deg)); }
+.kiss .badge { position: absolute; left: var(--x); top: var(--y); }
+.kiss small { position: absolute; left: 14px; bottom: 9px; font: 500 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #9a8a70; }
+/* Postage: perforated by a mask, so the holes are real. */
+.post { position: absolute; left: var(--x); top: var(--y); transform: rotate(var(--r, 4deg)); filter: sepia(.3) saturate(.8) drop-shadow(0 1px 1.6px rgba(40, 25, 5, .4)); pointer-events: none; }
+.post .perf {
+  display: block;
+  width: var(--w, 92px);
+  padding: 8px 8px 6px;
+  background: #fbf7ec;
+  -webkit-mask: radial-gradient(circle at 5px 5px, transparent 2.6px, #000 3px) -5px -5px / 10px 10px round, linear-gradient(#000, #000) center / calc(100% - 9px) calc(100% - 9px) no-repeat;
+  mask: radial-gradient(circle at 5px 5px, transparent 2.6px, #000 3px) -5px -5px / 10px 10px round, linear-gradient(#000, #000) center / calc(100% - 9px) calc(100% - 9px) no-repeat;
+}
+.post .art { display: grid; place-items: center; height: var(--ph, 74px); background: var(--pb, #e9f0f4); border: 1px solid rgba(0, 0, 0, .12); }
+.post .art svg { width: 70%; height: 80%; overflow: visible; }
+.post b { display: flex; justify-content: space-between; margin-top: 4px; font: 600 9px/1 var(--mono); letter-spacing: .06em; color: #5a4a36; }
+/* The postmark, inked over the stamp and the page alike. */
+.postmark { position: absolute; left: var(--x); top: var(--y); width: 120px; height: 60px; transform: rotate(var(--r, -10deg)); color: rgba(40, 52, 80, .55); mix-blend-mode: multiply; pointer-events: none; -webkit-mask-image: var(--grunge); mask-image: var(--grunge); }
+/* Torn paper: ragged top and bottom, a white core showing at the tear. */
+.torn-strip {
+  position: relative;
+  padding: 18px 18px 16px;
+  background: var(--tb, #fffdf6);
+  clip-path: polygon(0 6px, 4% 1px, 9% 5px, 15% 0, 21% 4px, 27% 1px, 34% 6px, 40% 2px, 47% 5px, 53% 0, 60% 4px, 66% 1px, 72% 6px, 79% 2px, 85% 5px, 91% 0, 96% 4px, 100% 2px, 100% calc(100% - 3px), 95% 100%, 89% calc(100% - 5px), 83% calc(100% - 1px), 76% calc(100% - 6px), 70% calc(100% - 2px), 63% 100%, 57% calc(100% - 5px), 50% calc(100% - 1px), 43% calc(100% - 6px), 37% calc(100% - 2px), 30% 100%, 24% calc(100% - 4px), 17% calc(100% - 1px), 11% calc(100% - 6px), 5% calc(100% - 2px), 0 100%);
+}
+.torn-wrap { position: relative; margin: 16px 0; transform: rotate(var(--r, -1deg)); filter: drop-shadow(0 2px 2px rgba(40, 25, 5, .3)); }
+/* Letters cut from magazines, for a heading. */
+.ransom { display: inline-flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 10px; }
+.ransom span { display: inline-block; padding: 1px 6px 2px; font: 700 26px/1.1 Georgia, serif; color: #1f1a14; background: #efe6d2; transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(40, 25, 5, .35); }
+.ransom span:nth-child(3n) { font: 800 24px/1.15 var(--sans); background: #3b2a1e; color: #efe3c8; transform: rotate(4deg); }
+.ransom span:nth-child(3n+2) { font: 400 28px/1.05 var(--hand); background: #dcc8a0; transform: rotate(2deg); }
+.ransom span:nth-child(4n) { font: 500 22px/1.3 var(--mono); background: #8f3a2c; color: #f3e7d0; transform: rotate(-5deg); }
+.ransom span:nth-child(5n) { background: #c9cfbf; transform: rotate(1deg); }
+/* A kraft tag on a loop of string. */
+.tag { position: absolute; left: var(--x); top: var(--y); width: var(--w, 170px); transform: rotate(var(--r, 6deg)); filter: drop-shadow(0 2px 2px rgba(40, 25, 5, .38)); pointer-events: none; }
+.tag-body { position: relative; padding: 30px 14px 14px; background: var(--kraft); clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%, 0 22px); font: 400 16px/1.3 var(--hand); color: #2b2418; text-align: center; }
+.tag-body::before { content: ""; position: absolute; top: 10px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle, #f8f2e4 0 3.2px, #efe4cb 3.7px 5px, #9c7a4d 5.6px); }
+.tag .string { position: absolute; left: 50%; top: -58px; width: 90px; height: 76px; fill: none; stroke: #e9dfc8; stroke-width: 2; overflow: visible; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); }
+
+/* ───────── Origami: folded paper, its creases shaded. */
+.ori { position: absolute; left: var(--x); top: var(--y); width: var(--w, 110px); height: calc(var(--w, 110px) * .84); overflow: visible; transform: rotate(var(--r, 0deg)); color: color-mix(in srgb, var(--c, #e4573a) 42%, #cdb38a); filter: sepia(.15) drop-shadow(2px 4px 3px rgba(40, 25, 5, .32)); pointer-events: none; }
+
+/* ───────── A pocket */
+/* Cards in a pocket: pull one out by its tab. */
+.pocket-cards { position: relative; height: var(--ph, 330px); margin: 16px 0 8px; }
+.pcard {
+  position: absolute;
+  left: var(--x, 0);
+  bottom: 124px;
+  width: var(--w, 46%);
+  height: 230px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 6px;
+  text-align: left;
+  font: 400 13px/1.45 var(--sans);
+  color: #2c2a2e;
+  background: var(--cb, #fffdf6);
+  box-shadow: 0 1px 2px rgba(40, 25, 5, .3);
+  transform: translateY(var(--dy, 88px)) rotate(var(--r, 0deg));
+  transition: transform .7s cubic-bezier(.3, .75, .25, 1);
+  cursor: pointer;
+}
+.pcard.out { --dy: -12px; z-index: 3; }
+.pcard b { display: block; margin-bottom: 6px; font: 400 20px/1 var(--hand); color: var(--red-pen); }
+.pcard dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; font-size: 12.5px; }
+.pcard dd { margin: 0; }
+.pocket-front { position: absolute; left: -6px; right: -6px; bottom: 0; height: 170px; z-index: 4; padding: 54px 18px 0; background: var(--kraft); border-radius: 2px 2px 8px 8px; clip-path: polygon(0 0, 37% 0, 50% 24px, 63% 0, 100% 0, 100% 100%, 0 100%); --st: 32px; box-shadow: 0 2px 4px rgba(40, 25, 5, .4); font: 400 16px/1.3 var(--hand); color: #2b2418; text-align: center; pointer-events: none; }
+.pocket-front .stitch .holes, .pocket-front .stitch .thread { stroke-dasharray: 5 5; }
+/* ───────── Notes: write in the book with any of the pens. */
+.ink-wrap { position: absolute; left: 50px; right: 50px; top: 230px; bottom: 120px; }
+.ink-wrap canvas, .ink-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ink-wrap canvas { touch-action: none; pointer-events: none; mix-blend-mode: multiply; }
+.ink-wrap.writing canvas { pointer-events: auto; cursor: crosshair; }
+.ink-wrap img { pointer-events: none; opacity: 0; mix-blend-mode: multiply; }
+.pen-tray { position: absolute; left: 46px; right: 46px; bottom: 30px; display: flex; align-items: flex-end; gap: 4px; padding: 8px 10px 6px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(28, 12, 2, .6), 0 3px 8px -2px rgba(30, 12, 0, .5); }
+.pen-tray button { flex: 1; min-width: 0; padding: 4px 2px 2px; border: 0; border-radius: 6px; background: none; cursor: pointer; font: 500 9.5px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #f1dcb4; transition: transform .25s; }
+.pen-tray button svg { display: block; width: 100%; height: 22px; overflow: visible; filter: drop-shadow(0 2px 1px rgba(20, 8, 0, .5)); }
+.pen-tray button[aria-pressed="true"] { background: rgba(255, 240, 210, .16); transform: translateY(-5px); }
+.pen-tray button:focus-visible { outline: 2px solid #ffd27a; }
+
+/* ───────── The new pages */
+.pocket-front.leather { color: #ecd3b8; text-shadow: 0 -1px 0 rgba(0, 0, 0, .5); }
+.pocket-front > span { position: relative; }
+.pc-row { display: block; margin-top: 7px; font-size: 12.5px; line-height: 1.35; }
+.pc-row i { display: block; font: 500 9.5px/1.3 var(--mono); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: #8a7a60; }
+.pcard u { text-decoration: none; padding: 0 4px; border-radius: 3px; background: #2f6fd0; color: #fff; font-size: 11.5px; }
+/* The inside front cover: pens in a leather roll, a caption pencilled above it. */
+.endpaper-pens { position: absolute; left: 72px; right: 52px; top: 448px; }
+.endpaper-pens .pen-roll { height: 282px; margin: 0; }
+.pen-label { margin: 0 0 8px 10px; font: 400 19px/1 var(--hand); color: #2f2412; transform: rotate(-1.2deg); }
+.pocket-label { position: absolute; left: 96px; top: 238px; margin: 0; font: 400 20px/1 var(--hand); color: #2f2412; transform: rotate(-2deg); }
+.endpaper .back-pocket { position: absolute; left: 64px; right: 52px; bottom: 54px; margin: 0; }
+/* The key on the contents page: one swatch per ruled line. */
+.card.key .swatches li { grid-template-columns: 120px 1fr; min-height: 28px; height: 28px; border: 0; font-size: 13.5px; }
+.card.key .swatches li > :first-child { font-size: 17px; }
+/* The command palette, cut out of the screen and taped in. */
+.palette { padding: 18px 16px 16px; font: 13px/1.3 var(--sans); color: #2c2a2e; }
+.pal-in { display: flex; align-items: center; gap: 2px; padding: 7px 10px; border-radius: 9px; background: #fff; box-shadow: inset 0 0 0 1.5px #cfc4ad; font-size: 19px; }
+.pal-in i { width: 1.5px; height: 20px; margin-right: auto; background: #24408a; }
+.pal-sec { margin: 10px 6px 4px; font: 500 9.5px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: #9a8a70; }
+.pal-row { display: flex; gap: 12px; align-items: baseline; padding: 6px 8px; border-radius: 6px; }
+.pal-row b { min-width: 78px; font: 600 11.5px/1 var(--mono); color: #3d3528; }
+.pal-row.on { background: rgba(36, 80, 143, .1); box-shadow: inset 3px 0 0 #24508f; }
+.pal-row.ai b { color: #7b5cd6; }
+.pal-row.ai span { color: #5b44a8; }
+/* Paint chips for the themes. */
+.paint-chips { display: flex; gap: 10px; margin: 12px 0 10px; }
+.paint-chips span { flex: 1; height: 112px; padding: 72px 6px 0; border-radius: 3px; font: 500 9.5px/1.25 var(--mono); letter-spacing: .04em; text-align: center; color: #3d3528;
+  background: linear-gradient(var(--a) 0 46%, color-mix(in srgb, var(--a) 45%, var(--b)) 46% 58%, var(--b) 58%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .22), inset 0 0 0 1px rgba(0, 0, 0, .06); transform: rotate(var(--r, 0deg)); }
+/* The Lab's campus, drawn as a model. */
+.paper-card.iso svg text { font: 400 13px var(--hand); fill: var(--red-pen); }
+/* The progress ring. */
+.ring-fig { margin: 0; text-align: center; }
+.ring-fig svg { width: 150px; height: 150px; transform: rotate(-4deg); }
+.ring-fig .r-bg { fill: #fffdf6; stroke: #e6dcc6; stroke-width: 12; }
+.ring-fig .r-fg { fill: none; stroke: #5f7c52; stroke-width: 12; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 60px 60px; }
+.ring-fig text { font: 400 30px var(--hand); fill: #2c2a2e; text-anchor: middle; }
+.ring-fig text.small { font: 500 8.5px var(--mono); letter-spacing: .08em; fill: #8a7a60; }
+.ring-fig figcaption { margin-top: 2px; font: 400 16px/1 var(--hand); color: #2a3550; }
+/* The walk between two buildings. */
+.walk { margin: 6px 0 0; }
+.walk svg { display: block; width: 100%; height: auto; }
+.walk text { font: 400 15px var(--hand); fill: var(--red-pen); }
+.walk text + text, .walk text:last-child { font: 500 9px var(--mono); fill: #5a4d3a; }
+/* /today/ on a phone. */
+.phone-two { grid-template-columns: 196px 1fr; gap: 22px; align-items: center; }
+.phone { width: 190px; height: 330px; padding: 12px 10px; border-radius: 28px; background: linear-gradient(145deg, #3a3a40, #121215); box-shadow: inset 0 0 0 2px #55555c, 0 8px 16px -6px rgba(0, 0, 0, .55); transform: rotate(-3deg); }
+.ph-screen { height: 100%; padding: 16px 10px 10px; border-radius: 19px; background: #f7f5ef; font: 11px/1.3 var(--sans); color: #2c2a2e; overflow: hidden; }
+.ph-screen small { display: block; margin: 2px 2px 6px; font: 500 8.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #9a8a70; }
+.ph-card { position: relative; margin-bottom: 8px; padding: 8px 9px; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .14); }
+.ph-card i { position: absolute; right: 7px; top: 7px; padding: 2px 6px; border-radius: 9px; background: #eee7d8; font: 600 8.5px/1.2 var(--sans); font-style: normal; color: #5a4d3a; }
+.ph-card.now i { background: #d70015; color: #fff; }
+.ph-card b { display: block; font: 600 11.5px/1.2 var(--mono); }
+.ph-card span { display: block; margin-top: 3px; color: #6d6a64; }
+.ph-card u { text-decoration: none; color: #24508f; font-weight: 600; }
+.ph-row { padding: 6px 4px; border-top: 1px solid #e6dcc6; font-size: 10.5px; }
+/* Tricks. */
+.trick-col { max-width: 470px; font-size: 14.5px; color: #34322f; }
+.code-slip.cmd { width: auto; margin: 14px 0 4px; }
+.code-slip.cmd b { margin: 8px 0 2px; font: 600 12.5px/1.5 var(--mono); letter-spacing: 0; text-align: left; word-break: break-all; }
+
+/* ───────── Vintage paper: foxing, newsprint, an old letter. */
+:root {
+  --foxing: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><filter id='x' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.009 .012' numOctaves='4' seed='31' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .6  0 0 0 0 .44  0 0 0 0 .22  0 0 0 .5 -.2'/></filter><rect width='100%' height='100%' filter='url(%23x)'/></svg>");
+  --news: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='312' height='300'><style>text{font:5.6px Georgia,serif;fill:%232a1e14;fill-opacity:.62}</style><text x='4' y='7.0' textLength='92'>notes rain. hours The and south</text><text x='4' y='14.2' textLength='92'>avenue and in begins term letters</text><text x='4' y='21.4' textLength='92'>open city hours market market</text><text x='4' y='28.6' textLength='92'>week late south avenue class</text><text x='4' y='35.8' textLength='92'>a record north river library</text><text x='4' y='43.0' textLength='92'>begins on open open to to Broadway</text><text x='4' y='50.2' textLength='92'>market a hours The seats news</text><text x='4' y='57.4' textLength='92'>river hall square quiet hall</text><text x='4' y='64.6' textLength='92'>campus garden. Broadway avenue</text><text x='4' y='71.8' textLength='92'>begins class library course</text><text x='4' y='79.0' textLength='92'>The news class library students</text><text x='4' y='86.2' textLength='92'>library the steps market campus</text><text x='4' y='93.4' textLength='92'>city record Monday avenue week</text><text x='4' y='100.6' textLength='92'>Broadway north square class</text><text x='4' y='107.8' textLength='92'>plan new morning Monday term</text><text x='4' y='115.0' textLength='92'>seats new quiet term and lecture</text><text x='4' y='122.2' textLength='92'>north market term square record</text><text x='4' y='129.4' textLength='92'>week morning river term garden.</text><text x='4' y='136.6' textLength='92'>term walk steps open seats</text><text x='4' y='143.8' textLength='92'>letters morning to reading</text><text x='4' y='151.0' textLength='92'>late record garden. market</text><text x='4' y='158.2' textLength='92'>notes steps news in record</text><text x='4' y='165.4' textLength='92'>north paper south and record</text><text x='4' y='172.6' textLength='92'>students begins rain. spring</text><text x='4' y='179.8' textLength='92'>lecture south office begins</text><text x='4' y='187.0' textLength='92'>new of Monday notes begins</text><text x='4' y='194.2' textLength='92'>course The north college paper</text><text x='4' y='201.4' textLength='92'>avenue spring of the on market</text><text x='4' y='208.6' textLength='92'>a avenue class begins spring</text><text x='4' y='215.8' textLength='92'>city square week letters and</text><text x='4' y='223.0' textLength='92'>walk notes open spring record</text><text x='4' y='230.2' textLength='92'>record students to rain. a</text><text x='4' y='237.4' textLength='92'>news campus south avenue Broadway</text><text x='4' y='244.6' textLength='92'>late seats river steps hall</text><text x='4' y='251.8' textLength='92'>the plan paper hours market</text><text x='4' y='259.0' textLength='92'>letters lecture term new plan</text><text x='4' y='266.2' textLength='92'>of morning square and letters</text><text x='4' y='273.4' textLength='92'>rain. students The the begins</text><text x='4' y='280.6' textLength='92'>course students The course</text><text x='4' y='287.8' textLength='92'>on new on morning of city spring</text><text x='4' y='295.0' textLength='92'>steps The students and garden.</text><text x='108' y='7.0' textLength='92'>open the square record lecture</text><text x='108' y='14.2' textLength='92'>reading paper garden. term</text><text x='108' y='21.4' textLength='92'>Broadway to the spring The</text><text x='108' y='28.6' textLength='92'>news office steps evening campus</text><text x='108' y='35.8' textLength='92'>college notes and rain. city</text><text x='108' y='43.0' textLength='92'>avenue garden. north paper</text><text x='108' y='50.2' textLength='92'>the week north rain. plan lecture</text><text x='108' y='57.4' textLength='92'>term the term notes letters</text><text x='108' y='64.6' textLength='92'>garden. week college evening</text><text x='108' y='71.8' textLength='92'>south class seats seats reading</text><text x='108' y='79.0' textLength='92'>reading quiet south week on</text><text x='108' y='86.2' textLength='92'>evening week walk office library</text><text x='108' y='93.4' textLength='92'>Monday market late week morning</text><text x='108' y='100.6' textLength='92'>a hall open notes steps in</text><text x='108' y='107.8' textLength='92'>north term quiet of hours garden.</text><text x='108' y='115.0' textLength='92'>library plan river river campus</text><text x='108' y='122.2' textLength='92'>office avenue the week week</text><text x='108' y='129.4' textLength='92'>class north hall quiet in city</text><text x='108' y='136.6' textLength='92'>late news spring notes open</text><text x='108' y='143.8' textLength='92'>rain. garden. lecture students</text><text x='108' y='151.0' textLength='92'>spring course steps south south</text><text x='108' y='158.2' textLength='92'>market term on steps quiet</text><text x='108' y='165.4' textLength='92'>avenue term evening The library</text><text x='108' y='172.6' textLength='92'>class course week and morning</text><text x='108' y='179.8' textLength='92'>course term of lecture market</text><text x='108' y='187.0' textLength='92'>late reading news plan spring</text><text x='108' y='194.2' textLength='92'>Broadway evening letters of</text><text x='108' y='201.4' textLength='92'>on The evening on week seats</text><text x='108' y='208.6' textLength='92'>south north the seats lecture</text><text x='108' y='215.8' textLength='92'>new seats hall avenue and hours</text><text x='108' y='223.0' textLength='92'>Broadway late term reading</text><text x='108' y='230.2' textLength='92'>spring open of garden. garden.</text><text x='108' y='237.4' textLength='92'>late hall campus new garden.</text><text x='108' y='244.6' textLength='92'>course class quiet river class</text><text x='108' y='251.8' textLength='92'>paper square begins notes notes</text><text x='108' y='259.0' textLength='92'>steps The spring walk class</text><text x='108' y='266.2' textLength='92'>to late north river spring</text><text x='108' y='273.4' textLength='92'>of evening paper on Broadway</text><text x='108' y='280.6' textLength='92'>The spring south reading course</text><text x='108' y='287.8' textLength='92'>week paper letters college</text><text x='108' y='295.0' textLength='92'>on spring avenue quiet library</text><text x='212' y='7.0' textLength='92'>new open to square students</text><text x='212' y='14.2' textLength='92'>quiet course class avenue hall</text><text x='212' y='21.4' textLength='92'>walk walk to office a campus</text><text x='212' y='28.6' textLength='92'>students and and on a Monday</text><text x='212' y='35.8' textLength='92'>evening seats news The spring</text><text x='212' y='43.0' textLength='92'>spring Broadway to to new hours</text><text x='212' y='50.2' textLength='92'>the begins river Monday office</text><text x='212' y='57.4' textLength='92'>hall walk hours walk north</text><text x='212' y='64.6' textLength='92'>begins quiet record week to</text><text x='212' y='71.8' textLength='92'>of on The rain. evening class</text><text x='212' y='79.0' textLength='92'>Monday paper week to week to</text><text x='212' y='86.2' textLength='92'>office plan new new new letters</text><text x='212' y='93.4' textLength='92'>week square record to news</text><text x='212' y='100.6' textLength='92'>hall garden. spring quiet north</text><text x='212' y='107.8' textLength='92'>hall in college begins quiet</text><text x='212' y='115.0' textLength='92'>walk week reading hours campus</text><text x='212' y='122.2' textLength='92'>open lecture on term lecture</text><text x='212' y='129.4' textLength='92'>notes evening notes reading</text><text x='212' y='136.6' textLength='92'>walk the letters in rain. plan</text><text x='212' y='143.8' textLength='92'>week morning city office begins</text><text x='212' y='151.0' textLength='92'>avenue office a record steps</text><text x='212' y='158.2' textLength='92'>evening lecture square news</text><text x='212' y='165.4' textLength='92'>in rain. to hours seats students</text><text x='212' y='172.6' textLength='92'>south letters the term and</text><text x='212' y='179.8' textLength='92'>paper term The Broadway The</text><text x='212' y='187.0' textLength='92'>on and garden. campus students</text><text x='212' y='194.2' textLength='92'>college evening Broadway record</text><text x='212' y='201.4' textLength='92'>of letters avenue college walk</text><text x='212' y='208.6' textLength='92'>square record a to south begins</text><text x='212' y='215.8' textLength='92'>course paper notes letters</text><text x='212' y='223.0' textLength='92'>and Monday Broadway letters</text><text x='212' y='230.2' textLength='92'>campus Monday late to avenue</text><text x='212' y='237.4' textLength='92'>the north spring garden. on</text><text x='212' y='244.6' textLength='92'>Broadway begins city The rain.</text><text x='212' y='251.8' textLength='92'>late late garden. city reading</text><text x='212' y='259.0' textLength='92'>notes a library walk south</text><text x='212' y='266.2' textLength='92'>river of reading to seats to</text><text x='212' y='273.4' textLength='92'>lecture north spring Broadway</text><text x='212' y='280.6' textLength='92'>term class avenue new the quiet</text><text x='212' y='287.8' textLength='92'>college river college morning</text><text x='212' y='295.0' textLength='92'>students library evening seats</text></svg>");
+  --script: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='216'><style>text{font:italic 17px 'Segoe Script','Brush Script MT','Snell Roundhand','Apple Chancery',cursive;fill:%233b2a1c;fill-opacity:.55}</style><text x='14' y='26'>My dear friend, the light on the lawn this morning</text><text x='6' y='60'>was the kind you keep. I walked the long way past</text><text x='14' y='94'>the library, and the steps were full of people</text><text x='6' y='128'>reading in the sun. Write soon, and tell me what</text><text x='14' y='162'>you are studying this term, and whether the seats</text><text x='6' y='196'>were kind to you. With love, from Morningside</text></svg>");
+}
+/* A brass binder clip, gripping whatever it sits on. */
+.binder { position: absolute; z-index: 5; width: var(--w, 52px); height: calc(var(--w, 52px) * 56 / 64); overflow: visible; filter: drop-shadow(1px 3px 2px rgba(30, 16, 2, .45)); pointer-events: none; }
+.bookplate .binder { left: 50%; top: -27px; margin-left: -26px; transform: rotate(-4deg); }
+/* A wax seal. */
+.seal { position: absolute; left: var(--x); top: var(--y); width: var(--w, 80px); height: var(--w, 80px); transform: rotate(var(--r, 0deg)); filter: drop-shadow(0 2px 2px rgba(40, 10, 5, .45)); pointer-events: none; overflow: visible; }
+.endpaper .stamp { color: rgba(60, 30, 12, .6); }
+/* Words on an index card. */
+.card p { margin: 0; font-size: 14px; line-height: 28px; }
+/* Slash commands as old admission tickets: notched on both sides, a perforated stub. */
+.stubs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; margin: 18px 4px 10px; }
+.stub { filter: drop-shadow(0 1px 1px rgba(40, 25, 5, .35)) drop-shadow(0 6px 6px rgba(40, 25, 5, .16)); transform: rotate(var(--r, 0deg)); }
+.stub-paper {
+  position: relative;
+  display: block;
+  min-height: 104px;
+  padding: 12px 14px 12px 44px;
+  background: repeating-linear-gradient(rgba(70, 45, 25, .5) 0 3px, transparent 3px 6px) 32px 0 / 1.5px 100% no-repeat, var(--noise) var(--sb, #e9d9b8);
+  color: #3a2216;
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 8px, #000 8.6px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 8px, #000 8.6px) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle at 0 50%, transparent 8px, #000 8.6px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 8px, #000 8.6px) right / 51% 100% no-repeat;
+}
+.stub-paper::before { content: "Antivergil"; position: absolute; left: 11px; top: 50%; writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg); font: 600 8px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: rgba(90, 60, 35, .62); }
+.stub-paper small { display: block; font: 600 8.5px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #7a5f40; }
+.stub-paper b { display: block; margin: 6px 0 3px; font: 700 26px/1.05 Georgia, "Times New Roman", serif; }
+.stub-paper span { display: block; font: italic 13px/1.3 Georgia, serif; color: #5a4632; }
+/* A specimen card from an old cabinet: a double rule, the orb, its label. */
+.specimen { position: relative; width: 300px; margin: 34px auto 0; padding: 30px 20px 18px; text-align: center; background: var(--noise), linear-gradient(#f4ecd9, #ebe0c7); box-shadow: inset 0 0 0 7px #f4ecd9, inset 0 0 0 8px rgba(90, 60, 30, .45), inset 0 0 0 11px #f4ecd9, inset 0 0 0 11.8px rgba(90, 60, 30, .3), 0 3px 6px rgba(40, 25, 5, .35); transform: rotate(var(--r, 1.5deg)); }
+.specimen .binder { left: 50%; top: -27px; margin-left: -26px; }
+.specimen figcaption b { display: block; margin-top: 10px; font: 600 10.5px/1.3 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #3a2a1c; }
+.specimen figcaption i { display: block; font: italic 15px/1.3 Georgia, serif; color: #5a4632; }
+.specimen figcaption span { display: block; margin-top: 6px; font: 400 16px/1.3 var(--hand); color: var(--red-pen); }
+
