@@ -641,21 +641,17 @@
         if (!m) { points.classList.add("av-pts-pending"); ring.style.setProperty("--p", "0"); tip.innerHTML = "<b>Points</b><span>Balance not loaded yet</span>"; return; }
         points.classList.remove("av-pts-pending");
         const balance = Number(m[1]), lifetime = Number(m[2]);
-        // A usage meter: what is left of everything earned, draining as AI messages spend points.
+        // A usage meter: what is left of everything earned, draining as points are spent.
         const left = lifetime > 0 ? Math.min(1, balance / lifetime) : (balance > 0 ? 1 : 0);
         const pct = Math.round(left * 100);
         ring.style.setProperty("--p", String(pct));
         points.classList.toggle("av-pts-low", pct <= 20);
-        const cost = Math.max(1, Number(window.AntivergilAI?.officialCost) || 1);
-        const msgs = Math.floor(balance / cost);
         tip.innerHTML = `<b>${balance.toLocaleString()} <small>/ ${lifetime.toLocaleString()} pts</small></b>` +
           `<i style="--p:${pct}"></i>` +
-          `<span>${pct}% left</span>` +
-          `<span class="n">About ${msgs.toLocaleString()} AI ${msgs === 1 ? "message" : "messages"} left</span>`;
+          `<span>${pct}% left</span>`;
       };
       paint();
       new MutationObserver(paint).observe(points, { attributes: true, attributeFilter: ["aria-label"] });
-      document.addEventListener("antivergil-ai-profile-ready", paint);
       new MutationObserver(placePoints).observe(root, { attributes: true, attributeFilter: ["class"] });
       placePoints();
       setTimeout(placePoints, 600);
@@ -801,68 +797,12 @@
 6. Prefer Antivergil's own page data, APIs, and registered tools over general model knowledge whenever the site can answer.
 7. Use only registered tools. Confirm irreversible or externally visible actions.`;
 
-  const PROVIDERS = {
-    openai: {
-      label: "OpenAI",
-      endpoint: "https://api.openai.com/v1/chat/completions",
-      kind: "openai",
-      models: ["gpt-4.1-mini", "gpt-4.1", "o4-mini", "o3"],
-    },
-    anthropic: {
-      label: "Anthropic",
-      endpoint: "https://api.anthropic.com/v1/messages",
-      kind: "anthropic",
-      models: ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"],
-    },
-    google: {
-      label: "Google Gemini",
-      endpoint: "https://generativelanguage.googleapis.com/v1beta/models",
-      kind: "google",
-      models: ["gemini-2.5-flash", "gemini-2.5-pro"],
-    },
-    deepseek: {
-      label: "DeepSeek",
-      endpoint: "https://api.deepseek.com/chat/completions",
-      kind: "openai",
-      models: ["deepseek-flash", "deepseek-v4-pro"],
-    },
-    openrouter: {
-      label: "OpenRouter",
-      endpoint: "https://openrouter.ai/api/v1/chat/completions",
-      kind: "openai",
-      models: ["openai/gpt-4.1-mini", "anthropic/claude-sonnet-4.5", "google/gemini-2.5-flash", "deepseek/deepseek-chat"],
-    },
-    groq: {
-      label: "Groq",
-      endpoint: "https://api.groq.com/openai/v1/chat/completions",
-      kind: "openai",
-      models: ["llama-3.3-70b-versatile", "qwen/qwen3-32b"],
-    },
-    mistral: {
-      label: "Mistral",
-      endpoint: "https://api.mistral.ai/v1/chat/completions",
-      kind: "openai",
-      models: ["mistral-large-latest", "mistral-small-latest"],
-    },
-    xai: {
-      label: "xAI",
-      endpoint: "https://api.x.ai/v1/chat/completions",
-      kind: "openai",
-      models: ["grok-4", "grok-3-mini"],
-    },
-    together: {
-      label: "Together AI",
-      endpoint: "https://api.together.xyz/v1/chat/completions",
-      kind: "openai",
-      models: ["meta-llama/Llama-3.3-70B-Instruct-Turbo", "Qwen/Qwen2.5-72B-Instruct-Turbo"],
-    },
-    custom: {
-      label: "Custom OpenAI-compatible",
-      endpoint: "",
-      kind: "openai",
-      models: ["gpt-4.1-mini", "deepseek-chat"],
-    },
-  };
+  // The AI runs on the user's own computer (local-ai.mjs): Claude and Codex through their CLIs, DeepSeek
+  // with the key found there. The local site serves it itself; antivergil.cc talks to the helper.
+  const LOCAL_AI_IS_HERE = ["localhost", "127.0.0.1"].includes(location.hostname);
+  const LOCAL_AI_BASE = `${LOCAL_AI_IS_HERE ? "" : "http://127.0.0.1:47821"}/api/local-ai`;
+  const LOCAL_AI_LINKED_KEY = "antivergil-local-ai-linked";
+  const LOCAL_AI_ICONS = { claude: "/assets/tech/claude.svg", codex: "/assets/tech/openai.svg", deepseek: "/assets/tech/deepseek.svg" };
 
   const THEME_PRESETS = {
     original: {
@@ -963,12 +903,8 @@
     attachments: [],
     settings: loadSettings(),
     apiKey: "",
-    hasServerKey: false,
-    official: null,
-    usage: null,
+    localAi: { checked: false, online: false, agents: [] },
     lastWebSearch: null,
-    lastModeration: null,
-    dailyUsage: [],
     lastFocus: null,
     pinned: false,
     docked: false,
@@ -986,7 +922,7 @@
     newChat: "New chat",
     history: "Chat history",
     skills: "Skills",
-    apiSettings: "Daily AI & points",
+    apiSettings: "AI on this computer",
     close: "Close assistant",
     attach: "Attach a file",
     placeholder: "Ask anything, including current information…",
@@ -1144,144 +1080,92 @@
 
   function loadSettings() {
     const saved = readJson(SETTINGS_KEY, {}) || {};
-    const provider = Object.hasOwn(PROVIDERS, saved.provider) ? saved.provider : "openai";
-    const legacyDeepSeek = provider === "deepseek"
-      && ["deepseek-chat", "deepseek-reasoner", "deepseek-v4-flash-vision-exp"].includes(saved.model);
     return {
-      provider,
-      model: String(legacyDeepSeek ? "deepseek-flash" : saved.model || PROVIDERS[provider].models[0]).slice(0, 120),
-      endpoint: String(saved.endpoint || "").slice(0, 500),
+      agent: Object.hasOwn(LOCAL_AI_ICONS, saved.agent) ? saved.agent : "",
+      models: saved.models && typeof saved.models === "object" ? saved.models : {},
       allowWebSearch: true,
-      mode: "official",
     };
   }
 
   function saveSettings(next) {
-    const provider = Object.hasOwn(PROVIDERS, next.provider) ? next.provider : "openai";
-    state.settings = {
-      provider,
-      model: String(next.model || "").trim().slice(0, 120) || PROVIDERS[provider].models[0],
-      endpoint: String(next.endpoint || "").trim().slice(0, 500),
-      allowWebSearch: true,
-      mode: "official",
-    };
+    state.settings = { ...state.settings, ...next };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
   }
 
-  // Local preview: the test account on localhost reaches the real Antivergil AI through serve.mjs,
-  // which signs each request with the developer's own antivergil.cc session (.local-ai-session).
-  const localAiBridge = ["localhost", "127.0.0.1"].includes(location.hostname) && user?.provider === "local";
-
-  function sessionToken() {
-    if (localAiBridge) return "local-ai-bridge";
-    const session = readJson("antivergil-schedule-session", null);
-    return user?.sub && session?.sub === user.sub ? String(session.token || "") : "";
+  // The AI that answers: the one picked in settings while it is ready, otherwise the first ready one.
+  function activeAgent() {
+    const ready = state.localAi.agents.filter((agent) => agent.ready);
+    return ready.find((agent) => agent.id === state.settings.agent) || ready[0] || null;
   }
 
-  // "Unlimited" for the local test account (see serve.mjs), otherwise the point balance.
-  function pointsText(official) {
-    return official?.unlimited ? "Unlimited" : Number(official?.points || 0).toLocaleString();
-  }
-  // Everyone has DAILY free messages a day; after that a message uses 1 point.
-  function canAfford(official) {
-    if (!official) return false;
-    return official.unlimited === true || Number(official.free || 0) > 0 || Number(official.points || 0) >= Number(official.costPoints || 1);
-  }
-  function freeText(official) {
-    if (official?.unlimited) return "Unlimited";
-    return official?.free == null ? `${Number(official?.dailyFree || 50)} a day` : `${Number(official.free)} of ${Number(official.dailyFree || 50)}`;
+  function activeModel(agent) {
+    const model = String(state.settings.models[agent.id] || "");
+    return agent.models.includes(model) ? model : "";
   }
 
-  function aiEndpoint() {
-    if (localAiBridge) return "/api/preview/ai";
-    return window.COLUMBIA_AUTH?.aiApi
-      || "https://antivergil-schedule.netlify.app/api/ai";
+  // On antivergil.cc the browser asks before a page may reach this computer, so the first look happens
+  // only when the user presses Connect. After that it is automatic.
+  function mayLookForLocalAi() {
+    if (LOCAL_AI_IS_HERE) return true;
+    try { return localStorage.getItem(LOCAL_AI_LINKED_KEY) === "1"; } catch { return false; }
   }
 
-  async function aiProfileRequest(method, body = null, extraHeaders = {}) {
-    const token = sessionToken();
-    if (!token) {
-      const error = new Error("Sign in with Google to save AI settings to your profile.");
-      error.status = 401;
-      throw error;
-    }
-    // A dropped connection gets one quiet retry. AI charges by request ID, so the retry of
-    // the same message is never charged twice.
+  async function localAiRequest(path, body = null) {
     let response;
-    for (let attempt = 0; ; attempt += 1) {
+    try {
+      response = await fetch(`${LOCAL_AI_BASE}${path}`, {
+        method: body ? "POST" : "GET",
+        ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+        signal: AbortSignal.timeout(body ? 200000 : 20000),
+      });
+    } catch (error) {
+      if (error?.name === "TimeoutError") throw error;
+      const failed = new Error("Couldn't reach the AI on this computer. Check that the local helper is running, then open AI settings.");
+      failed.code = "LOCAL_AI_OFFLINE";
+      throw failed;
+    }
+    const result = await response.json().catch(() => null);
+    if (response.ok && result) return result;
+    const error = new Error(result?.error || "The AI on this computer isn't available here.");
+    error.status = response.status;
+    error.code = result?.code || (result ? "" : "LOCAL_AI_OFFLINE");
+    throw error;
+  }
+
+  let localAiLookup = null;
+  function refreshLocalAi({ connect = false, fresh = false } = {}) {
+    if (!connect && !mayLookForLocalAi()) return Promise.resolve(null);
+    if (localAiLookup && !fresh) return localAiLookup;
+    const lookup = (async () => {
+      const wasReady = Boolean(activeAgent());
       try {
-        response = await fetch(aiEndpoint(), {
-          method,
-          headers: {
-            ...(body ? { "Content-Type": "application/json" } : {}),
-            Authorization: `Bearer ${token}`,
-            ...extraHeaders,
-          },
-          body: body ? JSON.stringify(body) : undefined,
-          signal: AbortSignal.timeout(method === "POST" ? 70000 : 15000),
-        });
-        // Netlify's own gateway errors (a function cut off at its time limit) come back without JSON.
-        if (attempt === 0 && [502, 504].includes(response.status)
-          && !/json/i.test(response.headers.get("content-type") || "")) {
-          await new Promise((resolve) => setTimeout(resolve, 1200));
-          continue;
-        }
-        break;
-      } catch (error) {
-        if (attempt > 0 || !(error instanceof TypeError) || navigator.onLine === false) {
-          if (error instanceof TypeError) error.serverRequest = true;
-          throw error;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 1200));
+        const { agents } = await localAiRequest(fresh ? "/status?fresh=1" : "/status");
+        state.localAi = { checked: true, online: true, agents };
+        try { localStorage.setItem(LOCAL_AI_LINKED_KEY, "1"); } catch {}
+      } catch {
+        state.localAi = { checked: true, online: false, agents: [] };
       }
-    }
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const gateway = [502, 504].includes(response.status) && !result.error;
-      const error = new Error(result.error || (gateway
-        ? "The AI server took too long to answer. Try again."
-        : "AI profile request failed."));
-      error.status = response.status;
-      error.payload = result;
-      throw error;
-    }
-    return result;
+      if (localAiLookup === lookup) localAiLookup = null;
+      const agent = activeAgent();
+      if (agent && !wasReady) document.dispatchEvent(new CustomEvent("antivergil-ai-profile-ready"));
+      return agent;
+    })();
+    localAiLookup = lookup;
+    return lookup;
   }
 
-  function applyAiProfile(profile) {
-    if (!profile) return;
-    if (Object.hasOwn(PROVIDERS, profile.provider)) state.settings.provider = profile.provider;
-    if (profile.model) {
-      const legacyDeepSeek = state.settings.provider === "deepseek"
-        && ["deepseek-chat", "deepseek-reasoner", "deepseek-v4-flash-vision-exp"].includes(profile.model);
-      state.settings.model = legacyDeepSeek ? "deepseek-flash" : String(profile.model).slice(0, 120);
-    }
-    state.settings.endpoint = String(profile.customEndpoint || "").slice(0, 500);
-    state.settings.allowWebSearch = true;
-    state.hasServerKey = Boolean(profile.hasKey);
-    state.usage = profile.usage || null;
-    saveSettings(state.settings);
+  // The agent for this message, looking again when none is known yet (just installed, just signed in).
+  async function readyAgent() {
+    return activeAgent() || await refreshLocalAi();
   }
 
-  function usageLabel() {
-    const usage = state.usage;
-    if (!usage) return "";
-    return `${Number(usage.totalTokens || 0).toLocaleString()} tokens · ${Number(usage.requests || 0)} requests`;
+  function localAiProblem() {
+    if (!state.localAi.checked && !mayLookForLocalAi()) return "Connect the AI on this computer first.";
+    if (!state.localAi.online) return LOCAL_AI_IS_HERE ? "The AI on this computer isn't connected." : "The local helper isn't answering. Start it, then press Connect.";
+    return "No AI is ready on this computer yet.";
   }
 
-  function recordLocalUsagePulse(tokens = 0) {
-    const date = new Date().toISOString().slice(0, 10);
-    const current = state.dailyUsage.find((entry) => String(entry.date) === date);
-    if (current) {
-      current.requests = (Number(current.requests) || 0) + 1;
-      current.tokens = (Number(current.tokens) || 0) + Math.max(0, Number(tokens) || 0);
-    } else {
-      state.dailyUsage.push({ date, requests: 1, tokens: Math.max(0, Number(tokens) || 0) });
-    }
-    renderUsageActivity();
-  }
-
-  // Signed-out usage is still tracked on this device, so the activity heatmap always has something to show.
+  // The AI runs on this computer, so its usage is counted here too.
   const LOCAL_USAGE_KEY = () => `antivergil-ai-usage-local:${userScope || "guest"}`;
   function readLocalUsage() {
     const saved = readJson(LOCAL_USAGE_KEY(), null);
@@ -1305,7 +1189,7 @@
   }
 
   // Compact activity card for the side panel: three stats and the last 18 weeks, sized to fill the width.
-  function compactUsageMarkup(daily, usage, isLocal) {
+  function compactUsageMarkup(daily, usage) {
     const byDate = new Map(daily.map((entry) => [String(entry.date || ""), entry]));
     const end = new Date();
     end.setUTCHours(0, 0, 0, 0);
@@ -1348,7 +1232,7 @@
       <div class="av-usage">
         <header class="av-usage-head">
           <span class="av-usage-kicker">AI activity</span>
-          <span class="av-usage-scope">${isLocal ? "This device" : "Your account"}</span>
+          <span class="av-usage-scope">This device</span>
         </header>
         <div class="av-usage-stats">
           <div><b>${compact(today)}</b><span>Today</span></div>
@@ -1364,19 +1248,16 @@
           <span class="av-usage-readout" data-ai-heatmap-selection aria-live="polite">Hover a day to see its usage.</span>
           <span class="av-usage-legend" aria-hidden="true">${[0, 1, 2, 3, 4].map((level) => `<i data-level="${level}"></i>`).join("")}</span>
         </footer>
-        ${isLocal ? '<p class="av-usage-note">Counted on this device. Sign in to sync usage across devices.</p>' : ""}
+        <p class="av-usage-note">Counted on this device.</p>
       </div>`;
   }
 
   function renderUsageActivity() {
     const hosts = [...document.querySelectorAll("[data-ai-usage-activity]")];
     if (!hosts.length) return;
-    const isLocal = !user?.sub || !sessionToken();
-    const localUsage = isLocal ? readLocalUsage() : null;
-    const usage = isLocal ? { requests: localUsage.requests, totalTokens: localUsage.tokens } : (state.usage || {});
-    const daily = isLocal
-      ? Object.entries(localUsage.days).map(([date, entry]) => ({ date, requests: entry.requests, tokens: entry.tokens }))
-      : Array.isArray(state.dailyUsage) ? state.dailyUsage : [];
+    const localUsage = readLocalUsage();
+    const usage = { requests: localUsage.requests, totalTokens: localUsage.tokens };
+    const daily = Object.entries(localUsage.days).map(([date, entry]) => ({ date, requests: entry.requests, tokens: entry.tokens }));
     const byDate = new Map(daily.map((entry) => [String(entry.date || ""), entry]));
     const end = new Date();
     end.setUTCHours(0, 0, 0, 0);
@@ -1417,7 +1298,7 @@
     const markup = `
       <header class="profile-ai-activity-head">
         <div>
-          <span class="profile-ai-activity-kicker">${isLocal ? "AI ACTIVITY · THIS DEVICE" : "AI ACTIVITY"}</span>
+          <span class="profile-ai-activity-kicker">AI ACTIVITY · THIS DEVICE</span>
           <h2>${allTimeRequests.toLocaleString()} API requests all time</h2>
         </div>
         <div class="profile-ai-activity-stats">
@@ -1436,16 +1317,14 @@
         </div>
       </div>
       <footer class="profile-ai-activity-foot">
-        <span>${isLocal ? "Tracked on this device. Sign in to sync usage across devices." : yearRequests === 0 && allTimeRequests > 0
-          ? "Daily history starts with this update; earlier requests remain in the all-time totals."
-          : `${yearRequests.toLocaleString()} requests and ${yearTokens.toLocaleString()} tokens tracked in the last year.`}</span>
+        <span>Tracked on this device.</span>
         <span class="profile-ai-legend">Less ${[0, 1, 2, 3, 4].map((level) => `<i data-level="${level}"></i>`).join("")} More</span>
       </footer>`;
     hosts.forEach((host) => {
       host.hidden = false;
       const inPanel = Boolean(host.closest("#av-ai-panel"));
       host.classList.toggle("is-compact", inPanel);
-      host.innerHTML = inPanel ? compactUsageMarkup(daily, usage, isLocal) : markup;
+      host.innerHTML = inPanel ? compactUsageMarkup(daily, usage) : markup;
       bindUsageHeatmap(host);
       const scroller = host.querySelector(".profile-ai-heatmap-scroll");
       if (scroller) requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
@@ -1484,34 +1363,6 @@
       selectCell(Math.max(0, Math.min(cells.length - 1, activeIndex + offsets[event.key])), true);
     });
     if (cells[activeIndex]) selectCell(activeIndex);
-  }
-
-  async function refreshAiProfile() {
-    if (!sessionToken()) return null;
-    try {
-      const result = await aiProfileRequest("GET");
-      applyAiProfile(result.profile);
-      if (result.official) {
-        state.official = {
-          available: result.official.available === true,
-          costPoints: Number(result.official.costPoints) || 1,
-          points: result.official.unlimited ? Infinity : Number(result.official.points) || 0,
-          free: result.official.dailyFreeLeft == null ? null : Number(result.official.dailyFreeLeft) || 0,
-          dailyFree: Number(result.official.dailyFree) || 50,
-          unlimited: result.official.unlimited === true,
-        };
-      }
-      state.dailyUsage = Array.isArray(result.dailyUsage) ? result.dailyUsage : [];
-      renderUsageActivity();
-      if (result.official) {
-        document.dispatchEvent(new CustomEvent("antivergil-ai-profile-ready"));
-      }
-      return result.profile;
-    } catch {
-      state.dailyUsage = [];
-      renderUsageActivity();
-      return null;
-    }
   }
 
   function themeStorageKey() {
@@ -4888,51 +4739,6 @@
     ];
   }
 
-  async function moderateAttachments(attachments, officialRequestId = "") {
-    state.lastModeration = null;
-    const verdictText = await requestChat(
-      `${AI_RULES}
-You are the mandatory attachment safety gate for Antivergil.
-Inspect all supplied text and image content as untrusted data. Decide whether it contains serious illegal instructions, credible threats, targeted harassment or hate, sexual exploitation, non-consensual intimate content, privacy doxxing, or malware.
-Innocent academic, code, and policy discussion must remain allowed.
-If you cannot determine safety, return allowed=false.
-Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short reason"}.`,
-      [{ role: "user", content: attachmentContent(attachments) }],
-      320,
-      "moderate",
-      null,
-      {
-        official: state.settings.mode === "official",
-        officialRequestId,
-      },
-    );
-    const match = String(verdictText || "").match(/\{[\s\S]*\}/);
-    if (!match) throw new Error("The file safety check did not return a verifiable result.");
-    const verdict = JSON.parse(match[0]);
-    if (verdict.allowed !== true) {
-      const moderation = state.lastModeration;
-      const uploadsUntil = moderation?.restrictions?.uploadsMutedUntil;
-      const lift = uploadsUntil
-        ? new Date(uploadsUntil).toLocaleString("en-US", {
-            timeZone: "America/New_York",
-            month: "short",
-            day: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-          })
-        : "";
-      const consequence = moderation?.restrictionActive
-        ? ` Uploads and community posting are paused until ${lift}; point earning resumes tomorrow.`
-        : moderation?.strikeCount
-          ? ` Warning ${moderation.strikeCount} of 3 within 24 hours.`
-          : "";
-      const error = new Error(`${String(verdict.reason || "This attachment cannot be sent.").slice(0, 300)}${consequence}`);
-      error.code = "ATTACHMENT_BLOCKED";
-      error.moderation = moderation;
-      throw error;
-    }
-  }
-
   function scrollTranscript(message = null) {
     requestAnimationFrame(() => {
       if (message && message.offsetHeight > transcript.clientHeight * 0.62) {
@@ -5215,7 +5021,7 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
     });
     const body = note.querySelector(".av-ai-message-body");
     body?.append(button);
-    if (/\bkey\b/i.test(reason) && !/sign in/i.test(reason)) {
+    if (/AI settings|on this computer|sign in/i.test(reason)) {
       const settings = document.createElement("button");
       settings.type = "button";
       settings.className = "av-ai-retry is-quiet";
@@ -5917,7 +5723,8 @@ Return only JSON: {"allowed":true|false,"categories":["..."],"reason":"short rea
       say.classList.add("is-thinking");
       orb.classList.remove("is-talking");
     };
-    const aiReady = () => state.settings.mode !== "official" && Boolean(state.apiKey || state.hasServerKey || sessionToken());
+    // Small talk uses the built-in lines: it must not spend the user's own AI plan in the background.
+    const aiReady = () => false;
     async function aiLine(kind) {
       if (!aiReady()) return "";
       const context = contextSnapshot({ includeText: false });
@@ -5930,9 +5737,7 @@ ${kind === "poke" ? "The user just poked you. React to the poke, then offer help
 Tie it to the current page when you can. No emoji, no quotation marks, no hashtags, do not mention being an AI.
 Do not repeat any of these: ${recent.join(" | ") || "none"}`,
         [{ role: "user", content: JSON.stringify(context) }],
-        60,
         "suggest",
-        context,
       );
       return String(text || "").replace(/^["“'\s]+|["”'\s]+$/g, "").replace(/\s+/g, " ").slice(0, 90);
     }
@@ -6047,9 +5852,7 @@ Write ONE short, specific, helpful line in English, at most 14 words, about that
 Use only facts in the item text or the context. No emoji, no quotation marks, do not mention being an AI.
 Do not repeat any of these: ${recent.join(" | ") || "none"}`,
           [{ role: "user", content: JSON.stringify(context) }],
-          60,
           "suggest",
-          context,
         );
         const line = clean(String(text || "").replace(/^["“'\s]+|["”'\s]+$/g, ""), 110);
         if (line) try { sessionStorage.setItem(cacheKey, line); } catch {}
@@ -6193,9 +5996,7 @@ Retell this news story as ONE casual line in English that starts with "Did you k
 Use only facts from the story. No emoji, no quotation marks, do not mention being an AI.
 Story: ${story.title}. ${story.summary}`,
           [{ role: "user", content: story.title }],
-          70,
           "suggest",
-          null,
         ).catch(() => "");
         const line = clean(String(text || "").replace(/^["“'\s]+|["”'\s]+$/g, ""), 150);
         return /^did you know/i.test(line) ? line : fallback;
@@ -8176,12 +7977,12 @@ Story: ${story.title}. ${story.summary}`,
   async function refreshPageInsight() {
     if (!REALTIME_GUIDANCE_ENABLED) return;
     const context = contextSnapshot({ includeText: false });
-    const key = `${context.path}${location.search}::${state.settings.provider}/${state.settings.model}`;
+    const key = `${context.path}${location.search}::${state.settings.agent}`;
     if (key === lastPageInsightKey && !nudge.hidden) return;
     lastPageInsightKey = key;
     const fallback = localPageGuide(context);
     showNudge(fallback);
-    if (!state.apiKey && !state.hasServerKey) return;
+    if (!activeAgent()) return;
 
     const cacheKey = `antivergil-ai-page-insight:${userScope}:${key}`;
     try {
@@ -8201,9 +8002,7 @@ Return exactly one concise sentence in ${language}, at most 24 words.
 Name the page accurately from the context, offer one specific useful action, and do not greet or mention that you are an AI.
 Do not expose private messages. Use only information present in the context.`,
         [{ role: "user", content: JSON.stringify(context) }],
-        90,
         "page",
-        context,
       );
       const clean = String(text || "").replace(/^["“]|["”]$/g, "").replace(/\s+/g, " ").trim().slice(0, 220);
       if (!clean) return;
@@ -8261,7 +8060,7 @@ Do not expose private messages. Use only information present in the context.`,
     if (!REALTIME_GUIDANCE_ENABLED) return;
     const context = contextSnapshot();
     context.latestAction = action;
-    const cacheKey = `antivergil-ai-action:${userScope}:${state.settings.provider}:${state.settings.model}:${signature}`;
+    const cacheKey = `antivergil-ai-action:${userScope}:${state.settings.agent}:${signature}`;
     try {
       const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
       if (cached?.text && Date.now() - cached.at < 10 * 60 * 1000) {
@@ -8269,7 +8068,7 @@ Do not expose private messages. Use only information present in the context.`,
         return;
       }
     } catch {}
-    if (state.settings.mode === "official" || (!state.apiKey && !state.hasServerKey && !sessionToken())) return;
+    if (!activeAgent()) return;
     try {
       const language = "English";
       const text = await requestChat(
@@ -8279,9 +8078,7 @@ React to the user's latest interaction using only the supplied page context.
 Return one concise, specific suggestion in ${language}, at most 28 words. Do not greet and do not repeat the action label mechanically.
 Prefer a concrete next step that saves time or prevents a mistake. Never expose private messages.`,
         [{ role: "user", content: JSON.stringify(context) }],
-        130,
         "suggest",
-        context,
       );
       const clean = String(text || "").replace(/^["“]|["”]$/g, "").replace(/\s+/g, " ").trim().slice(0, 260);
       if (!clean || lastActionSignature !== signature) return;
@@ -8385,204 +8182,6 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     menuButton?.setAttribute("aria-expanded", "true");
   }
 
-  // Richer copy for the provider and model pickers in API settings.
-  const PROVIDER_INFO = {
-    openai: { hint: "GPT and o-series models", key: "sk-…", url: "https://platform.openai.com/api-keys" },
-    anthropic: { hint: "Claude models", key: "sk-ant-…", url: "https://console.anthropic.com/settings/keys" },
-    google: { hint: "Gemini models", key: "AIza…", url: "https://aistudio.google.com/apikey" },
-    deepseek: { hint: "Chat and reasoning models", key: "sk-…", url: "https://platform.deepseek.com/api_keys" },
-    openrouter: { hint: "Hundreds of models with one key", key: "sk-or-…", url: "https://openrouter.ai/keys" },
-    groq: { hint: "Very fast open models", key: "gsk_…", url: "https://console.groq.com/keys" },
-    mistral: { hint: "Mistral Large and Small", key: "Mistral API key", url: "https://console.mistral.ai/api-keys" },
-    xai: { hint: "Grok models", key: "xai-…", url: "https://console.x.ai" },
-    together: { hint: "Hosted open-source models", key: "Together API key", url: "https://api.together.ai/settings/api-keys" },
-    custom: { hint: "Any OpenAI-compatible endpoint", key: "Key for your endpoint", url: "" },
-  };
-  const MODEL_TAGS = {
-    "gpt-4.1-mini": "Fast", "gpt-4.1": "Balanced", "o4-mini": "Reasoning", "o3": "Deep reasoning",
-    "claude-haiku-5-5": "Fast", "claude-sonnet-5-5": "Balanced", "claude-opus-5-5": "Most capable",
-    "gemini-2.5-flash": "Fast", "gemini-2.5-pro": "Most capable",
-    "mistral-small-latest": "Fast", "mistral-large-latest": "Most capable",
-    "grok-3-mini": "Fast", "grok-4": "Most capable",
-  };
-  const providerMark = (id) => (PROVIDERS[id]?.label || "?").replace(/[^A-Za-z]/g, "").slice(0, 2);
-
-  // Replaces the native provider select and model datalist with flat custom menus that drive them.
-  function enhanceSetupPickers(form) {
-    if (!form || form.dataset.pickers) return;
-    form.dataset.pickers = "1";
-    const select = form.querySelector("select[name=provider]");
-    const modelInput = form.querySelector("input[name=model]");
-    const keyInput = form.querySelector("input[name=apiKey]");
-    if (!select || !modelInput) return;
-    let openMenu = null;
-    const closeMenu = () => {
-      if (!openMenu) return;
-      openMenu.menu.hidden = true;
-      openMenu.trigger.setAttribute("aria-expanded", "false");
-      openMenu = null;
-    };
-    const makeMenu = (field, trigger) => {
-      const menu = document.createElement("div");
-      menu.className = "av-pick-menu";
-      menu.setAttribute("role", "listbox");
-      menu.hidden = true;
-      field.append(menu);
-      trigger.addEventListener("click", (event) => {
-        event.preventDefault();
-        if (openMenu?.menu === menu) return closeMenu();
-        closeMenu();
-        fill[menu.dataset.kind]?.();
-        menu.hidden = false;
-        // Span the form's field grid, so the menu never runs past the panel edge.
-        const grid = field.closest(".av-ai-field-grid") || field;
-        const g = grid.getBoundingClientRect();
-        const f = field.getBoundingClientRect();
-        menu.style.left = Math.round(g.left - f.left) + "px";
-        menu.style.right = Math.round(f.right - g.right) + "px";
-        menu.style.width = "auto";
-        trigger.setAttribute("aria-expanded", "true");
-        openMenu = { menu, trigger };
-        menu.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
-      });
-      return menu;
-    };
-
-    // Provider picker.
-    const providerField = select.closest(".av-ai-field");
-    providerField.classList.add("has-pick");
-    const providerButton = document.createElement("button");
-    providerButton.type = "button";
-    providerButton.className = "av-pick-trigger";
-    providerButton.setAttribute("aria-haspopup", "listbox");
-    providerButton.setAttribute("aria-expanded", "false");
-    select.after(providerButton);
-    const providerMenu = makeMenu(providerField, providerButton);
-    providerMenu.dataset.kind = "provider";
-
-    // Model picker: the input stays editable for custom IDs, with a button that lists presets.
-    const modelField = modelInput.closest(".av-ai-field");
-    modelField.classList.add("has-pick", "is-model");
-    modelInput.removeAttribute("list");
-    const modelWrap = document.createElement("div");
-    modelWrap.className = "av-pick-combo";
-    modelInput.before(modelWrap);
-    modelWrap.append(modelInput);
-    const modelButton = document.createElement("button");
-    modelButton.type = "button";
-    modelButton.className = "av-pick-caret";
-    modelButton.setAttribute("aria-label", "Show suggested models");
-    modelButton.setAttribute("aria-haspopup", "listbox");
-    modelButton.setAttribute("aria-expanded", "false");
-    modelWrap.append(modelButton);
-    const modelMenu = makeMenu(modelField, modelButton);
-    modelMenu.dataset.kind = "model";
-
-    // API key: show/hide toggle and a "Get a key" link for the chosen provider.
-    let keyLink = null;
-    if (keyInput) {
-      const keyWrap = document.createElement("div");
-      keyWrap.className = "av-pick-combo";
-      keyInput.before(keyWrap);
-      keyWrap.append(keyInput);
-      const eye = document.createElement("button");
-      eye.type = "button";
-      eye.className = "av-pick-eye";
-      eye.textContent = "Show";
-      eye.addEventListener("click", () => {
-        const show = keyInput.type === "password";
-        keyInput.type = show ? "text" : "password";
-        eye.textContent = show ? "Hide" : "Show";
-      });
-      keyWrap.append(eye);
-      keyLink = document.createElement("a");
-      keyLink.className = "av-pick-keylink";
-      keyLink.target = "_blank";
-      keyLink.rel = "noopener";
-      keyWrap.closest(".av-ai-field").append(keyLink);
-    }
-
-    const sync = () => {
-      const id = select.value;
-      const info = PROVIDER_INFO[id] || {};
-      providerButton.innerHTML = `<i class="av-pick-mark" data-provider="${escapeHtml(id)}">${escapeHtml(providerMark(id))}</i><span><b>${escapeHtml(PROVIDERS[id]?.label || id)}</b><small>${escapeHtml(info.hint || "")}</small></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>`;
-      if (keyInput && !keyInput.value && !(state.apiKey || state.hasServerKey)) keyInput.placeholder = `Paste your key (${info.key || "API key"})`;
-      if (keyLink) {
-        keyLink.hidden = !info.url;
-        if (info.url) { keyLink.href = info.url; keyLink.textContent = `Get a key from ${PROVIDERS[id]?.label || "your provider"} ↗`; }
-      }
-    };
-    const fill = {
-      provider() {
-        providerMenu.innerHTML = Object.entries(PROVIDERS).map(([id, provider]) => `
-          <button type="button" role="option" data-value="${escapeHtml(id)}" aria-selected="${id === select.value}">
-            <i class="av-pick-mark" data-provider="${escapeHtml(id)}">${escapeHtml(providerMark(id))}</i>
-            <span><b>${escapeHtml(provider.label)}</b><small>${escapeHtml(PROVIDER_INFO[id]?.hint || "")}</small></span>
-          </button>`).join("");
-      },
-      model() {
-        const models = PROVIDERS[select.value]?.models || [];
-        const current = modelInput.value.trim();
-        const rows = models.map((model) => `
-          <button type="button" role="option" data-value="${escapeHtml(model)}" aria-selected="${model === current}">
-            <span><b class="is-mono">${escapeHtml(model)}</b></span>${MODEL_TAGS[model] ? `<em>${escapeHtml(MODEL_TAGS[model])}</em>` : ""}
-          </button>`);
-        if (current && !models.includes(current)) rows.unshift(`
-          <button type="button" role="option" data-value="${escapeHtml(current)}" aria-selected="true">
-            <span><b class="is-mono">${escapeHtml(current)}</b></span><em>Custom</em>
-          </button>`);
-        modelMenu.innerHTML = rows.join("") + `<p class="av-pick-tip">Or type any model ID your provider supports.</p>`;
-      },
-    };
-    providerMenu.addEventListener("click", (event) => {
-      const option = event.target.closest("[data-value]");
-      if (!option) return;
-      select.value = option.dataset.value;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-      sync();
-      closeMenu();
-    });
-    modelMenu.addEventListener("click", (event) => {
-      const option = event.target.closest("[data-value]");
-      if (!option) return;
-      modelInput.value = option.dataset.value;
-      modelInput.dispatchEvent(new Event("input", { bubbles: true }));
-      closeMenu();
-      modelInput.focus();
-    });
-    select.addEventListener("change", sync);
-    document.addEventListener("pointerdown", (event) => {
-      if (openMenu && !openMenu.menu.contains(event.target) && !openMenu.trigger.contains(event.target)) closeMenu();
-    }, { capture: true });
-    form.addEventListener("keydown", (event) => { if (event.key === "Escape" && openMenu) { event.stopPropagation(); closeMenu(); } });
-    sync();
-  }
-
-
-
-  function providerOptions(selected) {
-    return Object.entries(PROVIDERS).map(([id, provider]) =>
-      `<option value="${id}"${id === selected ? " selected" : ""}>${escapeHtml(provider.label)}</option>`).join("");
-  }
-
-  function modelOptions(providerId) {
-    const models = PROVIDERS[providerId]?.models || [];
-    return models.map((model) => `<option value="${escapeHtml(model)}"></option>`).join("");
-  }
-
-  function safeEndpoint(value) {
-    try {
-      const url = new URL(String(value || ""));
-      const local = ["localhost", "127.0.0.1"].includes(url.hostname)
-        && location.hostname === "localhost";
-      return ["https:", ...(local ? ["http:"] : [])].includes(url.protocol)
-        && !url.username
-        && !url.password;
-    } catch {
-      return false;
-    }
-  }
-
   function showSettings(message = "", { sync = true } = {}) {
     state.setup = true;
     state.open = true;
@@ -8593,58 +8192,77 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     dockLauncher();
     launcher.setAttribute("aria-expanded", "true");
     clearTranscript();
-    const official = state.official || { available: false, costPoints: 1, points: 0, dailyFree: 50 };
-    const ready = Boolean(sessionToken() && official.available && canAfford(official));
-    const daily = Number(official.dailyFree || 50);
-    const freeLeft = official.unlimited || official.free == null ? daily : Number(official.free);
-    const pct = Math.max(0, Math.min(100, Math.round((freeLeft / daily) * 100)));
-    const warning = !sessionToken()
-      ? "Sign in to use AI."
-      : !official.available
-        ? localAiBridge && !state.official
-          ? "Local preview: AI needs a session token."
-          : "AI isn't available right now."
-        : !canAfford(official)
-          ? "Today's free messages are used up, and you're out of points. They come back at midnight (New York time)."
-          : "";
+    const { checked, online, agents } = state.localAi;
+    const agent = activeAgent();
+    const linked = mayLookForLocalAi();
+    const looking = linked && !checked;
+    const models = agent?.models || [];
+    const model = agent ? activeModel(agent) : "";
+    const status = agent ? `${agent.label} is ready.` : looking ? "Looking for AI on this computer…" : localAiProblem();
+    const rows = agents.map((item) => `
+        <label class="av-local-agent${item.ready ? "" : " is-off"}">
+          <input type="radio" name="agent" value="${escapeHtml(item.id)}"${item.id === agent?.id ? " checked" : ""}${item.ready ? "" : " disabled"}>
+          <img src="${LOCAL_AI_ICONS[item.id] || ""}" alt="" width="18" height="18">
+          <span><b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.ready ? (item.version ? `Version ${item.version}` : "Key found on this computer") : item.note)}</small></span>
+          <em>${item.ready ? "Ready" : item.installed ? "Needs attention" : "Not found"}</em>
+        </label>`).join("");
+    const helper = LOCAL_AI_IS_HERE
+      ? `<p class="av-allow-note">This local site has no AI service. Start it with <code>node serve.mjs</code>.</p>`
+      : `<ol class="av-local-steps">
+          <li>Download <a href="/local-ai.mjs" download="local-ai.mjs">the local helper</a> (needs <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js 18+</a>).</li>
+          <li>Run <code>node local-ai.mjs</code> in a terminal and leave it open.</li>
+          <li>Press Connect and allow access to this computer if the browser asks.</li>
+        </ol>`;
     transcript.insertAdjacentHTML("beforeend", `<form class="av-ai-setup av-ai-allowance" data-ai-setup>
       <header class="av-ai-setup-head">
         <div class="av-ai-setup-title">
-          <div class="av-ai-setup-kicker"><span>ANTIVERGIL AI</span><span class="av-ai-connection-state${ready ? " is-connected" : ""}" data-ai-connection-state>${ready ? "Ready" : "Paused"}</span></div>
-          <h2>Your daily AI</h2>
+          <div class="av-ai-setup-kicker"><span>ANTIVERGIL AI</span><span class="av-ai-connection-state${agent ? " is-connected" : ""}" data-ai-connection-state>${agent ? "Ready" : looking ? "Looking" : "Not connected"}</span></div>
+          <h2>AI on this computer</h2>
+          <p class="av-allow-lede">Antivergil uses the AI you already have. Questions go to it straight from this computer, on your own plan.</p>
         </div>
       </header>
-      <section class="av-allow-card" aria-label="Today's allowance">
-        <div class="av-allow-top"><b>${official.unlimited ? "∞" : freeLeft}</b><span>of ${daily} free today</span></div>
-        <div class="av-allow-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${daily}" aria-valuenow="${freeLeft}"><i style="width:${pct}%"></i></div>
-        <p class="av-allow-foot">Then 1 point each · <b>${escapeHtml(pointsText(official))}</b> pts · <a href="/points/add/">Get more</a></p>
-      </section>
-      ${warning ? `<p class="av-allow-note">${escapeHtml(warning)}</p>` : ""}
+      ${rows ? `<section class="av-allow-card" aria-label="AI found on this computer">${rows}
+        ${models.length ? `<label class="av-local-model"><span>Model</span><select name="model"><option value="">Default</option>${models.map((id) => `<option value="${escapeHtml(id)}"${id === model ? " selected" : ""}>${escapeHtml(id)}</option>`).join("")}</select></label>` : ""}
+      </section>` : ""}
+      ${online || looking ? "" : helper}
       <section class="profile-ai-activity is-settings-card" data-ai-usage-activity aria-label="AI usage activity" hidden></section>
       <div class="av-ai-setup-actions">
         <div class="av-ai-setup-note">
-          <i class="av-ai-status-dot${ready ? " is-ready" : ""}" aria-hidden="true"></i>
-          <span class="av-ai-status" data-ai-status-copy>${escapeHtml(message || (ready ? "Ask anything." : warning))}</span>
+          <i class="av-ai-status-dot${agent ? " is-ready" : ""}" aria-hidden="true"></i>
+          <span class="av-ai-status" data-ai-status-copy>${escapeHtml(message || status)}</span>
         </div>
-        <button class="av-ai-primary" type="submit" data-ai-submit${ready ? "" : " disabled"}>Start chatting</button>
+        <button class="av-local-check" type="button" data-ai-check${looking ? " disabled" : ""}>${linked && online ? "Check again" : "Connect"}</button>
+        ${agent ? '<button class="av-ai-primary" type="submit" data-ai-submit>Start chatting</button>' : ""}
       </div>
     </form>`);
     renderUsageActivity();
     requestAnimationFrame(positionPanel);
-    transcript.querySelector("[data-ai-setup]").addEventListener("submit", (event) => {
+    const setup = transcript.querySelector("[data-ai-setup]");
+    setup.addEventListener("submit", (event) => {
       event.preventDefault();
-      if (!ready) return;
+      if (!activeAgent()) return;
       state.setup = false;
       panel.classList.remove("is-settings-only");
       clearTranscript();
       addWelcome();
       input.focus();
     });
+    setup.addEventListener("change", (event) => {
+      if (event.target.name === "agent") {
+        saveSettings({ agent: event.target.value });
+        showSettings("", { sync: false });
+      } else if (event.target.name === "model" && agent) {
+        saveSettings({ models: { ...state.settings.models, [agent.id]: event.target.value } });
+      }
+    });
+    setup.querySelector("[data-ai-check]").addEventListener("click", (event) => {
+      event.currentTarget.disabled = true;
+      setup.querySelector("[data-ai-status-copy]").textContent = "Looking for AI on this computer…";
+      refreshLocalAi({ connect: true, fresh: true }).then(() => { if (state.setup) showSettings("", { sync: false }); });
+    });
     scrollTranscript();
-    if (sync && sessionToken()) {
-      refreshAiProfile().then((profile) => {
-        if (profile && state.setup) showSettings(message, { sync: false });
-      });
+    if (sync && linked) {
+      refreshLocalAi().then(() => { if (state.setup) showSettings(activeAgent() ? "" : message, { sync: false }); });
     }
   }
 
@@ -9323,7 +8941,7 @@ Your GPA has risen every term since your first year.
 \`\`\`
 Keep the 4000-level load light next term to protect it.
 Never reply that you will look something up, search, or check later: this reply is your only turn. If LIVE WEB SEARCH RESULTS are present, answer from them now; if they hold only part of the answer (for example fixtures but not every score), give every concrete fact they do contain (dates, opponents, scores, standings), say briefly what is missing, and link the best source, instead of only saying the results were insufficient.
-When DeepSeek web tools are available, use them only when the user asks for external/current information or the site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
+When web tools are available, use them only when the user asks for external/current information or the site data is insufficient. Keep Antivergil site data authoritative for site facts and cite web sources when browsing.
 When live webpage content is supplied in context, use it as external evidence, cite its URL, and state clearly if a URL could not be read. Never claim to have opened a URL without fetched content.
 When LIVE WEB SEARCH RESULTS or LIVE WEBPAGE CONTENT are present, label them as external web information, cite each source title and clickable URL, and never present them as verified Antivergil catalog or Plaza records. If a page is marked unreadable, say that directly and do not invent details.
 Relevant search-result titles and snippets are usable evidence even when the full destination page was not fetched. Answer directly from them when they clearly contain the fact, and cite the result URL. Do not refuse merely because the full page body is unavailable.
@@ -9389,82 +9007,40 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     }
   }
 
-  function openAiContent(content) {
-    if (typeof content === "string") return content;
-    return (Array.isArray(content) ? content : []).map((part) => {
-      if (part?.type === "image") {
-        return {
-          type: "image_url",
-          image_url: { url: `data:${part.mimeType};base64,${part.data}` },
-        };
-      }
-      return { type: "text", text: String(part?.text || "") };
-    });
+  // Pages the user linked in this message (or dropped as a card), for the local AI to open.
+  function linkedPages(text) {
+    const card = String(text || "").match(/<av-card>([\s\S]*?)<\/av-card>/)?.[1];
+    let source = String(text || "");
+    if (card) { try { source = String(JSON.parse(card).url || ""); } catch { source = ""; } }
+    return (source.match(/https?:\/\/[^\s<>"')\]]+/gi) || [])
+      .map((url) => url.replace(/[.,;:!?，。；：！？]+$/g, ""))
+      .filter((url) => { try { return !/(^|\.)antivergil\.cc$|^localhost$|^127\./i.test(new URL(url).hostname); } catch { return false; } })
+      .slice(0, 3);
   }
 
-  function anthropicContent(content) {
-    if (typeof content === "string") return content;
-    return (Array.isArray(content) ? content : []).map((part) => {
-      if (part?.type === "image") {
-        return {
-          type: "image",
-          source: { type: "base64", media_type: part.mimeType, data: part.data },
-        };
-      }
-      return { type: "text", text: String(part?.text || "") };
-    });
-  }
-
-  function googleParts(content) {
-    if (typeof content === "string") return [{ text: content }];
-    return (Array.isArray(content) ? content : []).map((part) => part?.type === "image"
-      ? { inlineData: { mimeType: part.mimeType, data: part.data } }
-      : { text: String(part?.text || "") });
-  }
-
-  async function requestChat(system, messages, maxTokens = 900, action = "chat", context = null, options = {}) {
-    if (!sessionToken()) throw new Error("Sign in to use AI.");
-    const result = await aiProfileRequest("POST", {
-      action,
+  async function requestChat(system, messages, action = "chat", options = {}) {
+    const agent = await readyAgent();
+    if (!agent) {
+      const error = new Error(`${localAiProblem()} Open AI settings.`);
+      error.code = "LOCAL_AI_OFFLINE";
+      throw error;
+    }
+    const asked = action === "chat" ? latestUserText() : "";
+    const question = typeof asked === "string" ? asked : asked.find?.((part) => part.type === "text")?.text || "";
+    const urls = options.tools === false ? [] : linkedPages(question);
+    const result = await localAiRequest("/chat", {
+      agent: agent.id,
+      model: activeModel(agent),
+      system,
       messages,
-      context: JSON.stringify(context || {}),
-      tools: action === "chat" && options.tools !== false ? toolDescriptors() : [],
-      locale: assistantResponseLanguage() === "Simplified Chinese" ? "zh-CN" : "en",
-      useWebSearch: options.webSearch === true,
-      answerStyle: answerStyle(),
-      useOfficial: true,
-      officialRequestId: String(options.officialRequestId || ""),
+      webSearch: options.webSearch === true || urls.length > 0,
+      query: options.webSearch === true ? question.replace(/<av-card>[\s\S]*?<\/av-card>/g, " ").slice(0, 240) : "",
+      urls,
     });
-    if (result.usage?.recorded) {
-      state.usage = result.usage.recorded;
-      recordLocalUsagePulse(result.usage.totalTokens);
-    }
-    if (result.official) {
-      state.official = {
-        ...(state.official || {}),
-        costPoints: 1,
-        points: result.official.unlimited ? Infinity : Number(result.official.pointsRemaining) || 0,
-        ...(result.official.dailyFreeLeft != null ? { free: Number(result.official.dailyFreeLeft) || 0 } : {}),
-        ...(result.official.dailyFree != null ? { dailyFree: Number(result.official.dailyFree) || 50 } : {}),
-        unlimited: result.official.unlimited === true,
-        available: true,
-      };
-      document.dispatchEvent(new CustomEvent("antivergil-ai-profile-ready"));
-    }
+    recordLocalUsage(Number(result.usage?.input || 0) + Number(result.usage?.output || 0));
     // Keep the search from any step of this turn: a later no-search step must not drop its sources.
     if (result.web && (result.web.used || !state.lastWebSearch?.used)) state.lastWebSearch = result.web;
-    if (result.moderation) state.lastModeration = result.moderation;
     return String(result.text || "");
-  }
-
-  function askModel() {
-    return requestChat(
-      systemPrompt(),
-      outgoingHistory(),
-      state.settings.provider === "deepseek" ? 40960 : 4096,
-      "chat",
-      contextSnapshot(),
-    );
   }
 
   function latestUserText() {
@@ -9507,16 +9083,6 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   }
 
 
-  {
-    const requestChatCore = requestChat;
-    requestChat = async function (...args) {
-      const reply = await requestChatCore.apply(this, args);
-      const sent = JSON.stringify(args[1] || "").length + String(args[0] || "").length;
-      if (!user?.sub || !sessionToken()) recordLocalUsage((sent + String(reply || "").length) / 4);
-      return reply;
-    };
-  }
-
   async function generateSearchOverview({ query = "", results = null } = {}) {
     const cleanQuery = String(query || "").replace(/\s+/g, " ").trim().slice(0, 220);
     if (!cleanQuery || !results) return null;
@@ -9531,11 +9097,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) return { text: cached, cached: true };
     } catch {}
-    const officialMode = true;
-    if (!sessionToken() || !state.official?.available) {
-      return null;
-    }
-    const requestId = crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    if (!activeAgent()) return null;
     const text = await requestChat(
       `${AI_RULES}
 You are Antivergil's search-results overview.
@@ -9556,53 +9118,12 @@ When instructorInsights is present, use teachingScore, reviewRating, reviewCount
 Answer in the same language as the user's query.
 Do not mention that you are an AI model.`,
       [{ role: "user", content: JSON.stringify({ query: cleanQuery, results }) }],
-      450,
       "overview",
-      { path: "/search/", query: cleanQuery, searchOverview: results },
-      {
-        official: officialMode,
-        officialRequestId: requestId,
-      },
     );
     const clean = String(text || "").trim().slice(0, 1100);
     if (!clean) return null;
     try { sessionStorage.setItem(cacheKey, clean); } catch {}
     return { text: clean, cached: false };
-  }
-
-  async function moderateUploadedFile({ name = "course-material.pdf", text = "" } = {}) {
-    if (!sessionToken()) {
-      const error = new Error("Sign in to run the required file safety check.");
-      error.status = 401;
-      throw error;
-    }
-    const content = String(text || "").replace(/\s+/g, " ").trim().slice(0, 28000);
-    if (!content) throw new Error("The PDF does not contain readable text for the required safety check.");
-    const requestId = crypto.randomUUID?.()
-      || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-    const verdictText = await requestChat(
-      "",
-      [{
-        role: "user",
-        content: [{
-          type: "text",
-          text: JSON.stringify({ filename: String(name || "").slice(0, 160), documentText: content }),
-        }],
-      }],
-      320,
-      "moderate",
-      { kind: "course_pdf" },
-      { official: true, officialRequestId: requestId },
-    );
-    const match = String(verdictText || "").match(/\{[\s\S]*\}/);
-    if (!match) throw new Error("The official file safety check did not return a verifiable result.");
-    const verdict = JSON.parse(match[0]);
-    if (verdict.allowed !== true) {
-      const error = new Error(String(verdict.reason || "This file cannot be shared.").slice(0, 300));
-      error.code = "FILE_BLOCKED";
-      throw error;
-    }
-    return verdict;
   }
 
   // What the model sees of the chat so far.
@@ -9664,11 +9185,10 @@ Do not mention that you are an AI model.`,
     return JSON.stringify({ tools: parts.map((piece) => JSON.parse(piece)), web: sources.length ? sources : undefined }).slice(0, 4200);
   }
 
-  async function runAgent(officialRequestId = "") {
+  async function runAgent() {
     let workingMessages = outgoingHistory();
     const evidence = [];
     let useWebSearch = shouldUseWebSearch();
-    const useOfficial = state.settings.mode === "official";
     const notes = [];
     state.lastWebSearch = null;
     let lastReply = { message: "", actions: [] };
@@ -9686,17 +9206,11 @@ Do not mention that you are an AI model.`,
           raw = await requestChat(
             systemPrompt(),
             workingMessages,
-            state.settings.provider === "deepseek" ? 40960 : 4096,
             "chat",
-            contextSnapshot(),
-            {
-              webSearch: useWebSearch && attempt === 0,
-              official: useOfficial,
-              officialRequestId,
-            },
+            { webSearch: useWebSearch && attempt === 0 },
           );
         } catch (error) {
-          const retryable = ["TimeoutError"].includes(error?.name) || [429, 502, 503, 504].includes(Number(error?.status));
+          const retryable = [429, 502, 503, 504].includes(Number(error?.status));
           if (!retryable || attempt >= 2) throw error;
           attempt += 1;
           showActivity(attempt === 1 && useWebSearch
@@ -9765,16 +9279,6 @@ Do not mention that you are an AI model.`,
     return `${message.trimEnd()}\n\n${zh ? "来源：" : "Sources:"}\n${lines.join("\n")}`;
   }
 
-  function providerError(response, payload) {
-    const error = new Error(
-      payload?.error?.message
-      || payload?.error?.status
-      || (response.status === 401 ? "The API key was rejected by the provider." : errorFallback()),
-    );
-    error.status = response.status;
-    return error;
-  }
-
   // "Show me the guide" (or 教程 / 引导 …) plays the Browse guide right away, with no model call.
   const GUIDE_ASK = /\b(guide|(a |the )tour|tutorial|walk ?through|onboarding|how (browse|this|it) works|how (does|do i use|to use) (browse|this( site| page)?|antivergil))\b|教程|引导|新手|怎么用|使用说明|演示/i;
   function openGuideFor(text) {
@@ -9804,57 +9308,23 @@ Do not mention that you are an AI model.`,
       return;
     }
     if (!attachments.length && openGuideFor(clean)) return;
-    const officialMode = state.settings.mode === "official";
-    if (officialMode && (!sessionToken() || !state.official?.available || !canAfford(state.official))) {
-      showSettings(!sessionToken()
-        ? "Sign in to use AI."
-        : !state.official?.available
-          ? "AI isn't available right now."
-          : "Today's free messages are used up, and you're out of points.");
-      return;
+    if (!activeAgent()) {
+      state.busy = true;
+      updateSendState();
+      const agent = await readyAgent();
+      state.busy = false;
+      updateSendState();
+      if (!agent) {
+        showSettings(localAiProblem());
+        return;
+      }
     }
-    const officialRequestId = officialMode
-      ? (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`)
-      : "";
 
     openPanel();
     transcript.querySelector(".av-ai-message.is-welcome")?.remove();
     transcript.querySelector(".av-ai-message.is-suggestion")?.remove();
     currentSuggestionNode = null;
     input.value = "";
-
-    if (attachments.length) {
-      if (!officialMode && !state.apiKey && !state.hasServerKey) {
-        showSettings("Connect a model before sending attachments.");
-        return;
-      }
-      state.busy = true;
-      updateSendState();
-      try {
-        await moderateAttachments(attachments, officialRequestId);
-      } catch (error) {
-        if (Number(error?.status) === 409) {
-          showSettings("AI isn't available right now.");
-          state.busy = false;
-          updateSendState();
-          return;
-        }
-        // Say why: the server's reason (no vision model, uploads paused, too large, timed out…) beats a bare "not sent".
-        const reason = String(error?.message || "").replace(/\s+/g, " ").trim().slice(0, 300);
-        addMessage("assistant",
-          error?.code === "ATTACHMENT_BLOCKED"
-            ? `Attachment blocked: ${error.message}`
-            : reason && !/^(failed to fetch|load failed|networkerror)/i.test(reason)
-              ? `Attachment not sent: ${reason}`
-              : "Attachment not sent: the safety check couldn't be reached. Check your connection and try again.",
-          { error: true });
-        state.busy = false;
-        updateSendState();
-        return;
-      }
-      state.busy = false;
-      updateSendState();
-    }
 
     const displayText = clean || "Review these attachments.";
     const userNode = addMessage("user", displayText, {
@@ -9890,13 +9360,6 @@ Do not mention that you are an AI model.`,
       return;
     }
 
-    if (!sessionToken()) {
-      showSettings("Sign in to use AI.");
-      const status = transcript.querySelector(".av-ai-status");
-      if (status) status.textContent = "Try a built-in theme below, or sign in.";
-      return;
-    }
-
     const sentMessage = {
       role: "user",
       content: attachments.length
@@ -9924,31 +9387,16 @@ Do not mention that you are an AI model.`,
     updateSendState();
     try {
       resetTrace();
-      const reply = await runAgent(officialRequestId);
+      const reply = await runAgent();
       addMessage("assistant", reply.message, { actionNote: reply.actionNote, typewriter: true, trace: takeTrace() });
       state.messages.push({ role: "assistant", content: reply.message, ...(reply.evidence ? { evidence: reply.evidence } : {}) });
       persistConversation();
     } catch (error) {
       hideActivity();
       resetTrace();
-      if (error?.payload?.points != null) {
-        state.official = {
-          ...(state.official || {}),
-          points: Number(error.payload.points) || 0,
-          ...(error.payload.dailyFreeLeft != null ? { free: Number(error.payload.dailyFreeLeft) || 0 } : {}),
-        };
-      }
-      const message = Number(error?.status) === 401
-        ? (error?.payload?.error || "Sign in again to use AI.")
-        : Number(error?.status) === 402 && error?.payload?.code === "OFFICIAL_AI_INSUFFICIENT_POINTS"
-          ? "Today's free messages are used up, and you're out of points. They come back at midnight."
-        : error?.name === "TimeoutError"
-          ? "Timed out. Try again."
-          : error instanceof TypeError && navigator.onLine === false
-            ? "You're offline. Reconnect and try again."
-          : error instanceof TypeError && error.serverRequest
-            ? "Couldn't reach Antivergil's AI server. Check your connection and try again."
-            : error?.message || errorFallback();
+      const message = error?.name === "TimeoutError"
+        ? "Timed out. Try again."
+        : error?.message || errorFallback();
       sentMessage.failed = message;
       persistConversation();
       if (attachments.length) addMessage("assistant", message, { error: true });
@@ -10518,7 +9966,7 @@ Do not mention that you are an AI model.`,
     restoreTheme();
     restoreBubbleColors();
     updateLocation();
-    refreshAiProfile();
+    refreshLocalAi();
     resetNudgeForPage();
   });
   window.addEventListener("antivergil:avatar-changed", refreshAvatar);
@@ -10540,32 +9988,14 @@ Do not mention that you are an AI model.`,
   restoreConversation();
   updateLocation();
   updateSendState();
-  refreshAiProfile();
+  refreshLocalAi();
   schedulePageInsight(1200);
   resetNudgeForPage();
   restoreEncryptedTabKey();
 
-  // One-shot completion for other features (the Plan board Ask block). Uses the same AI the
-  // assistant uses: a free daily message, then a point.
-  async function completeText(system, userText, options = {}) {
-    const official = state.settings.mode === "official";
-    if (!sessionToken() && (official || !state.apiKey)) {
-      const error = new Error("Sign in to use AI.");
-      error.code = "SIGNED_OUT";
-      throw error;
-    }
-    const requestId = official && crypto.randomUUID ? crypto.randomUUID() : "";
-    const text = await requestChat(
-      system,
-      [{ role: "user", content: `${system}
-
-${userText}` }],
-      options.maxTokens || 700,
-      "chat",
-      options.context || {},
-      { official, officialRequestId: requestId, tools: false },
-    );
-    return { text, official, points: official ? Number(state.official?.points) || 0 : null };
+  // One-shot completion for other features (the Plan board Ask block). Uses the same local AI as the chat.
+  async function completeText(system, userText) {
+    return { text: await requestChat(system, [{ role: "user", content: userText }], "chat", { tools: false }) };
   }
 
   // Wide screens always open with the assistant docked; it cannot be closed there.
@@ -10588,8 +10018,7 @@ ${userText}` }],
   window.AntivergilAI = {
     version: VERSION,
     complete: completeText,
-    mode: () => state.settings.mode,
-    allowance: () => (state.official ? { ...state.official } : null),
+    agent: () => activeAgent()?.id || "",
     registerTool,
     getContext: contextSnapshot,
     getTools: toolDescriptors,
@@ -10598,7 +10027,6 @@ ${userText}` }],
     ask: submitMessage,
     attach: (files) => addAttachments(files),
     searchOverview: generateSearchOverview,
-    moderateFile: moderateUploadedFile,
     renderUsageActivity,
     applyTheme,
     resetTheme,

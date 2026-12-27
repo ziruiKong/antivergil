@@ -739,7 +739,7 @@ window.ANTIVERGIL_GUIDE = {
           "The **Plaza updates** bell lists replies, new posts and votes on your threads, with **Mark all as read**."
         ] },
         { h: "Points", body: [
-          "Each post or reply earns **+1 point**, up to 5 a day. Points pay for AI messages once your 50 free a day are used, and unlock material downloads. All posts follow the [community guidelines](/guidelines/); your full activity is at `/posts/`."
+          "Each post or reply earns **+1 point**, up to 5 a day. Points unlock material downloads. All posts follow the [community guidelines](/guidelines/); your full activity is at `/posts/`."
         ] }
       ],
       related: ["plaza-news", "messages-inbox", "points-atm"]
@@ -793,7 +793,7 @@ window.ANTIVERGIL_GUIDE = {
 
     // ───────────────────────── AI
     {
-      slug: "ai-assistant", title: "The AI assistant", mark: "AI", cats: ["AI"], route: "Side panel · Ctrl+K", access: "Sign-in · 50 free messages a day",
+      slug: "ai-assistant", title: "The AI assistant", mark: "AI", cats: ["AI"], route: "Side panel · Ctrl+K", access: "Uses the AI on your computer",
       summary: "Search courses, read your record, plan schedules, use Plaza and the live web, from one side panel.",
       lede: "Antivergil AI lives in a side panel on every page. It can search courses, read your saved grades and GPA, plan schedules and calendar events, use Plaza, research the live web, navigate the site and change its theme.",
       sections: [
@@ -807,18 +807,19 @@ window.ANTIVERGIL_GUIDE = {
             "“Explain the enrollment forecast”",
             "“Find a free 2-hour block this week”"
           ] },
-          "You can attach text, code or images (PNG, JPG, WebP, GIF). Attachments are checked before they are sent."
+          "You can attach text, code or images (PNG, JPG, WebP, GIF). They go only to the AI on your computer. DeepSeek reads text only; use Claude or Codex for images."
         ] },
         { h: "What answers look like", body: [
           "Pick **Visual** or **Efficient** in settings. Visual answers include charts, tables and course cards right in the chat. Anything that changes your data, such as adding courses or events, asks you to confirm first. When site data is not enough, it researches the live web and cites sources."
         ] },
         { h: "Chats and the menu", body: [
-          "The menu has **New chat**, **Chat history** (kept on this device), **Skills** and **Daily AI & points**."
+          "The menu has **New chat**, **Chat history** (kept on this device), **Skills** and **AI on this computer**."
         ] },
-        { h: "Cost", body: [
-          "Everyone gets **50 free messages a day**; they come back at midnight, New York time. After that, each message uses 1 point. While the panel is open the points chip becomes a ring showing what is left.",
+        { h: "Which AI answers", body: [
+          "The assistant uses the AI already on your computer and finds it by itself: **Claude** (Claude Code), **Codex**, or **DeepSeek** with a `DEEPSEEK_API_KEY`. Messages count toward your own plan with that AI and cost no points. Pick the AI and its model in the AI menu → **AI on this computer**.",
           { faq: [
-            ["What happens when I run out?", "Once the day's 50 free messages and your points are both used up, you'll see a note saying so. Wait for midnight, earn points on Plaza or by sharing materials, or add points."],
+            ["How do I connect it on antivergil.cc?", "Download the [local helper](/local-ai.mjs), run `node local-ai.mjs` and leave it open, then press Connect in the AI menu. It needs Node.js 18 or newer."],
+            ["Can it touch my files?", "No. The helper runs Claude and Codex without file, shell or plugin access, and answers only Antivergil pages on your own computer."],
             ["Can it register me for classes?", "No. It can add sections to your Antivergil schedule and calendar. Registration only happens in Vergil."],
             ["Can it change how the site looks?", "Yes. Ask for a theme: Original, Graphite library, Paper & ink, Moss or Cobalt, or describe your own colors. Ask it to reset to go back."]
           ] }
@@ -873,24 +874,24 @@ window.ANTIVERGIL_GUIDE = {
       related: ["plaza-news", "ai-assistant", "messages-inbox"]
     },
     {
-      slug: "ai-own-key", title: "Daily AI, Skills and the API", mark: "{ }", cats: ["AI"], route: "/skills/ · /api-docs/", access: "50 free messages a day",
+      slug: "ai-own-key", title: "Local AI, Skills and the API", mark: "{ }", cats: ["AI"], route: "/skills/ · /api-docs/", access: "Uses the AI on your computer",
       open: "/skills/", openLabel: "Skills",
-      summary: "How the daily AI allowance works, every tool the assistant can use, and the API docs.",
+      summary: "How the AI on your computer is used, every tool the assistant can use, and the API docs.",
       sections: [
-        { h: "Daily allowance", body: [
+        { h: "The AI on your computer", body: [
           { table: [
-            ["What", "Cost"],
-            ["First 50 messages each day", "Free"],
-            ["Each message after that", "1 point"],
-            ["File checks and Search overviews", "Free"]
+            ["AI", "What it needs"],
+            ["Claude", "Claude Code, installed and signed in"],
+            ["Codex", "Codex, installed and signed in"],
+            ["DeepSeek", "`DEEPSEEK_API_KEY` set on this computer"]
           ] },
-          "The free messages come back at midnight, New York time. Open the AI menu → **Daily AI & points** to see what is left today. The assistant runs on Antivergil's own model; you don't need an API key."
+          "Open the AI menu → **AI on this computer** to see what was found and pick one. Keys and sign-ins stay on your computer; the page never sees them."
         ] },
         { h: "Skills", body: [
           "`/skills/` is a searchable catalog of every tool the assistant can call, filtered by Courses, Lab, Academic, Schedule, Calendar, Plaza, Map, Interface and Web. Examples: `query_courses`, `get_course_details`, `read_academic_record`, `add_courses_to_schedule`, `read_enrollment_trend`, `forecast_enrollment`, `open_campus_map`, `set_theme`, `web_research`."
         ] },
         { h: "API docs", body: [
-          "`/api-docs/` documents the assistant's lifecycle (Understand → Select tools → Verify), its 27 registered tools, security and token billing."
+          "`/api-docs/` documents the assistant's lifecycle (Understand → Select tools → Verify), its 27 registered tools, and security."
         ] }
       ],
       related: ["ai-assistant", "points-atm"]
@@ -1023,7 +1024,6 @@ window.ANTIVERGIL_GUIDE = {
             ["Action", "Points"],
             ["Plaza post or reply", "+1 (up to 5 a day)"],
             ["Share a course PDF", "+1"],
-            ["AI message after the 50 free each day", "−1"],
             ["Download shared materials", "Needs at least 1 usable point"]
           ] },
           "`/points/` lists your **Permanent points** and **Membership points**, with the full history."

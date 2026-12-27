@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { fetchAllNews, fillMissingImages, newsPayload, pruneNewsItems } from "./netlify/functions/lib/plaza-news.mjs";
 import { answer as answerScholar, normaliseRequest as scholarRequest } from "./netlify/functions/lib/scholar-papers.mjs";
 import { createPreviewArchive } from "./serve-archive.mjs";
+import { handleLocalAi } from "./local-ai.mjs";
 import { extractPdfTextFromBase64 } from "./netlify/functions/lib/pdf-text.mjs";
 import {
   cleanCourseTitle, cleanInstructor, chosenKind as uploadKind, cleanTerm, finalKind, instructorKey, maxBytesFor,
@@ -911,7 +912,9 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
-  // Official AI in the local preview: forward to the real /api/ai, signed with the developer's own
+  // The assistant: Claude, Codex or DeepSeek on this computer (local-ai.mjs).
+  if (await handleLocalAi(req, res)) return;
+  // For evals/run-ai-evals.mjs only (the page no longer uses it): forward to the real /api/ai, signed with the developer's own
   // antivergil.cc session token kept in .local-ai-session (git-ignored, never sent to the page).
   if (urlPath === "/api/preview/ai") {
     try { await forwardOfficialAi(req, res); }

@@ -12926,3 +12926,27 @@ html.av-ai-side-full body #antivergil-ai .av-ai-panel.is-sidebar:is(*, #av-none)
   html body .app-shell .topbar .topbar-search:is(.topbar-search, #av-none):is(.topbar-search, #av-none):is(.topbar-search, #av-none) { height: 40px !important; min-height: 40px !important; }
   html body .app-shell .topbar .topbar-search #search.search:is(*, #av-none):is(*, #av-none) { height: 38px !important; line-height: 38px !important; }
 }
+
+/* AI on this computer: one row per AI found, then the model. */
+#antivergil-ai .av-local-agent { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 13px; color: #1d1d1f; cursor: pointer; }
+#antivergil-ai .av-local-agent.is-off { cursor: default; }
+#antivergil-ai .av-local-agent.is-off img { opacity: .4; }
+#antivergil-ai .av-ai-panel .av-ai-setup .av-local-agent input { flex: none; width: 15px; height: 15px; min-height: 0; margin: 0; padding: 0; accent-color: #e2622d; }
+#antivergil-ai .av-local-agent img { flex: none; width: 18px; height: 18px; }
+#antivergil-ai .av-local-agent span { flex: 1; min-width: 0; }
+#antivergil-ai .av-local-agent b { display: block; font-weight: 600; }
+#antivergil-ai .av-local-agent small { display: block; font-size: 11.5px; line-height: 1.4; color: rgba(29, 29, 31, .55); }
+#antivergil-ai .av-local-agent em { flex: none; font-size: 11.5px; font-style: normal; font-weight: 600; color: rgba(29, 29, 31, .45); }
+#antivergil-ai .av-local-agent:not(.is-off) em { color: #2f7d4f; }
+#antivergil-ai .av-local-model { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: .5px solid rgba(40, 36, 28, .1); font-size: 12.5px; color: rgba(29, 29, 31, .6); }
+#antivergil-ai .av-ai-panel .av-ai-setup .av-local-model select { width: auto; max-width: 65%; height: 32px; min-height: 0; margin: 0; }
+#antivergil-ai .av-local-steps { margin: 0 0 14px; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: rgba(29, 29, 31, .7); }
+#antivergil-ai .av-local-steps a { color: #c4561c; font-weight: 600; }
+#antivergil-ai .av-local-check { height: 34px; padding: 0 12px; border: .5px solid rgba(40, 36, 28, .18); border-radius: 8px; background: transparent; font: inherit; font-size: 13px; font-weight: 550; color: #1d1d1f; white-space: nowrap; cursor: pointer; }
+#antivergil-ai .av-local-check:disabled { opacity: .5; cursor: default; }
+#antivergil-ai .av-ai-panel .av-ai-setup.av-ai-allowance { grid-template-columns: minmax(0, 1fr); }
+#antivergil-ai .av-ai-panel .av-ai-allowance .av-ai-setup-actions { flex-wrap: wrap; gap: 8px; }
+#antivergil-ai .av-ai-panel .av-ai-allowance .av-ai-setup-note { flex: 1 0 100%; }
+#antivergil-ai .av-ai-panel .av-ai-allowance .av-ai-setup-actions button { flex: 1 1 auto; }
+/* Settings has no message box below it, so the bottom fade would only hide its buttons. */
+html #antivergil-ai .av-ai-panel.is-sidebar.is-settings-only .av-ai-transcript { -webkit-mask-image: none !important; mask-image: none !important; }

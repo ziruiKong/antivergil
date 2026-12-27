@@ -114,6 +114,7 @@ const runtimeFiles = [
   "alerts-sw.js",
   "semantic-search.mjs",
   "semantic-glossary.mjs",
+  "local-ai.mjs",
   "registration-day.js",
   "planner-tools.css",
   "plaza-more.css",

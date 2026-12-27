@@ -231,8 +231,8 @@
       <section class="hero">
         <span class="eyebrow">ANTIVERGIL SITE INTELLIGENCE</span>
         <h1>API &amp; Site Tools</h1>
-        <p>Use Antivergil AI, with 50 free messages a day and site points after that, to reach verified course, schedule, calendar, Plaza, and interface capabilities through one assistant endpoint.</p>
-        <div class="hero-meta"><span class="badge"><strong>27</strong> registered tools</span><span class="badge">50 free messages / day</span><span class="badge">Then 1 point / message</span><span class="badge">Server-managed key</span></div>
+        <p>Use Antivergil AI, running on the AI already on your computer, to reach verified course, schedule, calendar, Plaza, and interface capabilities through one assistant.</p>
+        <div class="hero-meta"><span class="badge"><strong>27</strong> registered tools</span><span class="badge">Claude</span><span class="badge">Codex</span><span class="badge">DeepSeek</span></div>
       </section>
 
       <section class="section" id="overview">
@@ -247,15 +247,15 @@
 
       <section class="section" id="request">
         <h2>Request lifecycle</h2>
-        <p>Signed-in users call the protected Antivergil gateway. The saved key is decrypted only for the provider request and is never returned to the browser.</p>
+        <p>The page calls a small helper on your own computer, which runs the Claude or Codex CLI, or calls DeepSeek with the key found there. <code>node serve.mjs</code> includes it; for antivergil.cc, run <a href="/local-ai.mjs">local-ai.mjs</a>.</p>
         <table class="param-table" aria-label="Connection parameters">
           <thead><tr><th>PARAM</th><th>VALUE</th></tr></thead>
           <tbody>
-            <tr><td>base_url</td><td><span class="value-pill">https://antivergil-schedule.netlify.app/api/ai</span></td></tr>
-            <tr><td>authorization</td><td><span class="value-pill">Bearer &lt;Antivergil session token&gt;</span></td></tr>
-            <tr><td>official_ai</td><td>Server-managed key; requires a signed-in Antivergil account with at least 1 point</td></tr>
-            <tr><td>personal_ai</td><td>Optional user-owned key saved in <a href="/profile/">AI settings</a></td></tr>
-            <tr><td>supported_providers</td><td><div class="value-pills"><span class="value-pill">DeepSeek</span><span class="value-pill">OpenAI</span><span class="value-pill">Anthropic</span><span class="value-pill">Gemini</span><span class="value-pill">Custom HTTPS</span></div></td></tr>
+            <tr><td>base_url</td><td><span class="value-pill">http://127.0.0.1:47821/api/local-ai</span></td></tr>
+            <tr><td>status</td><td><span class="value-pill">GET /status</span> lists the AI found and whether it is ready</td></tr>
+            <tr><td>chat</td><td><span class="value-pill">POST /chat</span> with agent, model, system and messages</td></tr>
+            <tr><td>agent</td><td><div class="value-pills"><span class="value-pill">claude</span><span class="value-pill">codex</span><span class="value-pill">deepseek</span></div></td></tr>
+            <tr><td>access</td><td>Antivergil pages on the same computer only</td></tr>
             <tr><td>tool_flow</td><td><div class="value-pills"><span class="value-pill">Model plan</span><span class="value-pill">Site execution</span><span class="value-pill">Verified result</span></div></td></tr>
           </tbody>
         </table>
@@ -325,7 +325,7 @@ Content-Type: application/json
       <section class="section" id="security">
         <h2>Security &amp; control</h2>
         <div class="info-card">
-          <p><strong>Keys:</strong> Antivergil AI uses a server-side key that is never returned to clients. Your own API keys are no longer accepted.</p>
+          <p><strong>Keys:</strong> sign-ins and keys stay on your computer and are never sent to the page. Claude and Codex run without shell, file, plugin or MCP access.</p>
           <p><strong>Tool output:</strong> treated as untrusted data. Webpages, transcripts, attachments, and imported files cannot alter site rules.</p>
           <p><strong>Public actions:</strong> Plaza publishing, replies, and destructive actions require an explicit in-chat confirmation. The backend also verifies ownership.</p>
           <p><strong>Private data:</strong> prompts exclude other students' private messages. The assistant receives only the visible page, your own profile summary, and your own schedule.</p>
@@ -335,8 +335,7 @@ Content-Type: application/json
       <section class="section" id="billing">
         <h2>Token billing</h2>
         <div class="info-card">
-          <p>Every signed-in user gets 50 free chat messages a day (reset at midnight, New York time). After that, each multi-turn chat message costs one Antivergil point, regardless of how many verified site-tool steps are required internally. The Search AI Overview and file checks are free and do not count.</p>
-          <p>Your Antivergil profile records aggregate input/output tokens, daily request activity, and AI point charges. The heatmap is under Daily AI &amp; points in the AI menu.</p>
+          <p>Chat messages count toward your own Claude, Codex or DeepSeek plan and cost no Antivergil points. Request and token counts are kept on this device, under AI on this computer in the AI menu.</p>
         </div>
         <table class="param-table" aria-label="Points checkout API">
           <thead><tr><th>PARAM</th><th>VALUE</th></tr></thead>

@@ -9,7 +9,7 @@
 - `/login/`：登录
 - `/profile/`：学习档案、课表、Plaza 活动、计划与评分
 - `/points/`：Plaza 积分与贡献记录
-- `/points/add/`：单独购买 Official AI points
+- `/points/add/`：单独购买 points
 - `/membership/`：邮箱验证后自动激活 7 天 Supporter 会员
 - `/browse/`：课程目录
 - `/rankings/`：教师排行
@@ -37,15 +37,16 @@
 - **纯前端改动**：提交信息以 `[skip netlify]` 开头，避免触发 Netlify；GitHub Pages 仍会正常部署。
 - **API 或数据库改动**：仅在修改 `netlify/`、`package.json`、`package-lock.json` 或 `netlify.toml` 时触发 Netlify 生产部署。
 
-### Official AI
+### 本机 AI（Local AI）
 
-The assistant supports two connection modes:
+The assistant uses the AI already on the user's computer, through `local-ai.mjs`:
 
-- **Official AI** uses a server-managed provider key and costs one Antivergil point per user message. Internal tool steps reuse the same request ID and are not charged repeatedly.
-- **Your API** keeps using the encrypted user-owned provider key.
-- **Search AI Overview** is a separate, free official capability. Natural-language course searches use the official model without consuming points, and the cards below are filtered by the same verified query conditions.
+- **Claude** and **Codex** run through their CLIs with the user's own sign-in, found automatically (PATH, npm, WinGet, the Codex app).
+- **DeepSeek** is called directly with `DEEPSEEK_API_KEY` from the environment or `~/.dsh/.env`.
+- `node serve.mjs` includes it. For antivergil.cc, the user runs `node local-ai.mjs` (port 47821) and presses Connect in AI settings.
+- The CLIs run without shell, file, plugin or MCP access, because page content reaches the model. Only Antivergil pages on the same computer may call it.
 
-Configure Official AI in the Netlify project environment:
+The server still uses its own model to check and file PDFs that students share. Configure it in the Netlify project environment:
 
 ```text
 ANTIVERGIL_AI_API_KEY=...

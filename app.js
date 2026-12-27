@@ -10436,7 +10436,7 @@ function renderCalendar() {
 
 // The sparkle on every in-page "Ask AI" button (handled by ai-entry.js).
 const AI_ASK_ICON = '<svg class="av-ask-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2 9.4 6.6 13.8 8 9.4 9.4 8 13.8 6.6 9.4 2.2 8 6.6 6.6z"/></svg>';
-const AI_ASK_TITLE = "Asks the assistant in the side panel. Uses AI points.";
+const AI_ASK_TITLE = "Asks the assistant in the side panel. Uses the AI on this computer.";
 
 // Two scheduled sections that meet at the same time.
 function sectionsClash(a, b) {

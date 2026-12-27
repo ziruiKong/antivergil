@@ -159,7 +159,7 @@
     const text = query.trim();
     if (text && window.AntivergilAI) {
       groups.push(["Assistant", [{
-        kind: "ask", title: `Ask AI “${text.length > 60 ? `${text.slice(0, 60)}…` : text}”`, sub: "Uses AI points",
+        kind: "ask", title: `Ask AI “${text.length > 60 ? `${text.slice(0, 60)}…` : text}”`, sub: "Uses the AI on this computer",
         run: () => { window.AntivergilAI.open({ focus: true, pin: true }); setTimeout(() => window.AntivergilAI.ask(text), 120); },
       }]]);
     }
