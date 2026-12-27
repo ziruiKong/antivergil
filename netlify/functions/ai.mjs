@@ -1282,6 +1282,14 @@ export default async function ai(request) {
     if (Number(request.headers.get("content-length")) > 6_800_000) return send({ error: "AI request is too large." }, 413);
     const body = await request.json();
     const action = ["chat", "page", "suggest", "moderate", "overview", "syllabus"].includes(body?.action) ? body.action : "chat";
+    // The assistant runs on the user's own computer (local-ai.mjs). The site's model only checks and
+    // files shared documents; the developer key stays for evals/run-ai-evals.mjs.
+    if (!["moderate", "syllabus"].includes(action) && !unlimited) {
+      return send({
+        error: "Antivergil's own AI is gone. Reload the page to use the AI on your computer.",
+        code: "OFFICIAL_AI_REMOVED",
+      }, 410);
+    }
     if (action === "moderate") {
       const [restriction] = await sql`SELECT uploads_muted_until AS "uploadsMutedUntil",
           community_muted_until AS "communityMutedUntil",

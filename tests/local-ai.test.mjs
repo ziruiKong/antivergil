@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import test from "node:test";
-import { askLocalAi, handleLocalAi, requestAllowed } from "../local-ai.mjs";
+import { askLocalAi, handleLocalAi, requestAllowed, startupEntry } from "../local-ai.mjs";
 
 const local = "127.0.0.1";
 const allowed = (headers, remoteAddress = local) => requestAllowed({ remoteAddress, headers });
@@ -45,4 +45,12 @@ test("answers over HTTP with CORS for the live site only", async (t) => {
   const plain = await fetch(`${base}/chat`, { method: "POST", body: "{}", headers: { "Content-Type": "text/plain" } });
   assert.equal(plain.status, 415);
   assert.equal((await fetch(`${base}/other`)).status, 404);
+});
+
+test("the sign-in entry keeps paths with spaces and symbols in one piece", () => {
+  const at = (platform) => startupEntry({ platform, home: "/home/a", node: "/opt/my node/node", script: "/home/a & b/local-ai.mjs", searchPath: "/usr/bin:/opt/$x" });
+  assert.equal(at("win32").registry, '"/opt/my node/node" "/home/a & b/local-ai.mjs" --background');
+  assert.match(at("darwin").text, /<string>\/home\/a &amp; b\/local-ai\.mjs<\/string>/);
+  assert.equal(at("darwin").file, "/home/a/Library/LaunchAgents/cc.antivergil.local-ai.plist");
+  assert.match(at("linux").text, /^Exec=env "PATH=\/usr\/bin:\/opt\/\\\$x" "\/opt\/my node\/node" "\/home\/a & b\/local-ai\.mjs"$/m);
 });

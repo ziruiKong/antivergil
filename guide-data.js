@@ -818,7 +818,7 @@ window.ANTIVERGIL_GUIDE = {
         { h: "Which AI answers", body: [
           "The assistant uses the AI already on your computer and finds it by itself: **Claude** (Claude Code), **Codex**, or **DeepSeek** with a `DEEPSEEK_API_KEY`. Messages count toward your own plan with that AI and cost no points. Pick the AI and its model in the AI menu → **AI on this computer**.",
           { faq: [
-            ["How do I connect it on antivergil.cc?", "Download the [local helper](/local-ai.mjs), run `node local-ai.mjs` and leave it open, then press Connect in the AI menu. It needs Node.js 18 or newer."],
+            ["How do I connect it on antivergil.cc?", "Download the [local helper](/local-ai.mjs), run `node local-ai.mjs --install` once and allow access if the browser asks. After that it starts with your computer and Antivergil connects by itself. It needs Node.js 18 or newer."],
             ["Can it touch my files?", "No. The helper runs Claude and Codex without file, shell or plugin access, and answers only Antivergil pages on your own computer."],
             ["Can it register me for classes?", "No. It can add sections to your Antivergil schedule and calendar. Registration only happens in Vergil."],
             ["Can it change how the site looks?", "Yes. Ask for a theme: Original, Graphite library, Paper & ink, Moss or Cobalt, or describe your own colors. Ask it to reset to go back."]

@@ -19,5 +19,4 @@ window.COLUMBIA_AUTH = {
   scheduleApi: "https://antivergil-schedule.netlify.app/api/schedule",
   billingApi: "https://antivergil-schedule.netlify.app/api/billing",
   privacyApi: "https://antivergil-schedule.netlify.app/api/privacy",
-  aiApi: "https://antivergil-schedule.netlify.app/api/ai",
 };

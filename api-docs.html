@@ -247,7 +247,7 @@
 
       <section class="section" id="request">
         <h2>Request lifecycle</h2>
-        <p>The page calls a small helper on your own computer, which runs the Claude or Codex CLI, or calls DeepSeek with the key found there. <code>node serve.mjs</code> includes it; for antivergil.cc, run <a href="/local-ai.mjs">local-ai.mjs</a>.</p>
+        <p>The page calls a small helper on your own computer, which runs the Claude or Codex CLI, or calls DeepSeek with the key found there. <code>node serve.mjs</code> includes it; for antivergil.cc, run <a href="/local-ai.mjs">local-ai.mjs</a> with <code>--install</code> once.</p>
         <table class="param-table" aria-label="Connection parameters">
           <thead><tr><th>PARAM</th><th>VALUE</th></tr></thead>
           <tbody>
@@ -259,19 +259,19 @@
             <tr><td>tool_flow</td><td><div class="value-pills"><span class="value-pill">Model plan</span><span class="value-pill">Site execution</span><span class="value-pill">Verified result</span></div></td></tr>
           </tbody>
         </table>
-        <pre>POST https://antivergil-schedule.netlify.app/api/ai
-Authorization: Bearer &lt;Antivergil session token&gt;
+        <pre>POST http://127.0.0.1:47821/api/local-ai/chat
 Content-Type: application/json
 
 {
-  "action": "chat",
+  "agent": "claude",
+  "model": "",
+  "system": "...site rules, page context and tool descriptors...",
   "messages": [
     { "role": "user", "content": "Compare my schedule with STAT GR5234." }
   ],
-  "context": "{...page and schedule context...}",
-  "tools": ["...registered tool descriptors..."]
+  "webSearch": false
 }</pre>
-        <div class="notice">Antivergil AI never sends the server-managed key to the browser. The steps of one message share one request ID, so internal tool loops do not charge the same message repeatedly.</div>
+        <div class="notice">Keys and sign-ins stay with the AI on your computer. The page never sees them.</div>
       </section>
 
       <section class="section" id="response">

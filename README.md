@@ -43,7 +43,7 @@ The assistant uses the AI already on the user's computer, through `local-ai.mjs`
 
 - **Claude** and **Codex** run through their CLIs with the user's own sign-in, found automatically (PATH, npm, WinGet, the Codex app).
 - **DeepSeek** is called directly with `DEEPSEEK_API_KEY` from the environment or `~/.dsh/.env`.
-- `node serve.mjs` includes it. For antivergil.cc, the user runs `node local-ai.mjs` (port 47821) and presses Connect in AI settings.
+- `node serve.mjs` includes it. For antivergil.cc, the user runs `node local-ai.mjs --install` once (port 47821). It then starts at sign-in and the page connects by itself; `--uninstall` removes it.
 - The CLIs run without shell, file, plugin or MCP access, because page content reaches the model. Only Antivergil pages on the same computer may call it.
 
 The server still uses its own model to check and file PDFs that students share. Configure it in the Netlify project environment:

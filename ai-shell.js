@@ -801,7 +801,7 @@
   // with the key found there. The local site serves it itself; antivergil.cc talks to the helper.
   const LOCAL_AI_IS_HERE = ["localhost", "127.0.0.1"].includes(location.hostname);
   const LOCAL_AI_BASE = `${LOCAL_AI_IS_HERE ? "" : "http://127.0.0.1:47821"}/api/local-ai`;
-  const LOCAL_AI_LINKED_KEY = "antivergil-local-ai-linked";
+  const LOCAL_AI_RETRY_MS = 5000;
   const LOCAL_AI_ICONS = { claude: "/assets/tech/claude.svg", codex: "/assets/tech/openai.svg", deepseek: "/assets/tech/deepseek.svg" };
 
   const THEME_PRESETS = {
@@ -1103,11 +1103,14 @@
     return agent.models.includes(model) ? model : "";
   }
 
-  // On antivergil.cc the browser asks before a page may reach this computer, so the first look happens
-  // only when the user presses Connect. After that it is automatic.
-  function mayLookForLocalAi() {
-    if (LOCAL_AI_IS_HERE) return true;
-    try { return localStorage.getItem(LOCAL_AI_LINKED_KEY) === "1"; } catch { return false; }
+  // On antivergil.cc the browser may ask before a page can reach this computer. That question should come
+  // when the assistant is in use, not on every page load. Browsers without the permission never ask.
+  async function localAiAccess() {
+    if (LOCAL_AI_IS_HERE) return "granted";
+    for (const name of ["loopback-network", "local-network-access"]) {
+      try { return (await navigator.permissions.query({ name })).state; } catch {}
+    }
+    return "granted";
   }
 
   async function localAiRequest(path, body = null) {
@@ -1116,7 +1119,8 @@
       response = await fetch(`${LOCAL_AI_BASE}${path}`, {
         method: body ? "POST" : "GET",
         ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
-        signal: AbortSignal.timeout(body ? 200000 : 20000),
+        // The first status call also waits for the user to answer the browser's permission question.
+        signal: AbortSignal.timeout(body ? 200000 : 60000),
       });
     } catch (error) {
       if (error?.name === "TimeoutError") throw error;
@@ -1133,19 +1137,21 @@
   }
 
   let localAiLookup = null;
-  function refreshLocalAi({ connect = false, fresh = false } = {}) {
-    if (!connect && !mayLookForLocalAi()) return Promise.resolve(null);
+  let localAiRetryTimer = 0;
+  // Finds the AI on its own. `ask` allows the browser's permission question to appear.
+  async function refreshLocalAi({ ask = false, fresh = false } = {}) {
+    if (await localAiAccess() === "prompt" && !ask) return null;
     if (localAiLookup && !fresh) return localAiLookup;
     const lookup = (async () => {
       const wasReady = Boolean(activeAgent());
       try {
         const { agents } = await localAiRequest(fresh ? "/status?fresh=1" : "/status");
         state.localAi = { checked: true, online: true, agents };
-        try { localStorage.setItem(LOCAL_AI_LINKED_KEY, "1"); } catch {}
       } catch {
-        state.localAi = { checked: true, online: false, agents: [] };
+        state.localAi = { checked: true, online: false, agents: [], blocked: await localAiAccess() === "denied" };
       }
       if (localAiLookup === lookup) localAiLookup = null;
+      retryLocalAi();
       const agent = activeAgent();
       if (agent && !wasReady) document.dispatchEvent(new CustomEvent("antivergil-ai-profile-ready"));
       return agent;
@@ -1154,14 +1160,28 @@
     return lookup;
   }
 
+  // While the assistant is open and nothing answers, keep looking: the helper may be starting.
+  function retryLocalAi() {
+    clearTimeout(localAiRetryTimer);
+    if (state.localAi.online || document.hidden || !(state.open || state.setup)) return;
+    localAiRetryTimer = setTimeout(async () => {
+      await refreshLocalAi();
+      if (state.localAi.online && state.setup) showSettings("", { sync: false });
+    }, LOCAL_AI_RETRY_MS);
+  }
+
   // The agent for this message, looking again when none is known yet (just installed, just signed in).
   async function readyAgent() {
-    return activeAgent() || await refreshLocalAi();
+    return activeAgent() || await refreshLocalAi({ ask: true });
   }
 
   function localAiProblem() {
-    if (!state.localAi.checked && !mayLookForLocalAi()) return "Connect the AI on this computer first.";
-    if (!state.localAi.online) return LOCAL_AI_IS_HERE ? "The AI on this computer isn't connected." : "The local helper isn't answering. Start it, then press Connect.";
+    if (!state.localAi.online) {
+      if (LOCAL_AI_IS_HERE) return "The AI on this computer isn't connected.";
+      return state.localAi.blocked
+        ? "The local helper isn't answering. Check that it's running and that your browser lets this site reach this computer."
+        : "The local helper isn't running. This page connects by itself once it is.";
+    }
     return "No AI is ready on this computer yet.";
   }
 
@@ -7771,6 +7791,7 @@ Story: ${story.title}. ${story.summary}`,
     positionPanel();
     scrollToLatestMessage();
     syncSidebar();
+    if (!activeAgent()) refreshLocalAi({ ask: true });
     if (focus) input.focus();
   }
 
@@ -8194,8 +8215,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     clearTranscript();
     const { checked, online, agents } = state.localAi;
     const agent = activeAgent();
-    const linked = mayLookForLocalAi();
-    const looking = linked && !checked;
+    const looking = !checked;
     const models = agent?.models || [];
     const model = agent ? activeModel(agent) : "";
     const status = agent ? `${agent.label} is ready.` : looking ? "Looking for AI on this computer…" : localAiProblem();
@@ -8210,8 +8230,8 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       ? `<p class="av-allow-note">This local site has no AI service. Start it with <code>node serve.mjs</code>.</p>`
       : `<ol class="av-local-steps">
           <li>Download <a href="/local-ai.mjs" download="local-ai.mjs">the local helper</a> (needs <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js 18+</a>).</li>
-          <li>Run <code>node local-ai.mjs</code> in a terminal and leave it open.</li>
-          <li>Press Connect and allow access to this computer if the browser asks.</li>
+          <li>Run <code>node local-ai.mjs --install</code> once. It then starts with your computer.</li>
+          <li>Allow access to this computer if the browser asks. This page connects by itself.</li>
         </ol>`;
     transcript.insertAdjacentHTML("beforeend", `<form class="av-ai-setup av-ai-allowance" data-ai-setup>
       <header class="av-ai-setup-head">
@@ -8231,7 +8251,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           <i class="av-ai-status-dot${agent ? " is-ready" : ""}" aria-hidden="true"></i>
           <span class="av-ai-status" data-ai-status-copy>${escapeHtml(message || status)}</span>
         </div>
-        <button class="av-local-check" type="button" data-ai-check${looking ? " disabled" : ""}>${linked && online ? "Check again" : "Connect"}</button>
+        <button class="av-local-check" type="button" data-ai-check${looking ? " disabled" : ""}>Check again</button>
         ${agent ? '<button class="av-ai-primary" type="submit" data-ai-submit>Start chatting</button>' : ""}
       </div>
     </form>`);
@@ -8258,11 +8278,11 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
     setup.querySelector("[data-ai-check]").addEventListener("click", (event) => {
       event.currentTarget.disabled = true;
       setup.querySelector("[data-ai-status-copy]").textContent = "Looking for AI on this computer…";
-      refreshLocalAi({ connect: true, fresh: true }).then(() => { if (state.setup) showSettings("", { sync: false }); });
+      refreshLocalAi({ ask: true, fresh: true }).then(() => { if (state.setup) showSettings("", { sync: false }); });
     });
     scrollTranscript();
-    if (sync && linked) {
-      refreshLocalAi().then(() => { if (state.setup) showSettings(activeAgent() ? "" : message, { sync: false }); });
+    if (sync) {
+      refreshLocalAi({ ask: true }).then(() => { if (state.setup) showSettings(activeAgent() ? "" : message, { sync: false }); });
     }
   }
 
@@ -9939,6 +9959,7 @@ Do not mention that you are an AI model.`,
   document.addEventListener("keydown", registerNudgeActivity, { capture: true });
   document.addEventListener("scroll", registerNudgeActivity, { capture: true, passive: true });
   document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !state.localAi.online && state.localAi.checked) refreshLocalAi();
     if (document.hidden) {
       clearTimeout(idleNudgeTimer);
       hideNudge();

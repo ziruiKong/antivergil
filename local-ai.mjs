@@ -7,7 +7,9 @@
  *   DeepSeek  a DEEPSEEK_API_KEY found on this computer
  *
  * serve.mjs mounts it for the local site. For antivergil.cc, run it on its own (Node 18+):
- *   node local-ai.mjs            # http://127.0.0.1:47821
+ *   node local-ai.mjs              # http://127.0.0.1:47821, until this window closes
+ *   node local-ai.mjs --install    # start now and every time you sign in to this computer
+ *   node local-ai.mjs --uninstall
  *
  * Page content (Plaza posts, web pages) reaches the model, so the CLIs run without any tool that can
  * touch this computer: no shell, no files, no MCP servers, no plugins. Keys never go to the page.
@@ -16,7 +18,7 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 export const LOCAL_AI_PORT = 47821;
@@ -479,12 +481,80 @@ export async function handleLocalAi(req, res) {
   return true;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
+/* ---------- starting with the computer ---------- */
+
+const INSTALL_DIR = path.join(HOME, ".antivergil");
+const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const RUN_NAME = "AntivergilLocalAI";
+
+/** The per-user sign-in entry for this system. No administrator rights, no service. */
+export function startupEntry({ platform, home, node, script, searchPath }) {
+  if (platform === "win32") return { registry: `"${node}" "${script}" --background` };
+  const xml = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  if (platform === "darwin") {
+    return {
+      file: path.posix.join(home, "Library/LaunchAgents/cc.antivergil.local-ai.plist"),
+      text: `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>cc.antivergil.local-ai</string>
+  <key>ProgramArguments</key><array><string>${xml(node)}</string><string>${xml(script)}</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>${xml(searchPath)}</string></dict>
+  <key>RunAtLoad</key><true/>
+</dict></plist>
+`,
+    };
+  }
+  const quote = (value) => `"${String(value).replace(/(["\\`$])/g, "\\$1").replace(/%/g, "%%")}"`;
+  return {
+    file: path.posix.join(home, ".config/autostart/antivergil-local-ai.desktop"),
+    text: `[Desktop Entry]\nType=Application\nName=Antivergil local AI\nExec=env ${quote(`PATH=${searchPath}`)} ${quote(node)} ${quote(script)}\nNoDisplay=true\n`,
+  };
+}
+
+// Runs the helper without a window, on its own.
+function startInBackground(script) {
+  spawn(process.execPath, [script], { cwd: path.dirname(script), detached: true, stdio: "ignore", windowsHide: true }).unref();
+}
+
+function installHelper() {
+  const script = path.join(INSTALL_DIR, "local-ai.mjs");
+  fs.mkdirSync(INSTALL_DIR, { recursive: true });
+  const self = fs.realpathSync(process.argv[1]);
+  if (path.resolve(self) !== path.resolve(script)) fs.copyFileSync(self, script);
+  const entry = startupEntry({ platform: process.platform, home: HOME, node: process.execPath, script, searchPath: process.env.PATH || "" });
+  if (entry.registry) {
+    execFileSync("reg.exe", ["add", RUN_KEY, "/v", RUN_NAME, "/t", "REG_SZ", "/d", entry.registry, "/f"], { stdio: "ignore", windowsHide: true });
+  } else {
+    fs.mkdirSync(path.dirname(entry.file), { recursive: true });
+    fs.writeFileSync(entry.file, entry.text);
+  }
+  startInBackground(script);
+  console.log("Installed. Antivergil finds the AI on this computer by itself from now on.\nTo remove it: node local-ai.mjs --uninstall");
+}
+
+function uninstallHelper() {
+  const entry = startupEntry({ platform: process.platform, home: HOME, node: "", script: "", searchPath: "" });
+  if (entry.registry) {
+    try { execFileSync("reg.exe", ["delete", RUN_KEY, "/v", RUN_NAME, "/f"], { stdio: "ignore", windowsHide: true }); } catch {}
+  } else fs.rmSync(entry.file, { force: true });
+  fs.rmSync(path.join(INSTALL_DIR, "local-ai.mjs"), { force: true });
+  console.log("Removed. A helper that is already running stops when you sign out.");
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
+if (isMain && process.argv[2] === "--install") installHelper();
+else if (isMain && process.argv[2] === "--uninstall") uninstallHelper();
+else if (isMain && process.argv[2] === "--background") startInBackground(fs.realpathSync(process.argv[1]));
+else if (isMain) {
   const port = Number(process.argv[2]) || LOCAL_AI_PORT;
   http.createServer(async (req, res) => {
     if (await handleLocalAi(req, res)) return;
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("Antivergil local AI is running. Open https://antivergil.cc");
+  }).on("error", (error) => {
+    console.error(error.code === "EADDRINUSE" ? `Antivergil local AI may already be running: port ${port} is in use.` : error.message);
+    process.exitCode = 1;
   }).listen(port, "127.0.0.1", async () => {
     console.log(`Antivergil local AI: http://127.0.0.1:${port}  (Ctrl+C to stop)`);
     for (const agent of await detectAgents()) {
