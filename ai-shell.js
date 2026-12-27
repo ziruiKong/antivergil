@@ -9062,6 +9062,22 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       .slice(0, 3);
   }
 
+  // Sends one question. If the helper dropped out since the last look, find it again and ask once more.
+  async function askLocalAgent(body) {
+    try {
+      return await localAiRequest("/chat", body);
+    } catch (error) {
+      if (error.code !== "LOCAL_AI_OFFLINE") throw error;
+      state.localAi = { ...state.localAi, checked: true, online: false, agents: [] };
+      for (let attempt = 0; attempt < 3 && !activeAgent(); attempt += 1) {
+        if (attempt) await new Promise((resolve) => setTimeout(resolve, 1500));
+        await refreshLocalAi();
+      }
+      if (!state.localAi.agents.some((agent) => agent.ready && agent.id === body.agent)) throw error;
+      return localAiRequest("/chat", body);
+    }
+  }
+
   async function requestChat(system, messages, action = "chat", options = {}) {
     const agent = await readyAgent();
     if (!agent) {
@@ -9072,7 +9088,7 @@ Use no actions for a normal answer. Use only registered tools and valid argument
     const asked = action === "chat" ? latestUserText() : "";
     const question = typeof asked === "string" ? asked : asked.find?.((part) => part.type === "text")?.text || "";
     const urls = options.tools === false ? [] : linkedPages(question);
-    const result = await localAiRequest("/chat", {
+    const result = await askLocalAgent({
       agent: agent.id,
       model: activeModel(agent),
       system,

@@ -548,13 +548,19 @@ else if (isMain && process.argv[2] === "--uninstall") uninstallHelper();
 else if (isMain && process.argv[2] === "--background") startInBackground(fs.realpathSync(process.argv[1]));
 else if (isMain) {
   const port = Number(process.argv[2]) || LOCAL_AI_PORT;
-  http.createServer(async (req, res) => {
+  // One bad request must not take the helper down for every open page.
+  process.on("uncaughtException", (error) => console.error("Local AI error:", error));
+  process.on("unhandledRejection", (error) => console.error("Local AI error:", error));
+  const server = http.createServer(async (req, res) => {
     if (await handleLocalAi(req, res)) return;
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("Antivergil local AI is running. Open https://antivergil.cc");
-  }).on("error", (error) => {
+  });
+  // Node closes an idle connection after 5 seconds, and a message sent at that moment fails.
+  server.keepAliveTimeout = 10 * 60_000;
+  server.on("error", (error) => {
     console.error(error.code === "EADDRINUSE" ? `Antivergil local AI may already be running: port ${port} is in use.` : error.message);
-    process.exitCode = 1;
+    process.exit(1);
   }).listen(port, "127.0.0.1", async () => {
     console.log(`Antivergil local AI: http://127.0.0.1:${port}  (Ctrl+C to stop)`);
     for (const agent of await detectAgents()) {
