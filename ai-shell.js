@@ -1083,6 +1083,7 @@
     return {
       agent: Object.hasOwn(LOCAL_AI_ICONS, saved.agent) ? saved.agent : "",
       models: saved.models && typeof saved.models === "object" ? saved.models : {},
+      effort: ["low", "medium", "high"].includes(saved.effort) ? saved.effort : "medium",
       allowWebSearch: true,
     };
   }
@@ -1125,7 +1126,7 @@
     return "granted";
   }
 
-  async function localAiRequest(path, body = null, timeout = 200000) {
+  async function localAiRequest(path, body = null, timeout = 200000, onEvent = null) {
     let response;
     let giveUp = 0;
     try {
@@ -1146,12 +1147,41 @@
     } finally {
       clearTimeout(giveUp);
     }
-    const result = await response.json().catch(() => null);
-    if (response.ok && result) return result;
+    // A helper from before live replies answers with one JSON object instead of a stream.
+    const streamed = response.ok && /ndjson/.test(response.headers.get("content-type") || "");
+    const result = streamed ? await readLocalAiStream(response, onEvent) : await response.json().catch(() => null);
+    if (response.ok && result && !result.error) return result;
     const error = new Error(result?.error || "The AI on this computer isn't available here.");
-    error.status = response.status;
+    error.status = result?.status || response.status;
     error.code = result?.code || (result ? "" : "LOCAL_AI_OFFLINE");
     throw error;
+  }
+
+  // Reads the live reply, one JSON event per line, and returns the finished result (or its error).
+  async function readLocalAiStream(response, onEvent) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let rest = "";
+    let result = null;
+    const take = (line) => {
+      let event = null;
+      try { event = JSON.parse(line); } catch { return; }
+      if (event.type === "done") result = event.result;
+      else if (event.type === "error") result = event;
+      else onEvent?.(event);
+    };
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        const lines = (rest + (done ? decoder.decode() : decoder.decode(value, { stream: true }))).split("\n");
+        rest = done ? "" : lines.pop();
+        lines.forEach(take);
+        if (done) return result;
+      }
+    } catch (error) {
+      if (error?.name === "TimeoutError") throw error;
+      return null; // The helper dropped out part-way.
+    }
   }
 
   let localAiLookup = null;
@@ -3366,6 +3396,11 @@
       if (clean) main.append(genEl("small", "av-gen-list-sub", clean));
       const line = item.text || item.detail || item.note || item.desc || item.description || item.meta || item.hint;
       if (line) main.append(genEl("p", "", line));
+      if (item.facts?.length) {
+        const facts = genEl("dl", "av-gen-facts");
+        for (const [label, value] of item.facts) facts.append(genEl("dt", "", label), genEl("dd", "", value));
+        main.append(facts);
+      }
       row.append(main);
       if (item.value != null && item.value !== "") row.append(genEl("span", "av-gen-list-value", item.value));
       wrap.append(row);
@@ -3656,6 +3691,8 @@
       const longest = (c) => Math.max(...[columns[c], ...rows.map((row) => row[c])].map(textWidth));
       const template = columns.map((_, c) => { const w = longest(c); return w > 150 ? "minmax(140px, 1.6fr)" : `${Math.round(Math.max(30, w + 16))}px`; });
       wrap.style.setProperty("--table-cols", template.join(" "));
+      const needs = columns.reduce((sum, _, c) => sum + Math.min(180, Math.max(30, longest(c) + 16)) + 8, 20);
+      if (width > 2) wrap.classList.add(needs > 400 ? "is-stack-wide" : needs > 300 ? "is-stack-mid" : "is-stack-narrow");
       const grid = genEl("div", "av-gen-tgrid");
       const head = genEl("div", "av-gen-trow is-head");
       head.append(...columns.map((c) => genEl("span", "", c)));
@@ -3663,7 +3700,11 @@
       rows.forEach((row, index) => {
         const line = genEl("div", `av-gen-trow${picks[index] ? " is-pick" : ""}`);
         genStagger(line, index);
-        line.append(...row.map((cell, c) => genEl("span", c === 0 ? "is-first" : "", cell)));
+        line.append(...row.map((cell, c) => {
+          const span = genEl("span", c === 0 ? "is-first" : "", cell);
+          if (c) span.dataset.label = columns[c];
+          return span;
+        }));
         grid.append(line);
       });
       wrap.append(grid);
@@ -3693,14 +3734,14 @@
 
   // Markdown tables of numbers get a chart view: one measure across 3-12 rows.
   // A visual that replaces a markdown table keeps the table one tap away.
-  function genTableToggle(table, visual) {
+  function genTableToggle(table, visual, [english, chinese] = ["Chart", "图表"]) {
     visual.classList.add("is-auto");
     const wrap = genEl("div", "av-gen-tablechart");
     const seg = genEl("div", "av-gen-seg is-mini");
-    const views = [["Chart", visual], ["Table", table]];
+    const views = [[english, visual], ["Table", table]];
     const show = (index) => views.forEach(([, node], k) => { node.hidden = k !== index; seg.children[k].setAttribute("aria-selected", String(k === index)); });
     views.forEach(([label], index) => {
-      const button = genEl("button", "", assistantResponseLanguage() === "Simplified Chinese" ? (index ? "表格" : "图表") : label);
+      const button = genEl("button", "", assistantResponseLanguage() === "Simplified Chinese" ? (index ? "表格" : chinese) : label);
       button.type = "button";
       button.addEventListener("click", () => show(index));
       seg.append(button);
@@ -3763,16 +3804,23 @@
       // Short columns (位置, 状态 …) become tags; the longest column is the description.
       const textCol = rest.reduce((best, c) => (avg(c) > avg(best) ? c : best), rest[0]);
       const tagCols = rest.filter((c) => c !== textCol && avg(c) <= 8);
-      const otherCols = rest.filter((c) => c !== textCol && !tagCols.includes(c));
+      // Several facts per row line up as "name  value"; a bare number says nothing without its name.
+      const bare = (c) => rows.some((row) => /^[\d\s.,:%+\-–—/$€£¥]+$/.test(row[c] || ""));
+      const labelled = rest.length > 2 || tagCols.some(bare);
       const list = genEntityList({
-        items: rows.map((row) => ({
-          title: row[0],
-          tags: tagCols.map((c) => row[c]).filter(Boolean),
-          text: [...otherCols.map((c) => (row[c] ? `${head[c]}：${row[c]}` : "")), avg(textCol) > 8 ? row[textCol] : ""].filter(Boolean).join(" · "),
-          ...(avg(textCol) <= 8 && row[textCol] ? { tags: [...tagCols.map((c) => row[c]), row[textCol]].filter(Boolean) } : {}),
-        })),
+        items: rows.map((row) => (labelled
+          ? {
+            title: row[0],
+            tags: tagCols.filter((c) => !bare(c)).map((c) => row[c]).filter(Boolean),
+            facts: rest.filter((c) => !tagCols.includes(c) || bare(c)).filter((c) => row[c]).map((c) => [head[c], row[c]]),
+          }
+          : {
+            title: row[0],
+            tags: [...tagCols, ...(avg(textCol) <= 8 ? [textCol] : [])].map((c) => row[c]).filter(Boolean),
+            text: avg(textCol) > 8 ? row[textCol] : "",
+          })),
       });
-      if (list) genTableToggle(table, list);
+      if (list) genTableToggle(table, list, ["List", "列表"]);
     }
     // Whatever stays a table scrolls sideways instead of being cut off; short cells stay on one line.
     for (const table of root.querySelectorAll(":scope > table")) {
@@ -3874,6 +3922,7 @@
       };
       const flushList = () => {
         if (!list) return;
+        while (list.parent) list = list.parent;
         fragment.append(list.node);
         list = null;
       };
@@ -3939,18 +3988,29 @@
           fragment.append(node);
           continue;
         }
-        const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
-        const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+        const unordered = line.match(/^(\s*)[-*+]\s+(.+)$/);
+        const ordered = line.match(/^(\s*)(\d+)[.)]\s+(.+)$/);
         if (unordered || ordered) {
           flushParagraph();
           flushQuote();
           const type = unordered ? "ul" : "ol";
-          if (!list || list.type !== type) {
+          const indent = (unordered || ordered)[1].replace(/\t/g, "    ").length;
+          const newList = (parent) => {
+            const node = document.createElement(type);
+            if (ordered && Number(ordered[2]) > 1) node.start = Number(ordered[2]);
+            return { type, node, indent, parent };
+          };
+          while (list?.parent && indent < list.indent) list = list.parent;
+          if (list && indent > list.indent + 1 && list.node.lastElementChild) {
+            const inner = newList(list);
+            list.node.lastElementChild.append(inner.node);
+            list = inner;
+          } else if (!list || (list.type !== type && !list.parent)) {
             flushList();
-            list = { type, node: document.createElement(type) };
+            list = newList(null);
           }
           const item = document.createElement("li");
-          item.append(renderInlineMarkdown((unordered || ordered)[1]));
+          item.append(renderInlineMarkdown(unordered ? unordered[2] : ordered[3]));
           list.node.append(item);
           continue;
         }
@@ -4313,11 +4373,15 @@
           </div>
         </header>
         <div class="av-ai-transcript" data-ai-transcript aria-live="polite">
-          <div class="av-ai-activity" data-ai-activity hidden>
-            <i aria-hidden="true"></i>
-            <span data-ai-activity-copy></span>
-            <em class="av-ai-think-time" data-ai-activity-time></em>
-            <ol class="av-ai-think-steps" data-ai-activity-steps></ol>
+          <div class="av-ai-activity" data-ai-activity aria-live="off" hidden>
+            <button type="button" class="av-think-head" data-ai-activity-toggle aria-expanded="true">
+              <i aria-hidden="true"></i>
+              <span data-ai-activity-copy></span>
+              <em class="av-ai-think-time" data-ai-activity-time></em>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 6l4 4-4 4"/></svg>
+            </button>
+            <div class="av-think-bar" data-ai-activity-bar aria-hidden="true"></div>
+            <div class="av-think-fold"><ol class="av-ai-think-steps" data-ai-activity-steps></ol></div>
           </div>
         </div>
         <div class="av-ai-attachments" data-ai-attachments hidden></div>
@@ -4535,66 +4599,387 @@
     input.disabled = state.busy;
   }
 
-  // Thinking trace: every activity step of one request, shown live and then folded above the reply.
-  const trace = { steps: [], start: 0, timer: 0 };
+  // Thinking trace: what the AI on this computer really does for one request, step by step, with real
+  // times. The steps come from its own event stream (see onAgentEvent) and from the site tools it uses.
+  // Shown live while it works, then folded above the reply.
+  const TRACE_ICONS = {
+    ask: '<path d="M3 10h12M10.5 5.5 15 10l-4.5 4.5"/>',
+    thinking: '<path d="M10 2.8l1.7 4.2a2 2 0 0 0 1.2 1.2l4.3 1.8-4.3 1.7a2 2 0 0 0-1.2 1.2L10 17.2l-1.7-4.3a2 2 0 0 0-1.2-1.2L2.8 10l4.3-1.8a2 2 0 0 0 1.2-1.2z"/>',
+    search: '<circle cx="9" cy="9" r="5.2"/><path d="m13 13 3.8 3.8"/>',
+    read: '<path d="M5 2.8h6.5L15.5 7v10.2H5zM11.3 3v4.2h4M7.6 10.5h5M7.6 13.5h5"/>',
+    tool: '<path d="M4 6h7M15 6h1M4 14h1M9 14h7"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/>',
+    wait: '<circle cx="10" cy="10" r="6.8"/><path d="M10 6.2V10l2.6 1.7"/>',
+    note: '<path d="M3.5 4.5h13v9H9l-3.5 3v-3h-2z"/>',
+  };
+  const activityToggle = host.querySelector("[data-ai-activity-toggle]");
+  const activityList = host.querySelector("[data-ai-activity-steps]");
+  const activityBar = host.querySelector("[data-ai-activity-bar]");
+  const activityTime = host.querySelector("[data-ai-activity-time]");
+  const trace = { items: [], start: 0, writingAt: 0, timer: 0, open: null, agent: "", scrolled: false };
   const traceStep = (text) => String(text || "").replace(/[….]+$/, "").trim();
+  const reducedMotion = () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+
   function resetTrace() {
     clearInterval(trace.timer);
-    trace.steps = [];
-    trace.start = 0;
-    trace.timer = 0;
+    Object.assign(trace, { items: [], start: 0, writingAt: 0, timer: 0, open: null, agent: activeAgent()?.label || "AI", scrolled: false });
+    activityList.textContent = "";
+    activityBar.textContent = "";
   }
+
+  // Opens a step. Searches can run side by side; anything else ends the step before it.
+  function beginStep(kind, label, extra = {}) {
+    const now = Date.now();
+    const webStep = kind === "search" || kind === "read";
+    // A pause too short to be a thought of its own.
+    const pause = trace.items.at(-1);
+    if (pause?.kind === "thinking" && !pause.end && !pause.text && now - pause.start < 400) {
+      activityList.children[trace.items.length - 1]?.remove();
+      trace.items.pop();
+    }
+    for (const item of trace.items) {
+      if (!item.end && !(webStep && (item.kind === "search" || item.kind === "read"))) item.end = now;
+    }
+    const item = { kind, label, text: "", shown: 0, detail: "", sources: [], failed: false, ...extra, start: now, end: 0 };
+    trace.items.push(item);
+    trace.writingAt = 0;
+    if (!trace.start) trace.start = now;
+    if (!trace.timer) trace.timer = setInterval(renderTraceLive, 100);
+    showActivity();
+    return item;
+  }
+
+  function endStep(item, patch = {}) {
+    Object.assign(item, patch, { end: item.end || Date.now() });
+    renderTraceLive();
+  }
+
+  function endOpenSteps() {
+    const now = Date.now();
+    for (const item of trace.items) if (!item.end) item.end = now;
+  }
+
   function takeTrace() {
-    const result = trace.steps.length ? { steps: [...trace.steps], ms: Date.now() - trace.start } : null;
+    endOpenSteps();
+    const end = trace.writingAt || Date.now();
+    // Time spent waiting for the student to answer a confirmation is not thinking time.
+    const waited = trace.items.reduce((sum, item) => sum + (item.kind === "wait" ? item.end - item.start : 0), 0);
+    const result = trace.items.length ? { items: trace.items, ms: Math.max(0, end - trace.start - waited), end, open: trace.open === true } : null;
     resetTrace();
     return result;
   }
+
   const formatThinkTime = (ms) => {
-    const seconds = Math.max(1, Math.round(ms / 1000));
-    return seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m " + (seconds % 60) + "s";
+    if (ms < 9950) return `${(Math.max(100, ms) / 1000).toFixed(1)}s`;
+    const seconds = Math.round(ms / 1000);
+    return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
   };
-  function renderTraceLive() {
-    const list = activity.querySelector("[data-ai-activity-steps]");
-    const time = activity.querySelector("[data-ai-activity-time]");
-    if (time) time.textContent = trace.start ? formatThinkTime(Date.now() - trace.start) : "";
-    if (!list) return;
-    // Only touch the list when a step is added, so existing rows never re-animate.
-    if (list.children.length > trace.steps.length) list.textContent = "";
-    for (let index = list.children.length; index < trace.steps.length; index += 1) {
-      const item = document.createElement("li");
-      item.textContent = trace.steps[index];
-      list.append(item);
-    }
-    [...list.children].forEach((item, index) => {
-      item.className = index === trace.steps.length - 1 ? "is-active" : "is-done";
-    });
-  }
-  function traceMarkup(result, note) {
-    const extra = String(note || "").split(" · ").map((item) => item.trim()).filter(Boolean);
-    const steps = [...result.steps, ...extra];
-    return '<details class="av-ai-trace"><summary><span>Thought for ' + formatThinkTime(result.ms) + "</span><small>" +
-      steps.length + (steps.length === 1 ? " step" : " steps") + '</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 6l4 4-4 4"/></svg></summary><ol>' +
-      steps.map((step) => "<li>" + escapeHtml(step) + "</li>").join("") + "</ol></details>";
+
+  function hostOf(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
   }
 
-  function showActivity(message) {
-    const step = traceStep(message);
-    if (!trace.start) {
-      trace.start = Date.now();
-      trace.timer = setInterval(renderTraceLive, 1000);
+  // Codex titles its thoughts ("**Checking the overlap**"); the latest title becomes the step's name.
+  function stepLabel(item, live) {
+    if (item.kind === "thinking") {
+      const titles = [...item.text.matchAll(/\*\*([^*\n]{3,90})\*\*/g)];
+      return titles.at(-1)?.[1] || (live ? replyText("Thinking", "思考中") : item.text.trim() ? replyText("Thought it through", "思考过程") : replyText("Worked on it", "整理思路"));
     }
-    if (step && trace.steps[trace.steps.length - 1] !== step) trace.steps.push(step);
+    if (item.kind === "search") {
+      if (!item.query) return live ? replyText("Searching the web", "正在联网搜索") : replyText("Searched the web", "已联网搜索");
+      return live ? replyText(`Searching “${item.query}”`, `正在搜索“${item.query}”`) : replyText(`Searched “${item.query}”`, `已搜索“${item.query}”`);
+    }
+    if (item.kind === "read") {
+      const page = hostOf(item.query) || item.query;
+      return live ? replyText(`Reading ${page}`, `正在阅读 ${page}`) : replyText(`Read ${page}`, `已阅读 ${page}`);
+    }
+    return (!live && item.doneLabel) || item.label;
+  }
+
+  function stepText(item) {
+    if (item.kind !== "thinking") return item.text;
+    return item.text.replace(/\*\*([^*\n]{3,90})\*\*\s*/g, "").trim();
+  }
+
+  function createStep(item) {
+    const row = document.createElement("li");
+    row.className = `av-think-step is-${item.kind}`;
+    row.innerHTML = `<span class="av-think-icon"><svg viewBox="0 0 20 20" aria-hidden="true">${TRACE_ICONS[item.kind] || TRACE_ICONS.tool}</svg></span>
+      <div class="av-think-main"><p class="av-think-title"><b></b><time></time></p><div class="av-think-text" hidden></div><p class="av-think-detail" hidden></p><div class="av-think-sources" hidden></div></div>`;
+    return row;
+  }
+
+  function paintStep(row, item, live, now = Date.now()) {
+    const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+    const ms = (item.end || now) - item.start;
+    row.classList.toggle("is-active", live);
+    row.classList.toggle("is-failed", item.failed);
+    set(row.querySelector("b"), stepLabel(item, live));
+    set(row.querySelector("time"), item.kind === "note" ? "" : formatThinkTime(ms));
+    const text = row.querySelector(".av-think-text");
+    const full = stepText(item);
+    // Thoughts arrive in bursts: let the text catch up smoothly while the step is live.
+    item.shown = live && !reducedMotion() ? Math.min(full.length, item.shown + Math.max(3, Math.ceil((full.length - item.shown) / 7))) : full.length;
+    const visible = full.slice(0, item.shown);
+    if (text.textContent !== visible) {
+      text.textContent = visible;
+      text.hidden = !visible;
+      if (live) text.scrollTop = text.scrollHeight;
+    }
+    const detail = row.querySelector(".av-think-detail");
+    set(detail, item.detail);
+    detail.hidden = !item.detail;
+    const sources = row.querySelector(".av-think-sources");
+    if (sources.childElementCount !== item.sources.length) {
+      sources.replaceChildren(...item.sources.map((source) => {
+        const link = document.createElement("a");
+        link.href = source.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.title = source.title || source.url;
+        const site = document.createElement("span");
+        site.textContent = hostOf(source.url);
+        link.append(site, source.title || decodeURI(new URL(source.url).pathname).replace(/^\/|\/$/g, ""));
+        return link;
+      }));
+      sources.hidden = !item.sources.length;
+    }
+  }
+
+  // One strip, split by where the time really went; colours match the step icons.
+  function paintBar(bar, items, end) {
+    while (bar.children.length > items.length) bar.lastElementChild.remove();
+    items.forEach((item, index) => {
+      const part = bar.children[index] || bar.appendChild(document.createElement("i"));
+      part.className = `is-${item.kind}`;
+      part.style.flexGrow = String(Math.max(1, (items[index + 1]?.start || end) - item.start));
+    });
+  }
+
+  function liveLabel() {
+    if (trace.writingAt) return replyText("Writing the answer", "正在回答");
+    const kind = trace.items.findLast((item) => !item.end)?.kind;
+    return {
+      ask: replyText(`Waiting for ${trace.agent}`, `等待 ${trace.agent} 响应`),
+      search: replyText("Searching the web", "正在联网搜索"),
+      read: replyText("Reading sources", "正在阅读来源"),
+      tool: replyText("Checking the site", "正在查看网站数据"),
+      wait: replyText("Waiting for your OK", "等待你确认"),
+    }[kind] || replyText(`${trace.agent} is thinking`, `${trace.agent} 正在思考`);
+  }
+
+  function renderTraceLive() {
+    if (!trace.start) return;
+    const now = Date.now();
+    const copy = liveLabel();
+    if (activityCopy.textContent !== copy) activityCopy.textContent = copy;
+    activityTime.textContent = formatThinkTime((trace.writingAt || now) - trace.start);
+    trace.items.forEach((item, index) => {
+      const row = activityList.children[index] || activityList.appendChild(createStep(item));
+      if (item.end && row.dataset.done) return;
+      if (item.end) row.dataset.done = "1";
+      row.className = row.className.replace(/is-(ask|thinking|search|read|tool|wait|note)\b/, `is-${item.kind}`);
+      paintStep(row, item, !item.end, now);
+    });
+    paintBar(activityBar, trace.items, trace.writingAt || now);
+    // Steps stay open while it works and fold away just after the answer starts, unless the student chose.
+    const open = trace.open ?? (!trace.writingAt || now - trace.writingAt < 1600);
+    activity.classList.toggle("is-folded", !open);
+    activityToggle.setAttribute("aria-expanded", String(open));
+    followStream();
+  }
+
+  activityToggle.addEventListener("click", () => {
+    trace.open = activity.classList.contains("is-folded");
     renderTraceLive();
-    activityCopy.textContent = "Thinking";
-    transcript.append(activity);
-    activity.hidden = false;
-    scrollTranscript(activity);
+  });
+
+  function traceNode(result, note) {
+    const known = result.items.map((item) => item.detail).join(" · ");
+    const searched = result.items.some((item) => item.sources.length);
+    const extra = String(note || "").split(" · ").map((item) => item.trim())
+      .filter((item) => item && !known.includes(item) && !(searched && /^(?:Live web$|\d+ sources? checked$)/.test(item)));
+    const items = [...result.items, ...extra.map((label) => ({ kind: "note", label, text: "", shown: 0, detail: "", sources: [], failed: false, start: result.end, end: result.end }))];
+    const steps = items.length;
+    const box = document.createElement("details");
+    box.className = "av-ai-trace";
+    box.open = result.open;
+    box.innerHTML = `<summary><span>${escapeHtml(replyText(`Thought for ${formatThinkTime(result.ms)}`, `思考了 ${formatThinkTime(result.ms)}`))}</span><small>${escapeHtml(replyText(`${steps} ${steps === 1 ? "step" : "steps"}`, `${steps} 步`))}</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 6l4 4-4 4"/></svg></summary><div class="av-think-bar" aria-hidden="true"></div><ol class="av-ai-think-steps"></ol>`;
+    paintBar(box.querySelector(".av-think-bar"), result.items, result.end);
+    box.querySelector("ol").append(...items.map((item) => {
+      const row = createStep(item);
+      paintStep(row, item, false);
+      return row;
+    }));
+    return box;
+  }
+
+  function showActivity() {
+    renderTraceLive();
+    if (activity.hidden || activity.nextElementSibling) transcript.append(activity);
+    if (activity.hidden) {
+      activity.hidden = false;
+      scrollTranscript(activity);
+    }
     positionPanel();
   }
 
   function hideActivity() {
+    clearInterval(trace.timer);
+    trace.timer = 0;
     activity.hidden = true;
     positionPanel();
+  }
+
+  // Keeps the newest line in view, without pushing the top of the work or answer off the screen,
+  // and stops as soon as the student scrolls.
+  for (const type of ["wheel", "touchmove"]) transcript.addEventListener(type, () => { trace.scrolled = true; }, { passive: true });
+  function followStream() {
+    const node = draft.node?.isConnected ? draft.node : activity;
+    if (trace.scrolled || node.hidden || !node.isConnected) return;
+    const top = transcript.scrollTop + node.getBoundingClientRect().top - transcript.getBoundingClientRect().top - 6;
+    transcript.scrollTop = Math.min(transcript.scrollHeight - transcript.clientHeight, Math.max(top, 0));
+  }
+
+  // The reply as it is being written. The model answers in {"message": "...", "actions": [...]},
+  // so the readable part is taken out of the unfinished JSON.
+  function partialReplyText(raw) {
+    const source = String(raw || "").replace(/^\s*(?:```(?:json)?\s*)?/i, "");
+    if (!source || /^[`<]/.test(source)) return "";
+    if (!source.startsWith("{")) return source;
+    const start = /"(?:message|reply|answer)"\s*:\s*"/.exec(source);
+    if (!start) return "";
+    let body = "";
+    for (let index = start.index + start[0].length; index < source.length; index += 1) {
+      const character = source[index];
+      if (character === '"') break;
+      if (character !== "\\") { body += character; continue; }
+      const next = source[index + 1];
+      if (next === undefined) break;
+      if (next === "u") {
+        const code = source.slice(index + 2, index + 6);
+        if (!/^[\da-f]{4}$/i.test(code)) break;
+        body += String.fromCharCode(parseInt(code, 16));
+        index += 5;
+      } else {
+        body += { n: "\n", t: "\t", r: "", b: "", f: "" }[next] ?? next;
+        index += 1;
+      }
+    }
+    // Half of a two-part character (an emoji) waits for its other half.
+    return body.replace(/[\uD800-\uDBFF]$/, "");
+  }
+
+  const draft = { raw: "", node: null, body: null, shown: 0, timer: 0, final: null };
+  function dropDraft() {
+    clearTimeout(draft.timer);
+    if (draft.final) {
+      // A finished answer that is still being typed out: show the rest at once.
+      setMessageBody(draft.body, draft.final.text);
+      announceRoom(draft.body);
+      draft.node.classList.remove("is-streaming");
+      draft.node.removeAttribute("aria-busy");
+    } else {
+      draft.node?.remove();
+    }
+    Object.assign(draft, { raw: "", node: null, body: null, shown: 0, timer: 0, final: null });
+  }
+
+  // The reply was only a step (it asked for site data, or will look something up): keep what it said as a step.
+  function draftToNote(message) {
+    const said = traceStep(message);
+    dropDraft();
+    trace.writingAt = 0;
+    if (said) endStep(beginStep("note", said));
+  }
+
+  function pushDraft(text) {
+    draft.raw += text;
+    if (!partialReplyText(draft.raw).trim()) return;
+    if (!trace.writingAt) {
+      endOpenSteps();
+      trace.writingAt = Date.now();
+    }
+    if (!draft.node) {
+      draft.node = document.createElement("div");
+      draft.node.className = "av-ai-message is-assistant is-streaming";
+      draft.node.setAttribute("aria-busy", "true");
+      draft.body = document.createElement("div");
+      draft.body.className = "av-ai-message-body";
+      draft.node.append(draft.body);
+      activity.after(draft.node);
+    }
+    if (!draft.timer) typeDraft();
+  }
+
+  function typeDraft() {
+    const { node, body, final } = draft;
+    const source = Array.from(final ? final.text : partialReplyText(draft.raw));
+    draft.timer = 0;
+    if (!node?.isConnected) return;
+    const behind = source.length - draft.shown;
+    draft.shown = reducedMotion() ? source.length : Math.min(source.length, draft.shown + Math.max(2, Math.ceil(behind / 9)));
+    const done = draft.shown >= source.length;
+    if (behind > 0 || final) {
+      setMessageBody(body, source.slice(0, draft.shown).join(""));
+      if (!(final && done)) {
+        const cursor = document.createElement("span");
+        cursor.className = "av-ai-typing-cursor";
+        cursor.setAttribute("aria-hidden", "true");
+        body.append(cursor);
+      }
+      followStream();
+      if (state.open) positionPanel();
+    }
+    if (final && done) {
+      dropDraft();
+    } else if (!done) {
+      draft.timer = setTimeout(typeDraft, 40);
+    }
+  }
+
+  // Turns the live reply into the finished message. False when nothing was streamed.
+  function finishDraft(message, thought, note) {
+    const text = parseDsmlCalls(String(message || "")).message.trim();
+    if (!draft.node?.isConnected || !text) { dropDraft(); return false; }
+    clearTimeout(draft.timer);
+    if (thought) draft.node.prepend(traceNode(thought, note));
+    draft.final = { text };
+    typeDraft();
+    return true;
+  }
+
+  // One event from the AI on this computer (the list is in local-ai.mjs).
+  function onAgentEvent(event) {
+    if (event.type === "thinking") {
+      let item = trace.items.at(-1);
+      if (item?.kind !== "thinking" || item.end || (event.start && item.text)) {
+        if (!event.start && !String(event.text || "").trim()) return;
+        item = beginStep("thinking", "");
+      }
+      item.text += String(event.text || "");
+    } else if (event.type === "search") {
+      let item = trace.items.find((entry) => entry.id === event.id && !entry.end);
+      if (!item && event.status !== "start" && !event.query) return;
+      item ||= beginStep(event.kind === "read" ? "read" : "search", "", { id: event.id });
+      if (event.kind) item.kind = event.kind === "read" ? "read" : "search";
+      if (event.query) item.query = String(event.query);
+      if (event.sources?.length) {
+        const seen = new Set();
+        item.sources = event.sources.filter((source) => {
+          const url = String(source?.url || "").replace(/\/$/, "");
+          return /^https?:\/\//.test(url) && hostOf(url) && !seen.has(url) && seen.add(url);
+        }).slice(0, 5);
+      }
+      if (event.status === "done") {
+        endStep(item);
+        // Until it searches again or answers, the AI is working on what it found.
+        if (trace.items.every((entry) => entry.end)) beginStep("thinking", "");
+      }
+    } else if (event.type === "draft") {
+      if (draft.raw.trim()) draftToNote(partialReplyText(draft.raw));
+    } else if (event.type === "text") {
+      pushDraft(String(event.text || ""));
+    }
   }
 
   const TEXT_FILE_EXTENSIONS = new Set([
@@ -4811,7 +5196,7 @@
     const body = document.createElement("div");
     body.className = "av-ai-message-body";
     if (thought && role === "assistant" && !error) {
-      message.insertAdjacentHTML("afterbegin", traceMarkup(thought, actionNote));
+      message.prepend(traceNode(thought, actionNote));
       actionNote = "";
     }
     const note = actionNote ? document.createElement("span") : null;
@@ -8267,6 +8652,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       </header>
       ${rows ? `<section class="av-allow-card" aria-label="AI found on this computer">${rows}
         ${models.length ? `<label class="av-local-model"><span>Model</span><select name="model"><option value="">Default</option>${models.map((id) => `<option value="${escapeHtml(id)}"${id === model ? " selected" : ""}>${escapeHtml(id)}</option>`).join("")}</select></label>` : ""}
+        ${agent ? `<label class="av-local-model"><span>Thinking<small>Deep uses more quota</small></span><select name="effort">${[["low", "Quick"], ["medium", "Balanced"], ["high", "Deep"]].map(([id, label]) => `<option value="${id}"${id === state.settings.effort ? " selected" : ""}>${label}</option>`).join("")}</select></label>` : ""}
       </section>` : ""}
       ${online || looking ? "" : helper}
       <section class="profile-ai-activity is-settings-card" data-ai-usage-activity aria-label="AI usage activity" hidden></section>
@@ -8297,6 +8683,8 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         showSettings("", { sync: false });
       } else if (event.target.name === "model" && agent) {
         saveSettings({ models: { ...state.settings.models, [agent.id]: event.target.value } });
+      } else if (event.target.name === "effort") {
+        saveSettings({ effort: event.target.value });
       }
     });
     setup.querySelector("[data-ai-check]").addEventListener("click", (event) => {
@@ -8550,7 +8938,10 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
             depth -= 1;
             if (depth === 0) {
               try {
-                const reply = normalized(parseLenient(source.slice(start, index + 1)));
+                // Only a real reply object counts: a card inside the answer ({"type":"callout","text":…}) is not one.
+                const found = parseLenient(source.slice(start, index + 1));
+                const isReply = found && !found.type && ["message", "reply", "answer", "actions"].some((key) => key in found);
+                const reply = isReply ? normalized(found) : null;
                 if (reply) return reply;
               } catch {}
               start = index;
@@ -8560,6 +8951,9 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         }
       }
     }
+
+    // Plain words with a card in them, not the JSON format: all of it is the answer.
+    if (!/^[{["']/.test(unfenced) && /^```(?:ui|genui)[ \t]*$/im.test(raw)) return { message: raw, actions: [] };
 
     function extractQuotedField(source, key) {
       const pattern = new RegExp(`(?:["“]${key}["”]|'${key}'|\\b${key})\\s*:\\s*`, "i");
@@ -8804,7 +9198,13 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
         executions.push({ tool: action?.tool || "missing", error: message });
         continue;
       }
-      if (definition.confirm && !await requestActionConfirmation(definition, action)) {
+      let approved = true;
+      if (definition.confirm) {
+        const waiting = beginStep("wait", replyText("Waiting for your OK", "等待你确认"));
+        approved = await requestActionConfirmation(definition, action);
+        endStep(waiting, { doneLabel: approved ? replyText("You approved it", "你已确认") : replyText("You cancelled it", "你已取消") });
+      }
+      if (!approved) {
         const message = `Cancelled: ${definition.name}`;
         notes.push(message);
         executions.push({ tool: definition.name, error: message });
@@ -8814,14 +9214,17 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
           cancelled: true,
         };
       }
+      const step = beginStep("tool", traceStep(activityLabel(definition.name)));
       try {
-        showActivity(activityLabel(definition.name));
         const result = await definition.handler(action.input || {});
         const resultText = String(result || definition.name);
-        notes.push(readableToolNote(definition.name, resultText));
+        const note = String(readableToolNote(definition.name, resultText) || "");
+        notes.push(note);
+        endStep(step, { detail: note.length > 220 ? `${note.slice(0, 220)}…` : note });
         executions.push({ tool: definition.name, input: action.input || {}, result: resultText });
       } catch (error) {
         const message = `${definition.name} failed: ${error?.message || "unknown error"}`;
+        endStep(step, { failed: true, detail: String(error?.message || "") });
         notes.push(message);
         executions.push({ tool: definition.name, error: message });
       }
@@ -8893,6 +9296,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       open_browse_department: "Opening the Browse catalog…",
       open_instructor_page: "Opening the instructor profile…",
       query_courses: "Reading matching catalog entries…",
+      search_courses: "Searching courses…",
       get_course_details: "Checking catalog sections…",
       read_academic_record: "Reading your completed course record and GPA…",
       read_schedule: "Reading your current schedule…",
@@ -8922,7 +9326,7 @@ Prefer a concrete next step that saves time or prevents a mistake. Never expose 
       open_campus_map: "Opening the campus map…",
       open_course_card: "Opening the course card…",
       share_schedule: "Creating a schedule share code…",
-    }[toolName] || `Calling site capability: ${toolName}…`;
+    }[toolName] || `Using ${toolName.replaceAll("_", " ")}…`;
   }
 
   // Efficient mode swaps the long visual guide for a few lines: a shorter prompt answers faster
@@ -9063,9 +9467,9 @@ Use no actions for a normal answer. Use only registered tools and valid argument
   }
 
   // Sends one question. If the helper dropped out since the last look, find it again and ask once more.
-  async function askLocalAgent(body) {
+  async function askLocalAgent(body, onEvent) {
     try {
-      return await localAiRequest("/chat", body);
+      return await localAiRequest("/chat", body, undefined, onEvent);
     } catch (error) {
       if (error.code !== "LOCAL_AI_OFFLINE") throw error;
       state.localAi = { ...state.localAi, checked: true, online: false, agents: [] };
@@ -9074,7 +9478,8 @@ Use no actions for a normal answer. Use only registered tools and valid argument
         await refreshLocalAi();
       }
       if (!state.localAi.agents.some((agent) => agent.ready && agent.id === body.agent)) throw error;
-      return localAiRequest("/chat", body);
+      onEvent?.({ type: "draft" });
+      return localAiRequest("/chat", body, undefined, onEvent);
     }
   }
 
@@ -9096,7 +9501,8 @@ Use no actions for a normal answer. Use only registered tools and valid argument
       webSearch: options.webSearch === true || urls.length > 0,
       query: options.webSearch === true ? question.replace(/<av-card>[\s\S]*?<\/av-card>/g, " ").slice(0, 240) : "",
       urls,
-    });
+      ...(options.onEvent ? { stream: true, effort: state.settings.effort } : {}),
+    }, options.onEvent);
     recordLocalUsage(Number(result.usage?.input || 0) + Number(result.usage?.output || 0));
     // Keep the search from any step of this turn: a later no-search step must not drop its sources.
     if (result.web && (result.web.used || !state.lastWebSearch?.used)) state.lastWebSearch = result.web;
@@ -9254,11 +9660,10 @@ Do not mention that you are an AI model.`,
     let lastReply = { message: "", actions: [] };
     let searchRetried = false;
     for (let step = 0; step < 4; step += 1) {
-      showActivity((step === 0 || searchRetried) && useWebSearch
-        ? "Searching the web"
-        : step === 0
-          ? "Reading your request"
-          : "Reviewing the results");
+      const name = trace.agent;
+      beginStep("ask", ...(step === 0
+        ? [replyText(`Asking ${name}`, `正在询问 ${name}`), { doneLabel: replyText(`Asked ${name}`, `已询问 ${name}`) }]
+        : [replyText(`Giving ${name} the results`, `正在把结果交给 ${name}`), { doneLabel: replyText(`Gave ${name} the results`, `已把结果交给 ${name}`) }]));
       let raw;
       let attempt = 0;
       while (raw == null) {
@@ -9267,15 +9672,16 @@ Do not mention that you are an AI model.`,
             systemPrompt(),
             workingMessages,
             "chat",
-            { webSearch: useWebSearch && attempt === 0 },
+            { webSearch: useWebSearch && attempt === 0, onEvent: onAgentEvent },
           );
         } catch (error) {
           const retryable = [429, 502, 503, 504].includes(Number(error?.status));
           if (!retryable || attempt >= 2) throw error;
           attempt += 1;
-          showActivity(attempt === 1 && useWebSearch
-            ? "Web lookup failed; retrying with site and local knowledge…"
-            : `The provider did not finish; retrying automatically (${attempt}/2)…`);
+          dropDraft();
+          beginStep("ask", attempt === 1 && useWebSearch
+            ? replyText("That failed. Trying again without the web", "刚才失败了，改为不联网重试")
+            : replyText(`That failed. Trying again (${attempt}/2)`, `刚才失败了，正在重试（${attempt}/2）`));
           await new Promise((resolve) => setTimeout(resolve, attempt * 650));
         }
       }
@@ -9290,9 +9696,11 @@ Do not mention that you are an AI model.`,
         searchRetried = true;
         lastAnswerSearched = true;
         step -= 1;
+        draftToNote(finalText);
         continue;
       }
       if (!reply.actions.length) break;
+      draftToNote(draft.raw ? partialReplyText(draft.raw) : "");
       const execution = await runActions(reply.actions);
       notes.push(execution.note);
       evidence.push(...execution.executions);
@@ -9446,13 +9854,18 @@ Do not mention that you are an AI model.`,
     state.busy = true;
     updateSendState();
     try {
+      dropDraft();
       resetTrace();
       const reply = await runAgent();
-      addMessage("assistant", reply.message, { actionNote: reply.actionNote, typewriter: true, trace: takeTrace() });
+      const thought = takeTrace();
+      if (!finishDraft(reply.message, thought, reply.actionNote)) {
+        addMessage("assistant", reply.message, { actionNote: reply.actionNote, typewriter: true, trace: thought });
+      }
       state.messages.push({ role: "assistant", content: reply.message, ...(reply.evidence ? { evidence: reply.evidence } : {}) });
       persistConversation();
     } catch (error) {
       hideActivity();
+      dropDraft();
       resetTrace();
       const message = error?.name === "TimeoutError"
         ? "Timed out. Try again."

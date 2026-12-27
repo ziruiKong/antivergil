@@ -241,30 +241,6 @@
   display: none;
 }
 
-.av-ai-activity {
-  order: 2;
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  max-width: 100%;
-  padding: 6px 10px;
-  border: 1px dashed rgba(25, 25, 23, 0.2);
-  border-radius: 999px;
-  background: rgba(255, 253, 247, 0.94);
-  color: #6e685e;
-  font: 8.5px/1.45 "DM Mono", ui-monospace, monospace;
-}
-
-.av-ai-activity i {
-  width: 5px;
-  height: 5px;
-  flex: 0 0 5px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: av-ai-activity-pulse 1s ease-in-out infinite;
-}
-
 .av-ai-identity {
   display: flex;
   align-items: center;
@@ -2216,34 +2192,6 @@ html[data-av-ai-theme="on"] .search-suggest {
   }
 }
 
-#antivergil-ai .av-ai-activity {
-  gap: 8px;
-  padding: 8px 11px;
-  border: 1px solid rgba(25, 25, 23, 0.16);
-  border-radius: 9px;
-  background: rgba(255, 253, 247, 0.96);
-  box-shadow:
-    3px 3px 8px rgba(25, 25, 23, 0.07),
-    -2px -2px 6px rgba(255, 255, 255, 0.82);
-  color: #5d5950;
-  font-size: 9px;
-}
-
-#antivergil-ai .av-ai-activity i {
-  width: 16px;
-  height: 4px;
-  flex-basis: 16px;
-  border-radius: 0;
-  background:
-    radial-gradient(circle, currentColor 1.7px, transparent 1.9px) 0 50% / 6px 4px repeat-x;
-  animation: av-ai-thinking-dots 760ms steps(3, end) infinite;
-}
-
-@keyframes av-ai-thinking-dots {
-  from { opacity: .32; transform: translateX(-1px); }
-  to { opacity: 1; transform: translateX(1px); }
-}
-
 /* Final floating-stage treatment: the stage is fixed in place, but every visible surface keeps the original transparent composition. */
 #antivergil-ai .av-ai-panel {
   position: fixed;
@@ -2528,7 +2476,6 @@ html body { transition: margin-right 220ms cubic-bezier(.2, .8, .2, 1); }
 }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-error .av-ai-message-body { color: #b42318; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-suggestion .av-ai-message-body { padding: 8px 10px; border: 1px dashed #d9d9d6; border-radius: 10px; color: #4f4b42; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity { margin: 0 16px; align-self: flex-start; border: 0; background: #f5f5f3; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-attachments { align-self: stretch; justify-content: flex-start; margin: 0 14px 6px; max-width: none; }
 
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-composer {
@@ -2606,7 +2553,6 @@ html.av-ai-side-open::after { right: calc(var(--av-ai-side-w) + var(--av-ai-gap)
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-context { border-color: #e2e2dc; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-side-actions button:hover { background: #e7e7e2; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message.is-user .av-ai-message-body { background: #fff; box-shadow: 0 0 0 1px #e2e2dc; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity,
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-head { background: #e9e9e4; }
 
 /* Composer, Claude-style: the text field on its own line, a quiet tool row underneath,
@@ -3932,60 +3878,109 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):has(table),
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user):not(.is-error):has(table) .av-ai-message-body { width: 100%; box-sizing: border-box; }
 
-/* Thinking trace (live): a quiet header with a timer and the step list; the current step shimmers. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity {
-  display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 4px 8px; align-self: stretch;
-  margin: 4px 2px 6px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-  color: rgba(29, 29, 31, .55); font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+/* Thinking trace: what the AI is really doing, live, then folded above the reply. Step colours are shared by
+   the icons and the time strip. */
+#antivergil-ai .av-ai-panel :is(.av-ai-activity, .av-ai-trace) {
+  --think-ask: #b4b1a8; --think-thinking: #f26b1d; --think-search: #2f7dd1; --think-read: #2f7dd1;
+  --think-tool: #4b8f5c; --think-wait: #d9d6cd; --think-note: #b4b1a8;
+  font: 400 13px/1.45 "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: rgba(29, 29, 31, .6); letter-spacing: 0; text-align: left;
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity[hidden] { display: none; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity i {
-  width: 14px; height: 14px; flex: none; border-radius: 50%; background: none; animation: av-think-spin .9s linear infinite;
-  border: 2px solid rgba(242, 107, 29, .22); border-top-color: #f26b1d;
+#antivergil-ai .av-ai-panel .av-ai-activity {
+  display: block; order: 0; align-self: stretch; width: auto; max-width: none; margin: 4px 2px 6px; padding: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none;
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity [data-ai-activity-copy] {
+#antivergil-ai .av-ai-panel .av-ai-activity[hidden] { display: none; }
+#antivergil-ai .av-ai-panel .av-think-head {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 24px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  color: inherit; font: inherit; text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer;
+}
+#antivergil-ai .av-ai-panel .av-think-head:focus-visible { outline: 2px solid rgba(242, 107, 29, .5); outline-offset: 3px; border-radius: 6px; }
+#antivergil-ai .av-ai-panel .av-think-head > i {
+  flex: none; width: 14px; height: 14px; border: 2px solid rgba(242, 107, 29, .2); border-top-color: #f26b1d; border-radius: 50%;
+  animation: av-think-spin .9s linear infinite;
+}
+#antivergil-ai .av-ai-panel .av-think-head > span {
   font-weight: 600; color: transparent;
-  background: linear-gradient(90deg, rgba(29, 29, 31, .5) 0 35%, #1d1d1f 50%, rgba(29, 29, 31, .5) 65% 100%) 0 0 / 250% 100%;
+  background: linear-gradient(90deg, rgba(29, 29, 31, .55) 0 35%, #1d1d1f 50%, rgba(29, 29, 31, .55) 65% 100%) 0 0 / 250% 100%;
   -webkit-background-clip: text; background-clip: text; animation: av-think-shimmer 1.8s linear infinite;
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-time { font-style: normal; font-size: 12px; color: rgba(29, 29, 31, .4); font-variant-numeric: tabular-nums; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps,
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace ol {
-  grid-column: 1 / -1; display: grid; gap: 6px; margin: 4px 0 0 6px; padding: 2px 0 2px 14px; list-style: none;
-  border-left: 1.5px solid rgba(40, 36, 28, .1);
+#antivergil-ai .av-ai-panel .av-ai-think-time { font-style: normal; font-size: 12px; color: rgba(29, 29, 31, .5); font-variant-numeric: tabular-nums; }
+#antivergil-ai .av-ai-panel :is(.av-think-head, .av-ai-trace summary) svg {
+  width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease;
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps:empty { display: none; }
-#antivergil-ai .av-ai-panel.is-sidebar :is(.av-ai-think-steps, .av-ai-trace ol) li {
-  position: relative; color: rgba(29, 29, 31, .55); font-size: 12.5px; line-height: 1.45;
+#antivergil-ai .av-ai-panel .av-think-head svg { transform: rotate(90deg); }
+#antivergil-ai .av-ai-panel .is-folded .av-think-head svg { transform: none; }
+
+#antivergil-ai .av-ai-panel .av-think-bar { display: flex; gap: 2px; height: 4px; margin: 7px 0 0; }
+#antivergil-ai .av-ai-panel .av-think-bar i {
+  flex: 1 1 0; min-width: 3px; width: auto; height: 4px; border: 0; border-radius: 2px; background: var(--think-ask); animation: none; transition: flex-grow .15s linear;
+}
+#antivergil-ai .av-ai-panel .av-think-bar i.is-thinking { background: var(--think-thinking); }
+#antivergil-ai .av-ai-panel .av-think-bar i:is(.is-search, .is-read) { background: var(--think-search); }
+#antivergil-ai .av-ai-panel .av-think-bar i.is-tool { background: var(--think-tool); }
+#antivergil-ai .av-ai-panel .av-think-bar i.is-wait { background: var(--think-wait); }
+
+/* Grid rows animate the fold to its real height. */
+#antivergil-ai .av-ai-panel .av-think-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s cubic-bezier(.2, .8, .25, 1); }
+#antivergil-ai .av-ai-panel .is-folded .av-think-fold { grid-template-rows: 0fr; }
+#antivergil-ai .av-ai-panel .av-think-fold > ol { min-height: 0; overflow: hidden; }
+#antivergil-ai .av-ai-panel .is-folded .av-think-fold > ol { visibility: hidden; transition: visibility 0s .28s; }
+
+#antivergil-ai .av-ai-panel .av-ai-think-steps { display: block; margin: 0; padding: 0; border: 0; list-style: none; }
+#antivergil-ai .av-ai-panel .av-think-step {
+  position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; margin: 0; padding: 10px 0 0; list-style: none;
   animation: av-think-step .3s cubic-bezier(.2, .8, .25, 1) both;
 }
-#antivergil-ai .av-ai-panel.is-sidebar :is(.av-ai-think-steps, .av-ai-trace ol) li::before {
-  content: ""; position: absolute; left: -18.5px; top: 6px; width: 7px; height: 7px; border-radius: 50%;
-  background: #d8d6cf; box-shadow: 0 0 0 2px #f3f3f0;
+#antivergil-ai .av-ai-panel .av-think-step::marker { content: ""; }
+#antivergil-ai .av-ai-panel .av-think-step:not(:last-child)::after {
+  content: ""; position: absolute; left: 9.25px; top: 32px; bottom: -8px; width: 1.5px; background: rgba(40, 36, 28, .12);
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps li.is-active { color: #1d1d1f; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps li.is-active::before { background: #f26b1d; animation: av-ai-activity-pulse 1s ease-in-out infinite; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps li.is-done::after { content: " ✓"; color: #5f8d63; }
+#antivergil-ai .av-ai-panel .av-think-icon { display: grid; place-items: center; width: 20px; height: 20px; color: #8b887f; }
+#antivergil-ai .av-ai-panel .av-think-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#antivergil-ai .av-ai-panel .av-think-step.is-thinking .av-think-icon { color: var(--think-thinking); }
+#antivergil-ai .av-ai-panel .av-think-step:is(.is-search, .is-read) .av-think-icon { color: var(--think-search); }
+#antivergil-ai .av-ai-panel .av-think-step.is-tool .av-think-icon { color: var(--think-tool); }
+#antivergil-ai .av-ai-panel .av-think-step.is-active .av-think-icon { animation: av-think-breathe 1.4s ease-in-out infinite; }
+#antivergil-ai .av-ai-panel .av-think-title { display: flex; align-items: baseline; gap: 10px; margin: 0; color: rgba(29, 29, 31, .72); font-size: 13px; line-height: 20px; }
+#antivergil-ai .av-ai-panel .av-think-title b { flex: 1 1 auto; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+#antivergil-ai .av-ai-panel .av-think-step.is-active .av-think-title b { color: #1d1d1f; font-weight: 600; }
+#antivergil-ai .av-ai-panel .av-think-step.is-failed .av-think-title b { color: #b42318; }
+#antivergil-ai .av-ai-panel .av-think-title time { flex: none; color: rgba(29, 29, 31, .5); font-size: 12px; font-variant-numeric: tabular-nums; }
+#antivergil-ai .av-ai-panel .av-think-text {
+  max-height: 240px; margin: 3px 0 0; overflow-y: auto; overscroll-behavior: contain; color: rgba(29, 29, 31, .6);
+  font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: rgba(40, 36, 28, .2) transparent;
+}
+#antivergil-ai .av-ai-panel .av-ai-activity .av-think-text { max-height: 120px; scrollbar-width: none; }
+#antivergil-ai .av-ai-panel .av-think-detail { margin: 2px 0 0; color: rgba(29, 29, 31, .55); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+#antivergil-ai .av-ai-panel .av-think-sources { display: grid; gap: 1px; margin: 4px 0 2px; }
+#antivergil-ai .av-ai-panel .av-think-sources a {
+  display: block; min-width: 0; padding: 2px 0; overflow: hidden; border: 0; background: none; color: rgba(29, 29, 31, .55);
+  font-size: 12px; line-height: 18px; text-decoration: none; text-overflow: ellipsis; white-space: nowrap;
+  animation: av-think-step .3s cubic-bezier(.2, .8, .25, 1) both;
+}
+#antivergil-ai .av-ai-panel .av-think-sources a span { margin-right: 6px; color: #2566ab; font-weight: 500; }
+#antivergil-ai .av-ai-panel .av-think-sources a:hover { color: #1d1d1f; text-decoration: underline; text-underline-offset: 2px; }
+#antivergil-ai .av-ai-panel .av-think-fold [hidden],
+#antivergil-ai .av-ai-panel .av-ai-trace [hidden] { display: none; }
+
+#antivergil-ai .av-ai-panel .av-ai-message .av-ai-trace { width: auto; margin: 0 2px 10px; }
+#antivergil-ai .av-ai-panel .av-ai-message:has(> .av-ai-trace) { flex-direction: column; align-items: stretch; }
+#antivergil-ai .av-ai-panel .av-ai-trace summary { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; list-style: none; cursor: pointer; user-select: none; }
+#antivergil-ai .av-ai-panel .av-ai-trace summary::-webkit-details-marker { display: none; }
+#antivergil-ai .av-ai-panel .av-ai-trace summary small { color: rgba(29, 29, 31, .5); font-size: 12px; }
+#antivergil-ai .av-ai-panel .av-ai-trace summary small::before { content: "· "; }
+#antivergil-ai .av-ai-panel .av-ai-trace summary:hover { color: #1d1d1f; }
+#antivergil-ai .av-ai-panel .av-ai-trace[open] summary svg { transform: rotate(90deg); }
 @keyframes av-think-spin { to { transform: rotate(360deg); } }
 @keyframes av-think-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 @keyframes av-think-step { from { opacity: 0; transform: translateY(-3px); } }
-
-/* Thinking trace (done): a collapsed "Thought for 4s" disclosure above the reply. */
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message .av-ai-trace { margin: 0 2px 8px; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:has(.av-ai-trace) { flex-direction: column; align-items: stretch; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary {
-  display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; user-select: none;
-  color: rgba(29, 29, 31, .5); font: 500 12.5px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+@keyframes av-think-breathe { 50% { opacity: .45; transform: scale(.88); } }
+@media (prefers-reduced-motion: reduce) {
+  #antivergil-ai .av-ai-panel :is(.av-think-head > i, .av-think-head > span, .av-think-step, .av-think-icon, .av-think-sources a) { animation: none !important; }
+  #antivergil-ai .av-ai-panel .av-think-head > span { color: #1d1d1f; background: none; }
+  #antivergil-ai .av-ai-panel :is(.av-think-fold, .av-think-fold > ol, .av-think-bar i) { transition: none !important; }
 }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary::-webkit-details-marker { display: none; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary small { color: rgba(29, 29, 31, .35); font-size: 12px; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary small::before { content: "· "; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary svg {
-  width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease;
-}
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace summary:hover { color: #1d1d1f; }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace[open] summary svg { transform: rotate(90deg); }
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-trace ol { margin-top: 8px; }
 
 /* Confirmation card: flat white card, readable type, orange primary action. */
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation {
@@ -4020,10 +4015,6 @@ html.av-ai-side-open body .topbar { background-color: #f3f3f0 !important; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation-result.is-approved::before { content: "✓ "; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation.is-approved { border: 0; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-confirmation.is-cancelled { opacity: .6; }
-@media (prefers-reduced-motion: reduce) {
-  #antivergil-ai .av-ai-panel.is-sidebar .av-ai-activity :is(i, [data-ai-activity-copy]) { animation: none; }
-}
-#antivergil-ai .av-ai-panel.is-sidebar .av-ai-think-steps li.is-active::before { animation: none; }
 /* Tables: cells wrap instead of stretching one column; every column keeps a readable minimum width. */
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body table { max-width: 100%; }
 #antivergil-ai .av-ai-panel.is-sidebar .av-ai-message:not(.is-user) .av-ai-message-body :is(th, td) {
@@ -12938,8 +12929,9 @@ html.av-ai-side-full body #antivergil-ai .av-ai-panel.is-sidebar:is(*, #av-none)
 #antivergil-ai .av-local-agent small { display: block; font-size: 11.5px; line-height: 1.4; color: rgba(29, 29, 31, .55); }
 #antivergil-ai .av-local-agent em { flex: none; font-size: 11.5px; font-style: normal; font-weight: 600; color: rgba(29, 29, 31, .45); }
 #antivergil-ai .av-local-agent:not(.is-off) em { color: #2f7d4f; }
-#antivergil-ai .av-local-model { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: .5px solid rgba(40, 36, 28, .1); font-size: 12.5px; color: rgba(29, 29, 31, .6); }
-#antivergil-ai .av-ai-panel .av-ai-setup .av-local-model select { width: auto; max-width: 65%; height: 32px; min-height: 0; margin: 0; }
+#antivergil-ai .av-ai-panel .av-ai-setup .av-local-model { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 118px); align-items: center; gap: 12px; width: auto; margin: 0; padding-top: 10px; border-top: .5px solid rgba(40, 36, 28, .1); font-size: 12.5px; color: rgba(29, 29, 31, .7); }
+#antivergil-ai .av-ai-panel .av-ai-setup .av-local-model small { display: block; margin-top: 1px; color: rgba(29, 29, 31, .55); font-size: 11.5px; line-height: 1.35; }
+#antivergil-ai .av-ai-panel .av-ai-setup .av-local-model select { width: 100%; min-width: 0; max-width: 100%; height: 32px; min-height: 0; margin: 0; text-overflow: ellipsis; }
 #antivergil-ai .av-local-steps { margin: 0 0 14px; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: rgba(29, 29, 31, .7); }
 #antivergil-ai .av-local-steps a { color: #c4561c; font-weight: 600; }
 #antivergil-ai .av-local-check { height: 34px; padding: 0 12px; border: .5px solid rgba(40, 36, 28, .18); border-radius: 8px; background: transparent; font: inherit; font-size: 13px; font-weight: 550; color: #1d1d1f; white-space: nowrap; cursor: pointer; }
@@ -12950,3 +12942,99 @@ html.av-ai-side-full body #antivergil-ai .av-ai-panel.is-sidebar:is(*, #av-none)
 #antivergil-ai .av-ai-panel .av-ai-allowance .av-ai-setup-actions button { flex: 1 1 auto; }
 /* Settings has no message box below it, so the bottom fade would only hide its buttons. */
 html #antivergil-ai .av-ai-panel.is-sidebar.is-settings-only .av-ai-transcript { -webkit-mask-image: none !important; mask-image: none !important; }
+
+/* AI side panel, one rhythm for every answer: 10px between lines of thought, 14px around blocks, 18px before a heading. */
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body p { margin: 0 0 10px; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body > :is(h2, h3, h4, h5) { margin: 18px 0 6px; font-size: 14.5px; line-height: 1.4; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body > :is(ul, ol) { margin: 0 0 10px; padding-left: 20px; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body > :is(ul, ol) > li { margin: 0 0 6px; padding-left: 3px; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body li > :is(ul, ol) { margin: 4px 0 0; padding-left: 16px; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body li > :is(ul, ol) > li { margin: 0 0 4px; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body > blockquote { margin: 14px 0; padding: 9px 12px; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body blockquote p { margin: 0; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message .av-ai-message-body > pre { margin: 14px 0; }
+/* Code wraps, so nothing hides past the edge of a narrow column. */
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message .av-ai-message-body pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message .av-ai-message-body > :is(.av-gen-group, .av-gen-tablechart, .av-table-scroll, .av-gen-pending) { margin: 14px 0; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message .av-ai-message-body > .av-gen-group { gap: 18px; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message .av-ai-message-body > :first-child { margin-top: 0; }
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message .av-ai-message-body > :last-child { margin-bottom: 0; }
+
+/* The answer's own list spacing does not reach inside cards. */
+html #antivergil-ai .av-ai-panel .av-ai-message:not(.is-user) .av-ai-message-body .av-gen-card ul { margin: 7px 0 0; padding-left: 15px; }
+html #antivergil-ai .av-ai-panel .av-ai-message:not(.is-user) .av-ai-message-body .av-gen-card li { margin: 0; padding-left: 0; font-size: 12.5px; line-height: 1.45; }
+/* Figures sit on one line even when a label wraps. */
+@supports (grid-template-rows: subgrid) {
+  #antivergil-ai .av-gen-stat-grid { gap: 2px 12px; }
+  #antivergil-ai .av-gen-stat { grid-row: span 3; grid-template-rows: subgrid; margin-bottom: 8px; }
+}
+#antivergil-ai .av-gen-stat-label { line-height: 1.35; }
+
+/* Rows of facts: names in one column, values in the next. */
+html #antivergil-ai .av-gen-facts { display: grid; grid-template-columns: minmax(64px, max-content) minmax(0, 1fr); gap: 2px 12px; margin: 3px 0 0; font-size: 13px; line-height: 1.5; }
+html #antivergil-ai .av-gen-facts dt { max-width: 96px; margin: 0; color: rgba(29, 29, 31, .55); font-weight: 400; }
+html #antivergil-ai .av-gen-facts dd { margin: 0; color: #2a2a28; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#antivergil-ai .av-gen-tablechart > .av-gen-list > .av-gen-list-item:last-of-type { padding-bottom: 2px; }
+
+/* A table wider than its column turns into labelled rows instead of being cut off. */
+.av-gen-table:is(.is-stack-wide, .is-stack-mid, .is-stack-narrow) { container-type: inline-size; padding-inline: 0; }
+.av-gen-table:is(.is-stack-wide, .is-stack-mid, .is-stack-narrow) :is(.av-gen-title, .av-gen-sub, .av-gen-trow:not(.is-pick)) { padding-inline: 0; }
+@container (max-width: 480px) {
+  .av-gen-table.is-stack-wide .av-gen-tgrid .av-gen-trow.is-head { display: none; }
+  .av-gen-table.is-stack-wide .av-gen-tgrid .av-gen-trow { grid-template-columns: minmax(0, 1fr); width: auto; min-width: 0; row-gap: 2px; padding: 10px 0; border-radius: 0; }
+  .av-gen-table.is-stack-wide .av-gen-tgrid .av-gen-trow > span { display: grid; grid-template-columns: minmax(64px, 34%) minmax(0, 1fr); gap: 10px; padding: 0; overflow-wrap: anywhere; }
+  .av-gen-table.is-stack-wide .av-gen-tgrid .av-gen-trow > span.is-first { display: block; margin-bottom: 1px; font-size: 14px; }
+  .av-gen-table.is-stack-wide .av-gen-tgrid .av-gen-trow > span:empty { display: none; }
+  .av-gen-table.is-stack-wide .av-gen-tgrid .av-gen-trow > span[data-label]::before { content: attr(data-label); color: rgba(29, 29, 31, .55); }
+}
+@container (max-width: 380px) {
+  .av-gen-table.is-stack-mid .av-gen-tgrid .av-gen-trow.is-head { display: none; }
+  .av-gen-table.is-stack-mid .av-gen-tgrid .av-gen-trow { grid-template-columns: minmax(0, 1fr); width: auto; min-width: 0; row-gap: 2px; padding: 10px 0; border-radius: 0; }
+  .av-gen-table.is-stack-mid .av-gen-tgrid .av-gen-trow > span { display: grid; grid-template-columns: minmax(64px, 34%) minmax(0, 1fr); gap: 10px; padding: 0; overflow-wrap: anywhere; }
+  .av-gen-table.is-stack-mid .av-gen-tgrid .av-gen-trow > span.is-first { display: block; margin-bottom: 1px; font-size: 14px; }
+  .av-gen-table.is-stack-mid .av-gen-tgrid .av-gen-trow > span:empty { display: none; }
+  .av-gen-table.is-stack-mid .av-gen-tgrid .av-gen-trow > span[data-label]::before { content: attr(data-label); color: rgba(29, 29, 31, .55); }
+}
+@container (max-width: 280px) {
+  .av-gen-table.is-stack-narrow .av-gen-tgrid .av-gen-trow.is-head { display: none; }
+  .av-gen-table.is-stack-narrow .av-gen-tgrid .av-gen-trow { grid-template-columns: minmax(0, 1fr); width: auto; min-width: 0; row-gap: 2px; padding: 10px 0; border-radius: 0; }
+  .av-gen-table.is-stack-narrow .av-gen-tgrid .av-gen-trow > span { display: grid; grid-template-columns: minmax(64px, 34%) minmax(0, 1fr); gap: 10px; padding: 0; overflow-wrap: anywhere; }
+  .av-gen-table.is-stack-narrow .av-gen-tgrid .av-gen-trow > span.is-first { display: block; margin-bottom: 1px; font-size: 14px; }
+  .av-gen-table.is-stack-narrow .av-gen-tgrid .av-gen-trow > span:empty { display: none; }
+  .av-gen-table.is-stack-narrow .av-gen-tgrid .av-gen-trow > span[data-label]::before { content: attr(data-label); color: rgba(29, 29, 31, .55); }
+}
+
+/* A short answer keeps the full width, so its cards don't collapse into one column. */
+html #antivergil-ai .av-ai-panel:not(.is-hover-only) .av-ai-message:not(.is-user):not(.is-suggestion) .av-ai-message-body { width: 100% !important; box-sizing: border-box; }
+
+/* Full-screen assistant (windows under 900px): the same readable answer as the side panel. */
+@media (max-width: 899px) {
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message:not(.is-user):not(.is-error):not(.is-suggestion) {
+    align-self: stretch; width: 100%; max-width: 680px !important; margin-inline: auto;
+  }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message:not(.is-user):not(.is-error):not(.is-suggestion) .av-ai-message-body {
+    width: 100%; max-width: none; box-sizing: border-box; padding: 14px 16px; border: 0; background: none; box-shadow: none; color: #2a2a28;
+    font: 400 15px/1.62 "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body :is(p, li, h3, h4, h5, blockquote, strong) { color: #2a2a28; font-family: inherit; }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body li::marker { color: #f26b1d; }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body a { color: #c4561c; }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message:not(.is-user) .av-ai-message-body blockquote {
+    border: 0; border-left: 3px solid #f26b1d; border-radius: 0 8px 8px 0; background: rgba(242, 107, 29, .07);
+  }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message .av-ai-message-body code {
+    padding: 1px 5px; border: 0; border-radius: 5px; background: rgba(40, 36, 28, .07); color: #1d1d1f; font: 500 12.5px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message .av-ai-message-body pre {
+    padding: 10px 12px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(60, 55, 45, .1);
+  }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message .av-ai-message-body pre code { padding: 0; background: none; }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message.is-user .av-ai-message-body {
+    border: 0; border-radius: 14px 14px 4px 14px; background: #fff; box-shadow: 0 0 0 1px #e2e2dc; color: #1d1d1f; font-size: 15px;
+  }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-message.is-error { align-self: stretch; width: 100%; max-width: 680px !important; margin-inline: auto; }
+  html #antivergil-ai .av-ai-panel:not(.is-sidebar):not(.is-hover-only) .av-ai-activity { width: 100%; max-width: 680px; margin-inline: auto; box-sizing: border-box; }
+  html #antivergil-ai .av-ai-panel:not([hidden]):not(.is-sidebar):not(.is-hover-only) .av-ai-composer {
+    align-self: center; width: min(680px, calc(100% - 20px)) !important; box-sizing: border-box; border: 1px solid #dddcd6; border-radius: 18px; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .05);
+  }
+}
