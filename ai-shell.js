@@ -1105,28 +1105,46 @@
 
   // On antivergil.cc the browser may ask before a page can reach this computer. That question should come
   // when the assistant is in use, not on every page load. Browsers without the permission never ask.
+  let localAiPermission = null;
   async function localAiAccess() {
     if (LOCAL_AI_IS_HERE) return "granted";
+    if (localAiPermission) return localAiPermission.state;
     for (const name of ["loopback-network", "local-network-access"]) {
-      try { return (await navigator.permissions.query({ name })).state; } catch {}
+      try {
+        const permission = await navigator.permissions.query({ name });
+        if (localAiPermission) return localAiPermission.state;
+        localAiPermission = permission;
+        // The request that raised the question can stay stuck after the answer, so start a new one.
+        permission.addEventListener("change", () => {
+          if (permission.state !== "granted" || activeAgent()) return;
+          refreshLocalAi({ fresh: true }).then(() => { if (state.setup) showSettings("", { sync: false }); });
+        });
+        return permission.state;
+      } catch {}
     }
     return "granted";
   }
 
-  async function localAiRequest(path, body = null) {
+  async function localAiRequest(path, body = null, timeout = 200000) {
     let response;
+    let giveUp = 0;
     try {
-      response = await fetch(`${LOCAL_AI_BASE}${path}`, {
+      const request = fetch(`${LOCAL_AI_BASE}${path}`, {
         method: body ? "POST" : "GET",
         ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
-        // The first status call also waits for the user to answer the browser's permission question.
-        signal: AbortSignal.timeout(body ? 200000 : 60000),
+        signal: AbortSignal.timeout(timeout),
       });
+      // A request waiting on the browser's permission question may ignore its signal.
+      response = await Promise.race([request, new Promise((_, reject) => {
+        giveUp = setTimeout(() => reject(new DOMException("Timed out.", "TimeoutError")), timeout + 500);
+      })]);
     } catch (error) {
       if (error?.name === "TimeoutError") throw error;
       const failed = new Error("Couldn't reach the AI on this computer. Check that the local helper is running, then open AI settings.");
       failed.code = "LOCAL_AI_OFFLINE";
       throw failed;
+    } finally {
+      clearTimeout(giveUp);
     }
     const result = await response.json().catch(() => null);
     if (response.ok && result) return result;
@@ -1140,17 +1158,23 @@
   let localAiRetryTimer = 0;
   // Finds the AI on its own. `ask` allows the browser's permission question to appear.
   async function refreshLocalAi({ ask = false, fresh = false } = {}) {
-    if (await localAiAccess() === "prompt" && !ask) return null;
+    const access = await localAiAccess();
+    if (access === "prompt" && !ask) return null;
     if (localAiLookup && !fresh) return localAiLookup;
     const lookup = (async () => {
       const wasReady = Boolean(activeAgent());
+      let found;
       try {
-        const { agents } = await localAiRequest(fresh ? "/status?fresh=1" : "/status");
-        state.localAi = { checked: true, online: true, agents };
+        // Leave time to answer the permission question; otherwise the helper replies within seconds.
+        const { agents } = await localAiRequest(fresh ? "/status?fresh=1" : "/status", null, access === "prompt" ? 60000 : 20000);
+        found = { checked: true, online: true, agents };
       } catch {
-        state.localAi = { checked: true, online: false, agents: [], blocked: await localAiAccess() === "denied" };
+        found = { checked: true, online: false, agents: [], blocked: await localAiAccess() === "denied" };
       }
-      if (localAiLookup === lookup) localAiLookup = null;
+      // A newer look has taken over: its answer counts, not this one.
+      if (localAiLookup !== lookup) return localAiLookup || activeAgent();
+      localAiLookup = null;
+      state.localAi = found;
       retryLocalAi();
       const agent = activeAgent();
       if (agent && !wasReady) document.dispatchEvent(new CustomEvent("antivergil-ai-profile-ready"));
